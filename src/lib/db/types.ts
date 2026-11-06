@@ -3,6 +3,7 @@ import type {
   airline,
   airport,
   api_key,
+  calendar_feed,
   flight,
   flight_track,
   public_share,
@@ -39,7 +40,10 @@ export type PublicUser = Pick<User, (typeof publicUserFields)[number]> & {
   roleName: string | null;
 };
 export type DirectoryUser = PublicUser & { canManage: boolean };
-export type PageUser = PublicUser & { hasOAuthLinked: boolean };
+export type PageUser = PublicUser & {
+  hasOAuthLinked: boolean;
+  hasPassword: boolean;
+};
 export type ApiKey = Omit<Selectable<api_key>, 'key' | 'userId'>;
 export type Aircraft = Selectable<aircraft>;
 export type Airline = Selectable<airline>;
@@ -85,6 +89,7 @@ export type CreateFlight = FlightRecord & {
   track?: FlightTrackInput | null;
 };
 export type PublicShare = Selectable<public_share>;
+export type CalendarFeed = Selectable<calendar_feed>;
 export type VisitedCountry = Selectable<visited_country>;
 
 export function wasVisited(country: Pick<VisitedCountry, 'status'>): boolean {
