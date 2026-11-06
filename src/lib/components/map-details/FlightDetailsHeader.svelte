@@ -8,11 +8,7 @@
     TimeDisplay,
   } from '$lib/components/display';
   import { cn, type FlightData } from '$lib/utils';
-  import {
-    buildFlightSideTimes,
-    timingStatusClass,
-    type FlightSideTimes,
-  } from '$lib/utils/data/flight-times';
+  import { buildFlightSideTimes, timingClass } from '$lib/utils/flight-timing';
   import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
 
   let {
@@ -25,22 +21,8 @@
 
   const prefs = $derived(getPreferences(page.data.user));
 
-  const preferScheduled = $derived(prefs.flightTimeSource === 'scheduled');
-  const depTimes = $derived(
-    buildFlightSideTimes(flight, 'departure', preferScheduled),
-  );
-  const arrTimes = $derived(
-    buildFlightSideTimes(flight, 'arrival', preferScheduled),
-  );
-
-  const timeClass = (t: FlightSideTimes) =>
-    cn(
-      'text-xs tabular-nums',
-      t.isActual ? timingStatusClass(t.timing.status) : {},
-      {
-        'text-muted-foreground': !t.isActual || !t.timing.status,
-      },
-    );
+  const depTimes = $derived(buildFlightSideTimes(flight, 'departure'));
+  const arrTimes = $derived(buildFlightSideTimes(flight, 'arrival'));
 
   const flightNumber = $derived(
     flight.flightNumber?.trim()
@@ -79,7 +61,7 @@
 
   {#snippet endpoint(
     airport: FlightData['from'],
-    times: FlightSideTimes,
+    times: ReturnType<typeof buildFlightSideTimes>,
     align: 'left' | 'right',
   )}
     <div
@@ -104,12 +86,15 @@
           <TimeDisplay
             date={times.at}
             timing={times.timing}
-            actualDate={times.actual}
-            scheduledDate={times.scheduled}
             airportTz={airport.tz}
             airportLabel={airport.iata}
             side="bottom"
-            class={timeClass(times)}
+            class={cn(
+              'text-xs tabular-nums',
+              times.timing.status
+                ? timingClass(times.timing.status)
+                : 'text-muted-foreground',
+            )}
           />
         {/if}
       {:else}

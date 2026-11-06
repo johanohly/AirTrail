@@ -71,10 +71,7 @@
     type MoveDirection,
     type MoveOptions,
   } from '$lib/utils/data/flight-order';
-  import {
-    buildFlightSideTimes,
-    timingStatusClass,
-  } from '$lib/utils/data/flight-times';
+  import { buildFlightSideTimes, timingClass } from '$lib/utils/flight-timing';
   import { Duration } from '$lib/utils/datetime';
   import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
   import { isMediumScreen } from '$lib/utils/size';
@@ -130,12 +127,10 @@
     const data = filteredFlights;
     if (!data) return [];
 
-    const preferScheduled = prefs.flightTimeSource === 'scheduled';
-
     return sortByDepartureDesc(
       data.map((f) => {
-        const dep = buildFlightSideTimes(f, 'departure', preferScheduled);
-        const arr = buildFlightSideTimes(f, 'arrival', preferScheduled);
+        const dep = buildFlightSideTimes(f, 'departure');
+        const arr = buildFlightSideTimes(f, 'arrival');
 
         return {
           ...f,
@@ -151,10 +146,6 @@
               ? formatFlightDate(f.date, f.datePrecision, prefs)
               : null,
           arrAt: arr.at,
-          depIsActual: dep.isActual,
-          arrIsActual: arr.isActual,
-          depScheduled: dep.scheduled,
-          arrScheduled: arr.scheduled,
           depTiming: dep.timing,
           arrTiming: arr.timing,
           seat: formatSeatForUser(f, seatUserId),
@@ -688,12 +679,7 @@
         airportLabel={flight.from?.iata}
         side="right"
         timing={flight.depTiming}
-        actualDate={flight.departure}
-        scheduledDate={flight.depScheduled}
-        class={cn(
-          'text-sm',
-          flight.depIsActual ? timingStatusClass(flight.depTiming.status) : {},
-        )}
+        class={cn('text-sm', timingClass(flight.depTiming.status))}
       />
     {:else if flight.depFallback}
       <p class="text-sm">{flight.depFallback}</p>
@@ -709,11 +695,9 @@
         airportLabel={flight.to?.iata}
         side="right"
         timing={flight.arrTiming}
-        actualDate={flight.arrival}
-        scheduledDate={flight.arrScheduled}
         class={cn(
           'text-sm overflow-hidden text-ellipsis whitespace-nowrap',
-          flight.arrIsActual ? timingStatusClass(flight.arrTiming.status) : {},
+          timingClass(flight.arrTiming.status),
         )}
       />
     {/if}

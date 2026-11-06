@@ -47,8 +47,6 @@ model user {
   /// @kyselyType('airport' | 'utc' | 'system')
   flight_time_display String @default("airport")
   custom_flight_reasons String[] @default([])
-  /// @kyselyType('actual' | 'scheduled')
-  flight_time_source String @default("actual")
 
   sessions                     session[]
   flight_passengers            flight_passenger[]

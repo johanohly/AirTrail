@@ -380,10 +380,6 @@ export type user = {
      */
     flightTimeDisplay: Generated<'airport' | 'utc' | 'system'>;
     customFlightReasons: Generated<string[]>;
-    /**
-     * @kyselyType('actual' | 'scheduled')
-     */
-    flightTimeSource: Generated<'actual' | 'scheduled'>;
 };
 export type visited_country = {
     id: Generated<number>;
