@@ -84,19 +84,22 @@ export const buildTimingSummary = ({
     side,
   });
 
+  const quiet: TimingSummary = {
+    headline: null,
+    status,
+    evidence: [],
+    scheduled: null,
+  };
   if (gateActual) {
     return gateScheduled
       ? {
+          ...quiet,
           headline: summarize(status, gateActual, gateScheduled),
-          status,
-          evidence: [],
           scheduled: gateScheduled,
         }
-      : { headline: null, status, evidence: [], scheduled: null };
+      : quiet;
   }
-  if (!runwayActual) {
-    return { headline: null, status, evidence: [], scheduled: null };
-  }
+  if (!runwayActual) return quiet;
 
   const runwayEvidence = {
     label: side === 'departure' ? 'Took off' : 'Landed',
@@ -104,24 +107,22 @@ export const buildTimingSummary = ({
   };
   if (runwayScheduled) {
     return {
+      ...quiet,
       headline: summarize(status, runwayActual, runwayScheduled),
-      status,
       evidence: [runwayEvidence, { label: 'scheduled', date: runwayScheduled }],
-      scheduled: null,
     };
   }
-  if (!gateScheduled) {
-    return { headline: null, status, evidence: [], scheduled: null };
-  }
+  if (!gateScheduled) return quiet;
   return status
     ? {
+        ...quiet,
         headline: summarize(status, runwayActual, gateScheduled),
-        status,
         evidence: [runwayEvidence, { label: 'scheduled', date: gateScheduled }],
-        scheduled: null,
       }
-    : { headline: null, status, evidence: [runwayEvidence], scheduled: null };
+    : { ...quiet, evidence: [runwayEvidence] };
 };
+
+export type FlightSideTimes = { at: Date | null; timing: TimingSummary };
 
 const parseAirportTime = (value: string | null, airport: Airport | null) =>
   value && airport ? parseLocalizeISO(value, airport.tz) : null;
@@ -131,7 +132,7 @@ const parseAirportTime = (value: string | null, airport: Airport | null) =>
 export const buildFlightSideTimes = (
   flight: FlightData,
   side: 'departure' | 'arrival',
-): { at: Date | null; timing: TimingSummary } => {
+): FlightSideTimes => {
   const departure = side === 'departure';
   const airport = departure ? flight.from : flight.to;
   const gateActual = departure ? flight.departure : flight.arrival;

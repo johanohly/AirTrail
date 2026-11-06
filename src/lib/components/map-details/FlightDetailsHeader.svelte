@@ -8,7 +8,11 @@
     TimeDisplay,
   } from '$lib/components/display';
   import { cn, type FlightData } from '$lib/utils';
-  import { buildFlightSideTimes, timingClass } from '$lib/utils/flight-timing';
+  import {
+    buildFlightSideTimes,
+    timingClass,
+    type FlightSideTimes,
+  } from '$lib/utils/flight-timing';
   import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
 
   let {
@@ -61,7 +65,7 @@
 
   {#snippet endpoint(
     airport: FlightData['from'],
-    times: ReturnType<typeof buildFlightSideTimes>,
+    times: FlightSideTimes,
     align: 'left' | 'right',
   )}
     <div
@@ -90,10 +94,8 @@
             airportLabel={airport.iata}
             side="bottom"
             class={cn(
-              'text-xs tabular-nums',
-              times.timing.status
-                ? timingClass(times.timing.status)
-                : 'text-muted-foreground',
+              'text-xs tabular-nums text-muted-foreground',
+              timingClass(times.timing.status),
             )}
           />
         {/if}

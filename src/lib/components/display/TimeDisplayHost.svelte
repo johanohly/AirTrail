@@ -38,6 +38,20 @@
     scheduledLabel: string | null;
   };
 
+  // The row's date belongs to the shown time, so a schedule on another day
+  // carries its own date.
+  const scheduledLabel = (
+    scheduled: Date,
+    tz: string,
+    dateLabel: string,
+    timeLabel: string,
+  ) => {
+    const scheduledDate = formatDate(scheduled, prefs, tz);
+    const scheduledTime = formatTime(scheduled, prefs, tz);
+    if (scheduledDate !== dateLabel) return `${scheduledDate} ${scheduledTime}`;
+    return scheduledTime === timeLabel ? null : scheduledTime;
+  };
+
   const buildRow = (
     tz: string,
     badge: string,
@@ -46,12 +60,13 @@
   ): Row => {
     const dateLabel = formatDate(date, prefs, tz);
     const timeLabel = formatTime(date, prefs, tz);
-    const scheduledLabel = scheduled ? formatTime(scheduled, prefs, tz) : null;
     return {
       badge,
       dateLabel,
       timeLabel,
-      scheduledLabel: scheduledLabel === timeLabel ? null : scheduledLabel,
+      scheduledLabel: scheduled
+        ? scheduledLabel(scheduled, tz, dateLabel, timeLabel)
+        : null,
     };
   };
 
@@ -289,6 +304,7 @@
                         >
                           {#if row.scheduledLabel}
                             <s class="text-muted-foreground" title="Scheduled">
+                              <span class="sr-only">Scheduled</span>
                               {row.scheduledLabel}
                             </s>
                           {/if}

@@ -128,9 +128,9 @@ test.describe('Flight list scheduled times', () => {
     const tooltip = page.getByTestId('time-display-tooltip');
     await expect(tooltip).toContainText('30 min late');
     const jfk = tooltip.getByRole('button').filter({ hasText: 'JFK' });
-    await expect(jfk.locator('s')).toHaveText('22:00');
+    await expect(jfk.locator('s')).toContainText('22:00');
     await expect(jfk).toContainText('22:30');
     const utc = tooltip.getByRole('button').filter({ hasText: 'UTC' });
-    await expect(utc.locator('s')).toHaveText('03:00');
+    await expect(utc.locator('s')).toContainText('03:00');
   });
 });
