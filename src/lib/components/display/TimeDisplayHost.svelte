@@ -303,7 +303,7 @@
                           class="flex items-baseline gap-1.5 tabular-nums text-[11px] font-mono text-foreground/90 leading-none"
                         >
                           {#if row.scheduledLabel}
-                            <s class="text-muted-foreground" title="Scheduled">
+                            <s class="text-muted-foreground">
                               <span class="sr-only">Scheduled</span>
                               {row.scheduledLabel}
                             </s>
