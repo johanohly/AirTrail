@@ -157,6 +157,7 @@ describe('buildTimingSummary', () => {
       'Landed',
       'scheduled',
     ]);
+    expect(summary.scheduled).toBeNull();
   });
 
   it('shows a runway time without a verdict when taxi time could explain it', () => {
@@ -216,6 +217,25 @@ describe('buildFlightSideTimes', () => {
     );
     expect(times.at).toEqual(new Date('2026-06-15T12:00:00Z'));
     expect(times.timing.status).toBe('early');
+    expect(times.timing.scheduled).toBeNull();
+  });
+
+  it('reads the arrival side from the arrival fields', () => {
+    const actual = new TZDate(2026, 5, 15, 14, 50, 'UTC');
+    const times = buildFlightSideTimes(
+      flight({
+        arrival: actual,
+        raw: {
+          departureScheduled: '2026-06-15T12:00Z',
+          arrivalScheduled: '2026-06-15T15:00Z',
+          takeoffActual: '2026-06-15T13:00Z',
+        },
+      }),
+      'arrival',
+    );
+    expect(times.at).toBe(actual);
+    expect(times.timing.status).toBe('early');
+    expect(times.timing.scheduled).toEqual(new Date('2026-06-15T15:00:00Z'));
   });
 
   it('parses nothing without an airport', () => {
