@@ -64,7 +64,7 @@ With **Use Provider Profile Picture** (`OAUTH_SYNC_PICTURE=true`) on, AirTrail r
 - Users with a linked OAuth account can't upload or remove their picture, and admins can't upload one for them. An admin can still remove a synced picture, for example an inappropriate one; the next login copies it again. Local accounts without a link work as usual.
 - If the provider stops sending a picture, the copied one is removed at the next login and the generated avatar returns. A picture the user uploaded before the setting was turned on stays until the provider sends one.
 - A picture that can't be downloaded is logged and skipped; the login still succeeds.
-- AirTrail fetches the picture from whatever host the provider names, including hosts on your local network. Picture URLs must use HTTPS unless `OAUTH_ALLOW_INSECURE_HTTP=true`.
+- AirTrail fetches the picture from whatever host the provider names, including hosts on your local network. Picture URLs, and any redirects they lead to, must use HTTPS unless `OAUTH_ALLOW_INSECURE_HTTP=true`. If your provider lets users type in their own picture URL, leave this off, since AirTrail would then request any address a user enters.
 
 ## Roles for OAuth users
 

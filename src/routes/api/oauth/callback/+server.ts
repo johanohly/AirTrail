@@ -198,13 +198,8 @@ export const POST: RequestHandler = async ({ cookies, request, locals }) => {
     return error(500, 'Failed to create user');
   }
 
-  await syncOAuthPicture(
-    user,
-    config.oauth.syncPicture,
-    profile,
-    idTokenClaims,
-  );
-
   await createSession(lucia, user.id, cookies);
+  // Not awaited: a slow picture host shouldn't hold up the login.
+  void syncOAuthPicture(user, config.oauth.syncPicture, profile, idTokenClaims);
   return json({ success: true, redirectTo: postLoginTarget(cookies) });
 };

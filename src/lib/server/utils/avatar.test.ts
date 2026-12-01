@@ -12,10 +12,10 @@ import {
   AVATAR_SIZE,
   AvatarError,
   fetchOAuthPicture,
-  isAvatarManagedByOAuth,
   planOAuthPictureSync,
   processAvatar,
 } from './avatar';
+import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
 
 const png = (width = 64, height = 32) =>
   sharp({
@@ -147,6 +147,63 @@ describe('fetchOAuthPicture', () => {
     await expect(fetchOAuthPicture('file:///etc/passwd')).rejects.toThrow(
       'not allowed',
     );
+  });
+
+  it('follows redirects that stay on https', async () => {
+    const bytes = await png();
+    const fetchImpl = vi.fn(async (url: URL) =>
+      url.pathname === '/old'
+        ? new Response(null, { status: 302, headers: { location: '/new' } })
+        : imageResponse(new Uint8Array(bytes)),
+    );
+    const out = await fetchOAuthPicture(
+      'https://idp.example/old',
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(out.equals(bytes)).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a redirect to http', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'http://idp.example/pic.png' },
+        }),
+    );
+    await expect(
+      fetchOAuthPicture(
+        'https://idp.example/pic',
+        fetchImpl as unknown as typeof fetch,
+      ),
+    ).rejects.toThrow('not allowed');
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it('stops after a few redirects', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(null, { status: 302, headers: { location: '/loop' } }),
+    );
+    await expect(
+      fetchOAuthPicture(
+        'https://idp.example/loop',
+        fetchImpl as unknown as typeof fetch,
+      ),
+    ).rejects.toThrow('too many');
+  });
+
+  it('accepts octet-stream responses', async () => {
+    const bytes = await png();
+    const fetchImpl = vi.fn(async () =>
+      imageResponse(new Uint8Array(bytes), 'application/octet-stream'),
+    );
+    const out = await fetchOAuthPicture(
+      'https://idp.example/pic',
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(out.equals(bytes)).toBe(true);
   });
 
   it('rejects non-image responses', async () => {

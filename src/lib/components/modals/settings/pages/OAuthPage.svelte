@@ -492,13 +492,7 @@
                     cannot upload their own.
                   </Form.Description>
                 </div>
-                <Switch
-                  bind:checked={
-                    () => $formData.syncPicture ?? false,
-                    (value) => ($formData.syncPicture = value)
-                  }
-                  {...props}
-                />
+                <Switch bind:checked={$formData.syncPicture} {...props} />
               {/snippet}
             </Form.Control>
           </Form.Field>

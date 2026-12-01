@@ -69,7 +69,7 @@
 
   let addUserModal = $state(false);
   let editUserModal = $state(false);
-  let editingUser = $state<PublicUser | undefined>(undefined);
+  let editingUser = $state<DirectoryUser | undefined>(undefined);
 </script>
 
 <UserModal bind:open={addUserModal} mode="add" />

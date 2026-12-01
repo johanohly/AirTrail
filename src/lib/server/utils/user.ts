@@ -5,6 +5,7 @@ import type { DB } from '$lib/db/schema';
 import type { PageUser, PublicUser, User } from '$lib/db/types';
 import type { AuthorizationContext } from '$lib/server/authorization/context';
 import { db } from '$lib/db';
+import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
 import type { updatePreferencesSchema } from '$lib/zod/user';
 
 export { publicUserFields as publicUserSelect } from '$lib/db/types';
@@ -78,6 +79,7 @@ export const toPublicUser = (user: PublicUser): PublicUser => {
 export const toPageUser = (
   user: User,
   authorization: AuthorizationContext,
+  syncPicture: boolean,
 ): PageUser => ({
   id: user.id,
   username: user.username,
@@ -98,6 +100,7 @@ export const toPageUser = (
   flightTimeDisplay: user.flightTimeDisplay,
   hasOAuthLinked: Boolean(user.oauthId),
   hasPassword: user.hasPassword,
+  avatarLocked: isAvatarManagedByOAuth(user, syncPicture),
 });
 
 /** An empty patch is a no-op rather than an `update "user" set` Postgres rejects. */

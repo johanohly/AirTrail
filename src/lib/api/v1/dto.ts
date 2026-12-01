@@ -60,7 +60,11 @@ export const toUserDto = (user: User) => ({
 
 export const toPassengerDto = (passenger: FlightPassenger) => ({
   id: passenger.id,
-  user: passenger.user,
+  user: passenger.user && {
+    id: passenger.user.id,
+    username: passenger.user.username,
+    displayName: passenger.user.displayName,
+  },
   guestName: passenger.guestName,
   seat: passenger.seat,
   seatNumber: passenger.seatNumber,

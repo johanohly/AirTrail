@@ -7,7 +7,6 @@
   import { invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import { hasClientPermission } from '$lib/authorization/permissions';
-  import { EditableAvatar } from '$lib/components/display';
   import * as Form from '$lib/components/ui/form';
   import { Input } from '$lib/components/ui/input';
   import {
@@ -19,6 +18,8 @@
   import type { PublicUser } from '$lib/db/types';
   import { api } from '$lib/trpc';
   import { addUserSchema, adminEditUserSchema } from '$lib/zod/user';
+
+  import EditableAvatar from '../EditableAvatar.svelte';
 
   type Mode = 'add' | 'edit';
 
@@ -37,6 +38,10 @@
   } = $props();
 
   const isEdit = $derived(mode === 'edit');
+  // The directory copy stays current after a picture changes.
+  const directoryUser = $derived(
+    page.data.users.find((entry) => entry.id === user?.id),
+  );
   const canUpdateProfile = $derived(
     !isEdit || hasClientPermission(page.data.authorization, 'users.update'),
   );
@@ -115,22 +120,17 @@
     icon={User}
   />
   <ModalBody>
-    {#if isEdit && user}
+    {#if isEdit && directoryUser}
       <div class="mb-2">
         <EditableAvatar
-          {user}
-          forOtherUser
-          editable={canUpdateProfile && !page.data.demo}
-          onChanged={async (avatarHash) => {
-            if (user) {
-              user = {
-                ...user,
-                avatarHash,
-                avatarSource: avatarHash ? 'upload' : null,
-              };
-            }
-            await invalidateAll();
-          }}
+          user={directoryUser}
+          canUpload={canUpdateProfile &&
+            !directoryUser.avatarLocked &&
+            !page.data.demo}
+          canRemove={canUpdateProfile && !page.data.demo}
+          lockedTitle={directoryUser.avatarLocked
+            ? 'Picture managed by their identity provider'
+            : undefined}
         />
       </div>
     {/if}

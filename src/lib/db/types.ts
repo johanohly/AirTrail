@@ -42,10 +42,15 @@ export const publicUserFields = [
 export type PublicUser = Pick<User, (typeof publicUserFields)[number]> & {
   roleName: string | null;
 };
-export type DirectoryUser = PublicUser & { canManage: boolean };
+/** `avatarLocked`: the picture syncs from the identity provider. */
+export type DirectoryUser = PublicUser & {
+  canManage: boolean;
+  avatarLocked: boolean;
+};
 export type PageUser = PublicUser & {
   hasOAuthLinked: boolean;
   hasPassword: boolean;
+  avatarLocked: boolean;
 };
 export type ApiKey = Omit<Selectable<api_key>, 'key' | 'userId'>;
 export type Aircraft = Selectable<aircraft>;

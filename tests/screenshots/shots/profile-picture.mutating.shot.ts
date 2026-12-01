@@ -49,16 +49,19 @@ test('settings-general', async ({ page, openAs, openSettings, capture }) => {
     mimeType: 'image/png',
     buffer: await samplePicture(),
   });
+  const avatar = dialog.getByRole('button', {
+    name: 'Change profile picture',
+  });
   try {
-    await expect(
-      dialog.getByRole('button', { name: 'Change profile picture' }),
-    ).toBeVisible();
+    await expect(avatar).toBeVisible();
 
     // One theme at a time: both share this page and Maya's picture.
     await captureTheme('light');
     await captureTheme('dark');
   } finally {
-    const response = await page.request.delete('/api/users/avatar');
+    // The picture URL is `/api/users/<id>/avatar/<hash>`.
+    const src = await avatar.locator('img').getAttribute('src');
+    const response = await page.request.delete(src!.replace(/\/[^/]+$/, ''));
     expect(response.ok()).toBe(true);
   }
 });
