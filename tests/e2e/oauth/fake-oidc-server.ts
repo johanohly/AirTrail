@@ -15,7 +15,14 @@ type Profile = {
   preferred_username: string;
   name?: string;
   groups?: string[];
+  picture?: string;
 };
+
+// A 1x1 PNG for the `picture` claim.
+const PICTURE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 let currentProfile: Profile = {
   sub: 'airtrail-e2e-user',
@@ -149,6 +156,15 @@ const handleRequest = async (
   if (url.pathname === '/__test/profile' && request.method === 'POST') {
     currentProfile = await readJson<Profile>(request);
     return sendJson(response, 200, { ok: true, profile: currentProfile });
+  }
+
+  if (url.pathname === '/__test/picture.png') {
+    response.writeHead(200, { 'content-type': 'image/png' });
+    return response.end(PICTURE);
+  }
+
+  if (url.pathname === '/__test/picture-redirect') {
+    return redirect(response, new URL('/__test/picture.png', issuer));
   }
 
   if (url.pathname === '/auth') {
