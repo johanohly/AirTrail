@@ -60,7 +60,7 @@
           username?: string;
           linkToken?: string;
           message?: string;
-        } = await resp.json();
+        } = await resp.json().catch(() => ({}));
         if (
           resp.status === 409 &&
           err.code === 'oauth_link_required' &&
@@ -75,7 +75,9 @@
           return;
         }
 
-        await goto('/login', { replaceState: true }); // clear potential query params
+        // Clear the callback params, and keep auto-login from sending the user
+        // straight back into the same failure.
+        await goto('/login?autoLogin=false', { replaceState: true });
         toast.error(err.message ?? 'OAuth login failed');
         oauthLoading = false;
         return;
@@ -120,6 +122,7 @@
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'OAuth login failed');
       oauthLoading = false;
+      autoLoggingIn = false;
     }
   };
 

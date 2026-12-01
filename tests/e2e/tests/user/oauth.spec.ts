@@ -1,4 +1,5 @@
 import { stringify } from 'devalue';
+import type { Page } from '@playwright/test';
 
 import { usersFactory } from '@test/factories/users';
 import { isPathname } from '@test/fixtures/url';
@@ -18,6 +19,28 @@ test.describe('OAuth', () => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(profile),
+    });
+  };
+
+  // Auto-login is a server-wide setting and other workers sign in through the
+  // password form, so turn it on for this page's login data only. The data is
+  // devalue-encoded: each field holds an index into `data`.
+  const enableAutoLogin = async (page: Page) => {
+    await page.route('**/login/__data.json*', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as {
+        nodes: ({ type: string; data: unknown[] } | null)[];
+      };
+      for (const node of body.nodes) {
+        if (node?.type !== 'data') continue;
+        for (const value of node.data) {
+          if (value && typeof value === 'object' && 'autoLogin' in value) {
+            (value as { autoLogin: number }).autoLogin =
+              node.data.push(true) - 1;
+          }
+        }
+      }
+      await route.fulfill({ response, json: body });
     });
   };
 
@@ -132,26 +155,7 @@ test.describe('OAuth', () => {
       sub: `oauth-sub-${username}`,
       preferred_username: username,
     });
-
-    // Auto-login is a server-wide setting and other workers sign in through
-    // the password form, so turn it on for this page's login data only. The
-    // data is devalue-encoded: each field holds an index into `data`.
-    await page.route('**/login/__data.json*', async (route) => {
-      const response = await route.fetch();
-      const body = (await response.json()) as {
-        nodes: ({ type: string; data: unknown[] } | null)[];
-      };
-      for (const node of body.nodes) {
-        if (node?.type !== 'data') continue;
-        for (const value of node.data) {
-          if (value && typeof value === 'object' && 'autoLogin' in value) {
-            (value as { autoLogin: number }).autoLogin =
-              node.data.push(true) - 1;
-          }
-        }
-      }
-      await route.fulfill({ response, json: body });
-    });
+    await enableAutoLogin(page);
 
     await page.goto('/login');
     await page.waitForURL(isPathname('/'));
@@ -173,6 +177,50 @@ test.describe('OAuth', () => {
 
     await page.getByRole('button', { name: 'Log in with SSO' }).click();
     await page.waitForURL(isPathname('/'));
+  });
+
+  test('shows the login form and the error when an auto-login callback fails', async ({
+    page,
+  }) => {
+    await setFakeOidcProfile({
+      sub: `oauth-sub-toolong-${Date.now()}`,
+      preferred_username: `too_long_${Date.now().toString(36)}_username`,
+    });
+    await enableAutoLogin(page);
+
+    const providerRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith('http://127.0.0.1:3001/auth?')) {
+        providerRequests.push(request.url());
+      }
+    });
+
+    await page.goto('/login');
+    await expect(
+      page.getByText('Username must be at most 20 characters long'),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
+    await expect(page).toHaveURL('/login?autoLogin=false');
+    await page.waitForLoadState('networkidle');
+    expect(providerRequests).toHaveLength(1);
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(providerRequests).toHaveLength(1);
+  });
+
+  test('shows the login form when auto-login cannot reach the provider', async ({
+    page,
+  }) => {
+    await enableAutoLogin(page);
+    await page.route('**/api/trpc/oauth.authorize*', (route) => route.abort());
+
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Log in with SSO' }),
+    ).toBeEnabled();
   });
 
   test('assigns roles from the environment and locks the role assignment settings', async ({
