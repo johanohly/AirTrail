@@ -13,7 +13,6 @@ test.describe('Logout', () => {
     await page.locator('id=settings-button').click();
     await page.getByRole('button', { name: 'Log out' }).click();
 
-    // autoLogin=false stops OAuth auto-login from signing the user back in.
     await page.waitForURL('/login?autoLogin=false');
 
     await page.goto('/');

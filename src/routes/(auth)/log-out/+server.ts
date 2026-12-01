@@ -10,9 +10,9 @@ export const POST: RequestHandler = async (event) => {
     return error(401, 'Unauthorized');
   }
 
-  await lucia.invalidateSession(event.locals.session.id);
-  await deleteSession(lucia, event.cookies);
+  await deleteSession(lucia, event.locals.session.id, event.cookies);
 
-  // Skip OAuth auto-login, or the provider's session logs the user straight back in.
+  // Skip OAuth auto-login, or the provider's session signs the user straight
+  // back in.
   redirect(302, '/login?autoLogin=false');
 };
