@@ -1,10 +1,10 @@
 <script lang="ts">
+  import EditableAvatar from '../EditableAvatar.svelte';
   import { PageHeader } from '../index';
 
   import EditUserForm from './EditUserForm.svelte';
 
   import { page } from '$app/stores';
-  import { UserAvatar } from '$lib/components/display';
   import { Button } from '$lib/components/ui/form';
 
   const user = $derived($page.data.user);
@@ -17,7 +17,13 @@
   {#if user}
     <div class="flex items-center justify-between gap-4">
       <div class="flex min-w-0 items-center gap-3">
-        <UserAvatar username={user.username} size={40} />
+        <EditableAvatar
+          {user}
+          canUpload={!user.avatarLocked && !$page.data.demo}
+          lockedTitle={user.avatarLocked
+            ? 'Picture managed by your identity provider'
+            : undefined}
+        />
         <div class="min-w-0">
           <h4 class="truncate font-medium leading-4">{user.displayName}</h4>
           <span class="text-sm text-muted-foreground">

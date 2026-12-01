@@ -28,6 +28,8 @@ export const publicUserFields = [
   'roleId',
   'isOwner',
   'roleAssignmentSource',
+  'avatarHash',
+  'avatarSource',
   'distanceUnit',
   'windSpeedUnit',
   'temperatureUnit',
@@ -40,10 +42,15 @@ export const publicUserFields = [
 export type PublicUser = Pick<User, (typeof publicUserFields)[number]> & {
   roleName: string | null;
 };
-export type DirectoryUser = PublicUser & { canManage: boolean };
+/** `avatarLocked`: the picture syncs from the identity provider. */
+export type DirectoryUser = PublicUser & {
+  canManage: boolean;
+  avatarLocked: boolean;
+};
 export type PageUser = PublicUser & {
   hasOAuthLinked: boolean;
   hasPassword: boolean;
+  avatarLocked: boolean;
 };
 export type ApiKey = Omit<Selectable<api_key>, 'key' | 'userId'>;
 export type Aircraft = Selectable<aircraft>;
@@ -52,7 +59,7 @@ export type Airport = Selectable<airport>;
 export type CreateAirport = Insertable<airport>;
 export type FlightPassengerRecord = Selectable<flight_passenger>;
 export type FlightPassenger = FlightPassengerRecord & {
-  user: Pick<User, 'id' | 'displayName' | 'username'> | null;
+  user: Pick<User, 'id' | 'displayName' | 'username' | 'avatarHash'> | null;
 };
 export type FlightCustomFieldValue = {
   label: string;

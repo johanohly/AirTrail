@@ -14,6 +14,7 @@ test.describe('OAuth', () => {
     preferred_username: string;
     name?: string;
     groups?: string[];
+    picture?: string;
   }) => {
     await fetch(fakeOidcProfileUrl, {
       method: 'POST',
@@ -284,5 +285,44 @@ test.describe('OAuth', () => {
     expect(await update.text()).toContain(
       'Role assignment is set by environment variables',
     );
+  });
+
+  test('copies the provider picture at login and locks uploads', async ({
+    page,
+  }) => {
+    const username = `picture_${Date.now().toString(36)}`;
+    await setFakeOidcProfile({
+      sub: `oauth-sub-${username}`,
+      preferred_username: username,
+      picture: 'http://127.0.0.1:3001/__test/picture-redirect',
+    });
+
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Log in with SSO' }).click();
+    await page.waitForURL(isPathname('/'));
+
+    await expect
+      .poll(async () => {
+        const user = await db
+          .selectFrom('user')
+          .select('avatarSource')
+          .where('username', '=', username)
+          .executeTakeFirst();
+        return user?.avatarSource;
+      })
+      .toBe('oauth');
+
+    await page.reload();
+    await page.locator('id=settings-button').click();
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Settings' });
+    await dialog.getByRole('button', { name: 'General', exact: true }).click();
+    await expect(
+      dialog.getByRole('img', {
+        name: 'Picture managed by your identity provider',
+      }),
+    ).toHaveJSProperty('tagName', 'IMG');
+    await expect(
+      dialog.getByRole('button', { name: /profile picture/ }),
+    ).toHaveCount(0);
   });
 });

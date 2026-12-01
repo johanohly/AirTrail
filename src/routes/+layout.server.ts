@@ -32,7 +32,11 @@ export const load = async (event: Parameters<LayoutServerLoad>[0]) => {
     trpc: await trpcServer.hydrateToClient(event),
     user:
       event.locals.user && authorization
-        ? toPageUser(event.locals.user, authorization)
+        ? toPageUser(
+            event.locals.user,
+            authorization,
+            config?.oauth.syncPicture ?? false,
+          )
         : null,
     authorization: authorization ? toClientAuthorization(authorization) : null,
     users:

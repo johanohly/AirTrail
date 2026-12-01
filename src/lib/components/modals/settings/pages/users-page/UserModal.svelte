@@ -19,6 +19,8 @@
   import { api } from '$lib/trpc';
   import { addUserSchema, adminEditUserSchema } from '$lib/zod/user';
 
+  import EditableAvatar from '../EditableAvatar.svelte';
+
   type Mode = 'add' | 'edit';
 
   let {
@@ -36,6 +38,10 @@
   } = $props();
 
   const isEdit = $derived(mode === 'edit');
+  // The directory copy stays current after a picture changes.
+  const directoryUser = $derived(
+    page.data.users.find((entry) => entry.id === user?.id),
+  );
   const canUpdateProfile = $derived(
     !isEdit || hasClientPermission(page.data.authorization, 'users.update'),
   );
@@ -114,6 +120,21 @@
     icon={User}
   />
   <ModalBody>
+    {#if isEdit && directoryUser}
+      <div class="mb-3 flex items-center gap-3">
+        <EditableAvatar
+          user={directoryUser}
+          canUpload={canUpdateProfile &&
+            !directoryUser.avatarLocked &&
+            !page.data.demo}
+          canRemove={canUpdateProfile && !page.data.demo}
+          lockedTitle={directoryUser.avatarLocked
+            ? 'Picture managed by their identity provider'
+            : undefined}
+        />
+        <span class="text-sm text-muted-foreground">Profile picture</span>
+      </div>
+    {/if}
     <form
       class="flex flex-col gap-2"
       method="POST"
