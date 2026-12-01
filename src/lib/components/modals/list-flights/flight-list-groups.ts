@@ -162,6 +162,12 @@ export const buildFlightListYears = <T extends FlightData>(
   }));
 };
 
+export const formatListYear = (year: number) =>
+  year === UNDATED_YEAR ? 'No date' : `${year}`;
+
+export const describeListYear = ({ year, flights }: FlightListYearSummary) =>
+  `${formatListYear(year)} · ${flights} ${flights === 1 ? 'flight' : 'flights'}`;
+
 /** Flattens the years into the blocks the list renders, plus a year index. */
 export const flattenFlightListYears = <T>(years: FlightListYear<T>[]) => {
   const blocks: FlightListBlock<T>[] = [];

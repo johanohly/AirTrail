@@ -25,11 +25,14 @@
     sortByDepartureDesc,
   } from './flight-list-groups';
   import { FlightListWindow } from './flight-list-window.svelte';
+  import { FlightListYears } from './flight-list-years.svelte';
   import { createFlightListAccess } from './flight-list-access';
   import MobileFlightList from './MobileFlightList.svelte';
   import PastFlightsDivider from './PastFlightsDivider.svelte';
+  import StickyYear from './StickyYear.svelte';
   import TailNumberLink from './TailNumberLink.svelte';
   import Toolbar from './Toolbar.svelte';
+  import YearRail from './YearRail.svelte';
 
   import { page as appPage } from '$app/state';
   import type { Airport } from '$lib/db/types';
@@ -187,6 +190,14 @@
           (block.startsYear ? 60 : 0) +
           (block.startsPastSection ? 41 : 0)
         : 89 * block.flights.length + (block.startsPastSection ? 33 : 1),
+  );
+
+  /** Height of the year pinned over the top of the list on phones. */
+  const PINNED_YEAR_HEIGHT = 56;
+  const years = new FlightListYears(
+    () => flightList,
+    listWindow,
+    () => ($isMediumScreen ? 0 : PINNED_YEAR_HEIGHT),
   );
 
   // Room for the most indicators any row has: 16px icons, 6px apart. Rows
@@ -424,6 +435,14 @@
   historyUrl={() => urlForView('flights')}
 >
   <div class="max-md:max-h-[calc(100dvh-200px)] max-md:overflow-auto">
+    {#if years.show && !$isMediumScreen}
+      <StickyYear
+        years={flightList.years}
+        current={years.current}
+        visible={listWindow.viewStart > 0}
+        onJump={years.jump}
+      />
+    {/if}
     <div class="flex flex-col gap-2 max-md:px-4 max-md:py-4">
       {#if hasTempFilters}
         <div class="flex flex-col gap-1">
@@ -523,7 +542,7 @@
       />
       <div class="h-[130px] sm:h-[90px]"></div>
     {:else}
-      <ScrollArea type="hover">
+      <ScrollArea type="hover" class={cn(years.show && 'md:mr-10')}>
         <div
           class="hidden outline-none md:grid md:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(12rem,1fr)_12px_minmax(var(--last-col,0px),auto)] lg:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(0,12rem)_12px_minmax(16rem,1fr)_12px_minmax(var(--last-col,0px),auto)] xl:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(0,12rem)_12px_minmax(0,12rem)_12px_minmax(18rem,1fr)_12px_minmax(var(--last-col,0px),auto)]"
           tabindex="-1"
@@ -683,6 +702,14 @@
         </div>
         <div class="h-[90px]"></div>
       </ScrollArea>
+    {/if}
+    {#if years.show && $isMediumScreen}
+      <YearRail
+        years={years.marks}
+        current={years.current}
+        viewportHeight={listWindow.viewEnd - listWindow.viewStart}
+        onJump={years.jump}
+      />
     {/if}
   </div>
 
