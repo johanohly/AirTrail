@@ -54,6 +54,15 @@ describe('processAvatar', () => {
     );
   });
 
+  it('rejects images over the pixel limit before decoding them', async () => {
+    const huge = await sharp({
+      create: { width: 8000, height: 6000, channels: 3, background: '#fff' },
+    })
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+    await expect(processAvatar(huge)).rejects.toThrow('40 megapixels');
+  });
+
   it('rejects oversized input', async () => {
     await expect(
       processAvatar(new Uint8Array(5 * 1024 * 1024 + 1)),

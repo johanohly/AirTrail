@@ -38,16 +38,19 @@ export const processAvatar = async (input: Uint8Array): Promise<Buffer> => {
     throw new AvatarError('Image is too large (max 5 MB)');
   }
 
-  let format: string | undefined;
+  // Reading the metadata only parses the header, so it is safe before the
+  // pixel check.
+  let metadata: sharp.Metadata;
   try {
-    ({ format } = await sharp(input, {
-      limitInputPixels: MAX_INPUT_PIXELS,
-    }).metadata());
+    metadata = await sharp(input, { limitInputPixels: false }).metadata();
   } catch {
     throw new AvatarError('File is not a supported image');
   }
-  if (!format || !ACCEPTED_FORMATS.includes(format)) {
+  if (!metadata.format || !ACCEPTED_FORMATS.includes(metadata.format)) {
     throw new AvatarError('Use a PNG, JPEG, WebP, GIF or AVIF image');
+  }
+  if ((metadata.width ?? 0) * (metadata.height ?? 0) > MAX_INPUT_PIXELS) {
+    throw new AvatarError('Image is too large (max 40 megapixels)');
   }
 
   try {
