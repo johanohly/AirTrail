@@ -2,6 +2,7 @@
   import { Check, ChevronRight, Search, X, Plus } from '@o7/icon';
 
   import {
+    customFilterDefinitions,
     FILTER_DEFINITIONS,
     FILTER_GROUPS,
     filterDefinition,
@@ -15,11 +16,13 @@
   import {
     clearFilter,
     createDefaultFilters,
+    customFilterKey,
     dateFilterSummary,
     filterOptions,
     filterScope,
     isFilterActive,
     operatorChoices,
+    optionFilters,
     optionFilterState,
     setOptionFilter,
   } from './model';
@@ -79,18 +82,38 @@
   // The filters only shape the options through the seat scope, so a string
   // key keeps other filter changes from rebuilding every option list.
   const scopeKey = $derived(JSON.stringify(filterScope(filters, seatUserId)));
+  const customDefinitions = $derived(customFilterDefinitions(flights ?? []));
+  // Keyed like the scope, so picking values doesn't rebuild every list.
+  const filteredCustomKey = $derived(customFilterKey(filters));
+  const optionDefinitions = $derived(
+    optionFilters(customDefinitions, filteredCustomKey.split(' ')),
+  );
   const options = $derived(
     filterOptions(flights ?? [], {
       scope: JSON.parse(scopeKey) as FilterScope,
       tempFilters,
+      definitions: optionDefinitions,
     }),
   );
 
   const visibleDefinitions = $derived(
-    FILTER_DEFINITIONS.filter(
-      (definition) => !(drilldownActive && 'replacedByDrilldown' in definition),
+    [
+      ...FILTER_DEFINITIONS.filter((definition) => definition.kind === 'date'),
+      ...optionDefinitions,
+    ].filter(
+      (definition) =>
+        !(
+          drilldownActive &&
+          definition.kind === 'option' &&
+          definition.replacedByDrilldown
+        ),
     ),
   );
+
+  // Custom fields are named by their label here, not the key their id holds.
+  const definitionLabel = (id: FilterId) =>
+    optionDefinitions.find((definition) => definition.id === id)?.label ??
+    filterDefinition(id).label;
 
   // An operator picked before any value, applied with the first value.
   let pendingOperator = $state<
@@ -139,7 +162,7 @@
         if (definition.kind !== 'option' || byName.includes(definition)) {
           return [];
         }
-        const matched = options[definition.id].filter((option) =>
+        const matched = (options[definition.id] ?? []).filter((option) =>
           matchesQuery(option, query),
         );
         return matched.length
@@ -178,7 +201,7 @@
 
   function selectedOptions(id: OptionFilterId) {
     const byValue = new Map(
-      options[id].map((option) => [option.value, option]),
+      (options[id] ?? []).map((option) => [option.value, option]),
     );
     return optionFilterState(filters, id).values.map(
       (value) => byValue.get(value) ?? { value, label: value, count: 0 },
@@ -197,8 +220,8 @@
 
   function filteredOptions(id: OptionFilterId) {
     const query = search.trim();
-    if (!query) return options[id];
-    return options[id].filter((option) => matchesQuery(option, query));
+    if (!query) return options[id] ?? [];
+    return (options[id] ?? []).filter((option) => matchesQuery(option, query));
   }
 
   function toggleValue(id: OptionFilterId, value: string) {
@@ -224,7 +247,7 @@
 
   const title = $derived.by(() => {
     if (screen.kind === 'subjects') return 'Add filter';
-    if (screen.kind === 'filter') return filterDefinition(screen.id).label;
+    if (screen.kind === 'filter') return definitionLabel(screen.id);
     if (screen.kind === 'date') return 'Date';
     return 'Filters';
   });
@@ -478,7 +501,7 @@
               <input
                 bind:value={search}
                 class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-                placeholder={`Search ${filterDefinition(id).label.toLowerCase()}`}
+                placeholder={`Search ${definitionLabel(id).toLowerCase()}`}
               />
             </label>
           </div>

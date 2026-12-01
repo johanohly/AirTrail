@@ -5,17 +5,21 @@ import {
   Calendar,
   CalendarCheck,
   CalendarDays,
+  CircleDot,
   Earth,
   Flag,
   Globe,
   Hash,
+  ListChecks,
   LocateFixed,
   PersonStanding,
   Plane,
   PlaneLanding,
   PlaneTakeoff,
+  TextCursorInput,
   Ticket,
   Timer,
+  ToggleLeft,
   UsersRound,
 } from '@o7/icon';
 import { Airlines } from '@o7/icon/material';
@@ -23,7 +27,11 @@ import type { Component } from 'svelte';
 
 import { COUNTRIES } from '$lib/data/countries';
 import { MONTHS, SHORT_MONTHS } from '$lib/data/datetime';
-import type { Airport, FlightPassenger } from '$lib/db/types';
+import type {
+  Airport,
+  FlightCustomFieldValue,
+  FlightPassenger,
+} from '$lib/db/types';
 import {
   ContinentMap,
   SeatClasses,
@@ -40,6 +48,7 @@ import {
   toTitleCase,
   type FlightData,
 } from '$lib/utils';
+import { CUSTOM_FIELD_TYPES, type FieldType } from '$lib/utils/custom-fields';
 import { flightReasonLabel } from '$lib/utils/flight-reasons';
 
 /*
@@ -95,6 +104,8 @@ export const FILTER_GROUPS = [
   { id: 'flight', label: 'Flight' },
   { id: 'seat', label: 'Seat' },
   { id: 'people', label: 'People' },
+  { id: 'flightFields', label: 'Flight fields' },
+  { id: 'passengerFields', label: 'Passenger fields' },
 ] as const;
 
 export type FilterGroupId = (typeof FILTER_GROUPS)[number]['id'];
@@ -483,25 +494,165 @@ export const FILTER_DEFINITIONS = [
   },
 ] as const satisfies readonly (OptionFilterDefinition | DateFilterDefinition)[];
 
-export type FilterDefinition = (typeof FILTER_DEFINITIONS)[number];
-export type FilterId = FilterDefinition['id'];
-export type OptionFilterId = Extract<
-  FilterDefinition,
+type BuiltInDefinition = (typeof FILTER_DEFINITIONS)[number];
+type BuiltInOptionFilterId = Extract<
+  BuiltInDefinition,
   { kind: 'option' }
 >['id'];
 
+type CustomFilterEntity = 'flight' | 'passenger';
+
+/*
+ * A custom field's filter id carries everything needed to read and match it,
+ * so active filters work without the field definitions at hand. The field type
+ * is part of it, as a field whose type changes holds different values.
+ */
+export type CustomFilterId =
+  `custom.${CustomFilterEntity}.${FieldType}.${string}`;
+
+export type OptionFilterId = BuiltInOptionFilterId | CustomFilterId;
+export type FilterId = BuiltInDefinition['id'] | CustomFilterId;
+/** An option filter, built in or for a custom field. */
+export type OptionFilter = OptionFilterDefinition & { id: OptionFilterId };
+export type FilterDefinition = BuiltInDefinition | OptionFilter;
+
 export const OPTION_FILTERS = FILTER_DEFINITIONS.filter(
   (definition) => definition.kind === 'option',
-) as readonly (OptionFilterDefinition & { id: OptionFilterId })[];
+) as readonly (OptionFilter & { id: BuiltInOptionFilterId })[];
 
-const DEFINITIONS_BY_ID = new Map<FilterId, FilterDefinition>(
+const CUSTOM_FIELD_ICONS: Record<FieldType, FilterIconComponent> = {
+  text: TextCursorInput,
+  textarea: TextCursorInput,
+  number: Hash,
+  boolean: ToggleLeft,
+  date: CalendarDays,
+  select: CircleDot,
+  'multi-select': ListChecks,
+  airport: PlaneTakeoff,
+  airline: Airlines,
+  aircraft: Plane,
+};
+
+const CUSTOM_FILTER_ID =
+  /^custom\.(flight|passenger)\.([a-z-]+)\.([a-z0-9_]+)$/;
+
+const parseCustomFilterId = (id: string) => {
+  const match = CUSTOM_FILTER_ID.exec(id);
+  const fieldType = match?.[2] as FieldType | undefined;
+  if (!match || !fieldType || !CUSTOM_FIELD_TYPES.includes(fieldType)) {
+    return null;
+  }
+  return {
+    entity: match[1] as CustomFilterEntity,
+    fieldType,
+    key: match[3]!,
+  };
+};
+
+export const isCustomFilterId = (id: string): id is CustomFilterId =>
+  parseCustomFilterId(id) !== null;
+
+const customValues = (
+  entries: FlightCustomFieldValue[] | undefined,
+  key: string,
+): FlightValue[] => {
+  const value = entries?.find((entry) => entry.key === key)?.value;
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === 'string') return [value.trim()];
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return [String(value)];
+  }
+  return [];
+};
+
+const customFilterDefinition = (
+  id: CustomFilterId,
+  label: string,
+): OptionFilter => {
+  const { entity, fieldType, key } = parseCustomFilterId(id)!;
+  return {
+    kind: 'option',
+    id,
+    label,
+    group: entity === 'flight' ? 'flightFields' : 'passengerFields',
+    icon: CUSTOM_FIELD_ICONS[fieldType],
+    multi: fieldType === 'multi-select',
+    values:
+      entity === 'flight'
+        ? (flight) => customValues(flight.customFieldValues, key)
+        : (flight, scope) =>
+            scopedPassengers(flight, scope).flatMap((passenger) =>
+              customValues(passenger.customFieldValues, key),
+            ),
+    known:
+      fieldType === 'boolean'
+        ? [
+            { value: 'true', label: 'Yes' },
+            { value: 'false', label: 'No' },
+          ]
+        : undefined,
+    compare:
+      fieldType === 'number'
+        ? byValueNatural
+        : fieldType === 'date'
+          ? byValueDescending
+          : undefined,
+  };
+};
+
+/*
+ * A filter for each custom field these flights hold a value for, flight
+ * fields first, in their settings order. Long text reads as notes rather than
+ * a set of values, so it isn't offered.
+ */
+export const customFilterDefinitions = (
+  flights: FlightData[],
+): OptionFilter[] => {
+  const fields = new Map<CustomFilterId, { label: string; order: number }>();
+  const collect = (
+    entity: CustomFilterEntity,
+    entries: FlightCustomFieldValue[] = [],
+  ) => {
+    for (const { key, label, fieldType, order } of entries) {
+      if (fieldType === 'textarea') continue;
+      const id: CustomFilterId = `custom.${entity}.${fieldType}.${key}`;
+      if (!fields.has(id)) fields.set(id, { label, order });
+    }
+  };
+  for (const flight of flights) {
+    collect('flight', flight.customFieldValues);
+    for (const passenger of flight.passengers) {
+      collect('passenger', passenger.customFieldValues);
+    }
+  }
+  return Array.from(fields)
+    .sort(
+      ([idA, a], [idB, b]) =>
+        Number(idA.startsWith('custom.passenger')) -
+          Number(idB.startsWith('custom.passenger')) ||
+        a.order - b.order ||
+        a.label.localeCompare(b.label),
+    )
+    .map(([id, { label }]) => customFilterDefinition(id, label));
+};
+
+const DEFINITIONS_BY_ID = new Map<string, FilterDefinition>(
   FILTER_DEFINITIONS.map((definition) => [definition.id, definition]),
 );
 
-export const filterDefinition = (id: FilterId) => DEFINITIONS_BY_ID.get(id)!;
+/*
+ * A custom field's definition rebuilt from its id names the field by its key;
+ * the menus take the label from `customFilterDefinitions`.
+ */
+export const filterDefinition = (id: FilterId): FilterDefinition =>
+  DEFINITIONS_BY_ID.get(id) ??
+  customFilterDefinition(id as CustomFilterId, parseCustomFilterId(id)!.key);
 
 export const optionFilterDefinition = (id: OptionFilterId) =>
-  filterDefinition(id) as OptionFilterDefinition & { id: OptionFilterId };
+  filterDefinition(id) as OptionFilter;
+
+export const isOptionFilterId = (id: string): id is OptionFilterId =>
+  isCustomFilterId(id) || DEFINITIONS_BY_ID.get(id)?.kind === 'option';
 
 /** A flight's values for a filter, as option values. */
 export const flightValues = (

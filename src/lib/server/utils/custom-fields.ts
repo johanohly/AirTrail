@@ -373,10 +373,10 @@ const loadEntityNames = async (
 };
 
 /*
- * Only `flight.list` attaches custom field values, for the flight list. Shares,
- * the API and backups go through the base flight query and never see them.
- * The flight ids go in as one array parameter, because a parameter per flight
- * would hit Postgres's 65535 limit on large instances.
+ * Only `flight.list` attaches custom field values, for the flight list and its
+ * filters. Shares, the API and backups go through the base flight query and
+ * never see them. The ids go in as one array parameter, because a parameter
+ * per flight would hit Postgres's 65535 limit on large instances.
  */
 export const attachFlightCustomFieldValues = async (
   db: Kysely<DB>,
@@ -384,33 +384,67 @@ export const attachFlightCustomFieldValues = async (
 ): Promise<Flight[]> => {
   if (!flights.length) return flights;
 
-  const flightIds = flights.map((flight) => String(flight.id));
-  const rows = await db
-    .selectFrom('customFieldValue as v')
-    .innerJoin('customFieldDefinition as d', 'd.id', 'v.fieldId')
-    .select(['v.entityId', 'v.value', 'd.label', 'd.fieldType'])
-    .where('v.entityType', '=', 'flight')
-    .where('d.active', '=', true)
-    .where('v.entityId', '=', sql<string>`any(${flightIds}::text[])`)
-    .orderBy('d.order')
-    .orderBy('d.label')
-    .execute();
+  const loadValues = async (entityType: EntityType, entityIds: string[]) => {
+    if (!entityIds.length) return new Map<string, FlightCustomFieldValue[]>();
 
-  const names = await loadEntityNames(db, rows);
-  const valuesByFlight = new Map<string, FlightCustomFieldValue[]>();
-  for (const row of rows) {
-    const value = isEntityTable(row.fieldType)
-      ? names[row.fieldType].get(row.value as number)
-      : row.value;
-    if (isCustomFieldValueEmpty(value)) continue;
+    const rows = await db
+      .selectFrom('customFieldValue as v')
+      .innerJoin('customFieldDefinition as d', 'd.id', 'v.fieldId')
+      .select([
+        'v.entityId',
+        'v.value',
+        'd.key',
+        'd.label',
+        'd.fieldType',
+        'd.order',
+      ])
+      .where('v.entityType', '=', entityType)
+      .where('d.active', '=', true)
+      .where('v.entityId', '=', sql<string>`any(${entityIds}::text[])`)
+      .orderBy('d.order')
+      .orderBy('d.label')
+      .execute();
 
-    const values = valuesByFlight.get(row.entityId) ?? [];
-    values.push({ label: row.label, fieldType: row.fieldType, value });
-    valuesByFlight.set(row.entityId, values);
-  }
+    const names = await loadEntityNames(db, rows);
+    const valuesByEntity = new Map<string, FlightCustomFieldValue[]>();
+    for (const row of rows) {
+      const value = isEntityTable(row.fieldType)
+        ? names[row.fieldType].get(row.value as number)
+        : row.value;
+      if (isCustomFieldValueEmpty(value)) continue;
+
+      const values = valuesByEntity.get(row.entityId) ?? [];
+      values.push({
+        key: row.key,
+        label: row.label,
+        fieldType: row.fieldType,
+        order: row.order,
+        value,
+      });
+      valuesByEntity.set(row.entityId, values);
+    }
+    return valuesByEntity;
+  };
+
+  const [flightValues, passengerValues] = await Promise.all([
+    loadValues(
+      'flight',
+      flights.map((flight) => String(flight.id)),
+    ),
+    loadValues(
+      'flight_passenger',
+      flights.flatMap((flight) =>
+        flight.passengers.map((passenger) => String(passenger.id)),
+      ),
+    ),
+  ]);
 
   return flights.map((flight) => ({
     ...flight,
-    customFieldValues: valuesByFlight.get(String(flight.id)) ?? [],
+    passengers: flight.passengers.map((passenger) => ({
+      ...passenger,
+      customFieldValues: passengerValues.get(String(passenger.id)) ?? [],
+    })),
+    customFieldValues: flightValues.get(String(flight.id)) ?? [],
   }));
 };

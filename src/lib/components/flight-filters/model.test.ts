@@ -2,7 +2,11 @@ import { TZDate } from '@date-fns/tz';
 import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vitest';
 
-import type { OptionFilterId } from './definitions';
+import {
+  customFilterDefinitions,
+  type CustomFilterId,
+  type OptionFilterId,
+} from './definitions';
 import {
   activeDatePreset,
   bitsFiltersToFlightFilters,
@@ -13,6 +17,7 @@ import {
   filterScope,
   flightFiltersToBits,
   flightMatcher,
+  optionFilters,
   optionFilterState,
   perYearFilters,
   selectedFilterYears,
@@ -22,6 +27,7 @@ import {
 } from './model';
 import { createDefaultTempFilters, type FlightFilters } from './types';
 
+import type { FlightCustomFieldValue } from '$lib/db/types';
 import type { FiltersState } from '$lib/primitives';
 import type { FlightData } from '$lib/utils';
 
@@ -40,7 +46,9 @@ type FlightInput = {
     seatClass?: string;
     seatNumber?: string;
     flightReason?: string;
+    custom?: FlightCustomFieldValue[];
   }>;
+  custom?: FlightCustomFieldValue[];
 };
 
 const airport = ([id, country, continent]: [number, string, string]) => ({
@@ -62,6 +70,7 @@ const flight = ({
   distance = 900,
   flightNumber,
   passengers = [{ userId: 'maya' }],
+  custom = [],
 }: FlightInput = {}) => {
   const day = new TZDate(date, 'UTC');
   return {
@@ -92,7 +101,9 @@ const flight = ({
       seatClass: passenger.seatClass ?? null,
       seatNumber: passenger.seatNumber ?? null,
       flightReason: passenger.flightReason ?? null,
+      customFieldValues: passenger.custom ?? [],
     })),
+    customFieldValues: custom,
   } as unknown as FlightData;
 };
 
@@ -518,5 +529,149 @@ describe('year filter', () => {
     const fromDate = new CalendarDate(2025, 2, 1);
     const ranged = cloneFlightFilters(createDefaultFilters(), { fromDate });
     expect(perYearFilters(ranged).fromDate).toEqual(fromDate);
+  });
+});
+
+describe('custom field filters', () => {
+  const status = (value: string): FlightCustomFieldValue => ({
+    key: 'status',
+    label: 'Status',
+    fieldType: 'select',
+    order: 0,
+    value,
+  });
+  const extras = (value: string[]): FlightCustomFieldValue => ({
+    key: 'extras',
+    label: 'Extras',
+    fieldType: 'multi-select',
+    order: 0,
+    value,
+  });
+  const STATUS: CustomFilterId = 'custom.flight.select.status';
+  const EXTRAS: CustomFilterId = 'custom.flight.multi-select.extras';
+  const MEAL: CustomFilterId = 'custom.passenger.select.meal';
+
+  const flights = [
+    flight({ id: 1, custom: [status('Taken'), extras(['Wifi', 'Lounge'])] }),
+    flight({ id: 2, custom: [status('Cancelled'), extras(['Wifi'])] }),
+    flight({ id: 3 }),
+  ];
+
+  it('hides flights by a select value, keeping ones without a value', () => {
+    expect(
+      matchingIds(flights, withOption(STATUS, ['Cancelled'], 'is not')),
+    ).toEqual([1, 3]);
+    expect(matchingIds(flights, withOption(STATUS, ['Taken']))).toEqual([1]);
+  });
+
+  it('gives multi-select fields the include and exclude operators', () => {
+    const empty = createDefaultFilters();
+    expect(optionFilterState(empty, EXTRAS).operator).toBe('include');
+    expect(
+      matchingIds(
+        flights,
+        withOption(EXTRAS, ['Wifi', 'Lounge'], 'include all of'),
+      ),
+    ).toEqual([1]);
+  });
+
+  it("reads the shown user's passenger field", () => {
+    const meal = (value: string): FlightCustomFieldValue => ({
+      key: 'meal',
+      label: 'Meal',
+      fieldType: 'select',
+      order: 0,
+      value,
+    });
+    const shared = [
+      flight({
+        id: 1,
+        passengers: [
+          { userId: 'maya', custom: [meal('Vegan')] },
+          { userId: 'jonas', custom: [meal('Kosher')] },
+        ],
+      }),
+    ];
+    const kosher = withOption(MEAL, ['Kosher']);
+    expect(matchingIds(shared, kosher, { seatUserId: 'maya' })).toEqual([]);
+    expect(matchingIds(shared, kosher)).toEqual([1]);
+  });
+
+  it('offers the fields the flights hold in settings order, except long text', () => {
+    const fields = [
+      flight({
+        id: 1,
+        custom: [
+          status('Taken'),
+          {
+            key: 'notes',
+            label: 'Notes',
+            fieldType: 'textarea',
+            order: 0,
+            value: 'x',
+          },
+          {
+            key: 'lounge',
+            label: 'Lounge',
+            fieldType: 'boolean',
+            order: 1,
+            value: true,
+          },
+        ],
+        passengers: [
+          {
+            userId: 'maya',
+            custom: [
+              {
+                key: 'meal',
+                label: 'Meal',
+                fieldType: 'select',
+                order: 0,
+                value: 'Veg',
+              },
+            ],
+          },
+        ],
+      }),
+    ];
+    const definitions = customFilterDefinitions(fields);
+    expect(definitions.map(({ id, label }) => [id, label])).toEqual([
+      [STATUS, 'Status'],
+      ['custom.flight.boolean.lounge', 'Lounge'],
+      [MEAL, 'Meal'],
+    ]);
+
+    const options = filterOptions(fields, {
+      scope: filterScope(createDefaultFilters()),
+      definitions,
+    });
+    expect(options['custom.flight.boolean.lounge']).toEqual([
+      { value: 'true', label: 'Yes', count: 1 },
+    ]);
+  });
+
+  it('keeps an active filter listed once no flight holds the field', () => {
+    const filters = withOption(STATUS, ['Taken']);
+    expect(
+      optionFilters([], Object.keys(filters.options))
+        .map(({ id }) => id)
+        .at(-1),
+    ).toBe(STATUS);
+  });
+
+  it('round-trips through the filter bar state', () => {
+    const filters = withOption(EXTRAS, ['Wifi'], 'exclude');
+    const bits = flightFiltersToBits(filters);
+    expect(bits).toEqual([
+      {
+        columnId: EXTRAS,
+        type: 'multiOption',
+        operator: 'exclude',
+        values: ['Wifi'],
+      },
+    ]);
+    expect(
+      bitsFiltersToFlightFilters(bits, createDefaultFilters()).options,
+    ).toEqual(filters.options);
   });
 });

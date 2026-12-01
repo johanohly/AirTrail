@@ -177,12 +177,48 @@ describe('buildFlightIndicators', () => {
   it('lists custom field values one per line', () => {
     const withFields = flight({
       customFieldValues: [
-        { label: 'Booking', fieldType: 'text', value: ' ABC123 ' },
-        { label: 'Lounge', fieldType: 'boolean', value: false },
-        { label: 'Extras', fieldType: 'multi-select', value: ['Wifi', 'Meal'] },
-        { label: 'Booked on', fieldType: 'date', value: '2026-01-31' },
-        { label: 'Via', fieldType: 'airport', value: 'Heathrow' },
-        { label: 'Miles', fieldType: 'number', value: 1200 },
+        {
+          key: 'booking',
+          label: 'Booking',
+          fieldType: 'text',
+          order: 0,
+          value: ' ABC123 ',
+        },
+        {
+          key: 'lounge',
+          label: 'Lounge',
+          fieldType: 'boolean',
+          order: 0,
+          value: false,
+        },
+        {
+          key: 'extras',
+          label: 'Extras',
+          fieldType: 'multi-select',
+          order: 0,
+          value: ['Wifi', 'Meal'],
+        },
+        {
+          key: 'booked_on',
+          label: 'Booked on',
+          fieldType: 'date',
+          order: 0,
+          value: '2026-01-31',
+        },
+        {
+          key: 'via',
+          label: 'Via',
+          fieldType: 'airport',
+          order: 0,
+          value: 'Heathrow',
+        },
+        {
+          key: 'miles',
+          label: 'Miles',
+          fieldType: 'number',
+          order: 0,
+          value: 1200,
+        },
       ],
     });
     const indicator = buildFlightIndicators(withFields, {
@@ -202,7 +238,13 @@ describe('buildFlightIndicators', () => {
   it('formats custom date values with the date preference', () => {
     const withDate = flight({
       customFieldValues: [
-        { label: 'Booked on', fieldType: 'date', value: '2026-01-31' },
+        {
+          key: 'booked_on',
+          label: 'Booked on',
+          fieldType: 'date',
+          order: 0,
+          value: '2026-01-31',
+        },
       ],
     });
     expect(
@@ -215,8 +257,20 @@ describe('buildFlightIndicators', () => {
   it('skips the custom fields indicator when every value is blank', () => {
     const blank = flight({
       customFieldValues: [
-        { label: 'Booking', fieldType: 'text', value: '   ' },
-        { label: 'Extras', fieldType: 'multi-select', value: [] },
+        {
+          key: 'booking',
+          label: 'Booking',
+          fieldType: 'text',
+          order: 0,
+          value: '   ',
+        },
+        {
+          key: 'extras',
+          label: 'Extras',
+          fieldType: 'multi-select',
+          order: 0,
+          value: [],
+        },
       ],
     });
     expect(keys(blank)).toEqual([]);

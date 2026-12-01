@@ -58,14 +58,19 @@ export type Airline = Selectable<airline>;
 export type Airport = Selectable<airport>;
 export type CreateAirport = Insertable<airport>;
 export type FlightPassengerRecord = Selectable<flight_passenger>;
-export type FlightPassenger = FlightPassengerRecord & {
-  user: Pick<User, 'id' | 'displayName' | 'username' | 'avatarHash'> | null;
-};
 export type FlightCustomFieldValue = {
+  key: string;
   label: string;
   fieldType: FieldType;
+  /** The field's position in the settings list. */
+  order: number;
   /** Airport, airline and aircraft values hold the name instead of the id. */
   value: unknown;
+};
+export type FlightPassenger = FlightPassengerRecord & {
+  user: Pick<User, 'id' | 'displayName' | 'username' | 'avatarHash'> | null;
+  /** Only `flight.list` attaches these, for the flight list and its filters. */
+  customFieldValues?: FlightCustomFieldValue[];
 };
 export type Flight = Omit<
   Selectable<flight>,
@@ -78,7 +83,7 @@ export type Flight = Omit<
   airline: Airline | null;
   /** Kilometres measured along the stored track, if there is one. */
   trackDistance: number | null;
-  /** Only `flight.list` attaches these, for the flight list. */
+  /** Only `flight.list` attaches these, for the flight list and its filters. */
   customFieldValues?: FlightCustomFieldValue[];
 };
 export type FlightTrack = Selectable<flight_track>;
