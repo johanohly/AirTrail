@@ -34,11 +34,20 @@ export type FlightListYear<T> = {
   groups: LayoverGroup<T>[];
 };
 
-export type FlightListPage<T> = {
-  /** Zero-based index of the first flight in the complete sorted list. */
-  firstFlightIndex: number;
-  flights: T[];
-  years: FlightListYear<T>[];
+/** One layover group as the windowed list renders it, with what sits above it. */
+export type FlightListBlock<T> = LayoverGroup<T> & {
+  /** Position in the whole list. */
+  index: number;
+  year: number;
+  /** The first group of its year, so the year's heading sits above it. */
+  startsYear: boolean;
+};
+
+export type FlightListYearSummary = {
+  year: number;
+  flights: number;
+  /** Index of the year's first block. */
+  firstBlock: number;
 };
 
 /** Newest first, in the order every flight list in the app shares. */
@@ -153,53 +162,26 @@ export const buildFlightListYears = <T extends FlightData>(
   }));
 };
 
-/** Packs complete layover groups into pages without losing divider metadata. */
-export const paginateFlightListYears = <T>(
-  years: FlightListYear<T>[],
-  pageSize: number,
-): FlightListPage<T>[] => {
-  if (!Number.isInteger(pageSize) || pageSize < 1) {
-    throw new RangeError('pageSize must be a positive integer');
+/** Flattens the years into the blocks the list renders, plus a year index. */
+export const flattenFlightListYears = <T>(years: FlightListYear<T>[]) => {
+  const blocks: FlightListBlock<T>[] = [];
+  const summaries: FlightListYearSummary[] = [];
+
+  for (const { year, groups } of years) {
+    summaries.push({
+      year,
+      flights: groups.reduce((sum, group) => sum + group.flights.length, 0),
+      firstBlock: blocks.length,
+    });
+    groups.forEach((group, index) =>
+      blocks.push({
+        ...group,
+        index: blocks.length,
+        year,
+        startsYear: index === 0,
+      }),
+    );
   }
 
-  const pages: FlightListPage<T>[] = [];
-  let currentPage: FlightListPage<T> | null = null;
-  let flightsBeforePage = 0;
-
-  const finishPage = () => {
-    if (!currentPage) return;
-    pages.push(currentPage);
-    flightsBeforePage += currentPage.flights.length;
-    currentPage = null;
-  };
-
-  for (const year of years) {
-    for (const group of year.groups) {
-      if (
-        currentPage &&
-        currentPage.flights.length > 0 &&
-        currentPage.flights.length + group.flights.length > pageSize
-      ) {
-        finishPage();
-      }
-
-      currentPage ??= {
-        firstFlightIndex: flightsBeforePage,
-        flights: [],
-        years: [],
-      };
-
-      let pageYear = currentPage.years.at(-1);
-      if (!pageYear || pageYear.year !== year.year) {
-        pageYear = { year: year.year, groups: [] };
-        currentPage.years.push(pageYear);
-      }
-
-      pageYear.groups.push(group);
-      currentPage.flights.push(...group.flights);
-    }
-  }
-
-  finishPage();
-  return pages;
+  return { blocks, years: summaries };
 };

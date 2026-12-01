@@ -1,5 +1,4 @@
 <script lang="ts">
-  import autoAnimate from '@formkit/auto-animate';
   import {
     ArrowDown,
     ArrowLeftRight,
@@ -12,18 +11,20 @@
     Trash2,
     X,
   } from '@o7/icon/lucide';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   import DeleteFlightModal from './DeleteFlightModal.svelte';
   import EditFlightAction from './EditFlightAction.svelte';
   import EmptyFlightsState from './EmptyFlightsState.svelte';
   import { buildFlightIndicators } from './flight-indicators';
   import FlightIndicators from './FlightIndicators.svelte';
+  import { growOnlyEdgeColumns } from './grow-only-columns';
   import {
     buildFlightListYears,
-    paginateFlightListYears,
+    flattenFlightListYears,
     sortByDepartureDesc,
   } from './flight-list-groups';
+  import { FlightListWindow } from './flight-list-window.svelte';
   import { createFlightListAccess } from './flight-list-access';
   import MobileFlightList from './MobileFlightList.svelte';
   import PastFlightsDivider from './PastFlightsDivider.svelte';
@@ -55,6 +56,7 @@
     appConfig,
     flightAddedState,
     flightListFocusState,
+    flightScopeState,
   } from '$lib/state.svelte';
   import {
     cn,
@@ -163,32 +165,58 @@
     );
   });
 
-  const flightsPerPage = 20;
-  let page = $state(1);
   let flightListReferenceTime = $state(new Date());
 
   $effect(() => {
     if (open) flightListReferenceTime = new Date();
   });
 
-  const flightListPages = $derived.by(() => {
-    const years = buildFlightListYears(
-      formattedFlights,
-      flightListReferenceTime,
-    );
-    return paginateFlightListYears(years, flightsPerPage);
+  const flightList = $derived(
+    flattenFlightListYears(
+      buildFlightListYears(formattedFlights, flightListReferenceTime),
+    ),
+  );
+
+  // Rough heights of a block until it has rendered once and been measured.
+  const listWindow = new FlightListWindow(
+    () => flightList.blocks,
+    (block) =>
+      $isMediumScreen
+        ? 8 +
+          70 * block.flights.length +
+          (block.startsYear ? 60 : 0) +
+          (block.startsPastSection ? 41 : 0)
+        : 89 * block.flights.length + (block.startsPastSection ? 33 : 1),
+  );
+
+  // Room for the most indicators any row has: 16px icons, 6px apart. Rows
+  // with fewer would otherwise narrow the last column as they scroll past.
+  const indicatorSlot = $derived(
+    Math.max(
+      0,
+      22 * Math.max(0, ...formattedFlights.map((f) => f.indicators.length)) - 6,
+    ),
+  );
+
+  // A new filter is a new list, so it starts from the top. A refetch after an
+  // edit leaves the filters alone and keeps the reader where they were.
+  const filterKey = $derived(
+    JSON.stringify([filters, tempFilters, flightScopeState.current]),
+  );
+  let previousFilterKey: string | undefined;
+  $effect(() => {
+    const key = filterKey;
+    untrack(() => {
+      if (
+        open &&
+        previousFilterKey !== undefined &&
+        key !== previousFilterKey
+      ) {
+        listWindow.scrollToTop();
+      }
+      previousFilterKey = key;
+    });
   });
-  const currentFlightListPage = $derived(flightListPages[page - 1]);
-  const flightsByYear = $derived(currentFlightListPage?.years ?? []);
-  const showingFrom = $derived(
-    currentFlightListPage ? currentFlightListPage.firstFlightIndex + 1 : 0,
-  );
-  const showingTo = $derived(
-    currentFlightListPage
-      ? currentFlightListPage.firstFlightIndex +
-          currentFlightListPage.flights.length
-      : 0,
-  );
 
   let selecting = $state(false);
 
@@ -236,17 +264,17 @@
       timers.add(timer);
     };
 
-    const targetPage = flightListPages.findIndex((candidate) =>
-      candidate.flights.some((flight) => flight.id === flightId),
+    const targetBlock = flightList.blocks.findIndex((block) =>
+      block.flights.some((flight) => flight.id === flightId),
     );
-    if (targetPage >= 0) page = targetPage + 1;
 
     // Poll until the row is mounted (on mobile the list opens in a drawer that
     // animates in, so it isn't in the DOM for the first few frames), then scroll
-    // to it and highlight. Re-scroll once more after a beat because the desktop
-    // grid paginates via auto-animate, so the row's position isn't final yet.
+    // to it and highlight. Re-scroll once more after a beat because rows above
+    // it are measured as they render, so its position isn't final yet.
     const focusRow = (attempts = 0) => {
       const row = document.getElementById(`flight-list-row-${flightId}`);
+      if (!row && targetBlock >= 0) listWindow.scrollToBlock(targetBlock);
       if (row && row.getBoundingClientRect().height > 0) {
         highlightedRow = row;
         highlightElement(row, {
@@ -277,7 +305,7 @@
   let mobileEditOpen = $state(false);
 
   // Reference to MobileFlightList for resetting swipeable rows
-  let mobileFlightListRef: MobileFlightList | undefined = $state();
+  let mobileFlightListRef: { resetAllRows: () => void } | undefined = $state();
 
   const handleMobileEdit = (flight: { id: number }) => {
     const originalFlight = filteredFlights.find((f) => f.id === flight.id);
@@ -453,10 +481,6 @@
         bind:flights
         bind:selecting
         bind:selectedFlights
-        bind:page
-        pageCount={flightListPages.length}
-        {showingFrom}
-        {showingTo}
         {hasTempFilters}
         numOfFlights={filteredFlights.length}
         canSelect={canBulkDelete}
@@ -471,7 +495,7 @@
             }}
       />
     </div>
-    {#if flightsByYear.length === 0}
+    {#if flightList.blocks.length === 0}
       <EmptyFlightsState
         {flights}
         {hasTempFilters}
@@ -485,7 +509,7 @@
     {:else if !$isMediumScreen}
       <MobileFlightList
         bind:this={mobileFlightListRef}
-        {flightsByYear}
+        {listWindow}
         selecting={canBulkDelete ? selecting : false}
         bind:selectedFlights
         onEdit={handleMobileEdit}
@@ -501,30 +525,36 @@
     {:else}
       <ScrollArea type="hover">
         <div
-          class={cn(
-            'hidden gap-y-2 md:grid md:grid-cols-[max-content_12px_minmax(12rem,1fr)_12px_auto] lg:grid-cols-[max-content_12px_minmax(0,12rem)_12px_minmax(16rem,1fr)_12px_auto] xl:grid-cols-[max-content_12px_minmax(0,12rem)_12px_minmax(0,12rem)_12px_minmax(18rem,1fr)_12px_auto]',
-            {
-              'gap-y-4': showPassengerDetails,
-            },
-          )}
-          use:autoAnimate
+          class="hidden outline-none md:grid md:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(12rem,1fr)_12px_minmax(var(--last-col,0px),auto)] lg:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(0,12rem)_12px_minmax(16rem,1fr)_12px_minmax(var(--last-col,0px),auto)] xl:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(0,12rem)_12px_minmax(0,12rem)_12px_minmax(18rem,1fr)_12px_minmax(var(--last-col,0px),auto)]"
+          tabindex="-1"
+          use:listWindow.attach
+          use:growOnlyEdgeColumns={listWindow.range}
         >
-          {#each flightsByYear as { year, groups } (year)}
-            {#if groups[0]?.startsPastSection}
-              <PastFlightsDivider class="col-span-full" />
-            {/if}
-            {#if year !== 0}
-              <LabelledSeparator class="col-span-full mt-4">
-                <h3
-                  class="border px-4 py-1 rounded-full border-dashed text-sm font-medium leading-7"
-                >
-                  {year}
-                </h3>
-              </LabelledSeparator>
-            {/if}
-            {#each groups as group, groupIndex (group.key)}
-              {#if group.startsPastSection && groupIndex > 0}
+          <div
+            class="col-span-full"
+            style:height="{listWindow.padTop}px"
+            aria-hidden="true"
+          ></div>
+          {#each listWindow.visible as group (group.key)}
+            <div
+              class={cn(
+                'col-span-full grid grid-cols-subgrid gap-y-2',
+                showPassengerDetails && 'gap-y-4',
+                group.index > 0 && (showPassengerDetails ? 'pt-4' : 'pt-2'),
+              )}
+              use:listWindow.measure={group.key}
+            >
+              {#if group.startsPastSection}
                 <PastFlightsDivider class="col-span-full" />
+              {/if}
+              {#if group.startsYear && group.year !== 0}
+                <LabelledSeparator class="col-span-full mt-4">
+                  <h3
+                    class="border px-4 py-1 rounded-full border-dashed text-sm font-medium leading-7"
+                  >
+                    {group.year}
+                  </h3>
+                </LabelledSeparator>
               {/if}
               <!-- Legs connected by a layover share one block: the grid gap and
                    the borders between them are dropped. -->
@@ -614,7 +644,7 @@
                                 >
                                   <div class="flex flex-col items-center">
                                     <Plane size="20" />
-                                    <span class="text-xs"
+                                    <span class="whitespace-nowrap text-xs"
                                       >{flight.durationDisplay}</span
                                     >
                                   </div>
@@ -629,7 +659,12 @@
                       <div
                         class="hidden items-center justify-end gap-3 md:flex"
                       >
-                        <FlightIndicators indicators={flight.indicators} />
+                        <div
+                          class="flex justify-end"
+                          style:min-width="{indicatorSlot}px"
+                        >
+                          <FlightIndicators indicators={flight.indicators} />
+                        </div>
                         {#if !readonly}
                           {@render actions(flight)}
                         {/if}
@@ -638,8 +673,13 @@
                   </div>
                 {/each}
               </div>
-            {/each}
+            </div>
           {/each}
+          <div
+            class="col-span-full"
+            style:height="{listWindow.padBottom}px"
+            aria-hidden="true"
+          ></div>
         </div>
         <div class="h-[90px]"></div>
       </ScrollArea>

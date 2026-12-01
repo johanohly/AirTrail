@@ -1,11 +1,6 @@
 <script lang="ts">
   import NumberFlow from '@number-flow/svelte';
-  import {
-    ChevronLeft,
-    ChevronRight,
-    SquareDashedMousePointer,
-    X,
-  } from '@o7/icon/lucide';
+  import { SquareDashedMousePointer, X } from '@o7/icon/lucide';
   import { Plus } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
@@ -36,10 +31,6 @@
     flights = $bindable(),
     filters = $bindable(),
     tempFilters = $bindable(),
-    page = $bindable(),
-    pageCount,
-    showingFrom,
-    showingTo,
     numOfFlights,
     selecting = $bindable(),
     selectedFlights = $bindable(),
@@ -51,10 +42,6 @@
     flights: FlightData[];
     filters?: FlightFilters;
     tempFilters?: TempFilters;
-    page: number;
-    pageCount: number;
-    showingFrom: number;
-    showingTo: number;
     numOfFlights: number;
     selecting: boolean;
     selectedFlights: number[];
@@ -93,7 +80,6 @@
     }
     selecting = false;
     selectedFlights = [];
-    page = 1;
   };
 
   const scopeLabel = $derived.by(() => {
@@ -103,13 +89,6 @@
       return scopedUser ? scopedUser.displayName : 'One user';
     }
     return 'Mine';
-  });
-
-  // Ensure page is within bounds even after filtering
-  $effect(() => {
-    if (page > pageCount && pageCount !== 0) {
-      page = pageCount;
-    }
   });
 
   const deleteSelectedFlights = async () => {
@@ -262,51 +241,18 @@
             transition={{ type: 'spring', duration: 0.35, bounce: 0.08 }}
           >
             <div class="grid">
-              <!-- Idle state: pagination -->
+              <!-- Idle state: flight count -->
               <div
                 class={`col-start-1 row-start-1 transition-[opacity,transform] duration-100 ${selecting ? 'pointer-events-none h-0 overflow-hidden opacity-0' : 'px-4 py-3.5'}`}
               >
-                <!-- Row 1: "Viewing X-Y of Z flights" + Previous/Next -->
                 <div
-                  class="flex items-center justify-between gap-2 text-sm leading-6 text-muted-foreground"
+                  class="flex min-h-8 items-center justify-between gap-2 text-sm leading-6 text-muted-foreground"
                 >
                   <div>
-                    <span class="hidden sm:inline-block">Viewing</span>
-                    {' '}
-                    {#if numOfFlights > 0}
-                      <span class="font-medium text-foreground tabular-nums">
-                        <NumberFlow value={showingFrom} />-<NumberFlow
-                          value={showingTo}
-                        />
-                      </span>
-                      {' '}of{' '}
-                    {/if}
                     <span class="font-medium text-foreground tabular-nums">
                       <NumberFlow value={numOfFlights} />
                     </span>
                     {' '}{numOfFlights === 1 ? 'flight' : 'flights'}
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <Button
-                      onclick={() => {
-                        page = Math.max(1, page - 1);
-                      }}
-                      disabled={page === 1}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      onclick={() => {
-                        page = Math.min(pageCount, page + 1);
-                      }}
-                      disabled={page === pageCount || pageCount === 0}
-                      variant="outline"
-                      size="sm"
-                    >
-                      Next
-                    </Button>
                   </div>
                 </div>
                 <!-- Row 2 (mobile only): Create + Select -->
