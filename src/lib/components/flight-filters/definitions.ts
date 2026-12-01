@@ -577,6 +577,13 @@ const customValues = (
   return [];
 };
 
+const CUSTOM_FIELD_COMPARE: Partial<
+  Record<FieldType, OptionFilter['compare']>
+> = {
+  number: byValueNatural,
+  date: byValueDescending,
+};
+
 const customFilterDefinition = ({
   entity,
   fieldType,
@@ -603,12 +610,7 @@ const customFilterDefinition = ({
           { value: 'false', label: 'No' },
         ]
       : undefined,
-  compare:
-    fieldType === 'number'
-      ? byValueNatural
-      : fieldType === 'date'
-        ? byValueDescending
-        : undefined,
+  compare: CUSTOM_FIELD_COMPARE[fieldType],
 });
 
 /*

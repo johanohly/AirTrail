@@ -393,7 +393,9 @@ function dateFilterToBits(source: FlightFilters): FilterModel | undefined {
 const activeOptionFilters = (filters: FlightFilters) =>
   [
     ...OPTION_FILTERS.map(({ id }) => id),
-    ...Object.keys(filters.options).filter(isCustomFilterId).sort(),
+    ...Object.keys(filters.options)
+      .filter(isCustomFilterId)
+      .sort((a, b) => a.localeCompare(b)),
   ].flatMap((id) => {
     const state = filters.options[id];
     return state ? [{ definition: optionFilterDefinition(id), state }] : [];
@@ -651,7 +653,9 @@ const DATE_FILTERS = FILTER_DEFINITIONS.filter(
 export const menuFiltersKey = (filters: FlightFilters, seatUserId?: string) =>
   JSON.stringify({
     scope: filterScope(filters, seatUserId),
-    filtered: Object.keys(filters.options).filter(isCustomFilterId).sort(),
+    filtered: Object.keys(filters.options)
+      .filter(isCustomFilterId)
+      .sort((a, b) => a.localeCompare(b)),
   });
 
 /*
