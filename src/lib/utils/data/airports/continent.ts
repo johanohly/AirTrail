@@ -1,33 +1,56 @@
-import { ContinentMap, type Airport } from '$lib/db/types';
-import { countryFromAlpha2 } from '$lib/utils/data/countries';
+import { COUNTRIES } from '$lib/data/countries';
+import { ContinentMap, Continents, type Airport } from '$lib/db/types';
 
 type Continent = Airport['continent'];
 
 /*
  * OurAirports assigns continents per airport by geography, and inconsistently:
  * the Canary Islands, Ceuta and Melilla are in Africa, several Greek islands
- * are in Asia, and Russian airports land on either side of the Urals almost at
- * random. Users count a trip to the Canaries as a trip to Spain, so an airport
- * takes its country's continent from the same registry the countries chart
- * uses. Only Russia and Turkey, whose territory spans Europe and Asia, are
- * split geographically.
+ * are in Asia, and Russian airports land on either side of the Urals
+ * regardless of their region. Users count a trip to the Canaries as a trip to
+ * Spain, so an airport takes its country's continent from the same registry
+ * the countries chart uses. Russia is split at the Urals.
  */
 
-const CONTINENT_CODES = Object.fromEntries(
-  Object.entries(ContinentMap).map(([code, name]) => [name, code]),
-) as Record<string, Continent>;
-
-// Federal subjects of the Ural, Siberian and Far Eastern federal districts.
-const ASIAN_RUSSIA = new Set(
-  [
-    'CHE KGN KHM SVE TYU YAN',
-    'AL ALT IRK KEM KK KYA NVS OMS TOM TY',
-    'AMU BU CHU KAM KHA MAG PRI SA SAK YEV ZAB',
-  ]
-    .join(' ')
-    .split(' ')
-    .map((code) => `RU-${code}`),
+const COUNTRY_CONTINENTS = new Map(
+  COUNTRIES.flatMap(({ alpha2, continent }) => {
+    const code = Continents.find((id) => ContinentMap[id] === continent);
+    return code ? [[alpha2, code] as const] : [];
+  }),
 );
+
+const ASIAN_RUSSIA = new Set([
+  // Ural federal district
+  'RU-CHE',
+  'RU-KGN',
+  'RU-KHM',
+  'RU-SVE',
+  'RU-TYU',
+  'RU-YAN',
+  // Siberian federal district
+  'RU-AL',
+  'RU-ALT',
+  'RU-IRK',
+  'RU-KEM',
+  'RU-KK',
+  'RU-KYA',
+  'RU-NVS',
+  'RU-OMS',
+  'RU-TOM',
+  'RU-TY',
+  // Far Eastern federal district
+  'RU-AMU',
+  'RU-BU',
+  'RU-CHU',
+  'RU-KAM',
+  'RU-KHA',
+  'RU-MAG',
+  'RU-PRI',
+  'RU-SA',
+  'RU-SAK',
+  'RU-YEV',
+  'RU-ZAB',
+]);
 
 export const airportContinent = (airport: {
   continent: Continent;
@@ -41,7 +64,5 @@ export const airportContinent = (airport: {
   if (airport.iso_country === 'RU') {
     return ASIAN_RUSSIA.has(airport.iso_region) ? 'AS' : 'EU';
   }
-
-  const continent = countryFromAlpha2(airport.iso_country)?.continent;
-  return (continent && CONTINENT_CODES[continent]) || airport.continent;
+  return COUNTRY_CONTINENTS.get(airport.iso_country) ?? airport.continent;
 };
