@@ -87,6 +87,7 @@
       side,
       headline: timing?.headline ?? null,
       headlineStatus: timing?.status ?? null,
+      scheduled: timing?.scheduled ?? null,
       note: timing?.evidence.length
         ? timing.evidence
             .map((n) => `${n.label} ${formatTime(n.date, prefs, primaryTz)}`)

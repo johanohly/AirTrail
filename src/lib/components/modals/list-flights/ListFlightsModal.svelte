@@ -71,11 +71,8 @@
     type MoveDirection,
     type MoveOptions,
   } from '$lib/utils/data/flight-order';
-  import {
-    buildTimingSummary,
-    type TimingStatus,
-  } from '$lib/utils/flight-timing';
-  import { Duration, parseLocalizeISO } from '$lib/utils/datetime';
+  import { buildFlightSideTimes, timingClass } from '$lib/utils/flight-timing';
+  import { Duration } from '$lib/utils/datetime';
   import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
   import { isMediumScreen } from '$lib/utils/size';
   import { urlForView } from '$lib/view-paths';
@@ -110,14 +107,6 @@
     onNavigate?: NavigateFlights;
   } = $props();
 
-  const parseRunwayTime = (value: string | null, airport: Airport | null) =>
-    value && airport ? parseLocalizeISO(value, airport.tz) : null;
-
-  const timingClass = (status: TimingStatus) => ({
-    'text-green-600 dark:text-green-400': status === 'early',
-    'text-red-600 dark:text-red-400': status === 'late',
-  });
-
   const prefs = $derived(getPreferences(appPage.data.user));
 
   const access = $derived(
@@ -140,40 +129,8 @@
 
     return sortByDepartureDesc(
       data.map((f) => {
-        const depDate = f.departure;
-        const arrDate = f.arrival;
-
-        // Compare actual vs scheduled times
-        const depScheduled =
-          f.raw.departureScheduled && f.from
-            ? parseLocalizeISO(f.raw.departureScheduled, f.from.tz)
-            : null;
-        const arrScheduled =
-          f.raw.arrivalScheduled && f.to
-            ? parseLocalizeISO(f.raw.arrivalScheduled, f.to.tz)
-            : null;
-
-        const takeoffActual = parseRunwayTime(f.raw.takeoffActual, f.from);
-        const landingActual = parseRunwayTime(f.raw.landingActual, f.to);
-        const takeoffScheduled = parseRunwayTime(
-          f.raw.takeoffScheduled,
-          f.from,
-        );
-        const landingScheduled = parseRunwayTime(f.raw.landingScheduled, f.to);
-        const depTiming = buildTimingSummary({
-          gateActual: depDate,
-          gateScheduled: depScheduled,
-          runwayActual: takeoffActual,
-          runwayScheduled: takeoffScheduled,
-          side: 'departure',
-        });
-        const arrTiming = buildTimingSummary({
-          gateActual: arrDate,
-          gateScheduled: arrScheduled,
-          runwayActual: landingActual,
-          runwayScheduled: landingScheduled,
-          side: 'arrival',
-        });
+        const dep = buildFlightSideTimes(f, 'departure');
+        const arr = buildFlightSideTimes(f, 'arrival');
 
         return {
           ...f,
@@ -183,14 +140,14 @@
             ? Duration.fromSeconds(f.duration).toString()
             : '',
           hasDateDisplay: !!f.date,
-          depAt: (depDate ?? depScheduled) as Date | null,
+          depAt: dep.at,
           depFallback:
-            !(depDate ?? depScheduled) && f.date
+            !dep.at && f.date
               ? formatFlightDate(f.date, f.datePrecision, prefs)
               : null,
-          arrAt: (arrDate ?? arrScheduled) as Date | null,
-          depTiming,
-          arrTiming,
+          arrAt: arr.at,
+          depTiming: dep.timing,
+          arrTiming: arr.timing,
           seat: formatSeatForUser(f, seatUserId),
           passengerLabels: showPassengerDetails
             ? getFlightPassengerLabels(f)

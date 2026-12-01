@@ -35,12 +35,39 @@
     badge: string;
     dateLabel: string;
     timeLabel: string;
+    scheduledLabel: string | null;
   };
 
-  const buildRow = (tz: string, badge: string, date: Date): Row => {
+  // The row's date belongs to the shown time, so a schedule on another day
+  // carries its own date.
+  const scheduledLabel = (
+    scheduled: Date,
+    tz: string,
+    dateLabel: string,
+    timeLabel: string,
+  ) => {
+    const scheduledDate = formatDate(scheduled, prefs, tz);
+    const scheduledTime = formatTime(scheduled, prefs, tz);
+    if (scheduledDate !== dateLabel) return `${scheduledDate} ${scheduledTime}`;
+    return scheduledTime === timeLabel ? null : scheduledTime;
+  };
+
+  const buildRow = (
+    tz: string,
+    badge: string,
+    date: Date,
+    scheduled: Date | null,
+  ): Row => {
     const dateLabel = formatDate(date, prefs, tz);
     const timeLabel = formatTime(date, prefs, tz);
-    return { badge, dateLabel, timeLabel };
+    return {
+      badge,
+      dateLabel,
+      timeLabel,
+      scheduledLabel: scheduled
+        ? scheduledLabel(scheduled, tz, dateLabel, timeLabel)
+        : null,
+    };
   };
 
   let now = $state(Date.now());
@@ -164,6 +191,7 @@
   {#snippet children({ payload })}
     {#if payload}
       {@const date = payload.date}
+      {@const scheduled = payload.scheduled}
       {@const rows = [
         ...(payload.mode === 'flight' && payload.airportTz
           ? [
@@ -171,11 +199,12 @@
                 payload.airportTz,
                 payload.airportLabel ?? offsetLabel(payload.airportTz, date),
                 date,
+                scheduled,
               ),
             ]
           : []),
-        buildRow('UTC', 'UTC', date),
-        buildRow(systemTz, offsetLabel(systemTz, date), date),
+        buildRow('UTC', 'UTC', date, scheduled),
+        buildRow(systemTz, offsetLabel(systemTz, date), date, scheduled),
       ]}
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content sideOffset={8} side={payload.side ?? 'top'}>
@@ -188,6 +217,7 @@
             >
               <div
                 {...props}
+                data-testid="time-display-tooltip"
                 style:z-index={payload.zIndex}
                 class={cn(popoverTooltipClass, 'p-3 min-w-[260px]')}
               >
@@ -270,8 +300,14 @@
                           </span>
                         </div>
                         <span
-                          class="tabular-nums text-[11px] font-mono text-foreground/90 leading-none"
+                          class="flex items-baseline gap-1.5 tabular-nums text-[11px] font-mono text-foreground/90 leading-none"
                         >
+                          {#if row.scheduledLabel}
+                            <s class="text-muted-foreground">
+                              <span class="sr-only">Scheduled</span>
+                              {row.scheduledLabel}
+                            </s>
+                          {/if}
                           {row.timeLabel}
                         </span>
                       </button>
