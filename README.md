@@ -52,6 +52,10 @@ Want to contribute to AirTrail? Awesome! Check out the [contributing documentati
 
 If you find an issue, please report it on the [issue tracker](https://github.com/johanohly/AirTrail/issues/new/choose).
 
+## 💛 Supporting AirTrail
+
+AirTrail is free and open source, and every feature stays that way. If it's useful to you and you'd like to say thanks, you can [sponsor me on GitHub](https://github.com/sponsors/johanohly) or [buy me a coffee on Ko-fi](https://ko-fi.com/johanohly). Starring the repo, reporting bugs and telling a friend help just as much.
+
 ## Build Status
 
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/JohanOhly/AirTrail/build.yml?logo=github&style=for-the-badge)](https://github.com/JohanOhly/AirTrail/releases/latest)
