@@ -121,7 +121,7 @@
   />
   <ModalBody>
     {#if isEdit && directoryUser}
-      <div class="mb-2">
+      <div class="mb-3 flex items-center gap-3">
         <EditableAvatar
           user={directoryUser}
           canUpload={canUpdateProfile &&
@@ -132,6 +132,7 @@
             ? 'Picture managed by their identity provider'
             : undefined}
         />
+        <span class="text-sm text-muted-foreground">Profile picture</span>
       </div>
     {/if}
     <form

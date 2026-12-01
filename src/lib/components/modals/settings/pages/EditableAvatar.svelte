@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { Loader, Upload, X } from '@o7/icon/lucide';
+  import { Camera, Loader, Trash2, Upload } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
   import { invalidateAll } from '$app/navigation';
   import { UserAvatar } from '$lib/components/display';
+  import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 
   const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
 
@@ -62,69 +63,67 @@
 
   const remove = () =>
     send({ method: 'DELETE' }, 'Picture removed', 'Failed to remove picture');
-
-  const action = $derived(
-    user.avatarHash ? 'Change profile picture' : 'Upload profile picture',
-  );
 </script>
 
-<div class="group relative shrink-0" style:width="{size}px">
-  {#if canUpload}
-    <button
-      type="button"
-      class="relative block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
-      aria-label={action}
-      title={action}
-      disabled={busy}
-      onclick={() => input?.click()}
-    >
-      <UserAvatar
-        username={user.username}
-        userId={user.id}
-        avatarHash={user.avatarHash}
-        {size}
-        class="transition-[filter] group-hover:brightness-50 group-focus-within:brightness-50 {busy
-          ? 'brightness-50'
-          : ''}"
-      />
-      <span
-        class="pointer-events-none absolute inset-0 flex items-center justify-center text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 {busy
-          ? 'opacity-100'
-          : ''}"
-        aria-hidden="true"
-      >
-        {#if busy}
-          <Loader size={size * 0.45} class="animate-spin" />
-        {:else}
-          <Upload size={size * 0.45} />
-        {/if}
-      </span>
-    </button>
-    <input
-      bind:this={input}
-      type="file"
-      accept={ACCEPT}
-      class="hidden"
-      onchange={upload}
-    />
-  {:else}
-    <UserAvatar
-      username={user.username}
-      userId={user.id}
-      avatarHash={user.avatarHash}
-      {size}
-      title={lockedTitle}
-    />
-  {/if}
-  {#if canRemove && user.avatarHash && !busy}
-    <button
-      type="button"
-      class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-destructive text-white opacity-0 shadow-xs transition-[opacity,filter] hover:brightness-110 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
-      aria-label="Remove profile picture"
-      title="Remove profile picture"
-      onclick={remove}
-    >
-      <X size={10} />
-    </button>
-  {/if}
-</div>
+{#if canUpload || (canRemove && user.avatarHash)}
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger disabled={busy}>
+      {#snippet child({ props })}
+        <button
+          {...props}
+          type="button"
+          class="relative block shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
+          aria-label="Edit profile picture"
+          title="Edit profile picture"
+        >
+          <UserAvatar
+            username={user.username}
+            userId={user.id}
+            avatarHash={user.avatarHash}
+            {size}
+            class={busy ? 'brightness-50' : ''}
+          />
+          <span
+            class="absolute -bottom-0.5 -right-0.5 flex size-[18px] items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs"
+            aria-hidden="true"
+          >
+            {#if busy}
+              <Loader size={10} class="animate-spin" />
+            {:else}
+              <Camera size={10} />
+            {/if}
+          </span>
+        </button>
+      {/snippet}
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Content align="start">
+      {#if canUpload}
+        <DropdownMenu.Item onSelect={() => input?.click()}>
+          <Upload size={16} />
+          {user.avatarHash ? 'Change picture' : 'Upload picture'}
+        </DropdownMenu.Item>
+      {/if}
+      {#if canRemove && user.avatarHash}
+        <DropdownMenu.Item variant="destructive" onSelect={remove}>
+          <Trash2 size={16} />
+          Remove picture
+        </DropdownMenu.Item>
+      {/if}
+    </DropdownMenu.Content>
+  </DropdownMenu.Root>
+  <input
+    bind:this={input}
+    type="file"
+    accept={ACCEPT}
+    class="hidden"
+    onchange={upload}
+  />
+{:else}
+  <UserAvatar
+    username={user.username}
+    userId={user.id}
+    avatarHash={user.avatarHash}
+    {size}
+    title={lockedTitle}
+  />
+{/if}

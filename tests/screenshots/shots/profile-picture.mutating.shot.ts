@@ -29,14 +29,13 @@ test('settings-general', async ({ page, openAs, openSettings, capture }) => {
     await openAs('maya');
     const dialog = await openSettings('General');
     const avatar = dialog.getByRole('button', {
-      name: 'Change profile picture',
+      name: 'Edit profile picture',
     });
     await expect(avatar.locator('img')).toHaveJSProperty('complete', true);
 
-    // The upload icon and the remove button only show on hover.
-    await avatar.hover();
+    await avatar.click();
     await expect(
-      dialog.getByRole('button', { name: 'Remove profile picture' }),
+      page.getByRole('menuitem', { name: 'Remove picture' }),
     ).toBeVisible();
     await capture('settings-general', { dialog }, theme);
   };
@@ -50,7 +49,7 @@ test('settings-general', async ({ page, openAs, openSettings, capture }) => {
     buffer: await samplePicture(),
   });
   const avatar = dialog.getByRole('button', {
-    name: 'Change profile picture',
+    name: 'Edit profile picture',
   });
   try {
     await expect(avatar).toBeVisible();

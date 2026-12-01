@@ -26,7 +26,7 @@ test.describe('Profile picture', () => {
       buffer: await picture(),
     });
     const avatar = dialog.getByRole('button', {
-      name: 'Change profile picture',
+      name: 'Edit profile picture',
     });
     await expect(avatar.locator('img')).toHaveAttribute(
       'src',
@@ -44,13 +44,8 @@ test.describe('Profile picture', () => {
     );
     expect(response.headers()['content-type']).toBe('image/webp');
 
-    await avatar.hover();
-    await dialog
-      .getByRole('button', { name: 'Remove profile picture' })
-      .click();
-    await expect(
-      dialog.getByRole('button', { name: 'Upload profile picture' }),
-    ).toBeVisible();
+    await avatar.click();
+    await page.getByRole('menuitem', { name: 'Remove picture' }).click();
     await expect(
       dialog.getByRole('img', { name: `${user.username} avatar` }),
     ).toHaveJSProperty('tagName', 'CANVAS');
