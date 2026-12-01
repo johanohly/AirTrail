@@ -4,13 +4,24 @@ on:
   pull_request:
     paths:
       - 'data/**'
+      - 'scripts/data/**'
+      - 'package.json'
+      - 'bun.lock'
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/**'
+      - 'scripts/data/**'
+      - 'package.json'
+      - 'bun.lock'
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -24,7 +35,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
       - uses: oven-sh/setup-bun@4bc047ad259df6fc24a6c9b0f9a0cb08cf17fbe5 # v2
 
       - name: Install dependencies
@@ -34,11 +44,11 @@ jobs:
         id: format
         run: |
           set -o pipefail
-          if ! bun scripts/data/format-data.js --check --base ${{ github.event.pull_request.base.sha }} 2>&1 | tee format-output.txt; then
+          if ! bun scripts/data/format-data.js --check 2>&1 | tee format-output.txt; then
             echo "format_failed=true" >> $GITHUB_OUTPUT
             echo "## ❌ Data Formatting" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Data files are not properly formatted or sorted, or changed SVG icons are not optimized." >> $GITHUB_STEP_SUMMARY
+            echo "Data files are not properly formatted or sorted, or SVG icons are not optimized." >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
             cat format-output.txt >> $GITHUB_STEP_SUMMARY
@@ -48,7 +58,7 @@ jobs:
             exit 1
           fi
           echo "## ✅ Data Formatting" >> $GITHUB_STEP_SUMMARY
-          echo "All data files are properly formatted and sorted, and changed SVG icons are optimized." >> $GITHUB_STEP_SUMMARY
+          echo "All data files are properly formatted and sorted, and all SVG icons are optimized." >> $GITHUB_STEP_SUMMARY
 
       - name: Validate data schema
         id: schema
@@ -91,7 +101,7 @@ jobs:
   summary:
     runs-on: ubuntu-latest
     needs: validate
-    if: always()
+    if: always() && github.event_name == 'pull_request'
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@91182cccc01eb5e619899d80e4e971d6181294a7 # v2.10.1

@@ -2,28 +2,24 @@
 
 /**
  * Formats and sorts the airline and aircraft JSON data files, and optimizes
- * airline SVG icons that the branch adds or changes.
+ * every airline SVG icon.
  * - Sorts entries alphabetically by `id`
  * - Ensures consistent JSON formatting (2-space indent)
- * - Optimizes changed SVG icons with SVGO (see optimize-icons.js)
+ * - Optimizes SVG icons with SVGO (see optimize-icons.js)
  *
  * Usage:
- *   bun scripts/data/format-data.js [--check] [--base <ref>]
+ *   bun scripts/data/format-data.js [--check]
  *
  * Options:
- *   --check       Check if files are formatted (exit 1 if not)
- *   --base <ref>  Branch or commit whose merge base icons are compared
- *                 against (default: upstream/main, then origin/main)
+ *   --check  Check if files are formatted (exit 1 if not)
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { optimizeChangedIcons } from './optimize-icons.js';
+import { optimizeIcons } from './optimize-icons.js';
 
 const DATA_DIR = join(import.meta.dirname, '../../data');
 const CHECK_MODE = process.argv.includes('--check');
-const baseIndex = process.argv.indexOf('--base');
-const BASE = baseIndex === -1 ? undefined : process.argv[baseIndex + 1];
 
 const DATA_FILES = [
   { path: 'airlines.json', sortKey: 'id' },
@@ -72,11 +68,12 @@ for (const { path, sortKey } of DATA_FILES) {
   }
 }
 
-for (const error of optimizeChangedIcons({ check: CHECK_MODE, base: BASE })) {
+for (const error of optimizeIcons({ check: CHECK_MODE })) {
   console.error(error);
   hasErrors = true;
 }
 
 if (hasErrors) {
+  if (CHECK_MODE) console.error('Run `bun run data:format` to fix.');
   process.exit(1);
 }
