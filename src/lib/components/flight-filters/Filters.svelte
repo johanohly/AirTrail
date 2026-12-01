@@ -56,23 +56,18 @@
   import './filter.css';
   import './filter-date.css';
 
-  import {
-    FILTER_DEFINITIONS,
-    FILTER_GROUPS,
-    type FilterOptionIcon,
-    type FilterScope,
-  } from './definitions';
+  import { FILTER_GROUPS, type FilterOptionIcon } from './definitions';
   import {
     activeDatePreset,
     bitsFiltersToFlightFilters,
     bitsSignature,
     createDefaultFilters,
     datePresets,
-    filterOptions,
-    filterScope,
     flightFiltersToBits,
     flightSignature,
     hasFlightFilters,
+    menuFilters,
+    menuFiltersKey,
     todayCalendarDate,
     toggleDatePreset,
   } from './model';
@@ -170,15 +165,8 @@
     hasTempFilters || hasActiveTempFilters(tempFilters),
   );
   const seatUserId = $derived(scopeSeatUserId(page.data.user?.id));
-  // The filters only shape the options through the seat scope, so a string
-  // key keeps other filter changes from rebuilding every option list.
-  const scopeKey = $derived(JSON.stringify(filterScope(filters, seatUserId)));
-  const options = $derived(
-    filterOptions(flights ?? [], {
-      scope: JSON.parse(scopeKey) as FilterScope,
-      tempFilters,
-    }),
-  );
+  const menuKey = $derived(menuFiltersKey(filters, seatUserId));
+  const menu = $derived(menuFilters(flights ?? [], menuKey, tempFilters));
 
   const modalCtx = getModalContext();
   const filterContentZIndex = $derived.by(() => {
@@ -194,7 +182,7 @@
   // The options carry their own counts, so the columns use the server
   // strategy and never count the flights themselves.
   const columnsConfig = $derived(
-    FILTER_DEFINITIONS.map((definition): ColumnConfig<FlightData> =>
+    menu.map((definition): ColumnConfig<FlightData> =>
       definition.kind === 'date'
         ? {
             id: definition.id,
@@ -207,13 +195,13 @@
         : {
             id: definition.id,
             displayName: definition.label,
-            type: 'multi' in definition ? 'multiOption' : 'option',
+            type: definition.multi ? 'multiOption' : 'option',
             icon: definition.icon,
             group: definition.group,
-            pluralName: 'plural' in definition ? definition.plural : undefined,
-            hidden: drilldownActive && 'replacedByDrilldown' in definition,
+            pluralName: definition.plural,
+            hidden: drilldownActive && !!definition.replacedByDrilldown,
             accessor: () => undefined,
-            options: options[definition.id].map((option) => ({
+            options: definition.options.map((option) => ({
               value: option.value,
               label: option.label,
               description: option.description,
@@ -221,10 +209,7 @@
               icon: optionIcon(option.icon),
             })),
             facetedOptions: new Map(
-              options[definition.id].map((option) => [
-                option.value,
-                option.count,
-              ]),
+              definition.options.map((option) => [option.value, option.count]),
             ),
           },
     ),

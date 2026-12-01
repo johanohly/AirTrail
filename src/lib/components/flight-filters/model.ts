@@ -3,12 +3,19 @@ import { isAfter, isBefore } from 'date-fns';
 
 import {
   buildFilterOptions,
+  customFilterDefinitions,
+  FILTER_DEFINITIONS,
   flightValues,
+  isCustomFilterId,
+  isOptionFilterId,
   OPTION_FILTERS,
   optionFilterDefinition,
+  type CustomFilterId,
+  type FilterDefinition,
   type FilterId,
   type FilterOption,
   type FilterScope,
+  type OptionFilter,
   type OptionFilterId,
 } from './definitions';
 import {
@@ -130,10 +137,9 @@ export function cloneFlightFilters(
     airportsEither: [...merged.airportsEither],
     routes: merged.routes.map((route) => ({ ...route })),
     options: Object.fromEntries(
-      Object.entries(merged.options).map(([id, state]) => [
-        id,
-        { ...state, values: [...state.values] },
-      ]),
+      Object.entries(merged.options).flatMap(([id, state]) =>
+        state ? [[id, { ...state, values: [...state.values] }]] : [],
+      ),
     ),
   };
 }
@@ -383,11 +389,21 @@ function dateFilterToBits(source: FlightFilters): FilterModel | undefined {
   if (toDate) return filter('is on or before', [toDate]);
 }
 
+/* The option filters with values selected: built-in ones, then custom fields. */
+const activeOptionFilters = (filters: FlightFilters) =>
+  [
+    ...OPTION_FILTERS.map(({ id }) => id),
+    ...Object.keys(filters.options)
+      .filter(isCustomFilterId)
+      .sort((a, b) => a.localeCompare(b)),
+  ].flatMap((id) => {
+    const state = filters.options[id];
+    return state ? [{ definition: optionFilterDefinition(id), state }] : [];
+  });
+
 export function flightFiltersToBits(source: FlightFilters): FiltersState {
   const result: FiltersState = [];
-  for (const definition of OPTION_FILTERS) {
-    const state = source.options[definition.id];
-    if (!state) continue;
+  for (const { definition, state } of activeOptionFilters(source)) {
     result.push({
       columnId: definition.id,
       type: definition.multi ? 'multiOption' : 'option',
@@ -440,13 +456,11 @@ export function bitsFiltersToFlightFilters(
     airportsEither: base.airportsEither,
     routes: base.routes,
   });
-  const optionIds = new Set<string>(OPTION_FILTERS.map(({ id }) => id));
-
   for (const filter of source) {
     if (filter.columnId === 'date') {
       applyBitsDateFilter(result, filter);
-    } else if (optionIds.has(filter.columnId)) {
-      result = setOptionFilter(result, filter.columnId as OptionFilterId, {
+    } else if (isOptionFilterId(filter.columnId)) {
+      result = setOptionFilter(result, filter.columnId, {
         values: filter.values.filter(
           (value): value is string => typeof value === 'string',
         ),
@@ -471,7 +485,10 @@ export function bitsSignature(source: FiltersState) {
 
 export const flightSignature = (source: FlightFilters) =>
   JSON.stringify({
-    options: OPTION_FILTERS.map(({ id }) => source.options[id] ?? null),
+    options: activeOptionFilters(source).map(({ definition, state }) => [
+      definition.id,
+      state,
+    ]),
     fromDate: source.fromDate?.toString(),
     toDate: source.toDate?.toString(),
     airportsEither: source.airportsEither,
@@ -597,11 +614,9 @@ export function flightMatcher(
   const drilldown =
     tempFilters && hasTempFilters(tempFilters) ? tempFilters : undefined;
   const scope = filterScope(filters, seatUserId);
-  const active = OPTION_FILTERS.flatMap((definition) => {
-    const state = filters.options[definition.id];
-    if (!state || (drilldown && definition.replacedByDrilldown)) return [];
-    return [{ definition, state }];
-  });
+  const active = activeOptionFilters(filters).filter(
+    ({ definition }) => !(drilldown && definition.replacedByDrilldown),
+  );
 
   // A drilldown replaces the map pins and the airport filters, as it picks
   // the airports itself.
@@ -622,23 +637,59 @@ export function flightMatcher(
     );
 }
 
+type DateFilter = Extract<FilterDefinition, { kind: 'date' }>;
+export type MenuFilter =
+  DateFilter | (OptionFilter & { options: FilterOption[] });
+
+const DATE_FILTERS = FILTER_DEFINITIONS.filter(
+  (definition): definition is DateFilter => definition.kind === 'date',
+);
+
 /*
- * Every option filter's options for these flights, with counts. A map
- * drilldown narrows the flights the options come from. Desktop and mobile both
- * read this, so they offer the same options and counts.
+ * The menus read the filters only through the seat scope and which custom
+ * fields are filtered on, so a string key keeps picking values from rebuilding
+ * every option list.
  */
-export function filterOptions(
+export const menuFiltersKey = (filters: FlightFilters, seatUserId?: string) =>
+  JSON.stringify({
+    scope: filterScope(filters, seatUserId),
+    filtered: Object.keys(filters.options)
+      .filter(isCustomFilterId)
+      .sort((a, b) => a.localeCompare(b)),
+  });
+
+/*
+ * The filters the desktop and mobile menus list, each option filter with its
+ * options for these flights and their counts, so both offer the same. A map
+ * drilldown narrows the flights the options come from. The custom fields these
+ * flights hold follow the built-in filters. A field filtered on that they no
+ * longer hold, say after switching whose flights are shown, stays listed so
+ * the filter can still be seen and removed.
+ */
+export function menuFilters(
   flights: FlightData[],
-  { scope, tempFilters }: { scope: FilterScope; tempFilters?: TempFilters },
-): Record<OptionFilterId, FilterOption[]> {
+  key: string,
+  tempFilters?: TempFilters,
+): MenuFilter[] {
+  const { scope, filtered } = JSON.parse(key) as {
+    scope: FilterScope;
+    filtered: CustomFilterId[];
+  };
   const source =
     tempFilters && hasTempFilters(tempFilters)
       ? flights.filter((flight) => matchesTempFilters(flight, tempFilters))
       : flights;
-  return Object.fromEntries(
-    OPTION_FILTERS.map((definition) => [
-      definition.id,
-      buildFilterOptions(definition, source, scope),
-    ]),
-  ) as Record<OptionFilterId, FilterOption[]>;
+  const custom = customFilterDefinitions(flights, scope);
+  const listed = new Set<string>(custom.map(({ id }) => id));
+  const stale = filtered
+    .filter((id) => !listed.has(id))
+    .map(optionFilterDefinition);
+
+  return [
+    ...DATE_FILTERS,
+    ...[...OPTION_FILTERS, ...custom, ...stale].map((definition) => ({
+      ...definition,
+      options: buildFilterOptions(definition, source, scope),
+    })),
+  ];
 }

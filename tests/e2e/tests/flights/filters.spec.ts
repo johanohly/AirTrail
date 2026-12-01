@@ -4,7 +4,7 @@ import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
 import { CDG, JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { expect, test } from '@test/index';
+import { db, expect, test } from '@test/index';
 
 const daysAgo = (days: number) => {
   const date = new Date();
@@ -14,7 +14,8 @@ const daysAgo = (days: number) => {
 
 /*
  * Three flights: BA100 to London for business, AF200 to Paris last week to
- * visit family, AF300 to New York with no reason.
+ * visit family, AF300 to New York with no reason. Returns their ids in that
+ * order.
  */
 const seedFlights = async (page: Page) => {
   const { user } = await usersFactory.create();
@@ -27,16 +28,19 @@ const seedFlights = async (page: Page) => {
     { flightNumber: 'AF300', fromId: cdg.id, toId: jfk.id, date: '2024-05-01' },
   ];
   const reasons = ['business', 'Visiting family', null];
+  const ids: number[] = [];
   for (const [index, flight] of flights.entries()) {
-    await flightsFactory.create({
+    const created = await flightsFactory.create({
       userId: user.id,
       ...flight,
       passenger: { flightReason: reasons[index] },
     });
+    ids.push(created.flight.id);
   }
   await login(page, user);
   await page.goto('/flights');
   await expect(flightRow(page, 'AF300')).toBeVisible();
+  return ids;
 };
 
 // Mobile rows space the flight number: "AF 300".
@@ -87,6 +91,59 @@ test.describe('Flight filters', () => {
       .click();
 
     await expectFlights(page, ['AF200']);
+  });
+
+  test('hides flights by a custom field value', async ({ page }) => {
+    const [ba100, af200] = await seedFlights(page);
+    // Field definitions are shared by every user, so each run gets its own.
+    const key = `status_${Math.random().toString(36).slice(2, 10)}`;
+    const field = await db
+      .insertInto('customFieldDefinition')
+      .values({
+        entityType: 'flight',
+        key,
+        label: 'Status',
+        fieldType: 'select',
+        options: JSON.stringify(['Taken', 'Cancelled']),
+        updatedAt: new Date(),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto('customFieldValue')
+      .values(
+        [
+          [ba100!, 'Taken'],
+          [af200!, 'Cancelled'],
+        ].map(([flightId, value]) => ({
+          fieldId: field.id,
+          entityType: 'flight' as const,
+          entityId: String(flightId),
+          value: JSON.stringify(value),
+          updatedAt: new Date(),
+        })),
+      )
+      .execute();
+    await page.reload();
+    await expect(flightRow(page, 'AF300')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    const menu = page.locator('[data-filter-menu-content]');
+    await menu.getByRole('combobox').fill('cancelled');
+    await menu
+      .getByRole('menuitemcheckbox', { name: 'Status / Cancelled' })
+      .click();
+    await expectFlights(page, ['AF200']);
+
+    await page.keyboard.press('Escape');
+    await page
+      .locator(`[data-column-id="custom.flight.select.${key}"] [data-operator]`)
+      .click();
+    await page
+      .getByText(/^is not$/i)
+      .last()
+      .click();
+    await expectFlights(page, ['BA100', 'AF300']);
   });
 
   test('filters to a quick date range', async ({ page }) => {

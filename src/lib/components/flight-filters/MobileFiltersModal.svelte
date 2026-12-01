@@ -2,13 +2,10 @@
   import { Check, ChevronRight, Search, X, Plus } from '@o7/icon';
 
   import {
-    FILTER_DEFINITIONS,
     FILTER_GROUPS,
     filterDefinition,
-    type FilterDefinition,
     type FilterId,
     type FilterOption,
-    type FilterScope,
     type OptionFilterId,
   } from './definitions';
   import MobileDateFilterScreen from './MobileDateFilterScreen.svelte';
@@ -16,9 +13,10 @@
     clearFilter,
     createDefaultFilters,
     dateFilterSummary,
-    filterOptions,
-    filterScope,
     isFilterActive,
+    type MenuFilter,
+    menuFilters,
+    menuFiltersKey,
     operatorChoices,
     optionFilterState,
     setOptionFilter,
@@ -76,21 +74,31 @@
     hasTempFilters || hasActiveTempFilters(tempFilters),
   );
   const seatUserId = $derived(scopeSeatUserId(page.data.user?.id));
-  // The filters only shape the options through the seat scope, so a string
-  // key keeps other filter changes from rebuilding every option list.
-  const scopeKey = $derived(JSON.stringify(filterScope(filters, seatUserId)));
-  const options = $derived(
-    filterOptions(flights ?? [], {
-      scope: JSON.parse(scopeKey) as FilterScope,
-      tempFilters,
-    }),
+  const menuKey = $derived(menuFiltersKey(filters, seatUserId));
+  const menu = $derived(menuFilters(flights ?? [], menuKey, tempFilters));
+  const menuById = $derived(
+    new Map(menu.map((definition) => [definition.id, definition])),
   );
 
   const visibleDefinitions = $derived(
-    FILTER_DEFINITIONS.filter(
-      (definition) => !(drilldownActive && 'replacedByDrilldown' in definition),
+    menu.filter(
+      (definition) =>
+        !(
+          drilldownActive &&
+          definition.kind === 'option' &&
+          definition.replacedByDrilldown
+        ),
     ),
   );
+
+  // A filter's screen can outlive its menu entry, say when the shown flights
+  // change.
+  const menuFilter = (id: FilterId) => menuById.get(id) ?? filterDefinition(id);
+
+  function optionsFor(id: OptionFilterId) {
+    const definition = menuById.get(id);
+    return definition?.kind === 'option' ? definition.options : [];
+  }
 
   // An operator picked before any value, applied with the first value.
   let pendingOperator = $state<
@@ -118,7 +126,7 @@
    * Filters whose name matches the search, then those with a matching option,
    * which show the options that matched.
    */
-  type SubjectEntry = { definition: FilterDefinition; matched?: string[] };
+  type SubjectEntry = { definition: MenuFilter; matched?: string[] };
 
   const subjectGroups = $derived.by(() => {
     const query = search.trim();
@@ -139,7 +147,7 @@
         if (definition.kind !== 'option' || byName.includes(definition)) {
           return [];
         }
-        const matched = options[definition.id].filter((option) =>
+        const matched = definition.options.filter((option) =>
           matchesQuery(option, query),
         );
         return matched.length
@@ -178,7 +186,7 @@
 
   function selectedOptions(id: OptionFilterId) {
     const byValue = new Map(
-      options[id].map((option) => [option.value, option]),
+      optionsFor(id).map((option) => [option.value, option]),
     );
     return optionFilterState(filters, id).values.map(
       (value) => byValue.get(value) ?? { value, label: value, count: 0 },
@@ -197,8 +205,8 @@
 
   function filteredOptions(id: OptionFilterId) {
     const query = search.trim();
-    if (!query) return options[id];
-    return options[id].filter((option) => matchesQuery(option, query));
+    if (!query) return optionsFor(id);
+    return optionsFor(id).filter((option) => matchesQuery(option, query));
   }
 
   function toggleValue(id: OptionFilterId, value: string) {
@@ -224,7 +232,7 @@
 
   const title = $derived.by(() => {
     if (screen.kind === 'subjects') return 'Add filter';
-    if (screen.kind === 'filter') return filterDefinition(screen.id).label;
+    if (screen.kind === 'filter') return menuFilter(screen.id).label;
     if (screen.kind === 'date') return 'Date';
     return 'Filters';
   });
@@ -478,7 +486,7 @@
               <input
                 bind:value={search}
                 class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-                placeholder={`Search ${filterDefinition(id).label.toLowerCase()}`}
+                placeholder={`Search ${menuFilter(id).label.toLowerCase()}`}
               />
             </label>
           </div>

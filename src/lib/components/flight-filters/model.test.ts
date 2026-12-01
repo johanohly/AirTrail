@@ -2,17 +2,22 @@ import { TZDate } from '@date-fns/tz';
 import { CalendarDate } from '@internationalized/date';
 import { describe, expect, it } from 'vitest';
 
-import type { OptionFilterId } from './definitions';
+import {
+  customFilterDefinitions,
+  type CustomFilterId,
+  type FilterOption,
+  type OptionFilterId,
+} from './definitions';
 import {
   activeDatePreset,
   bitsFiltersToFlightFilters,
   bitsSignature,
   cloneFlightFilters,
   createDefaultFilters,
-  filterOptions,
-  filterScope,
   flightFiltersToBits,
   flightMatcher,
+  menuFilters,
+  menuFiltersKey,
   optionFilterState,
   perYearFilters,
   selectedFilterYears,
@@ -20,8 +25,13 @@ import {
   toggleDatePreset,
   toggleFilterYear,
 } from './model';
-import { createDefaultTempFilters, type FlightFilters } from './types';
+import {
+  createDefaultTempFilters,
+  type FlightFilters,
+  type TempFilters,
+} from './types';
 
+import type { FlightCustomFieldValue } from '$lib/db/types';
 import type { FiltersState } from '$lib/primitives';
 import type { FlightData } from '$lib/utils';
 
@@ -40,7 +50,9 @@ type FlightInput = {
     seatClass?: string;
     seatNumber?: string;
     flightReason?: string;
+    custom?: FlightCustomFieldValue[];
   }>;
+  custom?: FlightCustomFieldValue[];
 };
 
 const airport = ([id, country, continent]: [number, string, string]) => ({
@@ -62,6 +74,7 @@ const flight = ({
   distance = 900,
   flightNumber,
   passengers = [{ userId: 'maya' }],
+  custom = [],
 }: FlightInput = {}) => {
   const day = new TZDate(date, 'UTC');
   return {
@@ -92,7 +105,9 @@ const flight = ({
       seatClass: passenger.seatClass ?? null,
       seatNumber: passenger.seatNumber ?? null,
       flightReason: passenger.flightReason ?? null,
+      customFieldValues: passenger.custom ?? [],
     })),
+    customFieldValues: custom,
   } as unknown as FlightData;
 };
 
@@ -108,6 +123,28 @@ const matchingIds = (
   filters: FlightFilters,
   context?: Parameters<typeof flightMatcher>[1],
 ) => flights.filter(flightMatcher(filters, context)).map(({ id }) => id);
+
+const menuOptions = (
+  flights: FlightData[],
+  {
+    filters = createDefaultFilters(),
+    seatUserId,
+    tempFilters,
+  }: {
+    filters?: FlightFilters;
+    seatUserId?: string;
+    tempFilters?: TempFilters;
+  } = {},
+) =>
+  Object.fromEntries(
+    menuFilters(
+      flights,
+      menuFiltersKey(filters, seatUserId),
+      tempFilters,
+    ).flatMap((definition) =>
+      definition.kind === 'option' ? [[definition.id, definition.options]] : [],
+    ),
+  ) as Record<OptionFilterId, FilterOption[]>;
 
 describe('option filters', () => {
   const flights = [
@@ -239,9 +276,7 @@ describe('flight reason filter', () => {
   });
 
   it('offers custom reasons as typed and built-ins in title case', () => {
-    const options = filterOptions(flights, {
-      scope: filterScope(createDefaultFilters(), 'maya'),
-    });
+    const options = menuOptions(flights, { seatUserId: 'maya' });
     expect(
       options.flightReason.map(({ value, label }) => [value, label]),
     ).toEqual([
@@ -256,9 +291,7 @@ describe('flight reason filter', () => {
       flight({ id: 2, passengers: [{ flightReason: 'Business ' }] }),
       flight({ id: 3, passengers: [{ flightReason: ' ' }] }),
     ];
-    const options = filterOptions(spelled, {
-      scope: filterScope(createDefaultFilters()),
-    });
+    const options = menuOptions(spelled);
     expect(options.flightReason).toEqual([
       { value: 'Business', label: 'Business', count: 2 },
     ]);
@@ -306,16 +339,15 @@ describe('seat filters', () => {
   });
 
   it('offers only the seats it reads, in seat order', () => {
-    const options = filterOptions(flights, {
-      scope: filterScope(createDefaultFilters(), 'maya'),
-    });
+    const options = menuOptions(flights, { seatUserId: 'maya' });
     expect(options.seatNumber.map(({ value }) => value)).toEqual(['3A', '12A']);
   });
 
   it('offers the seats of the passengers an including filter picks', () => {
     const jonas = withOption('passengers', ['user:jonas'], 'include');
-    const options = filterOptions(flights, {
-      scope: filterScope(jonas, 'maya'),
+    const options = menuOptions(flights, {
+      filters: jonas,
+      seatUserId: 'maya',
     });
     expect(options.seatNumber.map(({ value }) => value)).toEqual(['2C']);
   });
@@ -325,7 +357,7 @@ describe('seat filters', () => {
       flight({ id: 1, passengers: [{ userId: 'maya', seatNumber: '12a' }] }),
       flight({ id: 2, passengers: [{ userId: 'maya', seatNumber: ' 012A' }] }),
     ];
-    const options = filterOptions(spelled, { scope: {} });
+    const options = menuOptions(spelled);
     expect(options.seatNumber).toMatchObject([{ value: '12A', count: 2 }]);
   });
 });
@@ -358,8 +390,7 @@ describe('map drilldown', () => {
   });
 
   it('counts options among the drilldown flights only', () => {
-    const options = filterOptions(flights, {
-      scope: {},
+    const options = menuOptions(flights, {
       tempFilters: { ...createDefaultTempFilters(), departureAirports: ['2'] },
     });
     expect(options.arrivalCountries).toMatchObject([{ value: 'DK', count: 1 }]);
@@ -373,7 +404,7 @@ describe('options', () => {
       flight({ id: 2, to: [3, 'DK', 'EU'] }),
       flight({ id: 3, to: [4, 'FI', 'EU'] }),
     ];
-    const { arrivalContinents } = filterOptions(flights, { scope: {} });
+    const { arrivalContinents } = menuOptions(flights);
     expect(arrivalContinents).toEqual([
       { value: 'EU', label: 'Europe', count: 2 },
       { value: 'NA', label: 'North America', count: 1 },
@@ -386,7 +417,7 @@ describe('options', () => {
       flight({ id: 2, to: [3, 'DK', 'EU'] }),
       flight({ id: 3, to: [4, 'DK', 'EU'] }),
     ];
-    const { arrivalCountries } = filterOptions(flights, { scope: {} });
+    const { arrivalCountries } = menuOptions(flights);
     expect(arrivalCountries.map(({ label, count }) => [label, count])).toEqual([
       ['Denmark', 2],
       ['Finland', 1],
@@ -518,5 +549,133 @@ describe('year filter', () => {
     const fromDate = new CalendarDate(2025, 2, 1);
     const ranged = cloneFlightFilters(createDefaultFilters(), { fromDate });
     expect(perYearFilters(ranged).fromDate).toEqual(fromDate);
+  });
+});
+
+describe('custom field filters', () => {
+  const field = (
+    key: string,
+    fieldType: FlightCustomFieldValue['fieldType'],
+    value: unknown,
+    order = 0,
+  ): FlightCustomFieldValue => ({
+    key,
+    label: key[0]!.toUpperCase() + key.slice(1),
+    fieldType,
+    order,
+    value,
+  });
+  const status = (value: string) => field('status', 'select', value);
+  const extras = (value: string[]) => field('extras', 'multi-select', value);
+  const meal = (value: string) => field('meal', 'select', value);
+  const STATUS: CustomFilterId = 'custom.flight.select.status';
+  const EXTRAS: CustomFilterId = 'custom.flight.multi-select.extras';
+  const MEAL: CustomFilterId = 'custom.passenger.select.meal';
+
+  const flights = [
+    flight({ id: 1, custom: [status('Taken'), extras(['Wifi', 'Lounge'])] }),
+    flight({ id: 2, custom: [status('Cancelled'), extras(['Wifi'])] }),
+    flight({ id: 3 }),
+  ];
+  const shared = [
+    flight({
+      id: 1,
+      passengers: [
+        { userId: 'maya', custom: [meal('Vegan')] },
+        { userId: 'jonas', custom: [meal('Kosher')] },
+      ],
+    }),
+  ];
+
+  it('hides flights by a select value, keeping ones without a value', () => {
+    expect(
+      matchingIds(flights, withOption(STATUS, ['Cancelled'], 'is not')),
+    ).toEqual([1, 3]);
+    expect(matchingIds(flights, withOption(STATUS, ['Taken']))).toEqual([1]);
+  });
+
+  it('gives multi-select fields the include and exclude operators', () => {
+    const empty = createDefaultFilters();
+    expect(optionFilterState(empty, EXTRAS).operator).toBe('include');
+    expect(
+      matchingIds(
+        flights,
+        withOption(EXTRAS, ['Wifi', 'Lounge'], 'include all of'),
+      ),
+    ).toEqual([1]);
+  });
+
+  it("reads the shown user's passenger field", () => {
+    const kosher = withOption(MEAL, ['Kosher']);
+    expect(matchingIds(shared, kosher, { seatUserId: 'maya' })).toEqual([]);
+    expect(matchingIds(shared, kosher)).toEqual([1]);
+  });
+
+  it('offers the fields the flights hold in settings order, except long text', () => {
+    const fields = [
+      flight({
+        id: 1,
+        custom: [
+          status('Taken'),
+          field('notes', 'textarea', 'x'),
+          field('lounge', 'boolean', true, 1),
+        ],
+        passengers: [{ userId: 'maya', custom: [meal('Veg')] }],
+      }),
+    ];
+    expect(
+      customFilterDefinitions(fields, {}).map(({ id, label }) => [id, label]),
+    ).toEqual([
+      [STATUS, 'Status'],
+      ['custom.flight.boolean.lounge', 'Lounge'],
+      [MEAL, 'Meal'],
+    ]);
+    expect(menuOptions(fields)['custom.flight.boolean.lounge']).toEqual([
+      { value: 'true', label: 'Yes', count: 1 },
+    ]);
+  });
+
+  it("offers only passenger fields the shown user's row holds", () => {
+    const jonasOnly = [
+      flight({
+        id: 1,
+        passengers: [
+          { userId: 'maya' },
+          { userId: 'jonas', custom: [meal('Kosher')] },
+        ],
+      }),
+    ];
+    expect(customFilterDefinitions(jonasOnly, { seatUserId: 'maya' })).toEqual(
+      [],
+    );
+    expect(customFilterDefinitions(jonasOnly, {})).toHaveLength(1);
+  });
+
+  it('skips a field whose key the filter id cannot hold', () => {
+    const odd = [
+      flight({ id: 1, custom: [field('Booking.ref', 'text', 'X')] }),
+    ];
+    expect(customFilterDefinitions(odd, {})).toEqual([]);
+  });
+
+  it('keeps an active filter listed once no flight holds the field', () => {
+    const filters = withOption(STATUS, ['Taken']);
+    expect(menuFilters([], menuFiltersKey(filters)).at(-1)?.id).toBe(STATUS);
+  });
+
+  it('round-trips through the filter bar state', () => {
+    const filters = withOption(EXTRAS, ['Wifi'], 'exclude');
+    const bits = flightFiltersToBits(filters);
+    expect(bits).toEqual([
+      {
+        columnId: EXTRAS,
+        type: 'multiOption',
+        operator: 'exclude',
+        values: ['Wifi'],
+      },
+    ]);
+    expect(
+      bitsFiltersToFlightFilters(bits, createDefaultFilters()).options,
+    ).toEqual(filters.options);
   });
 });

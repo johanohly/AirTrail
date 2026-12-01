@@ -13,6 +13,8 @@ export const CUSTOM_FIELD_TYPES = [
 
 export type FieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
+export const CUSTOM_FIELD_KEY_PATTERN = /^[a-z0-9_]+$/;
+
 export const CUSTOM_FIELD_ENTITY_TYPES = [
   'flight',
   'flight_passenger',
