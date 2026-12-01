@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildFlightListYears,
-  paginateFlightListYears,
+  flattenFlightListYears,
   sortByDepartureDesc,
 } from './flight-list-groups';
 
@@ -373,30 +373,39 @@ describe('buildFlightListYears', () => {
   });
 });
 
-describe('paginateFlightListYears', () => {
-  it('moves a layover group intact to the next page', () => {
+describe('flattenFlightListYears', () => {
+  it('marks the first block of each year and counts its flights', () => {
     const years = build(
-      [...unrelatedFlights(19, '2024-03-03'), ...dubaiConnection],
-      '2024-06-01T00:00:00Z',
+      [...unrelatedFlights(2, '2025-03-03'), ...dubaiConnection],
+      '2026-06-01T00:00:00Z',
     );
 
-    const pages = paginateFlightListYears(years, 20);
+    const { blocks, years: summaries } = flattenFlightListYears(years);
 
-    expect(pages.map((page) => page.flights.length)).toEqual([19, 2]);
-    expect(pages.map((page) => page.firstFlightIndex)).toEqual([0, 19]);
-    expect(groupedIds(pages[1]!.years)).toEqual([[2, 1]]);
+    expect(blocks.map((block) => [block.year, block.startsYear])).toEqual([
+      [2025, true],
+      [2025, false],
+      [2024, true],
+    ]);
+    expect(summaries).toEqual([
+      { year: 2025, flights: 2, firstBlock: 0 },
+      { year: 2024, flights: 2, firstBlock: 2 },
+    ]);
   });
 
-  it('keeps the past divider on a new page', () => {
+  it('keeps the past divider on its block', () => {
     const [, pastFlight] = dubaiConnection;
     const years = build(
-      [...unrelatedFlights(20, '2025-03-03'), pastFlight!],
+      [...unrelatedFlights(2, '2025-03-03'), pastFlight!],
       '2024-06-01T00:00:00Z',
     );
 
-    const pages = paginateFlightListYears(years, 20);
+    const { blocks } = flattenFlightListYears(years);
 
-    expect(pages.map((page) => page.flights.length)).toEqual([20, 1]);
-    expect(pages[1]!.years[0]!.groups[0]!.startsPastSection).toBe(true);
+    expect(blocks.map((block) => block.startsPastSection)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 });
