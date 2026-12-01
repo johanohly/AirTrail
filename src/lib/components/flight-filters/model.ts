@@ -3,11 +3,15 @@ import { isAfter, isBefore } from 'date-fns';
 
 import {
   buildFilterOptions,
+  customFilterDefinitions,
+  FILTER_DEFINITIONS,
   flightValues,
   isCustomFilterId,
   isOptionFilterId,
   OPTION_FILTERS,
   optionFilterDefinition,
+  type CustomFilterId,
+  type FilterDefinition,
   type FilterId,
   type FilterOption,
   type FilterScope,
@@ -631,52 +635,57 @@ export function flightMatcher(
     );
 }
 
-/*
- * The built-in option filters, then the custom field ones. A field filtered
- * on that these flights no longer hold, say after switching whose flights are
- * shown, stays listed so the filter can still be seen and removed.
- */
-export function optionFilters(
-  customDefinitions: OptionFilter[],
-  filteredIds: string[],
-): OptionFilter[] {
-  const listed = new Set<string>(customDefinitions.map(({ id }) => id));
-  const stale = filteredIds
-    .filter(isCustomFilterId)
-    .filter((id) => !listed.has(id))
-    .map(optionFilterDefinition);
-  return [...OPTION_FILTERS, ...customDefinitions, ...stale];
-}
+type DateFilter = Extract<FilterDefinition, { kind: 'date' }>;
+export type MenuFilter =
+  DateFilter | (OptionFilter & { options: FilterOption[] });
 
-/* Which custom fields are filtered on, as a key that ignores their values. */
-export const customFilterKey = (filters: FlightFilters) =>
-  Object.keys(filters.options).filter(isCustomFilterId).sort().join(' ');
+const DATE_FILTERS = FILTER_DEFINITIONS.filter(
+  (definition): definition is DateFilter => definition.kind === 'date',
+);
 
 /*
- * Every option filter's options for these flights, with counts. A map
- * drilldown narrows the flights the options come from. Desktop and mobile both
- * read this, so they offer the same options and counts.
+ * The menus read the filters only through the seat scope and which custom
+ * fields are filtered on, so a string key keeps picking values from rebuilding
+ * every option list.
  */
-export function filterOptions(
+export const menuFiltersKey = (filters: FlightFilters, seatUserId?: string) =>
+  JSON.stringify({
+    scope: filterScope(filters, seatUserId),
+    filtered: Object.keys(filters.options).filter(isCustomFilterId).sort(),
+  });
+
+/*
+ * The filters the desktop and mobile menus list, each option filter with its
+ * options for these flights and their counts, so both offer the same. A map
+ * drilldown narrows the flights the options come from. The custom fields these
+ * flights hold follow the built-in filters. A field filtered on that they no
+ * longer hold, say after switching whose flights are shown, stays listed so
+ * the filter can still be seen and removed.
+ */
+export function menuFilters(
   flights: FlightData[],
-  {
-    scope,
-    tempFilters,
-    definitions = OPTION_FILTERS,
-  }: {
+  key: string,
+  tempFilters?: TempFilters,
+): MenuFilter[] {
+  const { scope, filtered } = JSON.parse(key) as {
     scope: FilterScope;
-    tempFilters?: TempFilters;
-    definitions?: readonly OptionFilter[];
-  },
-): Record<OptionFilterId, FilterOption[]> {
+    filtered: CustomFilterId[];
+  };
   const source =
     tempFilters && hasTempFilters(tempFilters)
       ? flights.filter((flight) => matchesTempFilters(flight, tempFilters))
       : flights;
-  return Object.fromEntries(
-    definitions.map((definition) => [
-      definition.id,
-      buildFilterOptions(definition, source, scope),
-    ]),
-  ) as Record<OptionFilterId, FilterOption[]>;
+  const custom = customFilterDefinitions(flights, scope);
+  const listed = new Set<string>(custom.map(({ id }) => id));
+  const stale = filtered
+    .filter((id) => !listed.has(id))
+    .map(optionFilterDefinition);
+
+  return [
+    ...DATE_FILTERS,
+    ...[...OPTION_FILTERS, ...custom, ...stale].map((definition) => ({
+      ...definition,
+      options: buildFilterOptions(definition, source, scope),
+    })),
+  ];
 }

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { buildFlightIndicators } from './flight-indicators';
 
-import type { Airport, Flight, FlightPassenger } from '$lib/db/types';
+import type {
+  Airport,
+  Flight,
+  FlightCustomFieldValue,
+  FlightPassenger,
+} from '$lib/db/types';
 import { prepareFlightData } from '$lib/utils';
 
 const airport = (id: number): Airport =>
@@ -19,6 +24,13 @@ const member = (id: string, displayName: string): FlightPassenger =>
 
 const guest = (guestName: string | null): FlightPassenger =>
   ({ userId: null, guestName, user: null }) as FlightPassenger;
+
+const field = (
+  key: string,
+  label: string,
+  fieldType: FlightCustomFieldValue['fieldType'],
+  value: unknown,
+): FlightCustomFieldValue => ({ key, label, fieldType, order: 0, value });
 
 const flight = (overrides: Partial<Flight> = {}) =>
   prepareFlightData([
@@ -177,48 +189,12 @@ describe('buildFlightIndicators', () => {
   it('lists custom field values one per line', () => {
     const withFields = flight({
       customFieldValues: [
-        {
-          key: 'booking',
-          label: 'Booking',
-          fieldType: 'text',
-          order: 0,
-          value: ' ABC123 ',
-        },
-        {
-          key: 'lounge',
-          label: 'Lounge',
-          fieldType: 'boolean',
-          order: 0,
-          value: false,
-        },
-        {
-          key: 'extras',
-          label: 'Extras',
-          fieldType: 'multi-select',
-          order: 0,
-          value: ['Wifi', 'Meal'],
-        },
-        {
-          key: 'booked_on',
-          label: 'Booked on',
-          fieldType: 'date',
-          order: 0,
-          value: '2026-01-31',
-        },
-        {
-          key: 'via',
-          label: 'Via',
-          fieldType: 'airport',
-          order: 0,
-          value: 'Heathrow',
-        },
-        {
-          key: 'miles',
-          label: 'Miles',
-          fieldType: 'number',
-          order: 0,
-          value: 1200,
-        },
+        field('booking', 'Booking', 'text', ' ABC123 '),
+        field('lounge', 'Lounge', 'boolean', false),
+        field('extras', 'Extras', 'multi-select', ['Wifi', 'Meal']),
+        field('booked_on', 'Booked on', 'date', '2026-01-31'),
+        field('via', 'Via', 'airport', 'Heathrow'),
+        field('miles', 'Miles', 'number', 1200),
       ],
     });
     const indicator = buildFlightIndicators(withFields, {
@@ -238,13 +214,7 @@ describe('buildFlightIndicators', () => {
   it('formats custom date values with the date preference', () => {
     const withDate = flight({
       customFieldValues: [
-        {
-          key: 'booked_on',
-          label: 'Booked on',
-          fieldType: 'date',
-          order: 0,
-          value: '2026-01-31',
-        },
+        field('booked_on', 'Booked on', 'date', '2026-01-31'),
       ],
     });
     expect(
@@ -257,20 +227,8 @@ describe('buildFlightIndicators', () => {
   it('skips the custom fields indicator when every value is blank', () => {
     const blank = flight({
       customFieldValues: [
-        {
-          key: 'booking',
-          label: 'Booking',
-          fieldType: 'text',
-          order: 0,
-          value: '   ',
-        },
-        {
-          key: 'extras',
-          label: 'Extras',
-          fieldType: 'multi-select',
-          order: 0,
-          value: [],
-        },
+        field('booking', 'Booking', 'text', '   '),
+        field('extras', 'Extras', 'multi-select', []),
       ],
     });
     expect(keys(blank)).toEqual([]);

@@ -13,6 +13,7 @@ import {
 } from '$lib/server/utils/custom-fields';
 import {
   CUSTOM_FIELD_ENTITY_TYPES,
+  CUSTOM_FIELD_KEY_PATTERN,
   CUSTOM_FIELD_TYPES,
   type EntityType,
   validateCustomFieldDefinition,
@@ -37,11 +38,7 @@ const validationSchema = z
 
 const definitionInputSchema = z.object({
   entityType: entityTypeSchema,
-  key: z
-    .string()
-    .min(2)
-    .max(50)
-    .regex(/^[a-z0-9_]+$/),
+  key: z.string().min(2).max(50).regex(CUSTOM_FIELD_KEY_PATTERN),
   label: z.string().min(1).max(80),
   description: z.string().max(200).nullable().optional(),
   fieldType: fieldTypeSchema,
