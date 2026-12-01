@@ -124,6 +124,57 @@ test.describe('OAuth', () => {
     expect(dbUser).toBeUndefined();
   });
 
+  test('stays on the login form after logging out with auto-login on', async ({
+    page,
+  }) => {
+    const username = `autologin_${Date.now().toString(36)}`;
+    await setFakeOidcProfile({
+      sub: `oauth-sub-${username}`,
+      preferred_username: username,
+    });
+
+    // Auto-login is a server-wide setting and other workers sign in through
+    // the password form, so turn it on for this page's login data only. The
+    // data is devalue-encoded: each field holds an index into `data`.
+    await page.route('**/login/__data.json*', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as {
+        nodes: ({ type: string; data: unknown[] } | null)[];
+      };
+      for (const node of body.nodes) {
+        if (node?.type !== 'data') continue;
+        for (const value of node.data) {
+          if (value && typeof value === 'object' && 'autoLogin' in value) {
+            (value as { autoLogin: number }).autoLogin =
+              node.data.push(true) - 1;
+          }
+        }
+      }
+      await route.fulfill({ response, json: body });
+    });
+
+    await page.goto('/login');
+    await page.waitForURL(isPathname('/'));
+
+    await page.locator('id=settings-button').click();
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await page.waitForURL('/login?autoLogin=false');
+
+    const providerRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith('http://127.0.0.1:3001/auth?')) {
+        providerRequests.push(request.url());
+      }
+    });
+    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(providerRequests).toEqual([]);
+    await expect(page).toHaveURL('/login?autoLogin=false');
+
+    await page.getByRole('button', { name: 'Log in with SSO' }).click();
+    await page.waitForURL(isPathname('/'));
+  });
+
   test('assigns roles from the environment and locks the role assignment settings', async ({
     page,
   }) => {
