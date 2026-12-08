@@ -44,6 +44,7 @@
     getFlightTrackColor,
     type FlightTrackRun,
   } from '$lib/map/flight-track-style';
+  import { getFlatMapAirportRadius } from '$lib/map/airport-circle-radius';
   import { GlobeOcclusionExtension } from '$lib/map/globe-occlusion';
   import {
     createPopupPositionController,
@@ -568,8 +569,10 @@
         airport.lon,
         airport.lat,
       ],
-      getRadius: (airport: VisitedAirport) =>
-        getFrequencyScale(airport) * baseUnits * preset.scale,
+      getRadius: (airport: VisitedAirport) => {
+        const meters = getFrequencyScale(airport) * baseUnits * preset.scale;
+        return isGlobe ? meters : getFlatMapAirportRadius(meters, airport.lat);
+      },
       radiusMaxPixels: preset.maxPixels,
       lineWidthUnits: 'pixels' as const,
       getLineWidth: (airport: VisitedAirport) =>
@@ -596,7 +599,12 @@
           selectedRoute,
         ],
         getLineWidth: [selectedAirportId, selectedRoute],
-        getRadius: [mode, mapPreferences.airportCircleRadius, $isMediumScreen],
+        getRadius: [
+          mode,
+          mapPreferences.airportCircleRadius,
+          $isMediumScreen,
+          isGlobe,
+        ],
       },
       stroked: true,
     };
