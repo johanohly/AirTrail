@@ -251,9 +251,10 @@ async function resetPassword() {
       hashed,
       user.id,
     ]);
+    await client.query('DELETE FROM session WHERE user_id = $1', [user.id]);
 
     console.log(
-      `\nPassword for "${user.username}" (${roleLabel(user)}) has been reset.`,
+      `\nPassword for "${user.username}" (${roleLabel(user)}) has been reset and their sessions signed out.`,
     );
   });
 }
