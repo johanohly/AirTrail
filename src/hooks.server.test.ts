@@ -1,0 +1,86 @@
+import type { Handle, RequestEvent } from '@sveltejs/kit';
+import { describe, expect, it, vi } from 'vitest';
+
+// The real `sequence` needs SvelteKit's request store, which only exists
+// inside the server runtime.
+vi.mock('@sveltejs/kit/hooks', () => ({
+  sequence:
+    (...handlers: Handle[]): Handle =>
+    ({ event, resolve }) =>
+      handlers.reduceRight<(e: RequestEvent) => ReturnType<Handle>>(
+        (next, handler) => (e) => handler({ event: e, resolve: next }),
+        resolve,
+      )(event),
+}));
+
+vi.mock('$lib/server/auth', () => ({ lucia: { sessionCookieName: 's' } }));
+vi.mock('$lib/server/authorization/context', () => ({}));
+vi.mock('$lib/server/authorization/oauth-role-mapping-env', () => ({}));
+vi.mock('$lib/server/demo/mode', () => ({ isPublicDemo: () => false }));
+vi.mock('$lib/server/demo/seed', () => ({}));
+vi.mock('$lib/server/utils/airline', () => ({}));
+vi.mock('$lib/server/utils/auth', () => ({}));
+vi.mock('$lib/server/utils/track-distance', () => ({}));
+vi.mock('$lib/server/utils/config', () => ({}));
+vi.mock('$lib/server/utils/sync', () => ({}));
+vi.mock('$lib/server/utils/uploads', () => ({}));
+vi.mock('$lib/utils/data/airports/source', () => ({}));
+
+const { handle } = await import('./hooks.server');
+
+const run = async (response: Response, pathname = '/oauth/consent') => {
+  const url = new URL(`http://localhost${pathname}`);
+  const event = {
+    url,
+    request: new Request(url),
+    cookies: { get: () => undefined },
+    locals: {},
+  } as unknown as RequestEvent;
+  return handle({ event, resolve: async () => response });
+};
+
+const html = (headers: Record<string, string> = {}) =>
+  new Response('<!doctype html>', {
+    headers: { 'Content-Type': 'text/html', ...headers },
+  });
+
+describe('frame protection', () => {
+  it('leaves pages outside OAuth frameable', async () => {
+    const response = await run(html(), '/flights');
+    expect(response.headers.has('X-Frame-Options')).toBe(false);
+    expect(response.headers.has('Content-Security-Policy')).toBe(false);
+  });
+
+  it('forbids framing OAuth pages', async () => {
+    const response = await run(html());
+    expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+    expect(response.headers.get('Content-Security-Policy')).toBe(
+      "frame-ancestors 'none'",
+    );
+  });
+
+  it('keeps a CSP the route already set', async () => {
+    const response = await run(
+      html({ 'Content-Security-Policy': "default-src 'self'" }),
+    );
+    expect(response.headers.get('Content-Security-Policy')).toBe(
+      "default-src 'self'",
+    );
+    expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+  });
+
+  it('leaves non-HTML responses alone', async () => {
+    const csp = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    const response = await run(
+      new Response('<svg/>', {
+        headers: {
+          'Content-Type': 'image/svg+xml',
+          'Content-Security-Policy': csp,
+        },
+      }),
+      '/api/uploads/airlines/1.svg',
+    );
+    expect(response.headers.get('Content-Security-Policy')).toBe(csp);
+    expect(response.headers.has('X-Frame-Options')).toBe(false);
+  });
+});

@@ -119,6 +119,27 @@ const authHandle: Handle = async ({ event, resolve }) => {
 };
 
 /*
+ * The OAuth consent page grants access in one click, so no other site may
+ * frame it. The rest of the app stays frameable for dashboards that embed it.
+ * A route that sets its own CSP is left alone.
+ */
+const frameDenyHandle: Handle = async ({ event, resolve }) => {
+  const response = await resolve(event);
+  if (
+    !event.url.pathname.startsWith('/oauth/') ||
+    !response.headers.get('Content-Type')?.startsWith('text/html')
+  ) {
+    return response;
+  }
+
+  response.headers.set('X-Frame-Options', 'DENY');
+  if (!response.headers.has('Content-Security-Policy')) {
+    response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  }
+  return response;
+};
+
+/*
  * https://github.com/sveltejs/kit/issues/11084
  * Fixed in sveltekit v3, by gating Link header generation behind config.kit.output.linkHeaderPreload
  */
@@ -136,5 +157,6 @@ export const handle: Handle = sequence(
   csrfHandle,
   authHandle,
   demoHandle,
+  frameDenyHandle,
   dropExcessiveLinkHeaderHandle,
 );
