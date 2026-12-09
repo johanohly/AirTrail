@@ -9,6 +9,15 @@ const hashingOptions: Options = {
   parallelism: 1,
 };
 
+/*
+ * A hash of a random string, made with `hashingOptions`. Login verifies against
+ * it when the username has no password to check, so an unknown username costs
+ * as much time as a wrong password and response times don't reveal which
+ * accounts exist. Keep its parameters in step with `hashingOptions`.
+ */
+export const DUMMY_ARGON2_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$waFz4XzkUtSNEBSGBRTcpA$U6uLDD4l/XMGcj9sGCtA/sHyaQ2/0IoGrQcOHcILaAY';
+
 export const hashArgon2 = async (string: string): Promise<string> => {
   return hash(normalize(string), hashingOptions);
 };
