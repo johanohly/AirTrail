@@ -37,6 +37,33 @@ describe('cross-site form post detection', () => {
     );
   });
 
+  it('blocks a cross-site post with no content type', () => {
+    expect(
+      request({
+        pathname: '/log-out',
+        contentType: null,
+        origin: 'https://evil.example',
+      }),
+    ).toBe(true);
+    expect(request({ method: 'DELETE', contentType: '', origin: 'null' })).toBe(
+      true,
+    );
+  });
+
+  it('allows a same-origin post with no content type', () => {
+    expect(
+      request({
+        pathname: '/log-out',
+        contentType: null,
+        origin: 'https://airtrail.example',
+      }),
+    ).toBe(false);
+  });
+
+  it('allows a non-browser request with no content type or Origin', () => {
+    expect(request({ method: 'DELETE', contentType: null })).toBe(false);
+  });
+
   it('ignores safe methods', () => {
     expect(request({ method: 'GET' })).toBe(false);
     expect(request({ method: 'HEAD' })).toBe(false);
