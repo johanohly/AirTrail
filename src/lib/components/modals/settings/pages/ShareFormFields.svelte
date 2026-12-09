@@ -47,6 +47,12 @@
       $formData.showTracks = false;
     }
   });
+
+  $effect(() => {
+    if (!$formData.showDates) {
+      $formData.showTimes = false;
+    }
+  });
 </script>
 
 <!-- Share URL -->
@@ -241,8 +247,17 @@
     <Form.Field {form} name="showTimes" class="flex flex-row items-center">
       <Form.Control>
         {#snippet children({ props })}
-          <Checkbox bind:checked={$formData.showTimes} {...props} />
-          <Form.Label class="text-sm font-normal">Show Flight Times</Form.Label>
+          <Checkbox
+            bind:checked={$formData.showTimes}
+            {...props}
+            disabled={!$formData.showDates}
+          />
+          <Form.Label class="flex items-center gap-1.5 text-sm font-normal">
+            Show Flight Times
+            <HelpTooltip
+              text="Times include the date, so they're only shown when flight dates are too."
+            />
+          </Form.Label>
         {/snippet}
       </Form.Control>
     </Form.Field>
