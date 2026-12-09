@@ -227,7 +227,7 @@ export const flightRouter = router({
         mode: z.enum(['personal', 'restore']).default('personal'),
       }),
     )
-    .mutation(async ({ ctx: { user, authorization }, input }) => {
+    .mutation(async ({ ctx: { authorization }, input }) => {
       for (const flight of input.flights) {
         const dateError = validateFlightDates(flight);
         if (dateError) {
@@ -245,7 +245,7 @@ export const flightRouter = router({
 
       return await createManyFlights(
         input.flights,
-        user.id,
+        authorization,
         input.dedupe ?? true,
         input.mode,
       );
