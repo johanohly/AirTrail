@@ -414,6 +414,14 @@ export const saveFlightAggregate = async (
   }
 
   return db.transaction().execute(async (trx) => {
+    // Lock the row so a concurrent passenger removal commits before the
+    // participation check reads, and a removed passenger can't re-add itself.
+    await trx
+      .selectFrom('flight')
+      .select('id')
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
     const existing = await getFlightPrimitive(trx, id);
     if (!existing) throw new AuthorizationError('Flight not found', 404);
     const ownership = await flightOwnership(authorization.userId, id, trx);

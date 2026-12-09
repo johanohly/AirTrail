@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   upsertFlightTrackPrimitiveWithConnection: vi.fn(),
   existingFlights: [] as unknown[],
   updates: [] as unknown[][],
+  events: [] as string[],
 }));
 
 /** Records `updateTable(...).set(...).where(...)` calls as `[set, ...wheres]`. */
@@ -26,7 +27,13 @@ const recordingTrx = () => {
     execute: async () => [],
     executeTakeFirst: async () => ({ numUpdatedRows: 1n }),
   };
-  return { updateTable: () => query };
+  const lock = {
+    select: () => lock,
+    where: () => lock,
+    forUpdate: () => (mocks.events.push('lock'), lock),
+    executeTakeFirst: async () => ({ id: 1 }),
+  };
+  return { updateTable: () => query, selectFrom: () => lock };
 };
 
 vi.mock('$lib/db', () => ({
@@ -123,6 +130,8 @@ const values = (
   extra: Partial<CreateFlight> = {},
 ) => ({ passengers, ...extra }) as unknown as CreateFlight;
 
+const importer = role('flight.import.own', 'flight.update.own');
+
 const create = (w: ReturnType<typeof writer>, flight: CreateFlight) =>
   saveFlightAggregate(w, { id: null, values: flight, customFields: {} });
 const update = (w: ReturnType<typeof writer>, flight: CreateFlight) =>
@@ -132,6 +141,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.existingFlights = [];
   mocks.updates = [];
+  mocks.events = [];
   mocks.createFlightPrimitiveWithConnection.mockResolvedValue({
     flightId: 7,
     passengers: [],
@@ -141,7 +151,10 @@ beforeEach(() => {
     id: 1,
     passengers: [passenger('me', 10)],
   });
-  mocks.flightOwnership.mockResolvedValue('own');
+  mocks.flightOwnership.mockImplementation(async () => {
+    mocks.events.push('ownership');
+    return 'own';
+  });
 });
 
 describe('creating a flight', () => {
@@ -220,6 +233,12 @@ describe('updating a flight', () => {
       update(w, values([passenger('me', 10), passenger('other')])),
     ).rejects.toThrow('missing flight.passengers.manage.own');
     expect(mocks.updateFlightPrimitiveWithConnection).not.toHaveBeenCalled();
+  });
+
+  it('locks the flight before checking participation', async () => {
+    const w = writer(role('flight.update.own'));
+    await update(w, values([passenger('me', 10)]));
+    expect(mocks.events).toEqual(['lock', 'ownership']);
   });
 
   it('masks a passenger change the role cannot make as not found', async () => {
@@ -329,7 +348,7 @@ describe('takeoff and landing times from a written track', () => {
       mocks.createManyFlightsPrimitive.mockClear();
       await createManyFlights(
         [flight({ date: '1970-01-01', from: { id: 1, tz: 'UTC' } })],
-        'me',
+        importer,
         dedupe,
       );
       expect(mocks.createManyFlightsPrimitive).toHaveBeenCalledWith(
@@ -363,7 +382,7 @@ describe('takeoff and landing times from a written track', () => {
           to: { id: 2, tz: 'UTC' },
         }),
       ],
-      'me',
+      importer,
     );
     expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
     expect(mocks.upsertFlightTrackPrimitiveWithConnection).toHaveBeenCalledWith(
@@ -405,7 +424,7 @@ describe('takeoff and landing times from a written track', () => {
           takeoffActual: '1970-01-01T07:12:00.000Z',
         }),
       ],
-      'me',
+      importer,
     );
     expect(mocks.updates).toEqual([
       [
@@ -414,5 +433,39 @@ describe('takeoff and landing times from a written track', () => {
         ['landingActual', 'is', null],
       ],
     ]);
+  });
+
+  it('deduplicates without enriching a flight the importer cannot edit', async () => {
+    const existing = flight({
+      id: 5,
+      date: '1970-01-01',
+      from: { id: 1, tz: 'UTC' },
+      to: { id: 2, tz: 'UTC' },
+      track: undefined,
+      airline: null,
+      passengers: [passenger('me', 10)],
+    } as Partial<CreateFlight>);
+    mocks.existingFlights = [existing];
+    const result = await createManyFlights(
+      [
+        flight({
+          date: '1970-01-01',
+          from: { id: 1, tz: 'UTC' },
+          to: { id: 2, tz: 'UTC' },
+          airline: { id: 3 },
+        } as Partial<CreateFlight>),
+      ],
+      role('flight.import.own'),
+    );
+    expect(result).toEqual({
+      insertedFlights: 0,
+      updatedFlights: 0,
+      attachedPassengers: 0,
+    });
+    expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
+    expect(
+      mocks.upsertFlightTrackPrimitiveWithConnection,
+    ).not.toHaveBeenCalled();
+    expect(mocks.updates).toEqual([]);
   });
 });
