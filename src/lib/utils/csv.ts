@@ -101,6 +101,21 @@ export const sanitizeHeader = (header: string) => {
 
 type CsvCell = string | number | object | null | undefined;
 
+/** Leading characters that make a spreadsheet read a cell as a formula. */
+const FORMULA_PREFIXES = ['=', '+', '-', '@', '\t', '\r'];
+
+const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
+
+// Exports carry text other users wrote on shared flights, so a cell must not
+// become a live formula when the file is opened in a spreadsheet. Numbers are
+// left alone so negative values stay numeric.
+const escapeCell = (value: string | number | null | undefined) => {
+  if (typeof value !== 'string') return quote(String(value ?? ''));
+  return FORMULA_PREFIXES.some((prefix) => value.startsWith(prefix))
+    ? quote(`'${value}`)
+    : quote(value);
+};
+
 export const generateCsv = (data: Record<string, CsvCell>[]) => {
   if (!data[0]) {
     return '';
@@ -112,10 +127,11 @@ export const generateCsv = (data: Record<string, CsvCell>[]) => {
   const rows = data.map((row) => {
     return headers
       .map((header) => {
-        if (typeof row[header] === 'object' && row[header] !== null) {
-          return stringify(row[header]);
+        const value = row[header];
+        if (typeof value === 'object' && value !== null) {
+          return stringify(value);
         }
-        return `"${row[header] ?? ''}"`;
+        return escapeCell(value);
       })
       .join(',');
   });
@@ -124,5 +140,5 @@ export const generateCsv = (data: Record<string, CsvCell>[]) => {
 };
 
 const stringify = (value: object) => {
-  return `"${JSON.stringify(value).replace(/,/g, '\\,')}"`;
+  return quote(JSON.stringify(value).replace(/,/g, '\\,'));
 };
