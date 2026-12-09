@@ -1,5 +1,10 @@
 import { error } from '@sveltejs/kit';
-import { actionResult, type Infer, superValidate } from 'sveltekit-superforms';
+import {
+  actionResult,
+  type Infer,
+  setError,
+  superValidate,
+} from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
@@ -25,6 +30,23 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   // Don't overwrite clientSecret if it's not provided
   if (!data.clientSecret && currentConfig) {
     data.clientSecret = undefined;
+  }
+
+  // A stored secret belongs to one client at one provider. Keeping it after
+  // the issuer or client ID changes would send it to whatever token endpoint
+  // the new issuer advertises.
+  if (
+    data.clientSecret === undefined &&
+    currentConfig?.clientSecret &&
+    ((data.issuerUrl ?? '') !== (currentConfig.issuerUrl ?? '') ||
+      (data.clientId ?? '') !== (currentConfig.clientId ?? ''))
+  ) {
+    setError(
+      form,
+      'clientSecret',
+      'Enter the client secret again after changing the issuer or client ID',
+    );
+    return actionResult('failure', { form });
   }
 
   for (const key in data) {
