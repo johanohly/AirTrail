@@ -248,6 +248,19 @@ export const updateFlightPrimitive = async (
     .execute(async (trx) => updateFlightPrimitiveWithConnection(trx, id, data));
 };
 
+/* Flight input reaches these primitives through `z.custom`, which checks
+ * nothing at runtime, so whatever the client sent is spread into the row. The
+ * server owns `id` and `sortKey`: an id chosen ahead of the shared sequence
+ * makes other users' inserts fail on the primary key. */
+const withoutServerColumns = <T extends object>(data: T) => {
+  const {
+    id: _id,
+    sortKey: _sortKey,
+    ...columns
+  } = data as T & { id?: unknown; sortKey?: unknown };
+  return columns;
+};
+
 export const createFlightPrimitiveWithConnection = async (
   db: Kysely<DB>,
   data: CreateFlight,
@@ -266,7 +279,7 @@ export const createFlightPrimitiveWithConnection = async (
   const resp = await db
     .insertInto('flight')
     .values({
-      ...flightData,
+      ...withoutServerColumns(flightData),
       fromId,
       toId,
       aircraftId,
@@ -328,7 +341,7 @@ export const updateFlightPrimitiveWithConnection = async (
   await db
     .updateTable('flight')
     .set({
-      ...flightData,
+      ...withoutServerColumns(flightData),
       fromId,
       toId,
       aircraftId,
@@ -462,7 +475,7 @@ export const createManyFlightsPrimitive = async (
             track: _track,
             ...rest
           }) => ({
-            ...rest,
+            ...withoutServerColumns(rest),
             fromId: from?.id ?? null,
             toId: to?.id ?? null,
             aircraftId: aircraft?.id ?? null,

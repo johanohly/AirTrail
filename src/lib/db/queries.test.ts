@@ -1,7 +1,20 @@
+import {
+  CamelCasePlugin,
+  Kysely,
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+} from 'kysely';
 import { describe, expect, it } from 'vitest';
 
-import { resolveFlightPassengerChanges } from './queries';
-import type { CreateFlightPassenger } from './types';
+import {
+  createFlightPrimitiveWithConnection,
+  createManyFlightsPrimitive,
+  resolveFlightPassengerChanges,
+  updateFlightPrimitiveWithConnection,
+} from './queries';
+import type { DB } from './schema';
+import type { CreateFlight, CreateFlightPassenger } from './types';
 
 const passenger = (
   userId: string | null,
@@ -44,5 +57,82 @@ describe('resolveFlightPassengerChanges', () => {
         { ...passenger('user-one'), id: 99 },
       ]),
     ).toThrow('Passenger does not belong to this flight');
+  });
+});
+
+describe('flight writes', () => {
+  const recordingDb = () => {
+    const queries: { sql: string; parameters: readonly unknown[] }[] = [];
+    const connection = {
+      executeQuery: async (query: {
+        sql: string;
+        parameters: readonly unknown[];
+      }) => {
+        queries.push(query);
+        return { rows: [{ id: 1 }], numAffectedRows: 1n };
+      },
+      streamQuery: () => {
+        throw new Error('Not supported');
+      },
+    };
+    const db = new Kysely<DB>({
+      dialect: {
+        createAdapter: () => new PostgresAdapter(),
+        createIntrospector: (db) => new PostgresIntrospector(db),
+        createQueryCompiler: () => new PostgresQueryCompiler(),
+        createDriver: () => ({
+          init: async () => {},
+          acquireConnection: async () => connection,
+          beginTransaction: async () => {},
+          commitTransaction: async () => {},
+          rollbackTransaction: async () => {},
+          releaseConnection: async () => {},
+          destroy: async () => {},
+        }),
+      },
+      plugins: [new CamelCasePlugin()],
+    });
+    const flightWrite = () =>
+      queries.find(({ sql }) => /^(insert into|update) "flight"/.test(sql))!;
+    return { db, flightWrite };
+  };
+
+  const clientFlight = {
+    id: 999999,
+    sortKey: 424242,
+    date: '2026-01-01',
+    datePrecision: 'day',
+    from: { id: 1 },
+    to: { id: 2 },
+    aircraft: null,
+    airline: null,
+    passengers: [passenger('user-one')],
+  } as unknown as CreateFlight;
+
+  it('ignores a client id when creating a flight', async () => {
+    const { db, flightWrite } = recordingDb();
+    await createFlightPrimitiveWithConnection(db, clientFlight);
+
+    expect(flightWrite().sql.split(' values ')[0]).not.toMatch(/"id"/);
+    expect(flightWrite().parameters).not.toContain(999999);
+    expect(flightWrite().parameters).not.toContain(424242);
+  });
+
+  it('ignores client ids when importing flights', async () => {
+    const { db, flightWrite } = recordingDb();
+    await createManyFlightsPrimitive(db, [clientFlight]);
+
+    expect(flightWrite().sql.split(' values ')[0]).not.toMatch(/"id"/);
+    expect(flightWrite().parameters).not.toContain(999999);
+    expect(flightWrite().parameters).not.toContain(424242);
+  });
+
+  it('keeps the flight id when updating a flight', async () => {
+    const { db, flightWrite } = recordingDb();
+    await updateFlightPrimitiveWithConnection(db, 7, clientFlight);
+
+    expect(flightWrite().sql.split(' where ')[0]).not.toMatch(/"id"/);
+    expect(flightWrite().parameters).not.toContain(999999);
+    expect(flightWrite().parameters).not.toContain(424242);
   });
 });
