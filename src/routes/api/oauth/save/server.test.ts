@@ -18,7 +18,10 @@ vi.mock('$lib/server/utils/config', () => ({
 
 const { POST } = await import('./+server');
 
-const save = async (fields: Record<string, string>) => {
+const save = async (
+  fields: Record<string, string>,
+  { isOwner = true }: { isOwner?: boolean } = {},
+) => {
   const body = new FormData();
   for (const [key, value] of Object.entries({
     enabled: 'true',
@@ -30,7 +33,7 @@ const save = async (fields: Record<string, string>) => {
     body.set(key, value);
   }
   const response = await (POST as (event: object) => Promise<Response>)({
-    locals: { authorization: {} },
+    locals: { authorization: { isOwner } },
     request: new Request('http://airtrail.example/api/oauth/save', {
       method: 'POST',
       body,
@@ -81,5 +84,30 @@ describe('saving the OAuth config', () => {
       issuerUrl: 'https://other.example',
       clientSecret: 'new-secret',
     });
+  });
+
+  it('lets an administrator save other settings', async () => {
+    const result = await save(
+      { buttonText: 'Company SSO' },
+      { isOwner: false },
+    );
+
+    expect(result.type).toBe('success');
+  });
+
+  it.each([
+    ['issuer', { issuerUrl: 'https://other.example' }],
+    ['client ID', { clientId: 'other' }],
+  ])('only lets the owner change the %s', async (_, fields) => {
+    const result = await save(
+      { ...fields, clientSecret: 'new-secret' },
+      { isOwner: false },
+    );
+
+    expect(result.type).toBe('failure');
+    expect(JSON.stringify(result)).toContain(
+      'Only the owner can change the issuer URL or client ID',
+    );
+    expect(mocks.set).not.toHaveBeenCalled();
   });
 });

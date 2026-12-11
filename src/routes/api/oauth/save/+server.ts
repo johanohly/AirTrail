@@ -32,14 +32,28 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     data.clientSecret = undefined;
   }
 
+  const providerChanged =
+    (data.issuerUrl ?? '') !== (currentConfig?.issuerUrl ?? '') ||
+    (data.clientId ?? '') !== (currentConfig?.clientId ?? '');
+
+  // SSO logins trust whichever user the provider names, so whoever picks the
+  // provider can sign in as anyone, the owner included.
+  if (providerChanged && !locals.authorization.isOwner) {
+    setError(
+      form,
+      'issuerUrl',
+      'Only the owner can change the issuer URL or client ID',
+    );
+    return actionResult('failure', { form });
+  }
+
   // A stored secret belongs to one client at one provider. Keeping it after
   // the issuer or client ID changes would send it to whatever token endpoint
   // the new issuer advertises.
   if (
     data.clientSecret === undefined &&
     currentConfig?.clientSecret &&
-    ((data.issuerUrl ?? '') !== (currentConfig.issuerUrl ?? '') ||
-      (data.clientId ?? '') !== (currentConfig.clientId ?? ''))
+    providerChanged
   ) {
     setError(
       form,
