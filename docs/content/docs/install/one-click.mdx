@@ -1,6 +1,6 @@
 ---
 title: One-Click Installation
-description: Deploy on Railway, or install locally with a script.
+description: Deploy on Railway or Weeny Cloud, or install locally with a script.
 ---
 
 ## Railway
@@ -37,3 +37,15 @@ It will:
 - start AirTrail with `docker compose up -d`
 
 When it finishes, follow the [post-installation](/docs/install/post-installation) steps. The resulting installation is a normal Docker Compose setup, so [updating](/docs/install/updating) and [backups](/docs/administration/backup) work the same way.
+
+## Weeny Cloud
+
+<a
+  href="https://weeny.cloud/deploy/airtrail"
+  target="_blank"
+  rel="noreferrer"
+>
+  <img src="https://weeny.cloud/deploy-on-weeny-cloud.svg" alt="Deploy on Weeny Cloud" />
+</a>
+
+The installer deploys AirTrail with a PostgreSQL database on a paid Weeny Cloud server. It sets `ORIGIN` to the private HTTPS address and keeps the database and uploads on persistent storage. When the deployment finishes, open the service's URL and follow the [post-installation](/docs/install/post-installation) steps.
