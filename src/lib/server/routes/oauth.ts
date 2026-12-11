@@ -15,7 +15,10 @@ import {
   getAuthorizeUrl,
   OAuthConfigurationError,
   OAUTH_CODE_VERIFIER_COOKIE,
+  OAUTH_LINK_COOKIE,
   OAUTH_STATE_COOKIE,
+  oauthCookieName,
+  oauthLinkBinding,
 } from '$lib/server/utils/oauth';
 import { oauthConfigSchema } from '$lib/zod/config';
 
@@ -50,14 +53,19 @@ export const oauthRouter = router({
       }
     }),
   authorize: publicProcedure
-    .input(z.string())
+    .input(z.object({ redirect: z.string(), link: z.boolean().default(false) }))
     .mutation(async ({ ctx, input }) => {
       const config = await appConfig.get();
       if (!config?.oauth?.enabled) {
         throw new Error('OAuth is not enabled');
       }
+      if (input.link && !ctx.session) {
+        throw new TRPCError({ code: 'UNAUTHORIZED' });
+      }
 
-      const { codeVerifier, state, url } = await getAuthorizeUrl(input);
+      const { codeVerifier, state, url } = await getAuthorizeUrl(
+        input.redirect,
+      );
       const secure = ctx.url.protocol === 'https:';
       const cookieOptions = {
         httpOnly: true,
@@ -66,8 +74,22 @@ export const oauthRouter = router({
         sameSite: 'lax' as const,
         secure,
       };
-      ctx.cookies.set(OAUTH_STATE_COOKIE, state, cookieOptions);
-      ctx.cookies.set(OAUTH_CODE_VERIFIER_COOKIE, codeVerifier, cookieOptions);
+      const name = (cookie: string) => oauthCookieName(cookie, ctx.url);
+      ctx.cookies.set(name(OAUTH_STATE_COOKIE), state, cookieOptions);
+      ctx.cookies.set(
+        name(OAUTH_CODE_VERIFIER_COOKIE),
+        codeVerifier,
+        cookieOptions,
+      );
+      if (input.link && ctx.session) {
+        ctx.cookies.set(
+          name(OAUTH_LINK_COOKIE),
+          oauthLinkBinding(ctx.session.id),
+          cookieOptions,
+        );
+      } else {
+        ctx.cookies.delete(name(OAUTH_LINK_COOKIE), { path: '/', secure });
+      }
 
       return { url };
     }),

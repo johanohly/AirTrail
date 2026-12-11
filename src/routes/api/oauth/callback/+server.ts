@@ -20,7 +20,10 @@ import { appConfig } from '$lib/server/utils/config';
 import {
   getOAuthProfile,
   OAUTH_CODE_VERIFIER_COOKIE,
+  OAUTH_LINK_COOKIE,
   OAUTH_STATE_COOKIE,
+  oauthCookieName,
+  oauthLinkBinding,
 } from '$lib/server/utils/oauth';
 import {
   createOAuthLinkToken,
@@ -32,7 +35,12 @@ const CallbackSchema = z.object({
   url: z.string().url(),
 });
 
-export const POST: RequestHandler = async ({ cookies, request, locals }) => {
+export const POST: RequestHandler = async ({
+  cookies,
+  request,
+  locals,
+  url: requestUrl,
+}) => {
   const body = await request.json();
   const parsed = CallbackSchema.safeParse(body);
   if (!parsed.success) {
@@ -40,18 +48,39 @@ export const POST: RequestHandler = async ({ cookies, request, locals }) => {
   }
 
   const { url } = parsed.data;
-  const expectedState = cookies.get(OAUTH_STATE_COOKIE);
+  const stateCookie = oauthCookieName(OAUTH_STATE_COOKIE, requestUrl);
+  const verifierCookie = oauthCookieName(
+    OAUTH_CODE_VERIFIER_COOKIE,
+    requestUrl,
+  );
+  const linkCookie = oauthCookieName(OAUTH_LINK_COOKIE, requestUrl);
+
+  const expectedState = cookies.get(stateCookie);
   if (!expectedState) {
     return error(400, 'OAuth state is missing');
   }
 
-  const codeVerifier = cookies.get(OAUTH_CODE_VERIFIER_COOKIE);
+  const codeVerifier = cookies.get(verifierCookie);
   if (!codeVerifier) {
     return error(400, 'OAuth code verifier is missing');
   }
 
-  cookies.delete(OAUTH_STATE_COOKIE, { path: '/' });
-  cookies.delete(OAUTH_CODE_VERIFIER_COOKIE, { path: '/' });
+  const linkBinding = cookies.get(linkCookie);
+  cookies.delete(stateCookie, { path: '/' });
+  cookies.delete(verifierCookie, { path: '/' });
+  cookies.delete(linkCookie, { path: '/' });
+
+  // A signed-in callback links the provider account, so it must come from a
+  // link flow this same session started in Settings.
+  if (
+    locals.user &&
+    (!locals.session || linkBinding !== oauthLinkBinding(locals.session.id))
+  ) {
+    return error(
+      400,
+      'You are already signed in. To link an OAuth account, use Settings.',
+    );
+  }
 
   const config = await appConfig.get();
   if (!config) {

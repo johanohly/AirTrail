@@ -19,7 +19,7 @@
     if (!redirect) return;
 
     try {
-      const resp = await api.oauth.authorize.mutate(redirect);
+      const resp = await api.oauth.authorize.mutate({ redirect, link: true });
       window.location.href = resp.url;
     } catch (err) {
       toast.error(getErrorText(err));

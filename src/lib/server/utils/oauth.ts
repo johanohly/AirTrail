@@ -13,9 +13,20 @@ import {
 
 import { env } from '$env/dynamic/private';
 import { appConfig, type FullAppConfig } from '$lib/server/utils/config';
+import { hashSha256 } from '$lib/server/utils/hash';
 
 export const OAUTH_STATE_COOKIE = 'airtrail_oauth_state';
 export const OAUTH_CODE_VERIFIER_COOKIE = 'airtrail_oauth_code_verifier';
+export const OAUTH_LINK_COOKIE = 'airtrail_oauth_link';
+
+// Over https the __Host- prefix stops a sibling subdomain from planting these
+// cookies for the whole site.
+export const oauthCookieName = (name: string, url: URL) =>
+  url.protocol === 'https:' ? `__Host-${name}` : name;
+
+// Ties a link flow to the session that started it. A planted cookie can't
+// match, since the attacker doesn't know the victim's session id.
+export const oauthLinkBinding = (sessionId: string) => hashSha256(sessionId);
 
 type OAuthDiscoveryConfig = Pick<
   FullAppConfig['oauth'],
