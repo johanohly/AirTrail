@@ -27,12 +27,12 @@
   import { base } from '$app/paths';
   import AdminScopeBanner from '$lib/components/admin/AdminScopeBanner.svelte';
   import Filters from '$lib/components/flight-filters/Filters.svelte';
-  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
   import MobileFiltersModal from '$lib/components/flight-filters/MobileFiltersModal.svelte';
   import {
     createDefaultFilters,
     hasFlightFilters,
   } from '$lib/components/flight-filters/model';
+  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
   import {
     hasTempFilters as hasActiveTempFilters,
     routeMatchesEndpoints,
@@ -535,9 +535,7 @@
     <MapCredits besideDock />
     {#if showTimeView}
       <Control position="top-left">
-        <div class="rounded-lg border bg-background p-1 shadow-sm">
-          <TimeViewTabs />
-        </div>
+        <TimeViewTabs listClass="border shadow-sm dark:bg-muted" />
       </Control>
     {/if}
     <NavigationControl position="top-right" />

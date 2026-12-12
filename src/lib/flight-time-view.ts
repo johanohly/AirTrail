@@ -1,7 +1,7 @@
 import type { Flight } from '$lib/db/types';
 import { isCompletedFlight } from '$lib/utils/data/flight-timeline';
 
-export const FLIGHT_TIME_VIEWS = ['upcoming', 'past', 'all'] as const;
+export const FLIGHT_TIME_VIEWS = ['all', 'upcoming', 'past'] as const;
 
 export type FlightTimeView = (typeof FLIGHT_TIME_VIEWS)[number];
 

@@ -6,8 +6,10 @@
     isFlightTimeView,
   } from '$lib/flight-time-view';
   import { flightTimeViewState, setFlightTimeView } from '$lib/state.svelte';
+  import { cn } from '$lib/utils';
 
-  let { class: className }: { class?: string } = $props();
+  let { class: className, listClass }: { class?: string; listClass?: string } =
+    $props();
 </script>
 
 <Tabs.Root
@@ -17,7 +19,7 @@
     if (isFlightTimeView(value)) setFlightTimeView(value);
   }}
 >
-  <Tabs.List class="h-8 w-full" aria-label="Flights to show">
+  <Tabs.List class={cn('h-8 w-full', listClass)} aria-label="Flights to show">
     {#each FLIGHT_TIME_VIEWS as view (view)}
       <Tabs.Trigger value={view} class="px-3">
         {FLIGHT_TIME_VIEW_COPY[view].tab}
