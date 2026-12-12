@@ -295,14 +295,14 @@
 
   // A partly deleted or partly typed native value reads as empty but leaves
   // the input invalid. The input is invisible, so the browser then blocks the
-  // form submit without showing any error.
+  // form submit without showing any error. Only discard it on blur, so
+  // deleting one segment and typing it again still works.
   const discardPartialNativeValue = () => {
     if (nativeInput?.validity.badInput) nativeInput.value = '';
   };
 
   const handleNativeChange = (value: string) => {
     if (!value) {
-      discardPartialNativeValue();
       dateValue = undefined;
       timeValue = undefined;
       setValue(dateField, null);
