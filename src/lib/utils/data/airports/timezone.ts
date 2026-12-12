@@ -9,9 +9,16 @@ const GEO_TZ_IMPORT_CACHE_LIMIT = 128;
  * OOL (Gold Coast): Located right on the Queensland/NSW border.
  * geo-tz returns Australia/Sydney (NSW, has DST) but it should be
  * Australia/Brisbane (Queensland, no DST) as the airport operates on QLD time.
+ *
+ * Western Amazonas: geo-tz draws the east/west line as the legal great circle
+ * from Tabatinga to Porto Acre, but tzdata lists Tabatinga, Itamarati and
+ * São Paulo de Olivença as observing west Amazonas time (America/Eirunepe).
  */
 const TIMEZONE_OVERRIDES: Record<string, string> = {
   YBCG: 'Australia/Brisbane', // Gold Coast (OOL)
+  SBTT: 'America/Eirunepe', // Tabatinga (TBT)
+  SDCG: 'America/Eirunepe', // São Paulo de Olivença (OLC)
+  SSSM: 'America/Eirunepe', // Itamarati
 };
 
 export const getAirportTimezone = (
