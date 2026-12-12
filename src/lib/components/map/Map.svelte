@@ -535,7 +535,10 @@
     <MapCredits besideDock />
     {#if showTimeView}
       <Control position="top-left">
-        <TimeViewTabs listClass="border shadow-sm dark:bg-muted" />
+        <!-- An opaque backing, so the tabs look as they do in the list. -->
+        <div class="rounded-lg bg-background shadow-sm">
+          <TimeViewTabs />
+        </div>
       </Control>
     {/if}
     <NavigationControl position="top-right" />
