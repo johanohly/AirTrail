@@ -301,24 +301,18 @@
     if (nativeInput?.validity.badInput) nativeInput.value = '';
   };
 
-  const clearCell = () => {
+  const clearDateTime = () => {
     dateValue = undefined;
     timeValue = undefined;
     setValue(dateField, null);
     setValue(timeField, null);
     validateField(dateField);
     validateField(timeField);
-    open = false;
   };
 
   const handleNativeChange = (value: string) => {
     if (!value) {
-      dateValue = undefined;
-      timeValue = undefined;
-      setValue(dateField, null);
-      setValue(timeField, null);
-      validateField(dateField);
-      validateField(timeField);
+      clearDateTime();
       return;
     }
 
@@ -418,7 +412,10 @@
                       <button
                         type="button"
                         class="text-xs text-muted-foreground transition hover:text-foreground"
-                        onclick={clearCell}
+                        onclick={() => {
+                          clearDateTime();
+                          open = false;
+                        }}
                       >
                         Clear
                       </button>

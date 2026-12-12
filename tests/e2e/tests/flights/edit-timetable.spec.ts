@@ -108,4 +108,25 @@ test.describe('Edit flight timetable', () => {
     const saved = await readTimes(flight.id);
     expect(isoInstant(saved.departure)).toBe('2026-12-12T11:05:00.000Z');
   });
+
+  test('clears a time from its picker', async ({ page }) => {
+    const { flight, modal } = await createFlight(page);
+
+    const trigger = modal
+      .locator('div:has(> input[name="departure"]) > button')
+      .filter({ visible: true });
+    await trigger.click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveText('Add time');
+
+    await modal.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Flight updated successfully')).toBeVisible();
+
+    const saved = await readTimes(flight.id);
+    expect(saved.departure).toBeNull();
+    expect(isoInstant(saved.departureScheduled)).toBe(
+      '2026-12-12T11:00:00.000Z',
+    );
+  });
 });
