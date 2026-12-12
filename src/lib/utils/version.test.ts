@@ -15,6 +15,7 @@ describe('checkForNewVersions', () => {
     versionState.alreadyChecked = false;
     versionState.isChecking = false;
     versionState.latestVersion = null;
+    versionState.newReleases = [];
   });
 
   afterEach(() => {
@@ -30,6 +31,15 @@ describe('checkForNewVersions', () => {
       () => Promise.resolve(new Response('', { status: 403 })),
     ],
     ['the network fails', () => Promise.reject(new TypeError('offline'))],
+    [
+      'a release tag is not semver',
+      () =>
+        Promise.resolve(
+          Response.json([
+            { tag_name: 'nightly', body: '', draft: false, prerelease: false },
+          ]),
+        ),
+    ],
   ])('settles as checked when %s', async (_, respond) => {
     vi.stubGlobal('fetch', vi.fn(respond));
     vi.spyOn(console, 'error').mockImplementation(() => {});
