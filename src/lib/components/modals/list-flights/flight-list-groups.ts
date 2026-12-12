@@ -1,4 +1,6 @@
-import type { FlightData } from '$lib/utils';
+import type { Flight } from '$lib/db/types';
+import { distanceBetween, type FlightData } from '$lib/utils';
+import { orderNewestFirst } from '$lib/utils/data/flight-order';
 import {
   isCompletedFlight,
   resolveFlightTimeline,
@@ -8,6 +10,12 @@ import {
 export const MAX_LAYOVER_HOURS = 12;
 
 const MAX_LAYOVER_MS = MAX_LAYOVER_HOURS * 60 * 60 * 1000;
+
+/**
+ * How far apart the arrival and departure airports may be for a stop to still
+ * count as a layover, so that self-transfers such as Gatwick to Heathrow group.
+ */
+export const MAX_TRANSFER_KM = 100;
 
 /** Bucket for flights that only have a placeholder date. */
 const UNDATED_YEAR = 0;
@@ -26,44 +34,42 @@ export type FlightListYear<T> = {
   groups: LayoverGroup<T>[];
 };
 
-export type FlightListPage<T> = {
-  /** Zero-based index of the first flight in the complete sorted list. */
-  firstFlightIndex: number;
-  flights: T[];
-  years: FlightListYear<T>[];
+/** One layover group as the windowed list renders it, with what sits above it. */
+export type FlightListBlock<T> = LayoverGroup<T> & {
+  /** Position in the whole list. */
+  index: number;
+  year: number;
+  /** The first group of its year, so the year's heading sits above it. */
+  startsYear: boolean;
 };
 
-/**
- * Sorts newest first on the best known departure time. Actual times are only
- * recorded once a flight has been flown, so upcoming ones have to be ordered on
- * their scheduled time rather than on the start of their day. Flights without
- * any usable date sink to the bottom, where their year bucket renders.
- */
-export const sortByDepartureDesc = <T extends FlightData>(flights: T[]): T[] =>
-  flights
-    .map((flight) => ({
-      flight,
-      at:
-        (
-          resolveFlightTimeline(flight.raw).effectiveDeparture ??
-          flight.dateStart
-        )?.getTime() ?? null,
-    }))
-    .sort((a, b) => {
-      if (a.at === null || b.at === null) {
-        return (a.at === null ? 1 : 0) - (b.at === null ? 1 : 0);
-      }
-      return b.at - a.at;
-    })
-    .map(({ flight }) => flight);
+export type FlightListYearSummary = {
+  year: number;
+  flights: number;
+  /** Index of the year's first block. */
+  firstBlock: number;
+};
+
+/** Newest first, in the order every flight list in the app shares. */
+export const sortByDepartureDesc = <T extends { raw: Flight }>(
+  flights: readonly T[],
+): T[] => orderNewestFirst(flights, (flight) => flight.raw);
 
 /**
- * True when `later` leaves from where `earlier` landed, soon enough to be a
- * layover. Both times must be known: a same-day pair without times is just as
- * likely to be two unrelated flights.
+ * True when `later` leaves from where `earlier` landed, or from an airport
+ * close enough to transfer to by road or rail, soon enough to be a layover.
+ * Both times must be known: a same-day pair without times is just as likely to
+ * be two unrelated flights.
  */
 const isLayover = (earlier: FlightData, later: FlightData) => {
-  if (!earlier.to || !later.from || earlier.to.id !== later.from.id) {
+  const { to } = earlier;
+  const { from } = later;
+  if (!to || !from) return false;
+  if (
+    to.id !== from.id &&
+    distanceBetween([to.lon, to.lat], [from.lon, from.lat]) / 1000 >
+      MAX_TRANSFER_KM
+  ) {
     return false;
   }
 
@@ -156,53 +162,32 @@ export const buildFlightListYears = <T extends FlightData>(
   }));
 };
 
-/** Packs complete layover groups into pages without losing divider metadata. */
-export const paginateFlightListYears = <T>(
-  years: FlightListYear<T>[],
-  pageSize: number,
-): FlightListPage<T>[] => {
-  if (!Number.isInteger(pageSize) || pageSize < 1) {
-    throw new RangeError('pageSize must be a positive integer');
+export const formatListYear = (year: number) =>
+  year === UNDATED_YEAR ? 'No date' : `${year}`;
+
+export const describeListYear = ({ year, flights }: FlightListYearSummary) =>
+  `${formatListYear(year)} · ${flights} ${flights === 1 ? 'flight' : 'flights'}`;
+
+/** Flattens the years into the blocks the list renders, plus a year index. */
+export const flattenFlightListYears = <T>(years: FlightListYear<T>[]) => {
+  const blocks: FlightListBlock<T>[] = [];
+  const summaries: FlightListYearSummary[] = [];
+
+  for (const { year, groups } of years) {
+    summaries.push({
+      year,
+      flights: groups.reduce((sum, group) => sum + group.flights.length, 0),
+      firstBlock: blocks.length,
+    });
+    groups.forEach((group, index) =>
+      blocks.push({
+        ...group,
+        index: blocks.length,
+        year,
+        startsYear: index === 0,
+      }),
+    );
   }
 
-  const pages: FlightListPage<T>[] = [];
-  let currentPage: FlightListPage<T> | null = null;
-  let flightsBeforePage = 0;
-
-  const finishPage = () => {
-    if (!currentPage) return;
-    pages.push(currentPage);
-    flightsBeforePage += currentPage.flights.length;
-    currentPage = null;
-  };
-
-  for (const year of years) {
-    for (const group of year.groups) {
-      if (
-        currentPage &&
-        currentPage.flights.length > 0 &&
-        currentPage.flights.length + group.flights.length > pageSize
-      ) {
-        finishPage();
-      }
-
-      currentPage ??= {
-        firstFlightIndex: flightsBeforePage,
-        flights: [],
-        years: [],
-      };
-
-      let pageYear = currentPage.years.at(-1);
-      if (!pageYear || pageYear.year !== year.year) {
-        pageYear = { year: year.year, groups: [] };
-        currentPage.years.push(pageYear);
-      }
-
-      pageYear.groups.push(group);
-      currentPage.flights.push(...group.flights);
-    }
-  }
-
-  finishPage();
-  return pages;
+  return { blocks, years: summaries };
 };

@@ -123,7 +123,8 @@ export const PERMISSION_CATALOG = [
     key: 'users.update',
     group: 'users',
     access: { row: 'users', action: 'write' },
-    description: 'Edit users with fewer permissions.',
+    description:
+      'Edit users with fewer permissions, including their profile picture.',
   },
   {
     key: 'users.delete',
@@ -291,6 +292,12 @@ export const canDeduplicateOwnFlights = (
 ) =>
   hasPermission(authorization, 'flight.read.own') &&
   hasPermission(authorization, 'flight.delete.own');
+
+export const canFillOwnFlightTimes = (
+  authorization: PermissionSubject | null,
+) =>
+  hasPermission(authorization, 'flight.read.own') &&
+  hasPermission(authorization, 'flight.update.own');
 
 export const canSetDefaultRole = (authorization: PermissionSubject | null) =>
   hasPermission(authorization, 'roles.manage') &&

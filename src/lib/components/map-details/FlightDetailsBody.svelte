@@ -2,6 +2,8 @@
   import { List } from '@o7/icon/lucide';
 
   import AircraftPhotoCard from './AircraftPhotoCard.svelte';
+  import FlightMilestones from './FlightMilestones.svelte';
+  import type { FlightMilestone } from './flight-milestones';
 
   import { Button } from '$lib/components/ui/button';
   import { appConfig } from '$lib/state.svelte';
@@ -13,18 +15,26 @@
     type FlightData,
   } from '$lib/utils';
   import type { FlightPassenger } from '$lib/db/types';
+  import { averageSpeedKmh } from '$lib/stats/records';
   import { Duration } from '$lib/utils/datetime';
-  import { convertDistance, distanceUnitLabel } from '$lib/utils/preferences';
+  import {
+    convertDistance,
+    distanceUnitLabel,
+    formatSpeed,
+  } from '$lib/utils/preferences';
   import type { Preferences } from '$lib/zod/user';
+  import { flightReasonLabel } from '$lib/utils/flight-reasons';
 
   let {
     flight,
     prefs,
+    milestones = [],
     seatUserId,
     onShowInList,
   }: {
     flight: FlightData;
     prefs: Preferences;
+    milestones?: FlightMilestone[];
     seatUserId?: string;
     onShowInList: () => void;
   } = $props();
@@ -38,6 +48,11 @@
   const durationLabel = $derived(
     flight.duration ? Duration.fromSeconds(flight.duration).toString() : null,
   );
+
+  const avgSpeedLabel = $derived.by(() => {
+    const speed = averageSpeedKmh(flight);
+    return speed === null ? null : formatSpeed(speed, prefs);
+  });
 
   const seatLabel = $derived(formatSeatForUser(flight, seatUserId));
 
@@ -62,7 +77,7 @@
         name: getFlightPassengerLabel(passenger),
         seat: seatDescriptor(passenger),
         reason: passenger.flightReason
-          ? toTitleCase(passenger.flightReason)
+          ? flightReasonLabel(passenger.flightReason)
           : null,
       }))
       .filter(
@@ -87,15 +102,22 @@
     gateLabel(flight.arrivalTerminal, flight.arrivalGate),
   );
 
-  type Row = { label: string; value: string };
+  // Says why a flight's distance differs from its route's.
+  const distanceHint = $derived(
+    flight.distanceSource === 'track' ? 'flown' : undefined,
+  );
+
+  type Row = { label: string; value: string; hint?: string };
   const rows = $derived.by(() => {
     const r: Row[] = [];
     if (flight.airline?.name)
       r.push({ label: 'Airline', value: flight.airline.name });
     if (flight.aircraft || flight.aircraftReg)
       r.push({ label: 'Aircraft', value: formatAircraft(flight) });
-    if (distanceLabel) r.push({ label: 'Distance', value: distanceLabel });
+    if (distanceLabel)
+      r.push({ label: 'Distance', value: distanceLabel, hint: distanceHint });
     if (durationLabel) r.push({ label: 'Duration', value: durationLabel });
+    if (avgSpeedLabel) r.push({ label: 'Avg. speed', value: avgSpeedLabel });
     if (seatLabel) r.push({ label: 'Seat', value: seatLabel });
     if (departureGate) r.push({ label: 'Departure', value: departureGate });
     if (arrivalGate) r.push({ label: 'Arrival', value: arrivalGate });
@@ -111,10 +133,17 @@
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
       {#each rows as row (row.label)}
         <dt class="text-muted-foreground">{row.label}</dt>
-        <dd class="text-right font-medium tabular-nums">{row.value}</dd>
+        <dd class="text-right font-medium tabular-nums">
+          {#if row.hint}
+            <span class="font-normal text-muted-foreground">{row.hint}</span>
+          {/if}
+          {row.value}
+        </dd>
       {/each}
     </dl>
   {/if}
+
+  <FlightMilestones {milestones} />
 
   {#if passengers.length}
     <div class="flex flex-col gap-1.5">

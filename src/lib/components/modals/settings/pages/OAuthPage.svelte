@@ -1,13 +1,13 @@
 <script lang="ts">
   import { ChevronRight, Info, TriangleAlert } from '@o7/icon/lucide';
-  import { Collapsible } from 'bits-ui';
   import { onDestroy, tick } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-  import { PageHeader } from '.';
   import OAuthRoleMappings from './oauth-role-mappings/OAuthRoleMappings.svelte';
+
+  import { PageHeader } from '.';
 
   import { invalidateAll } from '$app/navigation';
   import { Locked } from '$lib/components/helpers';
@@ -19,6 +19,7 @@
   import * as Select from '$lib/components/ui/select';
   import { Switch } from '$lib/components/ui/switch';
   import * as Tabs from '$lib/components/ui/tabs';
+  import { Collapsible } from '$lib/primitives';
   import { appConfig } from '$lib/state.svelte';
   import { api } from '$lib/trpc';
   import { cancelHighlight, cn, highlightElement } from '$lib/utils';
@@ -468,6 +469,30 @@
                   }
                   {...props}
                 />
+              {/snippet}
+            </Form.Control>
+          </Form.Field>
+        </Locked>
+        <Locked
+          locked={appConfig.envConfigured?.oauth?.syncPicture ?? false}
+          tooltip={lockedTooltip}
+        >
+          <Form.Field
+            {form}
+            name="syncPicture"
+            class="flex flex-row items-center justify-between"
+          >
+            <Form.Control>
+              {#snippet children({ props })}
+                <div class="grid gap-1">
+                  <Form.Label>Use Provider Profile Picture</Form.Label>
+                  <Form.Description>
+                    Copy each user's picture from the provider's
+                    <code>picture</code> claim at login. Users with a linked account
+                    cannot upload their own.
+                  </Form.Description>
+                </div>
+                <Switch bind:checked={$formData.syncPicture} {...props} />
               {/snippet}
             </Form.Control>
           </Form.Field>

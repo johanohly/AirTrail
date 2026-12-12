@@ -1,4 +1,5 @@
 import { page } from '$app/state';
+import { sortByDepartureDesc } from '$lib/components/modals/list-flights/flight-list-groups';
 import {
   normalizeRoute,
   routeMatchesEndpoints,
@@ -8,6 +9,7 @@ import {
 import type { NavigateFlights } from '$lib/flight-navigation';
 import { mapDetailsState, openFlightDetails } from '$lib/state.svelte';
 import { type FlightData } from '$lib/utils';
+import { greatCircleDistance } from '$lib/utils/flight-distance';
 import {
   convertDistance,
   formatCompactFlightDate,
@@ -18,6 +20,7 @@ export function useRouteDetails(
   flights: () => FlightData[],
   filters: () => FlightFilters | undefined,
   onNavigate: NavigateFlights,
+  trackedFlightIds: () => ReadonlySet<number>,
 ) {
   const prefs = $derived(getPreferences(page.data.user));
 
@@ -43,9 +46,9 @@ export function useRouteDetails(
 
   const routeFlights = $derived.by(() => {
     if (!selectedRoute) return [];
-    return flights()
-      .filter((flight) => matchesRoute(flight, selectedRoute))
-      .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
+    return sortByDepartureDesc(
+      flights().filter((flight) => matchesRoute(flight, selectedRoute)),
+    );
   });
 
   const routeAirports = $derived.by(() => {
@@ -67,11 +70,12 @@ export function useRouteDetails(
     return ids.size;
   });
 
+  // The route's own length, not any one flight's flown distance.
   const distance = $derived.by(() => {
-    const km = routeFlights.find(
-      (f) => typeof f.distance === 'number',
-    )?.distance;
-    if (typeof km !== 'number') return null;
+    const km = routeAirports
+      ? greatCircleDistance(routeAirports.from, routeAirports.to)
+      : null;
+    if (km === null) return null;
     return Math.round(convertDistance(km, prefs));
   });
 
@@ -88,8 +92,8 @@ export function useRouteDetails(
       f.routes.length === 1 &&
       f.routes[0]?.a === selectedRoute.a &&
       f.routes[0]?.b === selectedRoute.b &&
-      f.departureAirports.length === 0 &&
-      f.arrivalAirports.length === 0 &&
+      !f.options.departureAirports &&
+      !f.options.arrivalAirports &&
       f.airportsEither.length === 0
     );
   });
@@ -103,8 +107,8 @@ export function useRouteDetails(
       return;
     }
 
-    f.departureAirports = [];
-    f.arrivalAirports = [];
+    delete f.options.departureAirports;
+    delete f.options.arrivalAirports;
     f.airportsEither = [];
     f.routes = [normalizeRoute(selectedRoute.a, selectedRoute.b)];
   };
@@ -123,7 +127,10 @@ export function useRouteDetails(
     openFlightDetails(flightId);
   };
 
+  const hasTrack = (flightId: number) => trackedFlightIds().has(flightId);
+
   return {
+    hasTrack,
     get prefs() {
       return prefs;
     },

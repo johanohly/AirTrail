@@ -1,4 +1,4 @@
-import { Tooltip } from 'bits-ui';
+import { Tooltip } from '$lib/primitives';
 
 export type TimeDisplayMode = 'flight' | 'plain';
 
@@ -12,7 +12,9 @@ export type TimeDisplayPayload = {
   side: TimeDisplaySide;
   headline: string | null;
   headlineStatus: 'early' | 'late' | null;
+  scheduled: Date | null;
   note: string | null;
+  noteZone: string | null;
   zIndex: number | undefined;
 };
 

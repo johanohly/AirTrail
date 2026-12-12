@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { Tooltip as TooltipPrimitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
   import {
@@ -7,9 +6,11 @@
     type TimeDisplayMode,
     type TimeDisplaySide,
   } from './time-display-tether.svelte';
+  import { zoneLabel } from './zone-label';
 
   import { page } from '$app/state';
   import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
+  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
   import { cn } from '$lib/utils';
   import type { TimingSummary } from '$lib/utils/flight-timing';
   import {
@@ -86,11 +87,16 @@
       side,
       headline: timing?.headline ?? null,
       headlineStatus: timing?.status ?? null,
+      scheduled: timing?.scheduled ?? null,
       note: timing?.evidence.length
         ? timing.evidence
             .map((n) => `${n.label} ${formatTime(n.date, prefs, primaryTz)}`)
             .join(', ')
         : null,
+      noteZone: zoneLabel(primaryTz, date, {
+        tz: mode === 'flight' ? airportTz : null,
+        label: airportLabel,
+      }),
       zIndex: modalZ !== undefined ? modalZ + 5 : undefined,
     };
   });

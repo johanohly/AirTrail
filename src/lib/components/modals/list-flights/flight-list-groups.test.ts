@@ -2,19 +2,21 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildFlightListYears,
-  paginateFlightListYears,
+  flattenFlightListYears,
   sortByDepartureDesc,
 } from './flight-list-groups';
 
 import type { Airport, Flight } from '$lib/db/types';
 import { prepareFlightData } from '$lib/utils';
 
-const airport = (id: number, tz: string): Airport =>
-  ({ id, tz, lon: 0, lat: 0 }) as Airport;
+const airport = (id: number, tz: string, lat: number, lon: number): Airport =>
+  ({ id, tz, lat, lon }) as Airport;
 
-const LHR = airport(1, 'Europe/London');
-const DXB = airport(2, 'Asia/Dubai');
-const SYD = airport(3, 'Australia/Sydney');
+const LHR = airport(1, 'Europe/London', 51.47, -0.4543);
+const DXB = airport(2, 'Asia/Dubai', 25.2528, 55.3644);
+const SYD = airport(3, 'Australia/Sydney', -33.9461, 151.177);
+const LGW = airport(4, 'Europe/London', 51.1481, -0.1903);
+const CDG = airport(5, 'Europe/Paris', 49.0128, 2.55);
 
 type FlightInput = {
   id: number;
@@ -84,6 +86,26 @@ const dubaiConnection = [
   }),
 ];
 
+// SYD -> LGW, then LHR -> DXB: a 3h self-transfer across London.
+const londonConnection = [
+  flight({
+    id: 2,
+    from: LHR,
+    to: DXB,
+    date: '2024-03-02',
+    departure: '2024-03-02T01:00:00.000Z',
+    arrival: '2024-03-02T12:00:00.000Z',
+  }),
+  flight({
+    id: 1,
+    from: SYD,
+    to: LGW,
+    date: '2024-03-01',
+    departure: '2024-03-01T06:00:00.000Z',
+    arrival: '2024-03-01T22:00:00.000Z',
+  }),
+];
+
 describe('sortByDepartureDesc', () => {
   const order = (flights: Flight[]) =>
     sortByDepartureDesc(prepareFlightData(flights)).map((f) => f.id);
@@ -124,6 +146,90 @@ describe('sortByDepartureDesc', () => {
 
     expect(order([undated, ...dubaiConnection])).toEqual([2, 1, 4]);
   });
+
+  const ORD = airport(6, 'America/Chicago', 41.9786, -87.9048);
+
+  const untimed = (
+    id: number,
+    from: Airport,
+    to: Airport,
+    date: string,
+    datePrecision: Flight['datePrecision'] = 'month',
+  ) =>
+    ({
+      ...flight({ id, from, to, date, departure: '', arrival: '' }),
+      datePrecision,
+      departure: null,
+      arrival: null,
+    }) as Flight;
+
+  it('orders flights without a time on the order they were added', () => {
+    // Midnight in Chicago is later than midnight in London, which used to
+    // put the return leg before the outbound one.
+    const outbound = untimed(10, ORD, LHR, '1998-07-01');
+    const inbound = untimed(11, LHR, ORD, '1998-07-01');
+
+    expect(order([outbound, inbound])).toEqual([11, 10]);
+    expect(order([inbound, outbound])).toEqual([11, 10]);
+  });
+
+  it('still orders flights without a time on their date first', () => {
+    const july = untimed(10, LHR, ORD, '1998-07-01');
+    const augustFirstDay = untimed(11, ORD, LHR, '1998-08-01', 'day');
+    const august = untimed(12, LHR, CDG, '1998-08-01');
+    const year = untimed(13, CDG, LHR, '1998-01-01', 'year');
+
+    expect(order([year, august, july, augustFirstDay])).toEqual([
+      12, 11, 10, 13,
+    ]);
+  });
+
+  it('places flights without a time at the start of their day', () => {
+    const july = untimed(10, LHR, ORD, '1998-07-01');
+    const midJuly = flight({
+      id: 2,
+      from: LHR,
+      to: CDG,
+      date: '1998-07-15',
+      departure: '1998-07-15T08:00:00.000Z',
+      arrival: '1998-07-15T09:00:00.000Z',
+    });
+    const june = flight({
+      id: 1,
+      from: LHR,
+      to: CDG,
+      date: '1998-06-20',
+      departure: '1998-06-20T08:00:00.000Z',
+      arrival: '1998-06-20T09:00:00.000Z',
+    });
+
+    expect(order([june, july, midJuly])).toEqual([2, 10, 1]);
+  });
+
+  it('keeps an evening flight below flights without a time on the next day', () => {
+    const HND = airport(7, 'Asia/Tokyo', 35.5494, 139.7798);
+    // Midnight in Tokyo on 1 July is still the evening of 30 June in London.
+    const tokyo = untimed(11, HND, ORD, '1998-07-01', 'day');
+    const chicago = untimed(10, ORD, LHR, '1998-07-01', 'day');
+    const evening = flight({
+      id: 1,
+      from: LHR,
+      to: CDG,
+      date: '1998-06-30',
+      departure: '1998-06-30T20:00:00.000Z',
+      arrival: '1998-06-30T21:00:00.000Z',
+    });
+
+    expect(order([evening, chicago, tokyo])).toEqual([11, 10, 1]);
+  });
+
+  it('sorts a flight from an unknown timezone without throwing', () => {
+    const unknown = airport(8, 'Bogus/Zone', 0, 0);
+    const july = untimed(10, unknown, LHR, '1998-07-01');
+    const august = untimed(11, LHR, ORD, '1998-08-01');
+
+    expect(order([july, august])).toEqual([11, 10]);
+  });
 });
 
 describe('buildFlightListYears', () => {
@@ -131,6 +237,33 @@ describe('buildFlightListYears', () => {
     expect(groupedIds(build(dubaiConnection, '2024-06-01T00:00:00Z'))).toEqual([
       [2, 1],
     ]);
+  });
+
+  it('groups legs connected by a transfer to a nearby airport', () => {
+    expect(groupedIds(build(londonConnection, '2024-06-01T00:00:00Z'))).toEqual(
+      [[2, 1]],
+    );
+  });
+
+  it('keeps legs apart when the nearby transfer is longer than 12 hours', () => {
+    const [onward, inbound] = londonConnection;
+    const nextDay = {
+      ...onward!,
+      departure: '2024-03-02T13:00:00.000Z',
+    } as Flight;
+
+    expect(
+      groupedIds(build([nextDay, inbound!], '2024-06-01T00:00:00Z')),
+    ).toEqual([[2], [1]]);
+  });
+
+  it('keeps legs apart when the airports are too far apart to transfer', () => {
+    const [onward, inbound] = londonConnection;
+    const fromParis = { ...onward!, from: CDG } as Flight;
+
+    expect(
+      groupedIds(build([fromParis, inbound!], '2024-06-01T00:00:00Z')),
+    ).toEqual([[2], [1]]);
   });
 
   it('keeps legs apart when the stop is longer than 12 hours', () => {
@@ -240,30 +373,39 @@ describe('buildFlightListYears', () => {
   });
 });
 
-describe('paginateFlightListYears', () => {
-  it('moves a layover group intact to the next page', () => {
+describe('flattenFlightListYears', () => {
+  it('marks the first block of each year and counts its flights', () => {
     const years = build(
-      [...unrelatedFlights(19, '2024-03-03'), ...dubaiConnection],
-      '2024-06-01T00:00:00Z',
+      [...unrelatedFlights(2, '2025-03-03'), ...dubaiConnection],
+      '2026-06-01T00:00:00Z',
     );
 
-    const pages = paginateFlightListYears(years, 20);
+    const { blocks, years: summaries } = flattenFlightListYears(years);
 
-    expect(pages.map((page) => page.flights.length)).toEqual([19, 2]);
-    expect(pages.map((page) => page.firstFlightIndex)).toEqual([0, 19]);
-    expect(groupedIds(pages[1]!.years)).toEqual([[2, 1]]);
+    expect(blocks.map((block) => [block.year, block.startsYear])).toEqual([
+      [2025, true],
+      [2025, false],
+      [2024, true],
+    ]);
+    expect(summaries).toEqual([
+      { year: 2025, flights: 2, firstBlock: 0 },
+      { year: 2024, flights: 2, firstBlock: 2 },
+    ]);
   });
 
-  it('keeps the past divider on a new page', () => {
+  it('keeps the past divider on its block', () => {
     const [, pastFlight] = dubaiConnection;
     const years = build(
-      [...unrelatedFlights(20, '2025-03-03'), pastFlight!],
+      [...unrelatedFlights(2, '2025-03-03'), pastFlight!],
       '2024-06-01T00:00:00Z',
     );
 
-    const pages = paginateFlightListYears(years, 20);
+    const { blocks } = flattenFlightListYears(years);
 
-    expect(pages.map((page) => page.flights.length)).toEqual([20, 1]);
-    expect(pages[1]!.years[0]!.groups[0]!.startsPastSection).toBe(true);
+    expect(blocks.map((block) => block.startsPastSection)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 });

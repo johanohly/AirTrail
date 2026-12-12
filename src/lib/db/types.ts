@@ -14,12 +14,13 @@ import type {
 import type { FlightTrackInput } from '$lib/track/schema';
 import type { Insertable, Kysely, Selectable, Transaction } from 'kysely';
 import type { DB } from '$lib/db/schema';
+import type { FieldType } from '$lib/utils/custom-fields';
 
 /** Either a pooled connection or an open transaction. */
 export type DatabaseConnection = Kysely<DB> | Transaction<DB>;
 
 export type FullUser = Selectable<user>;
-export type User = Omit<FullUser, 'password'>;
+export type User = Omit<FullUser, 'password' | 'customFlightReasons'>;
 export const publicUserFields = [
   'id',
   'username',
@@ -27,6 +28,8 @@ export const publicUserFields = [
   'roleId',
   'isOwner',
   'roleAssignmentSource',
+  'avatarHash',
+  'avatarSource',
   'distanceUnit',
   'windSpeedUnit',
   'temperatureUnit',
@@ -39,10 +42,15 @@ export const publicUserFields = [
 export type PublicUser = Pick<User, (typeof publicUserFields)[number]> & {
   roleName: string | null;
 };
-export type DirectoryUser = PublicUser & { canManage: boolean };
+/** `avatarLocked`: the picture syncs from the identity provider. */
+export type DirectoryUser = PublicUser & {
+  canManage: boolean;
+  avatarLocked: boolean;
+};
 export type PageUser = PublicUser & {
   hasOAuthLinked: boolean;
   hasPassword: boolean;
+  avatarLocked: boolean;
 };
 export type ApiKey = Omit<Selectable<api_key>, 'key' | 'userId'>;
 export type Aircraft = Selectable<aircraft>;
@@ -50,8 +58,19 @@ export type Airline = Selectable<airline>;
 export type Airport = Selectable<airport>;
 export type CreateAirport = Insertable<airport>;
 export type FlightPassengerRecord = Selectable<flight_passenger>;
+export type FlightCustomFieldValue = {
+  key: string;
+  label: string;
+  fieldType: FieldType;
+  /** The field's position in the settings list. */
+  order: number;
+  /** Airport, airline and aircraft values hold the name instead of the id. */
+  value: unknown;
+};
 export type FlightPassenger = FlightPassengerRecord & {
-  user: Pick<User, 'id' | 'displayName' | 'username'> | null;
+  user: Pick<User, 'id' | 'displayName' | 'username' | 'avatarHash'> | null;
+  /** Only `flight.list` attaches these, for the flight list and its filters. */
+  customFieldValues?: FlightCustomFieldValue[];
 };
 export type Flight = Omit<
   Selectable<flight>,
@@ -62,6 +81,10 @@ export type Flight = Omit<
   passengers: FlightPassenger[];
   aircraft: Aircraft | null;
   airline: Airline | null;
+  /** Kilometres measured along the stored track, if there is one. */
+  trackDistance: number | null;
+  /** Only `flight.list` attaches these, for the flight list and its filters. */
+  customFieldValues?: FlightCustomFieldValue[];
 };
 export type FlightTrack = Selectable<flight_track>;
 type CreateFlightAirport = Partial<Airport>;
@@ -78,9 +101,17 @@ export type CreateFlightPassenger = Omit<
 };
 type FlightRecord = Omit<
   Selectable<flight>,
-  'id' | 'fromId' | 'toId' | 'aircraftId' | 'airlineId'
+  | 'id'
+  | 'fromId'
+  | 'toId'
+  | 'aircraftId'
+  | 'airlineId'
+  | 'manualDistance'
+  | 'sortKey'
 >;
 export type CreateFlight = FlightRecord & {
+  /** Left out to keep the stored value on update. */
+  manualDistance?: number | null;
   from: CreateFlightAirport | null;
   to: CreateFlightAirport | null;
   aircraft: CreateFlightEntityReference<Aircraft> | null;
@@ -125,6 +156,15 @@ export const SeatTypes = [
   'jumpseat',
   'other',
 ] as const;
+export const SeatTypeLabels: Record<(typeof SeatTypes)[number], string> = {
+  window: 'Window',
+  aisle: 'Aisle',
+  middle: 'Middle',
+  pilot: 'Pilot',
+  copilot: 'Co-pilot',
+  jumpseat: 'Jumpseat',
+  other: 'Other',
+};
 export const SeatClasses = [
   'economy',
   'economy+',
@@ -135,6 +175,14 @@ export const SeatClasses = [
 export const FlightReasons = ['leisure', 'business', 'crew', 'other'] as const;
 export const FlightDatePrecisions = ['day', 'month', 'year'] as const;
 export type FlightDatePrecision = (typeof FlightDatePrecisions)[number];
+
+export const ShareFlightSelections = [
+  'all',
+  'past',
+  'upcoming',
+  'custom',
+] as const;
+export type ShareFlightSelection = (typeof ShareFlightSelections)[number];
 
 export const VisitedCountryStatus = [
   'lived',

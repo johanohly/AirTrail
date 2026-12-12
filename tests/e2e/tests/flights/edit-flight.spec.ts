@@ -66,6 +66,10 @@ test.describe('Edit Flight', () => {
       )
       .toBe(true);
 
+    // Only the rows near the viewport are rendered, so scroll to the oldest.
+    await listModal.evaluate((element) =>
+      element.scrollTo(0, element.scrollHeight),
+    );
     const targetRow = listModal.locator(
       `#flight-list-row-${flights[0]!.flight.id}`,
     );

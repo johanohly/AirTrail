@@ -106,7 +106,12 @@ export const createSession = async (
   });
 };
 
-export const deleteSession = async (lucia: Lucia, cookies: Cookies) => {
+export const deleteSession = async (
+  lucia: Lucia,
+  sessionId: string,
+  cookies: Cookies,
+) => {
+  await lucia.invalidateSession(sessionId);
   const sessionCookie = lucia.createBlankSessionCookie();
 
   cookies.set(sessionCookie.name, sessionCookie.value, {

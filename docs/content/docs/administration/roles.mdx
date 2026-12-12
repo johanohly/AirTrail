@@ -126,7 +126,7 @@ but only write **Your flights**.
 | ----- | ------ | ---------------------- | ------------------------------------------------------ |
 | Users | Read   | `users.directory.read` | See users in selectors and settings.                   |
 | Users | Write  | `users.create`         | Create local user accounts.                            |
-| Users | Write  | `users.update`         | Edit users with fewer permissions.                     |
+| Users | Write  | `users.update`         | Edit users with fewer permissions, including their profile picture. |
 | Users | Write  | `users.delete`         | Delete users with fewer permissions.                   |
 | Users | Write  | `users.roles.assign`   | Assign roles that do not exceed the actor's permissions. |
 
@@ -194,6 +194,8 @@ out.
 If you use [OAuth](/docs/features/oauth), AirTrail can assign roles based on
 claims from your identity provider, such as group membership. Configure this
 under **Settings → OAuth**, in the **Role assignment** section.
+Simple rules can also come from
+[environment variables](/docs/features/oauth#roles-from-environment-variables).
 
 ### When rules run
 

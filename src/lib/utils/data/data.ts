@@ -5,8 +5,13 @@ import { resolveFlightTimeline } from './flight-timeline';
 
 import { page } from '$app/state';
 import type { Airport, Flight, FlightPassenger } from '$lib/db/types';
-import { distanceBetween, toTitleCase } from '$lib/utils';
+import { toTitleCase } from '$lib/utils';
 import { nowIn } from '$lib/utils/datetime';
+import {
+  greatCircleDistance,
+  resolveFlightDistance,
+  type FlightDistanceSource,
+} from '$lib/utils/flight-distance';
 
 type ExcludedType<T, U> = {
   [P in keyof T as P extends keyof U ? never : P]: T[P];
@@ -19,6 +24,7 @@ type FlightOverrides = {
   departure: TZDate | null;
   arrival: TZDate | null;
   distance: number | null;
+  distanceSource: FlightDistanceSource | null;
   raw: Flight;
 };
 export type FlightData = ExcludedType<Flight, FlightOverrides> &
@@ -33,6 +39,7 @@ export const formatSimpleFlight = (flight: FlightData) => ({
   dateStart: flight.dateStart,
   datePrecision: flight.datePrecision,
   airline: flight.airline,
+  raw: flight.raw,
 });
 
 export type SimpleFlight = ReturnType<typeof formatSimpleFlight>;
@@ -43,6 +50,7 @@ export const prepareFlightData = (data: Flight[]): FlightData[] => {
   return data
     .map((flight) => {
       const timeline = resolveFlightTimeline(flight);
+      const distance = resolveFlightDistance(flight);
 
       return {
         ...flight,
@@ -51,13 +59,8 @@ export const prepareFlightData = (data: Flight[]): FlightData[] => {
         dateEnd: timeline.dateEnd,
         departure: timeline.recordedDeparture,
         arrival: timeline.recordedArrival,
-        distance:
-          flight.from && flight.to
-            ? distanceBetween(
-                [flight.from.lon, flight.from.lat],
-                [flight.to.lon, flight.to.lat],
-              ) / 1000
-            : null,
+        distance: distance?.km ?? null,
+        distanceSource: distance?.source ?? null,
         raw: flight,
       };
     })
@@ -87,7 +90,7 @@ export const prepareFlightArcData = (data: FlightData[]) => {
       .join('-');
     if (!routeMap[key]) {
       routeMap[key] = {
-        distance: flight.distance!,
+        distance: greatCircleDistance(flight.from, flight.to)!,
         from: flight.from,
         to: flight.to,
         flights: [],
@@ -200,18 +203,22 @@ export const formatSeat = (f: FlightData) => {
   return formatSeatForUser(f, userId);
 };
 
+/** The given user's passenger row, or the only passenger when no user is given. */
+export const passengerForUser = (
+  f: FlightData,
+  userId: string | null | undefined,
+) => {
+  if (userId) return f.passengers.find((item) => item.userId === userId);
+  return f.passengers.length === 1 ? f.passengers[0] : undefined;
+};
+
 export const formatSeatForUser = (
   f: FlightData,
   userId: string | null | undefined,
 ) => {
   const t = (s: string) => toTitleCase(s);
 
-  let passenger;
-  if (userId) {
-    passenger = f.passengers.find((item) => item.userId === userId);
-  } else if (f.passengers.length === 1) {
-    passenger = f.passengers[0];
-  }
+  const passenger = passengerForUser(f, userId);
   if (!passenger) return null;
 
   if (passenger.seat && passenger.seatNumber && passenger.seatClass) {

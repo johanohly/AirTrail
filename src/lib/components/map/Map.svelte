@@ -4,7 +4,6 @@
   import { mode } from 'mode-watcher';
   import { onDestroy, onMount, untrack } from 'svelte';
   import {
-    AttributionControl,
     Control,
     ControlButton,
     ControlGroup,
@@ -15,6 +14,7 @@
 
   import FlightTrackLegend from './FlightTrackLegend.svelte';
   import MapAppearanceControl from './MapAppearanceControl.svelte';
+  import MapCredits from './MapCredits.svelte';
   import MapFallback from './MapFallback.svelte';
   import MapStatusShelf from './MapStatusShelf.svelte';
   import OpenAipOverlay from './OpenAipOverlay.svelte';
@@ -53,7 +53,12 @@
     type CameraFocusTarget,
     type MapCameraController,
   } from '$lib/map/camera-controller';
-  import { hasFallbackFlightArcs } from '$lib/map/flight-layer-data';
+  import {
+    buildFitShape,
+    getRouteKey,
+    hasFallbackFlightArcs,
+  } from '$lib/map/flight-layer-data';
+  import { bottomObstructionInset } from '$lib/map/map-obstructions';
   import { exposeRenderState } from '$lib/map/render-state';
   import {
     initMapPreferences,
@@ -111,6 +116,10 @@
 
   let map: MapLibreMap | undefined = $state.raw(undefined);
   let cameraController: MapCameraController | undefined = $state.raw(undefined);
+  // Hover cards would open over these panels while the pointer crosses the
+  // map on its way to them, so map hover pauses while either is open.
+  let appearancePopoverOpen = $state(false);
+  let filterPopoverOpen = $state(false);
   let canRenderMap = $state(!browser);
   let filterDrawerOpen = $state(false);
   let showPreviousView = $state(false);
@@ -202,8 +211,22 @@
     automaticFitRequest += 1;
   };
 
+  const drawsTrack = (flight: FlightData) =>
+    getFlightRouteDisplay(flight) === 'tracks';
+  const fitShape = $derived(
+    buildFitShape(drawnFlights, flightArcs, flightTracks, drawsTrack),
+  );
+  const overviewFitShape = $derived(
+    buildFitShape(
+      filteredFlights,
+      overviewFlightArcs,
+      flightTracks,
+      drawsTrack,
+    ),
+  );
+
   export const fitFlights = () => {
-    cameraController?.fit(flightArcs, {
+    cameraController?.fit(fitShape, {
       projection: mapPreferences.projection,
       padding: detailsPanePadding(),
     });
@@ -364,12 +387,32 @@
         const airport = allVisitedAirports.find(
           (a) => a.id === selection.airportId,
         );
+        const routeArcs =
+          selection.view === 'routes'
+            ? [
+                ...new Map(
+                  drawnFlights.flatMap(({ from, to }) =>
+                    from && to && [from.id, to.id].includes(selection.airportId)
+                      ? [[getRouteKey(from.id, to.id), { from, to }] as const]
+                      : [],
+                  ),
+                ).values(),
+              ]
+            : [];
         if (airport) {
-          focusTarget = {
-            type: 'point',
-            center: [airport.lon, airport.lat],
-            zoom: 13,
-          };
+          if (routeArcs.length > 0) {
+            focusTarget = {
+              type: 'arcs',
+              arcs: routeArcs,
+              projection: mapPreferences.projection,
+            };
+          } else {
+            focusTarget = {
+              type: 'point',
+              center: [airport.lon, airport.lat],
+              zoom: 13,
+            };
+          }
         }
       } else {
         // route or flight — both fit a single great-circle arc between two
@@ -408,7 +451,7 @@
       focusTarget,
       padding,
       projection: mapPreferences.projection,
-      overviewArcs: overviewFlightArcs,
+      overviewShape: overviewFitShape,
       automaticFitRequest,
     });
   });
@@ -421,6 +464,7 @@
       onPreviousViewChange: (available) => {
         showPreviousView = available;
       },
+      bottomObstruction: () => bottomObstructionInset(m.getContainer()),
     });
     cameraController = controller;
 
@@ -468,7 +512,7 @@
     class="relative h-full"
     attributionControl={false}
   >
-    <AttributionControl compact={true} />
+    <MapCredits besideDock />
     <NavigationControl position="top-right" />
     <GeolocateControl position="top-right" />
     <Control position="top-right">
@@ -477,6 +521,7 @@
           {openAipConfigured}
           {hasFallbackArcs}
           showTracksSection={flightTracks.length > 0}
+          bind:popoverOpen={appearancePopoverOpen}
         />
       </ControlGroup>
     </Control>
@@ -488,7 +533,7 @@
           </ControlButton>
           {#if filters}
             {#if $isMediumScreen}
-              <Popover.Root>
+              <Popover.Root bind:open={filterPopoverOpen}>
                 <Popover.Trigger>
                   <ControlButton title="Filter flights">
                     <span class="relative inline-flex">
@@ -595,6 +640,8 @@
       {flightTracks}
       bind:tempFilters
       {onNavigate}
+      hoverEnabled={!appearancePopoverOpen &&
+        !(filterPopoverOpen && $isMediumScreen)}
     />
   </MapLibre>
 

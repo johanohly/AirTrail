@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { buildFlightIndicators } from './flight-indicators';
 
-import type { Airport, Flight, FlightPassenger } from '$lib/db/types';
+import type {
+  Airport,
+  Flight,
+  FlightCustomFieldValue,
+  FlightPassenger,
+} from '$lib/db/types';
 import { prepareFlightData } from '$lib/utils';
 
 const airport = (id: number): Airport =>
@@ -19,6 +24,13 @@ const member = (id: string, displayName: string): FlightPassenger =>
 
 const guest = (guestName: string | null): FlightPassenger =>
   ({ userId: null, guestName, user: null }) as FlightPassenger;
+
+const field = (
+  key: string,
+  label: string,
+  fieldType: FlightCustomFieldValue['fieldType'],
+  value: unknown,
+): FlightCustomFieldValue => ({ key, label, fieldType, order: 0, value });
 
 const flight = (overrides: Partial<Flight> = {}) =>
   prepareFlightData([
@@ -172,5 +184,53 @@ describe('buildFlightIndicators', () => {
       'passengers',
       'note',
     ]);
+  });
+
+  it('lists custom field values one per line', () => {
+    const withFields = flight({
+      customFieldValues: [
+        field('booking', 'Booking', 'text', ' ABC123 '),
+        field('lounge', 'Lounge', 'boolean', false),
+        field('extras', 'Extras', 'multi-select', ['Wifi', 'Meal']),
+        field('booked_on', 'Booked on', 'date', '2026-01-31'),
+        field('via', 'Via', 'airport', 'Heathrow'),
+        field('miles', 'Miles', 'number', 1200),
+      ],
+    });
+    const indicator = buildFlightIndicators(withFields, {
+      datePrefs: { dateFormat: 'iso' },
+    }).find((i) => i.key === 'customFields');
+
+    expect(indicator?.lines).toEqual([
+      'Booking: ABC123',
+      'Lounge: No',
+      'Extras: Wifi, Meal',
+      'Booked on: 2026-01-31',
+      'Via: Heathrow',
+      'Miles: 1200',
+    ]);
+  });
+
+  it('formats custom date values with the date preference', () => {
+    const withDate = flight({
+      customFieldValues: [
+        field('booked_on', 'Booked on', 'date', '2026-01-31'),
+      ],
+    });
+    expect(
+      buildFlightIndicators(withDate, {
+        datePrefs: { dateFormat: 'eu' },
+      }).find((i) => i.key === 'customFields')?.lines,
+    ).toEqual(['Booked on: 31/01/2026']);
+  });
+
+  it('skips the custom fields indicator when every value is blank', () => {
+    const blank = flight({
+      customFieldValues: [
+        field('booking', 'Booking', 'text', '   '),
+        field('extras', 'Extras', 'multi-select', []),
+      ],
+    });
+    expect(keys(blank)).toEqual([]);
   });
 });

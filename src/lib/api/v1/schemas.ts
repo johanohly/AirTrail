@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import {
   FlightDatePrecisions,
-  FlightReasons,
   SeatClasses,
   SeatTypes,
+  ShareFlightSelections,
   VisitedCountryStatus,
 } from '$lib/db/types';
 import { flightTrackInputSchema } from '$lib/track/schema';
 import { isKnownCountryCode } from '$lib/utils/data/countries';
+import { MAX_MANUAL_DISTANCE_KM } from '$lib/utils/flight-distance';
+import { flightReasonSchema } from '$lib/utils/flight-reasons';
 
 const nullableText = z.string().max(500).nullable().optional().default(null);
 const nullableDateTime = z
@@ -25,7 +27,7 @@ export const passengerInputSchema = z
     seat: z.enum(SeatTypes).nullable().default(null),
     seatNumber: z.string().max(20).nullable().default(null),
     seatClass: z.enum(SeatClasses).nullable().default(null),
-    flightReason: z.enum(FlightReasons).nullable().default(null),
+    flightReason: flightReasonSchema.default(null),
     customFields: z.record(z.string(), z.unknown()).optional(),
   })
   .refine(
@@ -45,6 +47,12 @@ export const flightInputSchema = z.object({
   landingScheduled: nullableDateTime,
   landingActual: nullableDateTime,
   duration: z.number().int().nonnegative().nullable().optional().default(null),
+  manualDistanceKm: z
+    .number()
+    .positive()
+    .max(MAX_MANUAL_DISTANCE_KM)
+    .nullable()
+    .optional(),
   departureTerminal: nullableText,
   departureGate: nullableText,
   arrivalTerminal: nullableText,
@@ -90,6 +98,7 @@ export const shareInputSchema = z.object({
   showMap: z.boolean().default(true),
   showStats: z.boolean().default(false),
   showFlightList: z.boolean().default(false),
+  flightSelection: z.enum(ShareFlightSelections).optional(),
   dateFrom: z.string().nullable().optional().default(null),
   dateTo: z.string().nullable().optional().default(null),
   showFlightNumbers: z.boolean().default(true),

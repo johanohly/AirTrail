@@ -1,29 +1,38 @@
 <script lang="ts">
-  import autoAnimate from '@formkit/auto-animate';
   import {
+    ArrowDown,
     ArrowLeftRight,
+    ArrowUp,
+    EllipsisVertical,
     MapPin,
     Plane,
     PlaneTakeoff,
     PlaneLanding,
+    Trash2,
     X,
   } from '@o7/icon/lucide';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   import DeleteFlightModal from './DeleteFlightModal.svelte';
   import EditFlightAction from './EditFlightAction.svelte';
   import EmptyFlightsState from './EmptyFlightsState.svelte';
   import { buildFlightIndicators } from './flight-indicators';
   import FlightIndicators from './FlightIndicators.svelte';
+  import { growOnlyEdgeColumns } from './grow-only-columns';
   import {
     buildFlightListYears,
-    paginateFlightListYears,
+    flattenFlightListYears,
     sortByDepartureDesc,
   } from './flight-list-groups';
+  import { FlightListWindow } from './flight-list-window.svelte';
+  import { FlightListYears } from './flight-list-years.svelte';
   import { createFlightListAccess } from './flight-list-access';
   import MobileFlightList from './MobileFlightList.svelte';
   import PastFlightsDivider from './PastFlightsDivider.svelte';
+  import StickyYear from './StickyYear.svelte';
+  import TailNumberLink from './TailNumberLink.svelte';
   import Toolbar from './Toolbar.svelte';
+  import YearRail from './YearRail.svelte';
 
   import { page as appPage } from '$app/state';
   import type { Airport } from '$lib/db/types';
@@ -39,13 +48,19 @@
   import { Badge } from '$lib/components/ui/badge';
   import { Button } from '$lib/components/ui/button';
   import { Card } from '$lib/components/ui/card';
+  import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
   import { Modal } from '$lib/components/ui/modal';
   import { ScrollArea } from '$lib/components/ui/scroll-area';
   import { LabelledSeparator, Separator } from '$lib/components/ui/separator';
   import * as Tooltip from '$lib/components/ui/tooltip';
   import type { NavigateFlights } from '$lib/flight-navigation';
   import { canShowFlightOnMap } from '$lib/flight-visibility';
-  import { flightAddedState, flightListFocusState } from '$lib/state.svelte';
+  import {
+    appConfig,
+    flightAddedState,
+    flightListFocusState,
+    flightScopeState,
+  } from '$lib/state.svelte';
   import {
     cn,
     cancelHighlight,
@@ -57,12 +72,15 @@
   } from '$lib/utils';
   import { formatAircraft } from '$lib/utils/data/aircraft';
   import {
-    buildTimingSummary,
-    type TimingStatus,
-  } from '$lib/utils/flight-timing';
-  import { Duration, parseLocalizeISO } from '$lib/utils/datetime';
+    listMoveOptions,
+    type MoveDirection,
+    type MoveOptions,
+  } from '$lib/utils/data/flight-order';
+  import { buildFlightSideTimes, timingClass } from '$lib/utils/flight-timing';
+  import { Duration } from '$lib/utils/datetime';
   import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
   import { isMediumScreen } from '$lib/utils/size';
+  import { urlForView } from '$lib/view-paths';
 
   let {
     open = $bindable<boolean>(),
@@ -72,6 +90,7 @@
     filteredFlights,
     focusedFlightOutsideFilters = false,
     deleteFlight,
+    moveFlight,
     readonly = false,
     seatUserId,
     showPassengerDetails = false,
@@ -85,6 +104,7 @@
     filteredFlights: FlightData[];
     focusedFlightOutsideFilters?: boolean;
     deleteFlight?: (id: number) => Promise<void>;
+    moveFlight?: (id: number, direction: MoveDirection) => Promise<void>;
     readonly?: boolean;
     seatUserId?: string;
     showPassengerDetails?: boolean;
@@ -92,15 +112,8 @@
     onNavigate?: NavigateFlights;
   } = $props();
 
-  const parseRunwayTime = (value: string | null, airport: Airport | null) =>
-    value && airport ? parseLocalizeISO(value, airport.tz) : null;
-
-  const timingClass = (status: TimingStatus) => ({
-    'text-green-600 dark:text-green-400': status === 'early',
-    'text-red-600 dark:text-red-400': status === 'late',
-  });
-
   const prefs = $derived(getPreferences(appPage.data.user));
+
   const access = $derived(
     createFlightListAccess({
       authorization: appPage.data.authorization,
@@ -121,40 +134,8 @@
 
     return sortByDepartureDesc(
       data.map((f) => {
-        const depDate = f.departure;
-        const arrDate = f.arrival;
-
-        // Compare actual vs scheduled times
-        const depScheduled =
-          f.raw.departureScheduled && f.from
-            ? parseLocalizeISO(f.raw.departureScheduled, f.from.tz)
-            : null;
-        const arrScheduled =
-          f.raw.arrivalScheduled && f.to
-            ? parseLocalizeISO(f.raw.arrivalScheduled, f.to.tz)
-            : null;
-
-        const takeoffActual = parseRunwayTime(f.raw.takeoffActual, f.from);
-        const landingActual = parseRunwayTime(f.raw.landingActual, f.to);
-        const takeoffScheduled = parseRunwayTime(
-          f.raw.takeoffScheduled,
-          f.from,
-        );
-        const landingScheduled = parseRunwayTime(f.raw.landingScheduled, f.to);
-        const depTiming = buildTimingSummary({
-          gateActual: depDate,
-          gateScheduled: depScheduled,
-          runwayActual: takeoffActual,
-          runwayScheduled: takeoffScheduled,
-          side: 'departure',
-        });
-        const arrTiming = buildTimingSummary({
-          gateActual: arrDate,
-          gateScheduled: arrScheduled,
-          runwayActual: landingActual,
-          runwayScheduled: landingScheduled,
-          side: 'arrival',
-        });
+        const dep = buildFlightSideTimes(f, 'departure');
+        const arr = buildFlightSideTimes(f, 'arrival');
 
         return {
           ...f,
@@ -164,14 +145,14 @@
             ? Duration.fromSeconds(f.duration).toString()
             : '',
           hasDateDisplay: !!f.date,
-          depAt: (depDate ?? depScheduled) as Date | null,
+          depAt: dep.at,
           depFallback:
-            !(depDate ?? depScheduled) && f.date
+            !dep.at && f.date
               ? formatFlightDate(f.date, f.datePrecision, prefs)
               : null,
-          arrAt: (arrDate ?? arrScheduled) as Date | null,
-          depTiming,
-          arrTiming,
+          arrAt: arr.at,
+          depTiming: dep.timing,
+          arrTiming: arr.timing,
           seat: formatSeatForUser(f, seatUserId),
           passengerLabels: showPassengerDetails
             ? getFlightPassengerLabels(f)
@@ -180,40 +161,90 @@
             hasTrack: trackedFlightIds?.has(f.id) ?? false,
             viewerId: seatUserId ?? null,
             includePassengers: !showPassengerDetails,
+            datePrefs: prefs,
           }),
         };
       }),
     );
   });
 
-  const flightsPerPage = 20;
-  let page = $state(1);
   let flightListReferenceTime = $state(new Date());
 
   $effect(() => {
     if (open) flightListReferenceTime = new Date();
   });
 
-  const flightListPages = $derived.by(() => {
-    const years = buildFlightListYears(
-      formattedFlights,
-      flightListReferenceTime,
-    );
-    return paginateFlightListYears(years, flightsPerPage);
-  });
-  const currentFlightListPage = $derived(flightListPages[page - 1]);
-  const flightsByYear = $derived(currentFlightListPage?.years ?? []);
-  const showingFrom = $derived(
-    currentFlightListPage ? currentFlightListPage.firstFlightIndex + 1 : 0,
-  );
-  const showingTo = $derived(
-    currentFlightListPage
-      ? currentFlightListPage.firstFlightIndex +
-          currentFlightListPage.flights.length
-      : 0,
+  const flightList = $derived(
+    flattenFlightListYears(
+      buildFlightListYears(formattedFlights, flightListReferenceTime),
+    ),
   );
 
+  // Rough heights of a block until it has rendered once and been measured.
+  const listWindow = new FlightListWindow(
+    () => flightList.blocks,
+    (block) =>
+      $isMediumScreen
+        ? 8 +
+          70 * block.flights.length +
+          (block.startsYear ? 60 : 0) +
+          (block.startsPastSection ? 41 : 0)
+        : 89 * block.flights.length + (block.startsPastSection ? 33 : 1),
+  );
+
+  /** Height of the year pinned over the top of the list on phones. */
+  const PINNED_YEAR_HEIGHT = 56;
+  const years = new FlightListYears(
+    () => flightList,
+    listWindow,
+    () => ($isMediumScreen ? 0 : PINNED_YEAR_HEIGHT),
+  );
+
+  // Room for the most indicators any row has: 16px icons, 6px apart. Rows
+  // with fewer would otherwise narrow the last column as they scroll past.
+  const indicatorSlot = $derived(
+    Math.max(
+      0,
+      22 * Math.max(0, ...formattedFlights.map((f) => f.indicators.length)) - 6,
+    ),
+  );
+
+  // A new filter is a new list, so it starts from the top. A refetch after an
+  // edit leaves the filters alone and keeps the reader where they were.
+  const filterKey = $derived(
+    JSON.stringify([filters, tempFilters, flightScopeState.current]),
+  );
+  let previousFilterKey: string | undefined;
+  $effect(() => {
+    const key = filterKey;
+    untrack(() => {
+      if (
+        open &&
+        previousFilterKey !== undefined &&
+        key !== previousFilterKey
+      ) {
+        listWindow.scrollToTop();
+      }
+      previousFilterKey = key;
+    });
+  });
+
   let selecting = $state(false);
+
+  // Worked out on the whole list rather than the filtered one, the same set
+  // the server moves a flight within.
+  const moveOptions = $derived(
+    readonly || !moveFlight
+      ? new Map<number, MoveOptions>()
+      : listMoveOptions(sortByDepartureDesc(flights).map((f) => f.raw)),
+  );
+  // Share visitors aren't signed in, so they can't look up photos, and the
+  // links would only get in the way of picking rows while selecting.
+  const showTailNumberLinks = $derived(
+    !readonly &&
+      !selecting &&
+      (appConfig.config?.integrations?.aircraftPhotosEnabled ?? false),
+  );
   let selectedFlights = $state<number[]>([]);
   let handledFocusRequest = 0;
 
@@ -244,17 +275,17 @@
       timers.add(timer);
     };
 
-    const targetPage = flightListPages.findIndex((candidate) =>
-      candidate.flights.some((flight) => flight.id === flightId),
+    const targetBlock = flightList.blocks.findIndex((block) =>
+      block.flights.some((flight) => flight.id === flightId),
     );
-    if (targetPage >= 0) page = targetPage + 1;
 
     // Poll until the row is mounted (on mobile the list opens in a drawer that
     // animates in, so it isn't in the DOM for the first few frames), then scroll
-    // to it and highlight. Re-scroll once more after a beat because the desktop
-    // grid paginates via auto-animate, so the row's position isn't final yet.
+    // to it and highlight. Re-scroll once more after a beat because rows above
+    // it are measured as they render, so its position isn't final yet.
     const focusRow = (attempts = 0) => {
       const row = document.getElementById(`flight-list-row-${flightId}`);
+      if (!row && targetBlock >= 0) listWindow.scrollToBlock(targetBlock);
       if (row && row.getBoundingClientRect().height > 0) {
         highlightedRow = row;
         highlightElement(row, {
@@ -285,7 +316,7 @@
   let mobileEditOpen = $state(false);
 
   // Reference to MobileFlightList for resetting swipeable rows
-  let mobileFlightListRef: MobileFlightList | undefined = $state();
+  let mobileFlightListRef: { resetAllRows: () => void } | undefined = $state();
 
   const handleMobileEdit = (flight: { id: number }) => {
     const originalFlight = filteredFlights.find((f) => f.id === flight.id);
@@ -401,8 +432,17 @@
   bind:open
   class="md:max-w-full flex flex-col md:h-full md:rounded-none!"
   drawerNoPadding
+  historyUrl={() => urlForView('flights')}
 >
   <div class="max-md:max-h-[calc(100dvh-200px)] max-md:overflow-auto">
+    {#if years.show && !$isMediumScreen}
+      <StickyYear
+        years={flightList.years}
+        current={years.current}
+        visible={listWindow.viewStart > 0}
+        onJump={years.jump}
+      />
+    {/if}
     <div class="flex flex-col gap-2 max-md:px-4 max-md:py-4">
       {#if hasTempFilters}
         <div class="flex flex-col gap-1">
@@ -460,10 +500,6 @@
         bind:flights
         bind:selecting
         bind:selectedFlights
-        bind:page
-        pageCount={flightListPages.length}
-        {showingFrom}
-        {showingTo}
         {hasTempFilters}
         numOfFlights={filteredFlights.length}
         canSelect={canBulkDelete}
@@ -478,7 +514,7 @@
             }}
       />
     </div>
-    {#if flightsByYear.length === 0}
+    {#if flightList.blocks.length === 0}
       <EmptyFlightsState
         {flights}
         {hasTempFilters}
@@ -492,7 +528,7 @@
     {:else if !$isMediumScreen}
       <MobileFlightList
         bind:this={mobileFlightListRef}
-        {flightsByYear}
+        {listWindow}
         selecting={canBulkDelete ? selecting : false}
         bind:selectedFlights
         onEdit={handleMobileEdit}
@@ -500,36 +536,44 @@
         {canUpdateFlight}
         {canDeleteFlight}
         onShowOnMap={readonly || !onNavigate ? undefined : showFlightOnMap}
+        {moveOptions}
+        onMove={(flight, direction) => moveFlight?.(flight.id, direction)}
         {readonly}
       />
       <div class="h-[130px] sm:h-[90px]"></div>
     {:else}
-      <ScrollArea type="hover">
+      <ScrollArea type="hover" class={cn(years.show && 'md:mr-10')}>
         <div
-          class={cn(
-            'hidden gap-y-2 md:grid md:grid-cols-[max-content_32px_minmax(16rem,1fr)_12px_auto] lg:grid-cols-[max-content_12px_minmax(0,12rem)_12px_minmax(16rem,1fr)_12px_auto] xl:grid-cols-[max-content_12px_minmax(0,12rem)_12px_minmax(0,12rem)_12px_minmax(18rem,1fr)_12px_auto]',
-            {
-              'gap-y-4': showPassengerDetails,
-            },
-          )}
-          use:autoAnimate
+          class="hidden outline-none md:grid md:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(12rem,1fr)_12px_minmax(var(--last-col,0px),auto)] lg:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(0,12rem)_12px_minmax(16rem,1fr)_12px_minmax(var(--last-col,0px),auto)] xl:grid-cols-[minmax(var(--first-col,0px),max-content)_12px_minmax(0,12rem)_12px_minmax(0,12rem)_12px_minmax(18rem,1fr)_12px_minmax(var(--last-col,0px),auto)]"
+          tabindex="-1"
+          use:listWindow.attach
+          use:growOnlyEdgeColumns={listWindow.range}
         >
-          {#each flightsByYear as { year, groups } (year)}
-            {#if groups[0]?.startsPastSection}
-              <PastFlightsDivider class="col-span-full" />
-            {/if}
-            {#if year !== 0}
-              <LabelledSeparator class="col-span-full mt-4">
-                <h3
-                  class="border px-4 py-1 rounded-full border-dashed text-sm font-medium leading-7"
-                >
-                  {year}
-                </h3>
-              </LabelledSeparator>
-            {/if}
-            {#each groups as group, groupIndex (group.key)}
-              {#if group.startsPastSection && groupIndex > 0}
+          <div
+            class="col-span-full"
+            style:height="{listWindow.padTop}px"
+            aria-hidden="true"
+          ></div>
+          {#each listWindow.visible as group (group.key)}
+            <div
+              class={cn(
+                'col-span-full grid grid-cols-subgrid gap-y-2',
+                showPassengerDetails && 'gap-y-4',
+                group.index > 0 && (showPassengerDetails ? 'pt-4' : 'pt-2'),
+              )}
+              use:listWindow.measure={group.key}
+            >
+              {#if group.startsPastSection}
                 <PastFlightsDivider class="col-span-full" />
+              {/if}
+              {#if group.startsYear && group.year !== 0}
+                <LabelledSeparator class="col-span-full mt-4">
+                  <h3
+                    class="border px-4 py-1 rounded-full border-dashed text-sm font-medium leading-7"
+                  >
+                    {group.year}
+                  </h3>
+                </LabelledSeparator>
               {/if}
               <!-- Legs connected by a layover share one block: the grid gap and
                    the borders between them are dropped. -->
@@ -604,7 +648,7 @@
                         {@render flightAndTailNumber(flight)}
                       </div>
                       <div class="hidden xl:block" aria-hidden="true"></div>
-                      <div class="flex min-w-0 px-8 xl:px-12">
+                      <div class="flex min-w-0 px-4 lg:px-8 xl:px-12">
                         <div
                           class="w-full grid grid-cols-[auto_1fr_auto] gap-3"
                         >
@@ -619,7 +663,7 @@
                                 >
                                   <div class="flex flex-col items-center">
                                     <Plane size="20" />
-                                    <span class="text-xs"
+                                    <span class="whitespace-nowrap text-xs"
                                       >{flight.durationDisplay}</span
                                     >
                                   </div>
@@ -634,7 +678,12 @@
                       <div
                         class="hidden items-center justify-end gap-3 md:flex"
                       >
-                        <FlightIndicators indicators={flight.indicators} />
+                        <div
+                          class="flex justify-end"
+                          style:min-width="{indicatorSlot}px"
+                        >
+                          <FlightIndicators indicators={flight.indicators} />
+                        </div>
                         {#if !readonly}
                           {@render actions(flight)}
                         {/if}
@@ -643,11 +692,24 @@
                   </div>
                 {/each}
               </div>
-            {/each}
+            </div>
           {/each}
+          <div
+            class="col-span-full"
+            style:height="{listWindow.padBottom}px"
+            aria-hidden="true"
+          ></div>
         </div>
         <div class="h-[90px]"></div>
       </ScrollArea>
+    {/if}
+    {#if years.show && $isMediumScreen}
+      <YearRail
+        years={years.marks}
+        current={years.current}
+        viewportHeight={listWindow.viewEnd - listWindow.viewStart}
+        onJump={years.jump}
+      />
     {/if}
   </div>
 
@@ -731,54 +793,117 @@
 
 {#snippet flightAndTailNumber(flight: (typeof formattedFlights)[number])}
   {@const hasAircraftDetails = flight.aircraft || flight.aircraftReg}
-  {#if flight.flightNumber || hasAircraftDetails}
-    <Tooltip.AutoTooltip
-      text={flight.flightNumber ?? formatAircraft(flight)}
-      class="text-sm truncate"
-    />
+  {#if flight.flightNumber}
+    <Tooltip.AutoTooltip text={flight.flightNumber} class="text-sm truncate" />
+  {:else if hasAircraftDetails}
+    {@render aircraftLine(flight, '')}
   {:else}
     <p class="text-sm text-transparent">.</p>
   {/if}
   {#if flight.flightNumber && hasAircraftDetails}
-    <Tooltip.AutoTooltip
-      text={formatAircraft(flight)}
-      class="text-sm text-muted-foreground truncate"
-    />
+    {@render aircraftLine(flight, 'text-muted-foreground')}
   {:else}
     <p class="text-sm text-transparent">.</p>
   {/if}
 {/snippet}
 
+{#snippet aircraftLine(
+  flight: (typeof formattedFlights)[number],
+  className: string,
+)}
+  {#if showTailNumberLinks && flight.aircraftReg}
+    <div class={cn('flex min-w-0 text-sm', className)}>
+      {#if flight.aircraft?.name}
+        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
+          <Tooltip.AutoTooltip text={flight.aircraft.name} class="truncate" />
+        </div>
+        <span class="shrink-0"
+          >&nbsp;(<TailNumberLink reg={flight.aircraftReg} />)</span
+        >
+      {:else}
+        <TailNumberLink reg={flight.aircraftReg} />
+      {/if}
+    </div>
+  {:else}
+    <Tooltip.AutoTooltip
+      text={formatAircraft(flight)}
+      class={cn('text-sm truncate', className)}
+    />
+  {/if}
+{/snippet}
+
 {#snippet actions(flight: (typeof formattedFlights)[number])}
+  {@const canMap = !!onNavigate && canShowFlightOnMap(flight)}
+  {@const moves = canUpdateFlight(flight)
+    ? moveOptions.get(flight.id)
+    : undefined}
+  {@const canDelete = canDeleteFlight(flight)}
   <div class="flex items-center gap-2">
-    {#if onNavigate && canShowFlightOnMap(flight)}
-      <Button
-        variant="outline"
-        size="icon"
-        disabled={selecting}
-        aria-label="Show on map"
-        title="Show on map"
-        onclick={() => showFlightOnMap(flight)}
-      >
-        <MapPin size="20" />
-      </Button>
-    {/if}
     {#if canUpdateFlight(flight)}
       <EditFlightAction {flight} triggerDisabled={selecting} />
     {/if}
-    {#if canDeleteFlight(flight)}
-      <Button
-        variant="outline"
-        size="icon"
-        disabled={selecting}
-        aria-label="Delete flight"
-        title="Delete flight"
-        onclick={() => handleDelete(flight)}
-      >
-        <X size="24" />
-      </Button>
+    {#if canMap || moves || canDelete}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger disabled={selecting}>
+          {#snippet child({ props })}
+            <Button
+              {...props}
+              variant="outline"
+              size="icon"
+              aria-label="More actions"
+              title="More actions"
+              data-testid="flight-actions-button"
+            >
+              <EllipsisVertical size={16} />
+            </Button>
+          {/snippet}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end">
+          {@render flightMenuItems(flight, { canMap, moves, canDelete })}
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
     {/if}
   </div>
+{/snippet}
+
+{#snippet flightMenuItems(
+  flight: FlightData,
+  {
+    canMap,
+    moves,
+    canDelete,
+  }: { canMap: boolean; moves: MoveOptions | undefined; canDelete: boolean },
+)}
+  {#if canMap}
+    <DropdownMenu.Item onSelect={() => showFlightOnMap(flight)}>
+      <MapPin size={16} />
+      Show on map
+    </DropdownMenu.Item>
+  {/if}
+  {#if moves?.later}
+    <DropdownMenu.Item onSelect={() => moveFlight?.(flight.id, 'later')}>
+      <ArrowUp size={16} />
+      Move later
+    </DropdownMenu.Item>
+  {/if}
+  {#if moves?.earlier}
+    <DropdownMenu.Item onSelect={() => moveFlight?.(flight.id, 'earlier')}>
+      <ArrowDown size={16} />
+      Move earlier
+    </DropdownMenu.Item>
+  {/if}
+  {#if canDelete}
+    {#if canMap || moves}
+      <DropdownMenu.Separator />
+    {/if}
+    <DropdownMenu.Item
+      variant="destructive"
+      onSelect={() => handleDelete(flight)}
+    >
+      <Trash2 size={16} />
+      Delete
+    </DropdownMenu.Item>
+  {/if}
 {/snippet}
 
 {#snippet passengerBadge(passengers: string[])}

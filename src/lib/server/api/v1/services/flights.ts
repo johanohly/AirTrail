@@ -11,6 +11,7 @@ import {
   getFlight as loadFlight,
   listFlightsInScope,
   saveFlightAggregate,
+  withTrackEventTimes,
 } from '$lib/server/utils/flight';
 import { computeCompletedFlightStatsSummary } from '$lib/stats/summary';
 import {
@@ -129,10 +130,12 @@ const resolveReferences = async (
     aircraftId: _aircraftId,
     airlineId: _airlineId,
     customFields: _customFields,
+    manualDistanceKm,
     ...rest
   } = input;
   return {
     ...rest,
+    manualDistance: manualDistanceKm,
     from,
     to,
     aircraft: aircraft ?? null,
@@ -147,7 +150,7 @@ const saveFlight = async (
 ) =>
   saveFlightAggregate(apiFlightWriter(principal), {
     id,
-    values: await resolveReferences(db, input),
+    values: withTrackEventTimes(await resolveReferences(db, input)),
     customFields: input.customFields,
   });
 

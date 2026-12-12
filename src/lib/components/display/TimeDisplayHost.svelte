@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { cn } from '$lib/utils';
-  import { Tooltip as TooltipPrimitive } from 'bits-ui';
   import { Settings2 } from '@o7/icon/lucide';
   import { setContext } from 'svelte';
   import { toast } from 'svelte-sonner';
 
+  import { popoverTooltipClass } from './popover-tooltip';
+  import PopoverTooltipArrow from './PopoverTooltipArrow.svelte';
   import { timeDisplayTether } from './time-display-tether.svelte';
   import type { TimeDisplayPayload } from './time-display-tether.svelte';
+  import { offsetLabel } from './zone-label';
 
   import { page } from '$app/state';
   import { PreferenceField } from '$lib/components/preferences';
@@ -15,6 +16,8 @@
     type ModalContext,
   } from '$lib/components/ui/modal/Modal.svelte';
   import * as Popover from '$lib/components/ui/popover';
+  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
+  import { cn } from '$lib/utils';
   import {
     formatDate,
     formatTime,
@@ -28,31 +31,43 @@
       ? Intl.DateTimeFormat().resolvedOptions().timeZone
       : 'UTC';
 
-  const offsetLabel = (tz: string, at: Date): string => {
-    try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: tz,
-        timeZoneName: 'shortOffset',
-      }).formatToParts(at);
-      const raw = parts.find((p) => p.type === 'timeZoneName')?.value ?? tz;
-      if (raw === 'UTC' || raw === 'GMT' || raw.startsWith('GMT')) return raw;
-      if (/^[+-]\d/.test(raw)) return `GMT${raw}`;
-      return raw;
-    } catch {
-      return tz;
-    }
-  };
-
   type Row = {
     badge: string;
     dateLabel: string;
     timeLabel: string;
+    scheduledLabel: string | null;
   };
 
-  const buildRow = (tz: string, badge: string, date: Date): Row => {
+  // The row's date belongs to the shown time, so a schedule on another day
+  // carries its own date.
+  const scheduledLabel = (
+    scheduled: Date,
+    tz: string,
+    dateLabel: string,
+    timeLabel: string,
+  ) => {
+    const scheduledDate = formatDate(scheduled, prefs, tz);
+    const scheduledTime = formatTime(scheduled, prefs, tz);
+    if (scheduledDate !== dateLabel) return `${scheduledDate} ${scheduledTime}`;
+    return scheduledTime === timeLabel ? null : scheduledTime;
+  };
+
+  const buildRow = (
+    tz: string,
+    badge: string,
+    date: Date,
+    scheduled: Date | null,
+  ): Row => {
     const dateLabel = formatDate(date, prefs, tz);
     const timeLabel = formatTime(date, prefs, tz);
-    return { badge, dateLabel, timeLabel };
+    return {
+      badge,
+      dateLabel,
+      timeLabel,
+      scheduledLabel: scheduled
+        ? scheduledLabel(scheduled, tz, dateLabel, timeLabel)
+        : null,
+    };
   };
 
   let now = $state(Date.now());
@@ -176,6 +191,7 @@
   {#snippet children({ payload })}
     {#if payload}
       {@const date = payload.date}
+      {@const scheduled = payload.scheduled}
       {@const rows = [
         ...(payload.mode === 'flight' && payload.airportTz
           ? [
@@ -183,11 +199,12 @@
                 payload.airportTz,
                 payload.airportLabel ?? offsetLabel(payload.airportTz, date),
                 date,
+                scheduled,
               ),
             ]
           : []),
-        buildRow('UTC', 'UTC', date),
-        buildRow(systemTz, offsetLabel(systemTz, date), date),
+        buildRow('UTC', 'UTC', date, scheduled),
+        buildRow(systemTz, offsetLabel(systemTz, date), date, scheduled),
       ]}
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content sideOffset={8} side={payload.side ?? 'top'}>
@@ -200,8 +217,9 @@
             >
               <div
                 {...props}
+                data-testid="time-display-tooltip"
                 style:z-index={payload.zIndex}
-                class="bg-popover text-popover-foreground rounded-md border shadow-md p-3 min-w-[260px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+                class={cn(popoverTooltipClass, 'p-3 min-w-[260px]')}
               >
                 <div class="flex flex-col gap-3">
                   <div class="flex flex-col gap-1">
@@ -255,7 +273,9 @@
                     </div>
                     {#if payload.note}
                       <p class="text-[11px] text-muted-foreground">
-                        {payload.note}
+                        {payload.note}{payload.noteZone
+                          ? ` ${payload.noteZone}`
+                          : ''}
                       </p>
                     {/if}
                   </div>
@@ -280,37 +300,21 @@
                           </span>
                         </div>
                         <span
-                          class="tabular-nums text-[11px] font-mono text-foreground/90 leading-none"
+                          class="flex items-baseline gap-1.5 tabular-nums text-[11px] font-mono text-foreground/90 leading-none"
                         >
+                          {#if row.scheduledLabel}
+                            <s class="text-muted-foreground">
+                              <span class="sr-only">Scheduled</span>
+                              {row.scheduledLabel}
+                            </s>
+                          {/if}
                           {row.timeLabel}
                         </span>
                       </button>
                     {/each}
                   </div>
                 </div>
-                <TooltipPrimitive.Arrow width={12} height={6}>
-                  <svg
-                    width="12"
-                    height="6"
-                    viewBox="0 0 12 6"
-                    preserveAspectRatio="none"
-                    data-arrow=""
-                    style="display: block; overflow: visible;"
-                  >
-                    <polygon
-                      points="-1,-1 13,-1 6,6"
-                      fill="var(--color-popover)"
-                    />
-                    <polyline
-                      points="0,0 6,6 12,0"
-                      fill="none"
-                      stroke="var(--color-border)"
-                      stroke-width="1"
-                      stroke-linejoin="round"
-                      vector-effect="non-scaling-stroke"
-                    />
-                  </svg>
-                </TooltipPrimitive.Arrow>
+                <PopoverTooltipArrow />
               </div>
             </div>
           {/snippet}

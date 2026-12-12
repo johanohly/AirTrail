@@ -157,6 +157,14 @@ export type flight = {
      */
     landingActual: string | null;
     duration: number | null;
+    /**
+     * Kilometres, entered by hand. Takes precedence over the track and great-circle distance.
+     */
+    manualDistance: number | null;
+    /**
+     * Order among flights with the same date and precision and no time, set by moving a flight. Falls back to `id`.
+     */
+    sortKey: number | null;
     departureTerminal: string | null;
     departureGate: string | null;
     arrivalTerminal: string | null;
@@ -186,10 +194,7 @@ export type flight_passenger = {
      * @kyselyType('economy' | 'economy+' | 'business' | 'first' | 'private')
      */
     seatClass: 'economy' | 'economy+' | 'business' | 'first' | 'private' | null;
-    /**
-     * @kyselyType('leisure' | 'business' | 'crew' | 'other')
-     */
-    flightReason: 'leisure' | 'business' | 'crew' | 'other' | null;
+    flightReason: string | null;
 };
 export type flight_track = {
     flightId: number;
@@ -200,6 +205,10 @@ export type flight_track = {
     sourceFormat: 'gpx' | 'kml' | 'csv' | 'readsb';
     sourceName: string | null;
     pointCount: number;
+    /**
+     * Kilometres flown along the track. Null until measured.
+     */
+    distance: number | null;
     createdAt: Generated<Timestamp>;
     updatedAt: Generated<Timestamp>;
 };
@@ -307,6 +316,10 @@ export type public_share = {
     showMap: Generated<boolean>;
     showStats: Generated<boolean>;
     showFlightList: Generated<boolean>;
+    /**
+     * @kyselyType('all' | 'past' | 'upcoming' | 'custom')
+     */
+    flightSelection: Generated<'all' | 'past' | 'upcoming' | 'custom'>;
     dateFrom: string | null;
     dateTo: string | null;
     showFlightNumbers: Generated<boolean>;
@@ -334,6 +347,14 @@ export type user = {
      */
     roleAssignmentSource: Generated<'local' | 'oauth'>;
     oauthId: string | null;
+    /**
+     * Short hash of the stored picture; null means the generated avatar.
+     */
+    avatarHash: string | null;
+    /**
+     * @kyselyType('upload' | 'oauth')
+     */
+    avatarSource: 'upload' | 'oauth' | null;
     /**
      * @kyselyType('km' | 'mi' | 'nm')
      */
@@ -366,6 +387,12 @@ export type user = {
      * @kyselyType('airport' | 'utc' | 'system')
      */
     flightTimeDisplay: Generated<'airport' | 'utc' | 'system'>;
+    customFlightReasons: Generated<string[]>;
+};
+export type user_avatar = {
+    userId: string;
+    data: Buffer;
+    updatedAt: Generated<Timestamp>;
 };
 export type visited_country = {
     id: Generated<number>;
@@ -407,5 +434,6 @@ export type DB = {
     publicShare: public_share;
     session: session;
     user: user;
+    userAvatar: user_avatar;
     visitedCountry: visited_country;
 };

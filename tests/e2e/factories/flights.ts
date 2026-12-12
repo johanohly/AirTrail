@@ -5,10 +5,13 @@ import type { DB } from '$lib/db/schema';
 
 export interface FlightInput {
   date: string;
+  datePrecision?: 'day' | 'month' | 'year';
   fromId: number;
   toId: number;
   departure?: string | null;
   arrival?: string | null;
+  departureScheduled?: string | null;
+  arrivalScheduled?: string | null;
   duration?: number | null;
   flightNumber?: string | null;
   aircraftReg?: string | null;
@@ -36,10 +39,13 @@ export const flightsFactory = {
       .insertInto('flight')
       .values({
         date: input.date,
+        datePrecision: input.datePrecision ?? 'day',
         fromId: input.fromId,
         toId: input.toId,
         departure: input.departure ?? null,
         arrival: input.arrival ?? null,
+        departureScheduled: input.departureScheduled ?? null,
+        arrivalScheduled: input.arrivalScheduled ?? null,
         duration: input.duration ?? null,
         flightNumber: input.flightNumber ?? null,
         aircraftReg: input.aircraftReg ?? null,

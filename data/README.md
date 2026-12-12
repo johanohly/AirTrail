@@ -79,11 +79,13 @@ Requirements:
 - Square aspect ratio preferred
 - Named exactly as the airline's `id` field
 
+SVG icons are optimized with [SVGO](https://github.com/svg/svgo) when you run `bun run data:format`, and the data check fails if any icon isn't. SVGs that embed a raster `<image>` are skipped.
+
 ### Formatting
 
-JSON files must be sorted alphabetically by `id`.
+JSON files must be sorted alphabetically by `id`, and SVG icons must be optimized.
 
 ```bash
-bun run data:format     # Format files
-bun run data:check      # Check formatting
+bun run data:format     # Format files and optimize icons
+bun run data:check      # Check formatting and icon optimization
 ```

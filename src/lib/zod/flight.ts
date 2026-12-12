@@ -1,15 +1,12 @@
 import { z } from 'zod';
 
-import {
-  FlightDatePrecisions,
-  FlightReasons,
-  SeatClasses,
-  SeatTypes,
-} from '$lib/db/types';
+import { FlightDatePrecisions, SeatClasses, SeatTypes } from '$lib/db/types';
 import { flightAirportSchema } from '$lib/zod/airport';
 import { aircraftSchema } from '$lib/zod/aircraft';
 import { airlineSchema } from '$lib/zod/airline';
 import { flightTrackInputSchema } from '$lib/track/schema';
+import { MAX_MANUAL_DISTANCE_KM } from '$lib/utils/flight-distance';
+import { flightReasonSchema } from '$lib/utils/flight-reasons';
 
 const regex24h = /^([01]?\d|2[0-3])(?::|\.|)[0-5]\d(?:\s?(?:am|pm))?$/i;
 const regex12hLike = /^\d{1,2}(?::|\.|)\d{2}\s?(?:am|pm)$/i;
@@ -109,7 +106,7 @@ export const flightPassengerInformationSchema = z.object({
       seat: z.enum(SeatTypes).nullable(),
       seatNumber: z.string().max(5, 'Seat number is too long').nullable(), // 12A-1 for example
       seatClass: z.enum(SeatClasses).nullable(),
-      flightReason: z.enum(FlightReasons).nullable().default(null),
+      flightReason: flightReasonSchema.default(null),
       customFields: z.record(z.string(), z.unknown()).default({}),
     })
     .refine((data) => data.userId ?? data.guestName, {
@@ -144,6 +141,13 @@ export const flightOptionalInformationSchema = z.object({
     .max(10, 'Aircraft registration is too long')
     .nullable(),
   note: z.string().max(1000, 'Note is too long').nullable(),
+  /** Kilometres, whatever unit the form shows it in. */
+  manualDistance: z
+    .number()
+    .positive('Enter a distance above zero')
+    .max(MAX_MANUAL_DISTANCE_KM, 'Distance is too long')
+    .nullable()
+    .optional(),
   departureTerminal: z.string().max(10).nullable().optional(),
   departureGate: z.string().max(10).nullable().optional(),
   arrivalTerminal: z.string().max(10).nullable().optional(),

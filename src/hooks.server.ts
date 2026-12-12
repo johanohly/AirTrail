@@ -11,10 +11,12 @@ import {
 import { isCrossSiteFormPost } from '$lib/server/security/csrf';
 import { lucia } from '$lib/server/auth';
 import { loadAuthorizationContext } from '$lib/server/authorization/context';
+import { applyOAuthRoleMappingEnv } from '$lib/server/authorization/oauth-role-mapping-env';
 import { demoMode, isPublicDemo } from '$lib/server/demo/mode';
 import { seedDemo } from '$lib/server/demo/seed';
 import { validateAirlineIcons } from '$lib/server/utils/airline';
 import { isSetup } from '$lib/server/utils/auth';
+import { backfillTrackDistances } from '$lib/server/utils/track-distance';
 import { appConfig } from '$lib/server/utils/config';
 import {
   ensureInitialDataSync,
@@ -26,6 +28,7 @@ import { ensureAirports } from '$lib/utils/data/airports/source';
 async function loadConfig() {
   await appConfig.get();
   await appConfig.loadFromEnv();
+  await applyOAuthRoleMappingEnv();
 }
 
 export const init: ServerInit = async () => {
@@ -41,6 +44,9 @@ export const init: ServerInit = async () => {
   await ensureInitialDataSync();
   await validateAirlineIcons();
   await syncAirlineIcons({ onlyIfNoIcons: true });
+  backfillTrackDistances().catch((err) =>
+    console.error('Error measuring flight track distances:', err),
+  );
 
   if (demoMode() !== 'off' && !(await isSetup())) {
     console.log('Seeding the demo...');

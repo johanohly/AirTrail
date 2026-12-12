@@ -1,4 +1,10 @@
 import {
+  createGreatCircleArc,
+  projectOntoArc,
+  sphericalDistance,
+  toUnitVector,
+} from './great-circle';
+import {
   fromFlightTrackSamples,
   MAX_RENDERED_FLIGHT_TRACK_POINTS,
   toFlightTrackSamples,
@@ -6,8 +12,9 @@ import {
   type FlightTrackSample,
 } from './schema';
 
-const METERS_PER_DEGREE = 111_320;
-const SPATIAL_CORNER_THRESHOLD_METERS = 10;
+const HORIZONTAL_TOLERANCE_METERS = 30;
+const VERTICAL_TOLERANCE_METERS = 15;
+
 // tar1090 subtracts up to 60 seconds between history samples, then applies
 // a 15-second airborne or 30-second ground stale timeout.
 const AIRBORNE_ESTIMATED_GAP_SECONDS = 75;
@@ -49,174 +56,139 @@ const materializeEstimatedGaps = (
   return result;
 };
 
-const addTransitionBoundaries = <T>(
-  boundaries: Set<number>,
-  values: T[] | undefined,
+const preserveAsGround = ({ point, coordinate }: FlightTrackSample) =>
+  point.ground ?? coordinate[2] === 0;
+
+const collectMandatoryIndices = (
+  samples: FlightTrackSample[],
+  keepGround: boolean,
 ) => {
-  if (!values) return;
-
-  for (let index = 1; index < values.length; index++) {
-    if (values[index] === values[index - 1]) continue;
-    boundaries.add(index);
-  }
-};
-
-const collectTransitionGroups = (samples: FlightTrackSample[]) => {
-  const boundaries = new Set<number>();
-  addTransitionBoundaries(
-    boundaries,
-    samples.map((sample) => sample.point.ground),
-  );
-  addTransitionBoundaries(
-    boundaries,
-    samples.map((sample) => sample.incomingEdge.estimated),
-  );
-  addTransitionBoundaries(
-    boundaries,
-    samples.map((sample) => sample.coordinate[2] !== undefined),
-  );
-
-  const sorted = [...boundaries].sort((a, b) => a - b);
-  const groups: number[][] = [];
-
-  for (const boundary of sorted) {
-    const previous = groups.at(-1);
-    if (previous?.at(-1) === boundary - 1) {
-      previous.push(boundary);
-    } else {
-      groups.push([boundary - 1, boundary]);
-    }
-  }
-
-  return groups;
-};
-
-const getAltitude = (samples: FlightTrackSample[], index: number) =>
-  samples[index]?.coordinate[2] ?? null;
-
-const collectAltitudeIndices = (samples: FlightTrackSample[]) => {
-  const selected = new Set<number>();
-
-  for (let index = 1; index < samples.length - 1; index++) {
-    const previous = getAltitude(samples, index - 1);
-    const current = getAltitude(samples, index);
-    const next = getAltitude(samples, index + 1);
-
+  const indices = [0];
+  for (let index = 1; index < samples.length; index++) {
+    const previous = samples[index - 1]!;
+    const current = samples[index]!;
+    const ground = preserveAsGround(current);
+    // Preserve both ends of each estimated edge and the return to solid edges.
     if (
-      previous === null ||
-      current === null ||
-      next === null ||
-      (current - previous) * (next - current) <= 0
+      current.incomingEdge.estimated ||
+      previous.incomingEdge.estimated ||
+      ground !== preserveAsGround(previous) ||
+      (current.coordinate[2] === undefined) !==
+        (previous.coordinate[2] === undefined)
     ) {
-      if (previous !== current || current !== next) selected.add(index);
+      if (indices.at(-1) !== index - 1) indices.push(index - 1);
+      indices.push(index);
+    } else if ((keepGround && ground) || index === samples.length - 1) {
+      indices.push(index);
     }
   }
+  return indices;
+};
 
+type Span = readonly [start: number, end: number];
+type Candidate = { index: number; score: number };
+type Split = Candidate & { start: number; end: number };
+type FindWorstPoint = (start: number, end: number) => Candidate | undefined;
+
+const spansBetween = (indices: number[]): Span[] =>
+  indices.slice(1).map((end, offset) => [indices[offset]!, end]);
+
+const refine = (
+  mandatory: number[],
+  maxPoints: number,
+  findWorstPoint: FindWorstPoint,
+) => {
+  const selected = new Set(mandatory);
+  // Once the selection exceeds the budget, finishing this pass cannot make it
+  // fit.
+  const pending = spansBetween(mandatory);
+  while (pending.length && selected.size <= maxPoints) {
+    const [start, end] = pending.pop()!;
+    const candidate = findWorstPoint(start, end);
+    if (!candidate) continue;
+    const { index } = candidate;
+    selected.add(index);
+    pending.push([index, end], [start, index]);
+  }
   return selected;
 };
 
-const squaredDistanceToSegment = (
-  point: readonly [number, number],
-  start: readonly [number, number],
-  end: readonly [number, number],
-) => {
-  const dx = end[0] - start[0];
-  const dy = end[1] - start[1];
-  if (dx === 0 && dy === 0) {
-    return (point[0] - start[0]) ** 2 + (point[1] - start[1]) ** 2;
-  }
-
-  const progress = Math.max(
-    0,
-    Math.min(
-      1,
-      ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) /
-        (dx * dx + dy * dy),
-    ),
-  );
-  const projectedX = start[0] + progress * dx;
-  const projectedY = start[1] + progress * dy;
-  return (point[0] - projectedX) ** 2 + (point[1] - projectedY) ** 2;
+const higherPriority = (a: Split, b: Split) => {
+  if (a.score !== b.score) return a.score > b.score;
+  // With equal error, distribute points across the longer spans first.
+  const aLength = a.end - a.start;
+  const bLength = b.end - b.start;
+  return aLength === bLength ? a.index < b.index : aLength > bLength;
 };
 
-const collectSpatialCornerIndices = (samples: FlightTrackSample[]) => {
-  const selected = new Set<number>();
-  const referenceLat =
-    samples.reduce((sum, sample) => sum + sample.coordinate[1], 0) /
-    samples.length;
-  const xScale = METERS_PER_DEGREE * Math.cos((referenceLat * Math.PI) / 180);
-  const points = samples.map(
-    ({ coordinate: [lon, lat] }) =>
-      [lon * xScale, lat * METERS_PER_DEGREE] as const,
-  );
-  const thresholdSquared = SPATIAL_CORNER_THRESHOLD_METERS ** 2;
+const refineToBudget = (
+  mandatory: number[],
+  maxPoints: number,
+  findWorstPoint: FindWorstPoint,
+) => {
+  const selected = new Set(mandatory);
+  // Required observations take precedence over the nominal point budget.
+  if (selected.size >= maxPoints) return selected;
 
-  for (let index = 1; index < points.length - 1; index++) {
-    const previous = points[index - 1]!;
-    const current = points[index]!;
-    const next = points[index + 1]!;
-    if (squaredDistanceToSegment(current, previous, next) > thresholdSquared) {
-      selected.add(index);
+  // The heap stores one split candidate per span that still exceeds H30/V15.
+  const heap: Split[] = [];
+  const enqueue = (start: number, end: number) => {
+    const candidate = findWorstPoint(start, end);
+    if (!candidate) return;
+    const split = { ...candidate, start, end };
+    let slot = heap.length;
+    heap.push(split);
+    while (slot > 0) {
+      const parent = Math.floor((slot - 1) / 2);
+      if (!higherPriority(split, heap[parent]!)) break;
+      heap[slot] = heap[parent]!;
+      slot = parent;
     }
-  }
+    heap[slot] = split;
+  };
 
+  const dequeue = () => {
+    const highest = heap[0]!;
+    const last = heap.pop()!;
+    if (!heap.length) return highest;
+
+    let slot = 0;
+    while (2 * slot + 1 < heap.length) {
+      const left = 2 * slot + 1;
+      const right = left + 1;
+      const child =
+        right < heap.length && higherPriority(heap[right]!, heap[left]!)
+          ? right
+          : left;
+      if (!higherPriority(heap[child]!, last)) break;
+      heap[slot] = heap[child]!;
+      slot = child;
+    }
+    heap[slot] = last;
+    return highest;
+  };
+
+  for (const [start, end] of spansBetween(mandatory)) enqueue(start, end);
+  while (heap.length && selected.size < maxPoints) {
+    const { start, end, index } = dequeue();
+    selected.add(index);
+    enqueue(start, index);
+    enqueue(index, end);
+  }
   return selected;
 };
 
-const takeEvenly = <T>(values: T[], count: number) => {
-  if (values.length <= count) return values;
-  if (count <= 0) return [];
-
-  return Array.from({ length: count }, (_, slot) => {
-    const position = Math.floor(((slot + 0.5) * values.length) / count);
-    return values[Math.min(position, values.length - 1)]!;
-  });
-};
-
-const addTransitionGroupsUntilFull = (
-  selected: Set<number>,
-  groups: number[][],
-  maxPoints: number,
+const altitudeError = (
+  altitude: number,
+  start: number,
+  end: number,
+  progress: number | undefined,
 ) => {
-  let candidates = groups;
-
-  while (candidates.length > 0) {
-    const remaining = maxPoints - selected.size;
-    const fitting = candidates.filter(
-      (group) =>
-        group.filter((index) => !selected.has(index)).length <= remaining,
-    );
-    if (fitting.length === 0) return;
-
-    const batch = takeEvenly(
-      fitting,
-      Math.min(fitting.length, Math.max(1, Math.floor(remaining / 2))),
-    );
-    let added = false;
-
-    for (const group of batch) {
-      const missing = group.filter((index) => !selected.has(index));
-      if (missing.length > maxPoints - selected.size) continue;
-      missing.forEach((index) => selected.add(index));
-      added = true;
-    }
-
-    if (!added) return;
-    const addedGroups = new Set(batch);
-    candidates = candidates.filter((group) => !addedGroups.has(group));
+  if (progress === undefined) {
+    // Distance cannot describe a change in altitude at one position.
+    return start === end ? Math.abs(altitude - start) : Infinity;
   }
-};
-
-const addUntilFull = (
-  selected: Set<number>,
-  candidates: Iterable<number>,
-  maxPoints: number,
-) => {
-  const available = [...new Set(candidates)].filter(
-    (index) => !selected.has(index),
-  );
-  const remaining = maxPoints - selected.size;
-  takeEvenly(available, remaining).forEach((index) => selected.add(index));
+  return Math.abs(altitude - (start * (1 - progress) + end * progress));
 };
 
 export const reduceFlightTrackForMap = (
@@ -224,49 +196,95 @@ export const reduceFlightTrackForMap = (
   maxPoints = MAX_RENDERED_FLIGHT_TRACK_POINTS,
 ): FlightTrackPayload => {
   const samples = toFlightTrackSamples(track);
+  if (samples.length < 2) return track;
+  // Detect gaps on the original samples before reduction changes point spacing.
   const renderSamples = materializeEstimatedGaps(samples);
+  const unchanged = () =>
+    renderSamples === samples ? track : fromFlightTrackSamples(renderSamples);
 
-  if (renderSamples.length <= maxPoints) {
-    return renderSamples === samples
-      ? track
-      : fromFlightTrackSamples(renderSamples);
-  }
-  if (maxPoints < 2) throw new RangeError('A rendered track needs two points');
+  const vectors = renderSamples.map(({ coordinate: [lon, lat] }) =>
+    toUnitVector(lon, lat),
+  );
+  const altitudes = renderSamples.map(({ coordinate }) => coordinate[2]);
 
-  const lastIndex = renderSamples.length - 1;
-  const transitionGroups = collectTransitionGroups(renderSamples);
-  const semanticIndices = new Set<number>([0, lastIndex]);
-  transitionGroups.forEach((group) =>
-    group.forEach((index) => semanticIndices.add(index)),
+  // A point's score is its worst error relative to the tolerance, so a score
+  // above 1 means the retained arc misses it.
+  const findWorstPoint = (
+    start: number,
+    end: number,
+    preferBalancedSplits: boolean,
+  ): Candidate | undefined => {
+    if (end - start < 2) return undefined;
+    const midpoint = (start + end) / 2;
+    const arc = createGreatCircleArc(vectors[start]!, vectors[end]!);
+    if (arc.kind === 'antipodal') {
+      // Keep an observation to disambiguate the route rather than choosing an arc.
+      return { index: Math.floor(midpoint), score: Infinity };
+    }
+    const startAltitude = altitudes[start];
+    const endAltitude = altitudes[end];
+
+    let worstIndex: number | undefined;
+    let worstScore = 1;
+    for (let index = start + 1; index < end; index++) {
+      const point = vectors[index]!;
+      const projection =
+        arc.kind === 'arc' ? projectOntoArc(arc, point) : undefined;
+      let score =
+        (projection?.distance ?? sphericalDistance(vectors[start]!, point)) /
+        HORIZONTAL_TOLERANCE_METERS;
+      const altitude = altitudes[index];
+      if (
+        altitude !== undefined &&
+        startAltitude !== undefined &&
+        endAltitude !== undefined
+      ) {
+        // The renderer interpolates altitude by position along the retained arc.
+        const error = altitudeError(
+          altitude,
+          startAltitude,
+          endAltitude,
+          projection?.progress,
+        );
+        score = Math.max(score, error / VERTICAL_TOLERANCE_METERS);
+      }
+      // Prefer a balanced split on ties in the budget pass, especially on
+      // straight tracks where every point can have the same error.
+      if (
+        score > worstScore ||
+        (preferBalancedSplits &&
+          score === worstScore &&
+          worstIndex !== undefined &&
+          Math.abs(index - midpoint) < Math.abs(worstIndex - midpoint))
+      ) {
+        worstIndex = index;
+        worstScore = score;
+      }
+    }
+    return worstIndex === undefined
+      ? undefined
+      : { index: worstIndex, score: worstScore };
+  };
+
+  let selected = refine(
+    collectMandatoryIndices(renderSamples, true),
+    maxPoints,
+    (start, end) => findWorstPoint(start, end, false),
   );
 
-  if (semanticIndices.size > maxPoints) {
-    const selected = new Set([0, lastIndex]);
-    addTransitionGroupsUntilFull(selected, transitionGroups, maxPoints);
-    return fromFlightTrackSamples(
-      [...selected].sort((a, b) => a - b).map((index) => renderSamples[index]!),
+  if (selected.size > maxPoints) {
+    // Noisy loggers and long ground recordings can stay dense at H30/V15.
+    // Spend the budget where the error is largest, with ground points
+    // competing for it too.
+    selected = refineToBudget(
+      collectMandatoryIndices(renderSamples, false),
+      maxPoints,
+      (start, end) => findWorstPoint(start, end, true),
     );
   }
 
-  addUntilFull(
-    semanticIndices,
-    collectAltitudeIndices(renderSamples),
-    maxPoints,
-  );
-  addUntilFull(
-    semanticIndices,
-    collectSpatialCornerIndices(renderSamples),
-    maxPoints,
-  );
-  addUntilFull(
-    semanticIndices,
-    Array.from({ length: renderSamples.length }, (_, index) => index),
-    maxPoints,
-  );
-
+  if (selected.size === renderSamples.length) return unchanged();
   return fromFlightTrackSamples(
-    [...semanticIndices]
-      .sort((a, b) => a - b)
-      .map((index) => renderSamples[index]!),
+    [...selected].sort((a, b) => a - b).map((index) => renderSamples[index]!),
   );
 };

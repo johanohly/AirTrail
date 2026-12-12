@@ -56,6 +56,16 @@ Select the airports first, because a side without an airport is skipped. Nothing
 
 Removing or replacing the track clears times it filled, unless you edited them. This only applies until the flight is saved. After that, the times are kept like any others.
 
+To fill times on flights whose track is already saved, open **Tools → Fill Times from Tracks**. It lists each flight with a saved track and an empty takeoff or landing time, with the times it detected or the reason it can't fill them. Select the flights and click **Fill Times**. Only empty times are filled, and times that are already set are never changed.
+
+### Distance
+
+A flight with a track counts the distance flown along it, in its details and in statistics, instead of the great-circle distance between the airports. The details pane marks it as **flown**.
+
+AirTrail leaves out points the aircraft couldn't have reached from the previous one at 1,500 km/h, which removes the jumps that GPS jamming and spoofing put into recorded tracks. This needs timestamps in the file. If the measured distance is still below 90% of the great-circle distance, or more than 1.5 times it plus 1,000 km, the track is treated as incomplete or unreliable and the great-circle distance is used instead. A flight that lands where it took off always uses its track.
+
+A distance entered in the flight form's **Distance** field takes precedence over the track.
+
 ## Replace or remove a track
 
 Open the flight's edit form and click **Flight Track**.
@@ -83,7 +93,7 @@ The map draws at most 5,000 points per track. Longer tracks are simplified for d
 ## Exports, imports, and shares
 
 - The AirTrail JSON and YAML [exports](/docs/features/export) include the full track of each flight. The CSV export does not.
-- Importing an AirTrail JSON export restores the tracks.
+- Importing an AirTrail JSON export restores the tracks and fills empty takeoff and landing times from them.
 - [Public shares](/docs/features/sharing) show tracks only when **Show Map** and **Show Exact Tracks** are both enabled. Track timestamps are included only when **Show Flight Times** is enabled.
 
 ## API
@@ -113,5 +123,7 @@ The API does not parse files. `PUT` takes an already-parsed track:
 Each coordinate is `[longitude, latitude]` or `[longitude, latitude, altitude]`, with altitude in meters. `sourceFormat` is one of `gpx`, `kml`, `csv`, or `readsb`. The optional arrays `times` (Unix seconds), `groundSpeedKt`, `trackDeg`, `ground`, and `estimated` must have one entry per coordinate.
 
 You can also send a `track` object when creating or updating a flight with `POST /api/v1/flights` or `PUT /api/v1/flights/{id}`. This needs the `tracks.write` scope. On update, omitting `track` keeps the current track and `"track": null` deletes it.
+
+Saving a track through the API or [MCP](/docs/api/model-context-protocol) fills empty takeoff and landing times from it, with the same rules as the flight form. A time sent in the same request is kept, and so is one already stored when you use `PUT /api/v1/flights/{id}/track`. `PUT /api/v1/flights/{id}` replaces the whole flight, so include the current times there to keep them.
 
 The flight endpoints return only a track summary with the point count, format, file name, and last update time. See the [API overview](/docs/api/getting-started) for authentication.

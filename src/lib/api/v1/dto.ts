@@ -12,6 +12,7 @@ import type {
   FlightPassenger,
   User,
 } from '$lib/db/types';
+import { resolveFlightDistance } from '$lib/utils/flight-distance';
 
 export const toAirportDto = (airport: Airport | null) =>
   airport
@@ -59,7 +60,11 @@ export const toUserDto = (user: User) => ({
 
 export const toPassengerDto = (passenger: FlightPassenger) => ({
   id: passenger.id,
-  user: passenger.user,
+  user: passenger.user && {
+    id: passenger.user.id,
+    username: passenger.user.username,
+    displayName: passenger.user.displayName,
+  },
   guestName: passenger.guestName,
   seat: passenger.seat,
   seatNumber: passenger.seatNumber,
@@ -72,6 +77,15 @@ export type FlightTrackSummary = {
   updatedAt: string;
   sourceFormat: string;
   sourceName: string | null;
+};
+
+const toFlightDistanceDto = (flight: Flight) => {
+  const distance = resolveFlightDistance(flight);
+  return {
+    distanceKm: distance?.km ?? null,
+    distanceSource: distance?.source ?? null,
+    manualDistanceKm: flight.manualDistance,
+  };
 };
 
 export const toFlightDto = (
@@ -90,6 +104,7 @@ export const toFlightDto = (
   landingScheduled: flight.landingScheduled,
   landingActual: flight.landingActual,
   duration: flight.duration,
+  ...toFlightDistanceDto(flight),
   departureTerminal: flight.departureTerminal,
   departureGate: flight.departureGate,
   arrivalTerminal: flight.arrivalTerminal,
@@ -117,6 +132,7 @@ export const toShareDto = (share: Selectable<public_share>) => ({
   showMap: share.showMap,
   showStats: share.showStats,
   showFlightList: share.showFlightList,
+  flightSelection: share.flightSelection,
   dateFrom: share.dateFrom,
   dateTo: share.dateTo,
   showFlightNumbers: share.showFlightNumbers,

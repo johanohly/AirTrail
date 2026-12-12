@@ -1,23 +1,31 @@
+import { COUNTRIES } from '$lib/data/countries';
 import {
   ContinentMap,
   type VisitedCountry,
   VisitedCountryStatus,
   wasVisited,
 } from '$lib/db/types';
-import { parseISO } from 'date-fns';
-
-import { COUNTRIES } from '$lib/data/countries';
+import { FlightReasons } from '$lib/db/types';
 import { type FlightData, toTitleCase } from '$lib/utils';
+import { flightReasonLabel } from '$lib/utils/flight-reasons';
+
+// Keep custom labels distinct from the chart's synthetic buckets.
+const reasonBucketLabel = (reason: string) =>
+  ['No Data', 'Others'].includes(reason)
+    ? `${reason} (reason)`
+    : flightReasonLabel(reason);
 
 export type FlightChartKey =
   | 'seat-class'
   | 'seat'
+  | 'seat-numbers'
   | 'reason'
   | 'continents'
   | 'airlines'
   | 'aircraft-models'
   | 'aircraft-regs'
   | 'airports'
+  | 'countries'
   | 'routes';
 
 export type CountryChartKey = 'visited-country-status';
@@ -151,6 +159,28 @@ export const codeForAirport = (
   airport: FlightData['from'] | null | undefined,
 ) => airport?.iata || airport?.icao || null;
 
+/** A seat number in canonical form, like "12F", or null if unusable. */
+export const normalizeSeatNumber = (
+  seatNumber: string | null | undefined,
+): string | null => {
+  const match = seatNumber?.trim().match(/^(\d{1,3})\s*([A-Z])$/i);
+  return match ? `${Number(match[1])}${match[2]!.toUpperCase()}` : null;
+};
+
+/** The passengers whose stats are shown: one user's, or everyone's. */
+export const scopedPassengers = (flight: FlightData, ctx: StatsContext) =>
+  ctx.userId
+    ? flight.passengers.filter((passenger) => passenger.userId === ctx.userId)
+    : flight.passengers;
+
+/** A flight's uppercased country codes, once each for a domestic flight. */
+export const countryCodesOf = (flight: FlightData) =>
+  new Set(
+    [flight.from?.country, flight.to?.country].flatMap((country) =>
+      country ? [country.toUpperCase()] : [],
+    ),
+  );
+
 export const routeLabelForFlight = (flight: FlightData): string | null => {
   const fromCode = codeForAirport(flight.from);
   const toCode = codeForAirport(flight.to);
@@ -163,7 +193,10 @@ export const routeLabelForFlight = (flight: FlightData): string | null => {
 
 export const flightChartBucketForFlight = (
   flight: FlightData,
-  key: Exclude<FlightChartKey, 'seat' | 'seat-class' | 'airports'>,
+  key: Exclude<
+    FlightChartKey,
+    'seat' | 'seat-class' | 'seat-numbers' | 'airports' | 'countries'
+  >,
 ): string | null => {
   switch (key) {
     case 'airlines':
@@ -191,6 +224,12 @@ export const flightMatchesChartBucket = (
 ): boolean => {
   if (bucket === 'Others') return false;
 
+  if (chartKey === 'seat-numbers') {
+    return scopedPassengers(flight, ctx).some(
+      (passenger) => normalizeSeatNumber(passenger.seatNumber) === bucket,
+    );
+  }
+
   if (
     chartKey === 'seat' ||
     chartKey === 'seat-class' ||
@@ -202,9 +241,7 @@ export const flightMatchesChartBucket = (
         : chartKey === 'seat-class'
           ? 'seatClass'
           : 'flightReason';
-    const passengers = ctx.userId
-      ? flight.passengers.filter((passenger) => passenger.userId === ctx.userId)
-      : flight.passengers;
+    const passengers = scopedPassengers(flight, ctx);
 
     if (bucket === 'No Data') {
       if (ctx.userId) {
@@ -217,7 +254,11 @@ export const flightMatchesChartBucket = (
     }
 
     return passengers.some(
-      (seat) => seat[field] && toTitleCase(seat[field]) === bucket,
+      (seat) =>
+        seat[field] &&
+        (field === 'flightReason'
+          ? reasonBucketLabel(seat[field])
+          : toTitleCase(seat[field])) === bucket,
     );
   }
 
@@ -226,6 +267,10 @@ export const flightMatchesChartBucket = (
       codeForAirport(flight.from) === bucket ||
       codeForAirport(flight.to) === bucket
     );
+  }
+
+  if (chartKey === 'countries') {
+    return countryCodesOf(flight).has(bucket);
   }
 
   return flightChartBucketForFlight(flight, chartKey) === bucket;
@@ -283,6 +328,33 @@ export function seatDistribution(
   return sortAndLimit(counts, options);
 }
 
+export function seatNumberDistribution(
+  flights: FlightData[],
+  ctx: StatsContext,
+  options?: AggregationOptions,
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const flight of flights) {
+    for (const { seatNumber } of scopedPassengers(flight, ctx)) {
+      const seat = normalizeSeatNumber(seatNumber);
+      if (!seat) continue;
+
+      counts[seat] = (counts[seat] ?? 0) + 1;
+    }
+  }
+
+  // Seats with the same count sit together ordered by row, then column, so
+  // the list reads the way the cabin does. `sortAndLimit` sorts stably.
+  const ordered = Object.fromEntries(
+    Object.entries(counts).sort(([seatA], [seatB]) => {
+      const rowA = Number(seatA.slice(0, -1));
+      const rowB = Number(seatB.slice(0, -1));
+      return rowA - rowB || seatA.localeCompare(seatB);
+    }),
+  );
+  return sortAndLimit(ordered, options);
+}
+
 export function seatClassDistribution(
   flights: FlightData[],
   ctx: StatsContext,
@@ -334,43 +406,37 @@ export function reasonDistribution(
   ctx: StatsContext,
   options?: AggregationOptions,
 ): Record<string, number> {
-  const categories = ['leisure', 'business', 'crew', 'other'];
+  // Keyed by label, so a stored "Leisure" and the built-in "leisure" share a
+  // bucket, the same way the drill-down matches them.
+  const counts = new Map<string, number>(
+    FlightReasons.map((reason) => [reasonBucketLabel(reason), 0]),
+  );
+  const add = (label: string) =>
+    counts.set(label, (counts.get(label) ?? 0) + 1);
 
   if (!ctx.userId) {
-    const passengers = flights.flatMap((flight) => flight.passengers);
-    const counts = categories.reduce<Record<string, number>>(
-      (acc, category) => {
-        acc[toTitleCase(category)] = passengers.filter(
-          (passenger) => passenger.flightReason === category,
-        ).length;
-        return acc;
-      },
-      {},
-    );
-    const totalClassified = Object.values(counts).reduce((a, b) => a + b, 0);
-    const noData = passengers.length - totalClassified;
-    if (noData > 0) counts['No Data'] = noData;
-    return sortAndLimit(counts, options);
+    for (const passenger of flights.flatMap((flight) => flight.passengers)) {
+      add(
+        passenger.flightReason
+          ? reasonBucketLabel(passenger.flightReason)
+          : 'No Data',
+      );
+    }
+  } else {
+    for (const flight of flights) {
+      const labels = new Set(
+        flight.passengers
+          .filter((passenger) => passenger.userId === ctx.userId)
+          .map((passenger) => passenger.flightReason)
+          .filter((reason): reason is string => !!reason)
+          .map(reasonBucketLabel),
+      );
+      if (labels.size === 0) add('No Data');
+      labels.forEach(add);
+    }
   }
 
-  const counts = categories.reduce<Record<string, number>>((acc, category) => {
-    acc[toTitleCase(category)] = flights.filter((flight) =>
-      flight.passengers.some(
-        (passenger) =>
-          passenger.userId === ctx.userId &&
-          passenger.flightReason === category,
-      ),
-    ).length;
-    return acc;
-  }, {});
-
-  const totalClassified = Object.values(counts).reduce((a, b) => a + b, 0);
-  const noData = flights.length - totalClassified;
-  if (noData > 0) {
-    counts['No Data'] = noData;
-  }
-
-  return sortAndLimit(counts, options);
+  return sortAndLimit(Object.fromEntries(counts), options);
 }
 
 export function continentDistribution(
@@ -470,6 +536,21 @@ export function airportDistribution(
   return sortAndLimit(counts, options);
 }
 
+export function countryDistribution(
+  flights: FlightData[],
+  _ctx: StatsContext,
+  options?: AggregationOptions,
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const flight of flights) {
+    // A domestic flight counts once, matching the flights its row opens.
+    for (const code of countryCodesOf(flight)) {
+      counts[code] = (counts[code] ?? 0) + 1;
+    }
+  }
+  return sortAndLimit(counts, options);
+}
+
 export function countFlightsPerYear(
   flights: FlightData[],
 ): { year: number; flights: number }[] {
@@ -491,108 +572,6 @@ export function countFlightsPerYear(
     year: firstYear + i,
     flights: counts.get(firstYear + i) ?? 0,
   }));
-}
-
-/**
- * A flight is "delayed" once it arrives at least this many minutes behind
- * schedule — the 15-minute window the airline industry uses for on-time stats.
- */
-export const DELAY_THRESHOLD_MINUTES = 15;
-
-/**
- * Arrival delay in minutes (actual − scheduled), or null when the flight lacks
- * the scheduled/actual arrival timestamps needed to assess punctuality.
- */
-export function arrivalDelayMinutes(flight: FlightData): number | null {
-  const { arrivalScheduled, arrival } = flight.raw;
-  if (!arrivalScheduled || !arrival) return null;
-
-  const scheduled = parseISO(arrivalScheduled);
-  const actual = parseISO(arrival);
-  if (Number.isNaN(scheduled.getTime()) || Number.isNaN(actual.getTime())) {
-    return null;
-  }
-  // Not rounded, so 15 minutes and 30 seconds counts as over the threshold.
-  return (actual.getTime() - scheduled.getTime()) / 60_000;
-}
-
-export type AirlineDelay = {
-  airline: string;
-  assessedFlights: number;
-  delayedFlights: number;
-  totalDelayMinutes: number;
-  delayRate: number; // percentage of assessed flights that were delayed
-};
-
-export type PunctualityReport = {
-  assessedFlights: number; // flights with usable scheduled + actual arrival
-  delayedFlights: number;
-  delayRate: number; // percentage of assessed flights delayed (0..100)
-  totalDelayMinutes: number;
-  worstDelayMinutes: number;
-  worstAirlines: AirlineDelay[];
-};
-
-export function punctualityReport(
-  flights: FlightData[],
-  options?: { worstAirlineLimit?: number },
-): PunctualityReport {
-  const worstAirlineLimit = options?.worstAirlineLimit ?? 3;
-
-  let assessedFlights = 0;
-  let delayedFlights = 0;
-  let totalDelayMinutes = 0;
-  let worstDelayMinutes = 0;
-
-  const byAirline = new Map<
-    string,
-    { assessed: number; delayed: number; delayMinutes: number }
-  >();
-
-  for (const flight of flights) {
-    const delay = arrivalDelayMinutes(flight);
-    if (delay === null) continue;
-
-    assessedFlights++;
-    const airlineName = flight.airline?.name ?? 'Unknown airline';
-    const airline = byAirline.get(airlineName) ?? {
-      assessed: 0,
-      delayed: 0,
-      delayMinutes: 0,
-    };
-    airline.assessed++;
-
-    if (delay > DELAY_THRESHOLD_MINUTES) {
-      delayedFlights++;
-      totalDelayMinutes += delay;
-      worstDelayMinutes = Math.max(worstDelayMinutes, delay);
-      airline.delayed++;
-      airline.delayMinutes += delay;
-    }
-
-    byAirline.set(airlineName, airline);
-  }
-
-  const worstAirlines: AirlineDelay[] = [...byAirline.entries()]
-    .filter(([, a]) => a.delayed > 0)
-    .map(([airline, a]) => ({
-      airline,
-      assessedFlights: a.assessed,
-      delayedFlights: a.delayed,
-      totalDelayMinutes: a.delayMinutes,
-      delayRate: (a.delayed / a.assessed) * 100,
-    }))
-    .sort((a, b) => b.totalDelayMinutes - a.totalDelayMinutes)
-    .slice(0, worstAirlineLimit);
-
-  return {
-    assessedFlights,
-    delayedFlights,
-    delayRate: assessedFlights ? (delayedFlights / assessedFlights) * 100 : 0,
-    totalDelayMinutes,
-    worstDelayMinutes,
-    worstAirlines,
-  };
 }
 
 export type BreakdownEntry = { key: string; value: number };
@@ -619,6 +598,7 @@ export const FLIGHT_CHARTS: Record<
 > = {
   'seat-class': { title: 'Seat class', aggregate: seatClassDistribution },
   seat: { title: 'Seat position', aggregate: seatDistribution },
+  'seat-numbers': { title: 'Seats', aggregate: seatNumberDistribution },
   reason: { title: 'Reason', aggregate: reasonDistribution },
   continents: { title: 'Destinations', aggregate: continentDistribution },
   airlines: { title: 'Airlines', aggregate: airlineDistribution },
@@ -631,6 +611,7 @@ export const FLIGHT_CHARTS: Record<
     aggregate: aircraftRegDistribution,
   },
   airports: { title: 'Airports', aggregate: airportDistribution },
+  countries: { title: 'Countries', aggregate: countryDistribution },
   routes: { title: 'Routes', aggregate: routeDistribution },
 };
 

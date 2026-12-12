@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
 /**
- * Formats and sorts the airline and aircraft JSON data files.
+ * Formats and sorts the airline and aircraft JSON data files, and optimizes
+ * every airline SVG icon.
  * - Sorts entries alphabetically by `id`
  * - Ensures consistent JSON formatting (2-space indent)
+ * - Optimizes SVG icons with SVGO (see optimize-icons.js)
  *
  * Usage:
  *   bun scripts/data/format-data.js [--check]
@@ -14,6 +16,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { optimizeIcons } from './optimize-icons.js';
 
 const DATA_DIR = join(import.meta.dirname, '../../data');
 const CHECK_MODE = process.argv.includes('--check');
@@ -65,6 +68,12 @@ for (const { path, sortKey } of DATA_FILES) {
   }
 }
 
+for (const error of optimizeIcons({ check: CHECK_MODE })) {
+  console.error(error);
+  hasErrors = true;
+}
+
 if (hasErrors) {
+  if (CHECK_MODE) console.error('Run `bun run data:format` to fix.');
   process.exit(1);
 }

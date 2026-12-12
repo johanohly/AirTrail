@@ -11,6 +11,8 @@ import {
   flightScopeSchema,
   resolveFlightScope,
 } from '$lib/flight-scope';
+import { attachFlightCustomFieldValues } from '$lib/server/utils/custom-fields';
+import { moveFlight } from '$lib/server/utils/flight-move';
 import {
   createFlight,
   createManyFlights,
@@ -24,6 +26,7 @@ import { getAircraftFromReg } from '$lib/server/utils/flight-lookup/aerodatabox'
 import { getFlightRoute } from '$lib/server/utils/flight-lookup/flight-lookup';
 import { validateFlightImportPermissions } from '$lib/server/utils/flight-import';
 import { generateCsv } from '$lib/utils/csv';
+import { resolveFlightDistance } from '$lib/utils/flight-distance';
 import { generateBackup, serializeBackup } from '$lib/server/utils/backup';
 import { hasPermission } from '$lib/server/authorization/authorize';
 import {
@@ -90,7 +93,37 @@ export const flightRouter = router({
       if (!canListFlights(authorization, input)) {
         throw new TRPCError({ code: 'FORBIDDEN' });
       }
-      return await listFlightsInScope(resolveFlightScope(input, user.id));
+      const flights = await listFlightsInScope(
+        resolveFlightScope(input, user.id),
+      );
+      return await attachFlightCustomFieldValues(db, flights);
+    }),
+  move: authedProcedure
+    .input(
+      z.object({
+        id: z.number(),
+        direction: z.enum(['earlier', 'later']),
+        scope: flightScopeSchema.optional().default(DEFAULT_FLIGHT_SCOPE),
+      }),
+    )
+    .mutation(async ({ ctx: { user, authorization }, input }) => {
+      if (!canListFlights(authorization, input.scope)) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
+      if (!(await canAccessFlight(authorization, 'update', input.id))) {
+        throw new TRPCError({ code: 'NOT_FOUND' });
+      }
+      const moved = await moveFlight(
+        input.id,
+        input.direction,
+        resolveFlightScope(input.scope, user.id),
+      );
+      if (!moved) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: `This flight can't move ${input.direction}`,
+        });
+      }
     }),
   guests: permissionProcedure('flight.read.own').query(
     async ({ ctx: { user } }) => {
@@ -228,23 +261,38 @@ export const flightRouter = router({
       throw new TRPCError({ code: 'FORBIDDEN' });
     }
     const res = await listFlights(user.id);
-    const flights = res.map(({ id: _, passengers, ...flight }) => {
-      const passenger = passengers.find(
-        (passenger) => passenger.userId === user.id,
-      );
+    const flights = res.map(
+      ({
+        id: _,
+        sortKey: _sortKey,
+        passengers,
+        manualDistance,
+        trackDistance,
+        ...flight
+      }) => {
+        const passenger = passengers.find(
+          (passenger) => passenger.userId === user.id,
+        );
+        const distance = resolveFlightDistance({
+          ...flight,
+          manualDistance,
+          trackDistance,
+        });
 
-      return {
-        ...flight,
-        from: flight.from?.name,
-        to: flight.to?.name,
-        airline: flight.airline?.name,
-        aircraft: flight.aircraft?.name,
-        seat: passenger?.seat,
-        seatNumber: passenger?.seatNumber,
-        seatClass: passenger?.seatClass,
-        flightReason: passenger?.flightReason,
-      };
-    });
+        return {
+          ...flight,
+          distanceKm: distance ? Math.round(distance.km) : null,
+          from: flight.from?.name,
+          to: flight.to?.name,
+          airline: flight.airline?.name,
+          aircraft: flight.aircraft?.name,
+          seat: passenger?.seat,
+          seatNumber: passenger?.seatNumber,
+          seatClass: passenger?.seatClass,
+          flightReason: passenger?.flightReason,
+        };
+      },
+    );
 
     return generateCsv(flights);
   }),

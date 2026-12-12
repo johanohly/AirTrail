@@ -4,7 +4,7 @@
   import { MapLibreOverlay } from '@deck.gl/maplibre';
   import { isTouchDevice } from '@melt-ui/svelte/internal/helpers';
   import { mode } from 'mode-watcher';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import {
     Box,
     getId,
@@ -24,9 +24,9 @@
   import {
     buildArcFrequencyPercentileByRoute,
     buildFlightTrackPaths,
-    findFullyTrackedRouteKeys,
     getRouteKey,
     routeMatchesArc,
+    selectDrawnRoutes,
     type FlightArc,
     type FlightTrackPath,
   } from '$lib/map/flight-layer-data';
@@ -122,12 +122,14 @@
     flightTracks = [],
     tempFilters = $bindable(),
     onNavigate,
+    hoverEnabled = true,
   }: {
     flights: FlightData[];
     flightArcs: FlightArc[];
     flightTracks?: FlightTrackRow[];
     tempFilters?: TempFilters;
     onNavigate?: NavigateFlights;
+    hoverEnabled?: boolean;
   } = $props();
 
   const visitedAirports = $derived.by(() => {
@@ -147,29 +149,20 @@
     return arcFrequencyPercentileByRoute[routeKey] ?? 0;
   };
 
-  const flightById = $derived.by(() => {
-    return new Map(flights.map((flight) => [flight.id, flight]));
-  });
-
-  const activeFlightTracks = $derived.by(() => {
-    return flightTracks.filter((track) => {
-      const flight = flightById.get(track.flightId);
-      return flight && getFlightRouteDisplay(flight) === 'tracks';
-    });
-  });
+  const drawnRoutes = $derived(
+    selectDrawnRoutes(
+      flights,
+      flightArcs,
+      flightTracks,
+      (flight) => getFlightRouteDisplay(flight) === 'tracks',
+    ),
+  );
+  const flightById = $derived(drawnRoutes.flightById);
+  const activeFlightTracks = $derived(drawnRoutes.tracks);
+  const visibleFlightArcs = $derived(drawnRoutes.arcs);
 
   const trackFlightIds = $derived.by(() => {
     return new Set(activeFlightTracks.map((track) => track.flightId));
-  });
-
-  const fullyTrackedRouteKeys = $derived.by(() => {
-    return findFullyTrackedRouteKeys(flightArcs, trackFlightIds);
-  });
-
-  const visibleFlightArcs = $derived.by(() => {
-    return flightArcs.filter(
-      (arc) => !fullyTrackedRouteKeys.has(getRouteKey(arc.from.id, arc.to.id)),
-    );
   });
 
   const flightTrackPaths = $derived.by(() => {
@@ -203,11 +196,21 @@
     return projection?.type ?? projection?.name ?? 'unknown';
   };
 
+  const canHover = () => hoverEnabled && !isTouchDevice();
+
+  const clearHover = () => {
+    if (!hoveredArc && !hoveredAirport) return;
+    hoveredArc = undefined;
+    hoveredAirport = undefined;
+    mapDetailsState.hoveredFlightTrackId = null;
+    layerEvent.value = undefined;
+  };
+
   const handleAirportHover = (
     e: PickingInfo<VisitedAirport>,
     event?: DeckPointerEvent,
   ) => {
-    if (!isTouchDevice()) {
+    if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = null;
       hoveredAirport = e.object ?? undefined;
       popupPosition.update(getDeckPointerPixel(e, event));
@@ -225,7 +228,7 @@
     e: PickingInfo<FlightArc>,
     event?: DeckPointerEvent,
   ) => {
-    if (!isTouchDevice()) {
+    if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = null;
       hoveredArc = e.object ?? undefined;
       popupPosition.update(getDeckPointerPixel(e, event));
@@ -243,7 +246,7 @@
     e: PickingInfo<FlightTrackPath>,
     event?: DeckPointerEvent,
   ) => {
-    if (!isTouchDevice()) {
+    if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = e.object?.flightId ?? null;
       hoveredArc = e.object ?? undefined;
       popupPosition.update(getDeckPointerPixel(e, event));
@@ -316,6 +319,30 @@
   });
 
   $effect(() => {
+    if (!hoverEnabled) untrack(clearHover);
+  });
+
+  // deck.gl only reports the end of a hover when a pick under the pointer comes
+  // up empty, and it skips picking once the pointer is off the canvas. Leaving
+  // straight from a route onto a map control, or pressing one, would otherwise
+  // leave the card open on top of it.
+  $effect(() => {
+    if (!map) return;
+    const canvas = map.getCanvas();
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!canvas.contains(e.target as Node)) clearHover();
+    };
+
+    canvas.addEventListener('pointerleave', clearHover);
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      canvas.removeEventListener('pointerleave', clearHover);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  });
+
+  $effect(() => {
     layerId.value = id;
   });
 
@@ -383,6 +410,11 @@
     if (!selectedRoute) return [];
     return [Number(selectedRoute.a), Number(selectedRoute.b)];
   });
+  const selectedAirportConnectionIds = $derived.by(() => {
+    if (selectedAirportId === null) return null;
+    const airport = visitedAirports.find((a) => a.id === selectedAirportId);
+    return new Set(airport?.flights.flatMap((f) => f.airports) ?? []);
+  });
   const getAirportFillColor = () => {
     return (airport: (typeof visitedAirports)[number]): Color => {
       if (selectedAirportId === airport.id) {
@@ -406,6 +438,11 @@
         return INACTIVE_COLOR(50);
       } else if (hoveredAirport) {
         return INACTIVE_COLOR(50);
+      } else if (
+        selectedAirportConnectionIds &&
+        !selectedAirportConnectionIds.has(airport.id)
+      ) {
+        return INACTIVE_COLOR(45);
       } else {
         return AIRPORT_COLOR(50);
       }
@@ -434,6 +471,11 @@
         return AIRPORT_COLOR(255);
       } else if (hoveredArc) {
         return INACTIVE_COLOR(255);
+      } else if (
+        selectedAirportConnectionIds &&
+        !selectedAirportConnectionIds.has(airport.id)
+      ) {
+        return INACTIVE_COLOR(230);
       } else {
         return AIRPORT_COLOR(255);
       }

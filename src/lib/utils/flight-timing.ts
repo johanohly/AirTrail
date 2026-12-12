@@ -1,3 +1,8 @@
+import type { FlightData } from './data/data';
+
+import type { Airport } from '$lib/db/types';
+import { parseLocalizeISO } from '$lib/utils/datetime';
+
 export type TimingStatus = 'early' | 'late' | null;
 
 export const compareTiming = (actual: Date, scheduled: Date): TimingStatus => {
@@ -39,6 +44,8 @@ export type TimingSummary = {
   headline: string | null;
   status: TimingStatus;
   evidence: TimingNoteTime[];
+  /** The gate schedule the shown gate time is judged against. */
+  scheduled: Date | null;
 };
 
 const minutesBetween = (a: Date, b: Date) =>
@@ -77,16 +84,22 @@ export const buildTimingSummary = ({
     side,
   });
 
+  const quiet: TimingSummary = {
+    headline: null,
+    status,
+    evidence: [],
+    scheduled: null,
+  };
   if (gateActual) {
     return gateScheduled
       ? {
+          ...quiet,
           headline: summarize(status, gateActual, gateScheduled),
-          status,
-          evidence: [{ label: 'Scheduled', date: gateScheduled }],
+          scheduled: gateScheduled,
         }
-      : { headline: null, status, evidence: [] };
+      : quiet;
   }
-  if (!runwayActual) return { headline: null, status, evidence: [] };
+  if (!runwayActual) return quiet;
 
   const runwayEvidence = {
     label: side === 'departure' ? 'Took off' : 'Landed',
@@ -94,19 +107,56 @@ export const buildTimingSummary = ({
   };
   if (runwayScheduled) {
     return {
+      ...quiet,
       headline: summarize(status, runwayActual, runwayScheduled),
-      status,
       evidence: [runwayEvidence, { label: 'scheduled', date: runwayScheduled }],
     };
   }
-  if (!gateScheduled) {
-    return { headline: null, status, evidence: [] };
-  }
+  if (!gateScheduled) return quiet;
   return status
     ? {
+        ...quiet,
         headline: summarize(status, runwayActual, gateScheduled),
-        status,
         evidence: [runwayEvidence, { label: 'scheduled', date: gateScheduled }],
       }
-    : { headline: null, status, evidence: [runwayEvidence] };
+    : { ...quiet, evidence: [runwayEvidence] };
 };
+
+export type FlightSideTimes = { at: Date | null; timing: TimingSummary };
+
+const parseAirportTime = (value: string | null, airport: Airport | null) =>
+  value && airport ? parseLocalizeISO(value, airport.tz) : null;
+
+/* The time shown for one side of a flight -- the gate actual, else the gate
+ * schedule -- and the verdict its tooltip explains. */
+export const buildFlightSideTimes = (
+  flight: FlightData,
+  side: 'departure' | 'arrival',
+): FlightSideTimes => {
+  const departure = side === 'departure';
+  const airport = departure ? flight.from : flight.to;
+  const gateActual = departure ? flight.departure : flight.arrival;
+  const gateScheduled = parseAirportTime(
+    departure ? flight.raw.departureScheduled : flight.raw.arrivalScheduled,
+    airport,
+  );
+  const timing = buildTimingSummary({
+    gateActual,
+    gateScheduled,
+    runwayActual: parseAirportTime(
+      departure ? flight.raw.takeoffActual : flight.raw.landingActual,
+      airport,
+    ),
+    runwayScheduled: parseAirportTime(
+      departure ? flight.raw.takeoffScheduled : flight.raw.landingScheduled,
+      airport,
+    ),
+    side,
+  });
+  return { at: gateActual ?? gateScheduled, timing };
+};
+
+export const timingClass = (status: TimingStatus) => ({
+  'text-green-600 dark:text-green-400': status === 'early',
+  'text-red-600 dark:text-red-400': status === 'late',
+});

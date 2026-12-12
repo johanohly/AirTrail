@@ -5,7 +5,9 @@ import {
 } from '$lib/authorization/permissions';
 import { db } from '$lib/db';
 import type { DatabaseConnection, DirectoryUser } from '$lib/db/types';
+import { appConfig } from '$lib/server/utils/config';
 import { publicUserQuery } from '$lib/server/utils/user';
+import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
 import type { AuthorizationContext } from './context';
 import { getRolePermissions } from './roles';
 import { hasPermission } from './authorize';
@@ -51,10 +53,12 @@ export const listDirectoryUsers = async (
   authorization: AuthorizationContext,
   connection: DatabaseConnection = db,
 ): Promise<DirectoryUser[]> => {
-  const [users, grants] = await Promise.all([
-    publicUserQuery(connection).execute(),
+  const [users, grants, config] = await Promise.all([
+    publicUserQuery(connection).select('user.oauthId').execute(),
     connection.selectFrom('accessRolePermission').selectAll().execute(),
+    appConfig.get(),
   ]);
+  const syncPicture = config?.oauth.syncPicture ?? false;
   const permissionsByRole = new Map<string, Permission[]>();
   for (const grant of grants) {
     if (!isPermission(grant.permission)) continue;
@@ -63,12 +67,13 @@ export const listDirectoryUsers = async (
     permissionsByRole.set(grant.roleId, permissions);
   }
 
-  return users.map((user) => ({
+  return users.map(({ oauthId, ...user }) => ({
     ...user,
     canManage: canActOnUserWithPermissions(
       authorization,
       user,
       user.roleId ? (permissionsByRole.get(user.roleId) ?? []) : [],
     ),
+    avatarLocked: isAvatarManagedByOAuth({ oauthId }, syncPicture),
   }));
 };

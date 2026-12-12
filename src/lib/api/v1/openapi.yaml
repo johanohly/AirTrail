@@ -72,7 +72,8 @@ paths:
         - bearerAuth: [flight.read.own]
       summary: List visible flights
       description: >-
-        Returns flights in deterministic descending order by flight date, then descending ID.
+        Returns flights in deterministic descending order by flight date, then by the order
+        set by moving flights that share a date, then descending ID.
         Results are cursor-paginated. Start without a cursor, then pass the returned
         `page.nextCursor` value unchanged as `cursor` to fetch the next page. When `page.nextCursor`
         is `null`, the response is the last page. Cursors are opaque and must not be decoded or
@@ -218,6 +219,9 @@ paths:
       security:
         - bearerAuth: [tracks.write, flight.update.own]
       summary: Replace a flight track
+      description: >-
+        Empty takeoff and landing times on the flight are filled from the
+        track, with the same rules as the flight form.
       x-conditional-scopes: [flight.update.any]
       requestBody:
         required: true
@@ -1169,7 +1173,7 @@ components:
             - private
         flightReason:
           type: [string, 'null']
-          enum: [leisure, business, crew, other]
+          description: One of leisure, business, crew or other, or a custom reason.
     PassengerInput:
       type: object
       description: Exactly one of userId and guestName is required.
@@ -1205,7 +1209,7 @@ components:
             - private
         flightReason:
           type: [string, 'null']
-          enum: [leisure, business, crew, other]
+          description: One of leisure, business, crew or other, or a custom reason of up to 100 characters.
         customFields:
           type: object
           additionalProperties: true
@@ -1329,6 +1333,18 @@ components:
           format: date-time
         duration:
           type: [integer, 'null']
+        distanceKm:
+          type: [number, 'null']
+          description: >-
+            The distance shown and counted in statistics: the manual distance,
+            else the distance flown along the track, else the great-circle
+            distance between the airports.
+        distanceSource:
+          type: [string, 'null']
+          enum: [manual, track, great-circle]
+        manualDistanceKm:
+          type: [number, 'null']
+          description: Distance entered by hand, in kilometres.
         departureTerminal:
           type: [string, 'null']
         departureGate:
@@ -1405,6 +1421,14 @@ components:
         duration:
           type: [integer, 'null']
           minimum: 0
+        manualDistanceKm:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+          maximum: 40075
+          description: >-
+            Distance entered by hand, in kilometres. Overrides the track and
+            great-circle distance. Omit it to keep the stored value; send null
+            to clear it.
         departureTerminal:
           type: [string, 'null']
           maxLength: 500
@@ -1538,6 +1562,7 @@ components:
           type: integer
         distanceKm:
           type: integer
+          description: Sum of each completed flight's `distanceKm`.
         durationSeconds:
           type: integer
         airports:
@@ -1644,6 +1669,12 @@ components:
           type: boolean
         showFlightList:
           type: boolean
+        flightSelection:
+          type: string
+          enum: [all, past, upcoming, custom]
+          description: >-
+            Which flights the share includes. dateFrom and dateTo only apply to
+            custom. When omitted, a request with dateFrom or dateTo uses custom.
         dateFrom:
           type: [string, 'null']
         dateTo:
@@ -1786,10 +1817,8 @@ components:
           type: boolean
         order:
           type: integer
-        defaultValue:
-          {}
-        options:
-          {}
+        defaultValue: {}
+        options: {}
     CustomFieldsResponse:
       type: object
       required: [data]
