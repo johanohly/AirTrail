@@ -301,6 +301,16 @@
     if (nativeInput?.validity.badInput) nativeInput.value = '';
   };
 
+  const clearCell = () => {
+    dateValue = undefined;
+    timeValue = undefined;
+    setValue(dateField, null);
+    setValue(timeField, null);
+    validateField(dateField);
+    validateField(timeField);
+    open = false;
+  };
+
   const handleNativeChange = (value: string) => {
     if (!value) {
       dateValue = undefined;
@@ -400,9 +410,20 @@
             <Popover.Content class="w-72 p-3" align="start">
               <div class="grid gap-3">
                 <div class="grid gap-1.5">
-                  <span class="text-xs font-semibold text-muted-foreground">
-                    {label} date
-                  </span>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-muted-foreground">
+                      {label} date
+                    </span>
+                    {#if dateValue || timeValue}
+                      <button
+                        type="button"
+                        class="text-xs text-muted-foreground transition hover:text-foreground"
+                        onclick={clearCell}
+                      >
+                        Clear
+                      </button>
+                    {/if}
+                  </div>
                   <DateField.Root
                     bind:value={
                       () => dateValue,
