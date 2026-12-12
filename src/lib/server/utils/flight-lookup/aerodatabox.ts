@@ -15,7 +15,10 @@ import type {
 } from './flight-lookup';
 
 import type { Aircraft, Airline } from '$lib/db/types';
-import { getAircraftByIcao } from '$lib/server/utils/aircraft';
+import {
+  getAircraftByIcao,
+  getAircraftByLooseName,
+} from '$lib/server/utils/aircraft';
 import { getAirlineByIcao, getAirlineByIata } from '$lib/server/utils/airline';
 import { getAirportByIcao } from '$lib/server/utils/airport';
 import { appConfig } from '$lib/server/utils/config';
@@ -53,7 +56,7 @@ type AedbxFlight = {
   departure: AedbxMovement;
   arrival: AedbxMovement;
   airline?: { iata?: string; icao?: string };
-  aircraft?: { reg?: string };
+  aircraft?: { reg?: string; model?: string };
 };
 
 function sanitizeFlightNumber(fn: string): string {
@@ -201,7 +204,9 @@ export async function getFlightRoute(
       departureScheduled,
       arrivalScheduled,
       airline,
-      aircraft: null,
+      aircraft: item.aircraft?.model
+        ? await getAircraftByLooseName(item.aircraft.model)
+        : null,
       aircraftReg: item.aircraft?.reg ?? null,
       departureTerminal: item.departure.terminal ?? null,
       departureGate: item.departure.gate ?? null,

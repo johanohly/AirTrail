@@ -59,7 +59,11 @@ export const flightRouter = router({
       });
 
       const [onlyFlight] = results;
-      if (results.length === 1 && onlyFlight?.aircraftReg) {
+      if (
+        results.length === 1 &&
+        onlyFlight?.aircraftReg &&
+        !onlyFlight.aircraft
+      ) {
         onlyFlight.aircraft = await getAircraftFromReg(onlyFlight.aircraftReg);
       }
 

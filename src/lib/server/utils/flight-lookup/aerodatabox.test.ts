@@ -5,6 +5,7 @@ import { getAircraftFromReg, getFlightRoute } from './aerodatabox';
 
 const {
   getAircraftByIcao,
+  getAircraftByLooseName,
   getAirportByIcao,
   getAirlineByIcao,
   getAirlineByIata,
@@ -12,6 +13,7 @@ const {
   checkRequest,
 } = vi.hoisted(() => ({
   getAircraftByIcao: vi.fn(),
+  getAircraftByLooseName: vi.fn(),
   getAirportByIcao: vi.fn(),
   getAirlineByIcao: vi.fn(),
   getAirlineByIata: vi.fn(),
@@ -26,6 +28,7 @@ const {
 
 vi.mock('$lib/server/utils/aircraft', () => ({
   getAircraftByIcao,
+  getAircraftByLooseName,
 }));
 
 vi.mock('$lib/server/utils/airport', () => ({
@@ -434,5 +437,20 @@ describe('getFlightRoute movement times', () => {
     expect(result.arrival?.getTime()).toBe(utc('2026-06-15T11:30:00Z'));
     expect(result.takeoffActual?.getTime()).toBe(utc('2026-06-15T08:22:00Z'));
     expect(result.landingActual).toBeNull();
+  });
+
+  it('matches the aircraft from the model in the flight response', async () => {
+    const aircraft = { id: 7, icao: 'A20N', name: 'Airbus A320neo' };
+    getAircraftByLooseName.mockResolvedValueOnce(aircraft);
+    const result = await lookup([
+      {
+        ...flight({}, {}),
+        aircraft: { reg: 'EI-SIK', model: 'Airbus A320 NEO' },
+      },
+    ]);
+
+    expect(getAircraftByLooseName).toHaveBeenCalledWith('Airbus A320 NEO');
+    expect(result.aircraft).toBe(aircraft);
+    expect(result.aircraftReg).toBe('EI-SIK');
   });
 });
