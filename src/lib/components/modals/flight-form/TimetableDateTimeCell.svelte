@@ -293,8 +293,16 @@
     return `${getDateString(dateValue)}T${formatTimeValue(timeValue)}`;
   });
 
+  // A partly deleted or partly typed native value reads as empty but leaves
+  // the input invalid. The input is invisible, so the browser then blocks the
+  // form submit without showing any error.
+  const discardPartialNativeValue = () => {
+    if (nativeInput?.validity.badInput) nativeInput.value = '';
+  };
+
   const handleNativeChange = (value: string) => {
     if (!value) {
+      discardPartialNativeValue();
       dateValue = undefined;
       timeValue = undefined;
       setValue(dateField, null);
@@ -526,6 +534,7 @@
             value={nativeValue}
             {disabled}
             onpointerdown={handleNativePointerDown}
+            onblur={discardPartialNativeValue}
             onchange={(event) =>
               handleNativeChange(
                 (event.currentTarget as HTMLInputElement).value,
