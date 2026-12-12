@@ -47,8 +47,6 @@ type AedbxMovement = {
   scheduledTime?: AedbxTime;
   revisedTime?: AedbxTime;
   runwayTime?: AedbxTime;
-  predictedTime?: AedbxTime;
-  quality?: string[];
 };
 
 type AedbxFlight = {
@@ -58,31 +56,14 @@ type AedbxFlight = {
   aircraft?: { reg?: string };
 };
 
-/**
- * A movement time is only unambiguously a gate time when `revisedTime` and
- * `runwayTime` are both present and differ; then `runwayTime` is the runway
- * time and `revisedTime` the gate (off-block/on-block) time.
- */
-type MovementTimes = {
-  /** Best estimate of the gate time (revised, falling back to scheduled). */
-  actual: TZDate | null;
-  /** Actual/estimated wheels-off (departure) or touchdown (arrival) time. */
-  runway: TZDate | null;
-  /** True when the API guarantees the gate-vs-runway semantics above. */
-  isGateTime: boolean;
-};
-
 function sanitizeFlightNumber(fn: string): string {
   // Remove spaces and dashes, uppercase (e.g., "SK 728" -> "SK728")
   return fn.replace(/\s|-/g, '').toUpperCase();
 }
 
-/**
- * Parse a movement time into the movement's airport timezone.
- *
- * The `utc` member is a plain ISO-8601 string, so it is parsed into an instant
- * and only then re-contextualized in the airport timezone. The `local` member
- * (e.g. `2019-08-29 06:25+01:00`) is only used when `utc` is missing.
+/*
+ * The `utc` member is parsed as an instant and then placed in the airport's
+ * timezone. The `local` member (`2019-08-29 06:25+01:00`) is only a fallback.
  */
 function parseMovementTime(
   time: AedbxTime | undefined,
@@ -102,42 +83,15 @@ function parseMovementTime(
   return isValid(parsed) ? parsed : null;
 }
 
-/**
- * Resolve the times of a departure/arrival movement. `predictedTime` is
- * intentionally never read: it is an experimental prediction, not an actual
- * or estimated time.
+/*
+ * `runwayTime` is the take-off or landing time. In live tests it only appeared
+ * a few minutes after the event and matched ADS-B, so it's a recorded time. A
+ * future value is dropped in case that ever changes.
  */
-function resolveMovementTimes(
-  movement: AedbxMovement,
-  tzId: string,
-): MovementTimes {
-  const revised = parseMovementTime(movement.revisedTime, tzId);
+function parseRunwayTime(movement: AedbxMovement, tzId: string): TZDate | null {
   const runway = parseMovementTime(movement.runwayTime, tzId);
-  const actual = revised ?? parseMovementTime(movement.scheduledTime, tzId);
-
-  const isGateTime =
-    revised !== null &&
-    runway !== null &&
-    revised.getTime() !== runway.getTime();
-
-  return { actual, runway, isGateTime };
+  return runway && runway.getTime() <= Date.now() ? runway : null;
 }
-
-const MAX_TAXI_MINUTES = 120;
-const AIRBORNE_MIN_MINUTES = 10;
-const AIRBORNE_MAX_MINUTES = 18 * 60;
-
-/** Whole minutes from `earlier` to `later`, rounded. */
-const minutesBetween = (later: Date, earlier: Date): number =>
-  Math.round((later.getTime() - earlier.getTime()) / 60_000);
-
-const sanitizeTaxiMinutes = (minutes: number): number | null =>
-  minutes >= 0 && minutes <= MAX_TAXI_MINUTES ? minutes : null;
-
-const sanitizeAirborneMinutes = (minutes: number): number | null =>
-  minutes >= AIRBORNE_MIN_MINUTES && minutes <= AIRBORNE_MAX_MINUTES
-    ? minutes
-    : null;
 
 async function fetchAeroDataBox(path: string): Promise<Response> {
   const integrations = (await appConfig.get())?.integrations;
@@ -182,7 +136,7 @@ export async function getFlightRoute(
     const toDate = format(addDays(now, 2), 'yyyy-MM-dd');
     path = `/flights/number/${encodeURIComponent(
       cleaned,
-    )}/${fromDate}/${toDate}?dateLocalRole=Both`;
+    )}/${fromDate}/${toDate}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`;
   }
 
   const resp = await fetchAeroDataBox(path);
@@ -216,13 +170,6 @@ export async function getFlightRoute(
     const depTz = item.departure.airport.timeZone ?? fromAirport.tz;
     const arrTz = item.arrival.airport.timeZone ?? toAirport.tz;
 
-    // Actual time (best estimate of what actually happened)
-    const depTimes = resolveMovementTimes(item.departure, depTz);
-    const arrTimes = resolveMovementTimes(item.arrival, arrTz);
-    const departureTime = depTimes.actual;
-    const arrivalTime = arrTimes.actual;
-
-    // Scheduled time
     const departureScheduled = parseMovementTime(
       item.departure.scheduledTime,
       depTz,
@@ -231,25 +178,12 @@ export async function getFlightRoute(
       item.arrival.scheduledTime,
       arrTz,
     );
-
-    // Informational durations derived at fetch time; never persisted.
-    const taxiOut =
-      depTimes.isGateTime && depTimes.actual && depTimes.runway
-        ? sanitizeTaxiMinutes(minutesBetween(depTimes.runway, depTimes.actual))
-        : null;
-    const taxiIn =
-      arrTimes.isGateTime && arrTimes.actual && arrTimes.runway
-        ? sanitizeTaxiMinutes(minutesBetween(arrTimes.actual, arrTimes.runway))
-        : null;
-    const airborneTime =
-      depTimes.isGateTime &&
-      arrTimes.isGateTime &&
-      depTimes.runway &&
-      arrTimes.runway
-        ? sanitizeAirborneMinutes(
-            minutesBetween(arrTimes.runway, depTimes.runway),
-          )
-        : null;
+    // `predictedTime` is left out: in live tests it was 30-40 minutes off.
+    const departureTime =
+      parseMovementTime(item.departure.revisedTime, depTz) ??
+      departureScheduled;
+    const arrivalTime =
+      parseMovementTime(item.arrival.revisedTime, arrTz) ?? arrivalScheduled;
 
     let airline: Airline | null = null;
     if (item.airline?.icao) {
@@ -273,11 +207,8 @@ export async function getFlightRoute(
       departureGate: item.departure.gate ?? null,
       arrivalTerminal: item.arrival.terminal ?? null,
       arrivalGate: item.arrival.gate ?? null,
-      departureRunway: depTimes.runway,
-      arrivalRunway: arrTimes.runway,
-      taxiOut,
-      taxiIn,
-      airborneTime,
+      takeoffActual: parseRunwayTime(item.departure, depTz),
+      landingActual: parseRunwayTime(item.arrival, arrTz),
     };
 
     result.push(flightInfo);

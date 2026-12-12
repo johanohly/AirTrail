@@ -178,6 +178,8 @@ describe('buildMergeFieldStates', () => {
         arrival,
         departureScheduled: null,
         arrivalScheduled: null,
+        takeoffActual: null,
+        landingActual: null,
       },
       formatTime: (date) => format(date, 'h:mm a'),
     });
@@ -461,38 +463,71 @@ describe('track times and the flight lookup', () => {
     expect(buildPatch({ takeoffActual: 'current' })).toEqual({});
   });
 
-  it('leaves takeoff and landing alone when a lookup changes the airport', () => {
+  it('fills empty takeoff and landing from the lookup', () => {
+    const takeoff = new TZDate('2026-12-12T13:17:00Z', 'Europe/London');
+    const landing = new TZDate('2026-12-12T21:48:00Z', 'Asia/Hong_Kong');
+    const current = baseForm({ from: lhr, to: hkg });
+    const result = baseResult({
+      from: lhr,
+      to: hkg,
+      takeoffActual: takeoff,
+      landingActual: landing,
+    });
+    const plan = buildMergePlan({
+      current,
+      result,
+      aircraft: null,
+      sources: getFetchedSources(result, false),
+      formatTime,
+    });
+    expect(plan.states.filter(isConflict)).toEqual([]);
+    expect(plan.buildPatch({})).toMatchObject({
+      takeoffActual: '2026-12-12T00:00:00.000Z',
+      takeoffActualTime: '13:17',
+      landingActual: '2026-12-13T00:00:00.000Z',
+      landingActualTime: '05:48',
+    });
+  });
+
+  it('asks before replacing a typed takeoff with the lookup', () => {
+    const result = baseResult({
+      from: hkg,
+      to: lhr,
+      takeoffActual: new TZDate('2026-01-01T14:05:00Z', 'Asia/Hong_Kong'),
+    });
+    const { states, buildPatch } = buildMergePlan({
+      current: baseForm({ from: hkg, to: lhr, takeoffActualTime: '09:00' }),
+      result,
+      aircraft: null,
+      sources: getFetchedSources(result, false),
+      formatTime,
+    });
+    expect(isConflict(byKey(states, 'takeoffActual'))).toBe(true);
+    expect(buildPatch({ takeoffActual: 'current' }).takeoffActualTime).toBe(
+      undefined,
+    );
+  });
+
+  it('keeps the takeoff instant when a lookup changes the airport', () => {
     const current = baseForm({
       from: lhr,
       to: hkg,
       takeoffActual: '2026-01-01T00:00:00.000Z',
       takeoffActualTime: '14:05',
     });
+    const result = baseResult({ from: cdg, to: hkg });
     const plan = buildMergePlan({
       current,
-      result: {
-        from: cdg,
-        to: hkg,
-        airline: null,
-        departure: null,
-        arrival: null,
-        departureScheduled: null,
-        arrivalScheduled: null,
-      },
+      result,
       aircraft: null,
-      sources: {
-        departure: null,
-        arrival: null,
-        departureScheduled: null,
-        arrivalScheduled: null,
-      },
+      sources: getFetchedSources(result, false),
       formatTime,
     });
-    expect(plan.states.map((state) => state.key)).not.toContain(
-      'takeoffActual',
-    );
+    expect(plan.states.filter(isConflict).map((state) => state.key)).toEqual([
+      'from',
+    ]);
     const patch = plan.buildPatch({ from: 'fetched' });
     expect(patch.from).toEqual(cdg);
-    expect(patch.takeoffActualTime).toBeUndefined();
+    expect(patch.takeoffActualTime).toBe('15:05');
   });
 });
