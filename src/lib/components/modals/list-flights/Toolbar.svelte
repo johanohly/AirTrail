@@ -12,6 +12,7 @@
     type FlightFilters,
     type TempFilters,
   } from '$lib/components/flight-filters/types';
+  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
   import { Confirm } from '$lib/components/helpers';
   import AnimatedSizeContainer from '$lib/components/ui/animated-size-container.svelte';
   import { Button } from '$lib/components/ui/button';
@@ -21,6 +22,7 @@
   import * as RadioGroup from '$lib/components/ui/radio-group';
   import * as Select from '$lib/components/ui/select';
   import type { FlightScope } from '$lib/flight-scope';
+  import type { FlightTimeView } from '$lib/flight-time-view';
   import { Portal } from '$lib/primitives';
   import { flightScopeState, setFlightScope } from '$lib/state.svelte';
   import { api } from '$lib/trpc';
@@ -35,6 +37,7 @@
     selecting = $bindable(),
     selectedFlights = $bindable(),
     hasTempFilters = false,
+    timeView,
     onAddFlight,
     canSelect = true,
     modalOpen = true,
@@ -46,6 +49,7 @@
     selecting: boolean;
     selectedFlights: number[];
     hasTempFilters?: boolean;
+    timeView?: FlightTimeView;
     onAddFlight?: () => void;
     canSelect?: boolean;
     modalOpen?: boolean;
@@ -91,6 +95,8 @@
     return 'Mine';
   });
 
+  const showTimeView = $derived(timeView !== undefined && flights.length > 0);
+
   const deleteSelectedFlights = async () => {
     const toastId = toast.loading('Deleting flights');
     try {
@@ -108,8 +114,14 @@
 
 <!-- Top bar: filters + Select (desktop only) -->
 {#if filters}
+  {#if showTimeView}
+    <TimeViewTabs class="sm:hidden" />
+  {/if}
   <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
     <div class="flex min-w-0 flex-wrap items-center gap-2">
+      {#if showTimeView}
+        <TimeViewTabs class="hidden flex-none sm:flex" />
+      {/if}
       {#if hasTempFilters}
         <Button
           size="sm"

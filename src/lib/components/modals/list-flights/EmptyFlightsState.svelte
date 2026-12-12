@@ -4,6 +4,10 @@
   import { RouteArrow } from '$lib/components/display';
   import { Button } from '$lib/components/ui/button';
   import type { Airline } from '$lib/db/types';
+  import {
+    FLIGHT_TIME_VIEW_COPY,
+    type FlightTimeView,
+  } from '$lib/flight-time-view';
 
   type PreviewAirport = {
     iata: string | null;
@@ -21,12 +25,18 @@
   let {
     flights = [],
     hasTempFilters = false,
+    hasFilters = false,
+    timeView,
     onShowAllFlights,
+    onShowAllTimes,
     onAddFlight,
   }: {
     flights?: PreviewFlight[];
     hasTempFilters?: boolean;
+    hasFilters?: boolean;
+    timeView?: FlightTimeView;
     onShowAllFlights?: () => void;
+    onShowAllTimes?: () => void;
     onAddFlight?: () => void;
   } = $props();
 
@@ -117,21 +127,42 @@
   // Duplicate for infinite scroll illusion
   const scrollCards = $derived([...previewFlights, ...previewFlights]);
 
-  const isFilteredEmpty = $derived(flights.length > 0);
-  const title = $derived(
-    isFilteredEmpty ? 'No flights found' : 'No flights yet',
+  const kind = $derived.by(() => {
+    if (flights.length === 0) return 'none';
+    if (hasTempFilters) return 'temp';
+    if (hasFilters || !timeView || timeView === 'all') return 'filters';
+    return 'time-view';
+  });
+  const viewing = $derived(
+    timeView && timeView !== 'all' ? timeView : undefined,
   );
+  const title = $derived.by(() => {
+    if (kind === 'none') return 'No flights yet';
+    if (kind === 'time-view') return `No ${viewing} flights`;
+    return 'No flights found';
+  });
   const description = $derived.by(() => {
-    if (!isFilteredEmpty) {
+    if (kind === 'none') {
       return 'Start logging your flights to track routes, airlines, and travel patterns over time.';
     }
-
-    if (hasTempFilters) {
+    if (kind === 'temp') {
       return 'No flights match this airport or route. Try showing all flights or adjusting your filters.';
     }
-
+    if (kind === 'time-view' && viewing) {
+      return FLIGHT_TIME_VIEW_COPY[viewing].empty;
+    }
+    if (viewing) {
+      return `None of your ${viewing} flights match the current filters.`;
+    }
     return 'Your current filters don\u2019t match any flights. Try relaxing them to see results.';
   });
+  const showAll = $derived(
+    kind === 'temp'
+      ? onShowAllFlights
+      : kind === 'time-view'
+        ? onShowAllTimes
+        : undefined,
+  );
 
   const getCode = (airport: PreviewAirport | null) =>
     airport?.iata || airport?.icao || 'N/A';
@@ -178,14 +209,14 @@
 
   <!-- Actions -->
   <div class="flex items-center gap-2">
-    {#if !isFilteredEmpty && onAddFlight}
+    {#if (kind === 'none' || (kind === 'time-view' && viewing === 'upcoming')) && onAddFlight}
       <Button class="gap-2" onclick={onAddFlight}>
         <Plus size={16} />
         Add flight
       </Button>
     {/if}
-    {#if hasTempFilters && onShowAllFlights}
-      <Button variant="outline" class="gap-2" onclick={onShowAllFlights}>
+    {#if showAll}
+      <Button variant="outline" class="gap-2" onclick={showAll}>
         <PlaneTakeoff size={16} />
         Show all flights
       </Button>

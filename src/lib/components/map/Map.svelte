@@ -27,6 +27,7 @@
   import { base } from '$app/paths';
   import AdminScopeBanner from '$lib/components/admin/AdminScopeBanner.svelte';
   import Filters from '$lib/components/flight-filters/Filters.svelte';
+  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
   import MobileFiltersModal from '$lib/components/flight-filters/MobileFiltersModal.svelte';
   import {
     createDefaultFilters,
@@ -41,6 +42,7 @@
   } from '$lib/components/flight-filters/types';
   import * as Popover from '$lib/components/ui/popover';
   import type { NavigateFlights } from '$lib/flight-navigation';
+  import type { FlightTimeView } from '$lib/flight-time-view';
   import { includeFocusedRouteOnMap } from '$lib/flight-visibility';
   import { AIRPORT_DETAIL_LAYER_IDS } from '$lib/map/airport-style';
   import {
@@ -101,6 +103,7 @@
     flightTracks = [],
     filters = $bindable(),
     tempFilters = $bindable(),
+    timeView,
     onNavigate,
   }: {
     flights: FlightData[];
@@ -108,11 +111,14 @@
     flightTracks?: FlightTrackRow[];
     filters?: FlightFilters;
     tempFilters?: TempFilters;
+    /** Unset where there is no Upcoming/Past choice, as on share pages. */
+    timeView?: FlightTimeView;
     onNavigate?: NavigateFlights;
   } = $props();
 
   const showScopeBanner = $derived(flightScopeState.current.scope !== 'mine');
   const alignStatusWithDetails = $derived(!!mapDetailsState.selection);
+  const showTimeView = $derived(timeView !== undefined && flights.length > 0);
 
   let map: MapLibreMap | undefined = $state.raw(undefined);
   let cameraController: MapCameraController | undefined = $state.raw(undefined);
@@ -280,6 +286,18 @@
     }
 
     flightAddedState.added = false;
+  });
+
+  // Another view is another set of flights, even when the count below stays
+  // the same or starts from an empty view.
+  let previousTimeView = untrack(() => timeView);
+  $effect(() => {
+    const view = timeView;
+    untrack(() => {
+      if (view === previousTimeView) return;
+      previousTimeView = view;
+      if (filteredFlights.length && !hasTempFilters) requestAutomaticFit();
+    });
   });
 
   $effect(() => {
@@ -489,6 +507,8 @@
     class={cn(
       'absolute top-3 left-1/2 z-10 w-[min(400px,calc(100%-2rem))] -translate-x-1/2 transition-[left] duration-200',
       alignStatusWithDetails ? 'md:left-[calc(50%+12rem)]' : '',
+      // Narrow screens have no room beside the Upcoming/Past tabs.
+      showTimeView && 'max-lg:top-16',
     )}
   >
     <AdminScopeBanner />
@@ -513,6 +533,13 @@
     attributionControl={false}
   >
     <MapCredits besideDock />
+    {#if showTimeView}
+      <Control position="top-left">
+        <div class="rounded-lg border bg-background p-1 shadow-sm">
+          <TimeViewTabs />
+        </div>
+      </Control>
+    {/if}
     <NavigationControl position="top-right" />
     <GeolocateControl position="top-right" />
     <Control position="top-right">
@@ -605,6 +632,7 @@
       {activeAirportFilter}
       {activeRouteFilter}
       {showScopeBanner}
+      belowTimeView={showTimeView}
       alignWithDetails={alignStatusWithDetails}
       onPreviousView={restorePreviousView}
       onClearAirportFilter={() => {
@@ -640,6 +668,7 @@
       {flightTracks}
       bind:tempFilters
       {onNavigate}
+      fadeFutureRoutes={timeView !== 'upcoming'}
       hoverEnabled={!appearancePopoverOpen &&
         !(filterPopoverOpen && $isMediumScreen)}
     />

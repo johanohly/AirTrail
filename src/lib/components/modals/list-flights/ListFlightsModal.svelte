@@ -44,6 +44,7 @@
     type FlightFilters,
     type TempFilters,
   } from '$lib/components/flight-filters/types';
+  import { hasFlightFilters } from '$lib/components/flight-filters/model';
   import { AddFlightModal, EditFlightModal } from '$lib/components/modals';
   import { Badge } from '$lib/components/ui/badge';
   import { Button } from '$lib/components/ui/button';
@@ -54,12 +55,17 @@
   import { LabelledSeparator, Separator } from '$lib/components/ui/separator';
   import * as Tooltip from '$lib/components/ui/tooltip';
   import type { NavigateFlights } from '$lib/flight-navigation';
+  import {
+    FLIGHT_TIME_VIEW_COPY,
+    type FlightTimeView,
+  } from '$lib/flight-time-view';
   import { canShowFlightOnMap } from '$lib/flight-visibility';
   import {
     appConfig,
     flightAddedState,
     flightListFocusState,
     flightScopeState,
+    setFlightTimeView,
   } from '$lib/state.svelte';
   import {
     cn,
@@ -88,6 +94,8 @@
     tempFilters = $bindable<TempFilters | undefined>(),
     flights,
     filteredFlights,
+    timeView,
+    referenceTime,
     focusedFlightOutsideFilters = false,
     deleteFlight,
     moveFlight,
@@ -102,6 +110,10 @@
     tempFilters?: TempFilters;
     flights: FlightData[];
     filteredFlights: FlightData[];
+    /** Unset where there is no Upcoming/Past choice, as on share pages. */
+    timeView?: FlightTimeView;
+    /** The moment the page split flights into upcoming and past at. */
+    referenceTime?: Date;
     focusedFlightOutsideFilters?: boolean;
     deleteFlight?: (id: number) => Promise<void>;
     moveFlight?: (id: number, direction: MoveDirection) => Promise<void>;
@@ -176,7 +188,10 @@
 
   const flightList = $derived(
     flattenFlightListYears(
-      buildFlightListYears(formattedFlights, flightListReferenceTime),
+      buildFlightListYears(
+        formattedFlights,
+        referenceTime ?? flightListReferenceTime,
+      ),
     ),
   );
 
@@ -212,7 +227,7 @@
   // A new filter is a new list, so it starts from the top. A refetch after an
   // edit leaves the filters alone and keeps the reader where they were.
   const filterKey = $derived(
-    JSON.stringify([filters, tempFilters, flightScopeState.current]),
+    JSON.stringify([filters, tempFilters, flightScopeState.current, timeView]),
   );
   let previousFilterKey: string | undefined;
   $effect(() => {
@@ -485,7 +500,9 @@
           {/if}
         </div>
       {:else}
-        <h2 class="text-3xl font-bold tracking-tight">All Flights</h2>
+        <h2 class="text-3xl font-bold tracking-tight">
+          {FLIGHT_TIME_VIEW_COPY[timeView ?? 'all'].heading}
+        </h2>
       {/if}
 
       {#if focusedFlightOutsideFilters}
@@ -501,6 +518,7 @@
         bind:selecting
         bind:selectedFlights
         {hasTempFilters}
+        {timeView}
         numOfFlights={filteredFlights.length}
         canSelect={canBulkDelete}
         modalOpen={open &&
@@ -518,6 +536,9 @@
       <EmptyFlightsState
         {flights}
         {hasTempFilters}
+        hasFilters={hasFlightFilters(filters)}
+        {timeView}
+        onShowAllTimes={() => setFlightTimeView('all')}
         onShowAllFlights={hasTempFilters ? clearTempFilters : undefined}
         onAddFlight={!canCreateFlight
           ? undefined

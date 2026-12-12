@@ -21,8 +21,9 @@ async function openDrillDownFromBottomOfStatistics(page: Page) {
   await login(page, user);
   await page.getByTestId('statistics-button').click();
   const scroller = page.getByTestId('statistics-scroll');
-  // Opening focuses the filter button, which would undo scrolling done before.
-  await expect(scroller.getByRole('button', { name: 'Filter' })).toBeFocused();
+  // Opening focuses the first control, the selected Upcoming/Past/All tab,
+  // which would undo scrolling done before.
+  await expect(scroller.getByRole('tab', { selected: true })).toBeFocused();
 
   // None of the flights has a reason, so the last "Not recorded" row opens a
   // drill-down listing all of them from the bottom of the page. It is opened

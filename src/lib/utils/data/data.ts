@@ -102,14 +102,6 @@ export const prepareFlightArcData = (data: FlightData[]) => {
 
     routeMap[key].flights.push(formatSimpleFlight(flight));
 
-    if (
-      routeMap[key].flights.every(
-        (f) => f.dateStart && isAfter(f.dateStart, nowIn('UTC')),
-      )
-    ) {
-      routeMap[key].exclusivelyFuture = true;
-    }
-
     if (flight.airline) {
       if (!routeMap[key].airlines.includes(flight.airline.id)) {
         routeMap[key].airlines.push(flight.airline.id);
@@ -118,6 +110,12 @@ export const prepareFlightArcData = (data: FlightData[]) => {
   });
 
   const routes = Object.values(routeMap);
+  const now = nowIn('UTC');
+  for (const route of routes) {
+    route.exclusivelyFuture = route.flights.every(
+      (f) => f.dateStart && isAfter(f.dateStart, now),
+    );
+  }
 
   const MIN_FREQUENCY = 1;
   const MAX_FREQUENCY = 3;

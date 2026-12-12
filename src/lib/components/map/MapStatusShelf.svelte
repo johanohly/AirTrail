@@ -9,6 +9,7 @@
     activeAirportFilter = null,
     activeRouteFilter = null,
     showScopeBanner = false,
+    belowTimeView = false,
     alignWithDetails = false,
     onPreviousView,
     onClearAirportFilter,
@@ -18,6 +19,8 @@
     activeAirportFilter?: { id: string; label: string } | null;
     activeRouteFilter?: { id: string; label: string } | null;
     showScopeBanner?: boolean;
+    /** On narrow screens, the Upcoming/Past tabs take the top of the map. */
+    belowTimeView?: boolean;
     alignWithDetails?: boolean;
     onPreviousView?: () => void;
     onClearAirportFilter?: () => void;
@@ -34,6 +37,8 @@
     class={cn(
       'pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2 flex-wrap justify-center gap-2 px-3 transition-[top,left] duration-200',
       showScopeBanner ? 'top-[4.5rem]' : 'top-3',
+      belowTimeView &&
+        (showScopeBanner ? 'max-lg:top-[8.5rem]' : 'max-lg:top-16'),
       alignWithDetails ? 'md:left-[calc(50%+12rem)]' : '',
     )}
     aria-label="Map status"

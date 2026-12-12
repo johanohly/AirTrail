@@ -32,10 +32,19 @@
   import { Switch } from '$lib/components/ui/switch';
   import { HelpTooltip } from '$lib/components/ui/tooltip';
   import { hasClientPermission } from '$lib/authorization/permissions';
-  import { flightScopeState, openModalsState } from '$lib/state.svelte';
+  import {
+    FLIGHT_TIME_VIEW_COPY,
+    type FlightTimeView,
+  } from '$lib/flight-time-view';
+  import {
+    flightScopeState,
+    openModalsState,
+    setFlightTimeView,
+  } from '$lib/state.svelte';
   import { Modal } from '$lib/components/ui/modal';
   import type { ModalHistoryHandle } from '$lib/components/ui/modal/modal-history';
   import ResponsiveFilters from '$lib/components/flight-filters/ResponsiveFilters.svelte';
+  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
   import type { FlightFilters } from '$lib/components/flight-filters/types';
   import { type VisitedCountry, wasVisited } from '$lib/db/types';
   import {
@@ -64,6 +73,8 @@
     open = $bindable<boolean>(),
     flights,
     filteredFlights,
+    timeView,
+    inTimeView,
     filters = $bindable(),
     visitedCountries = [],
     showFilters = true,
@@ -75,6 +86,10 @@
     open?: boolean;
     flights: FlightData[];
     filteredFlights: FlightData[];
+    /** Unset where there is no Upcoming/Past choice, as on share pages. */
+    timeView?: FlightTimeView;
+    /** Unset in All, where every flight belongs. */
+    inTimeView?: (flight: FlightData) => boolean;
     filters: FlightFilters;
     visitedCountries?: VisitedCountry[];
     showFilters?: boolean;
@@ -87,6 +102,8 @@
   const showScopeBanner = $derived(flightScopeState.current.scope !== 'mine');
 
   let includeUpcoming = $state(readIncludeUpcoming());
+  // Upcoming is all future flights, so leaving them out would leave nothing.
+  const countsUpcoming = $derived(timeView === 'upcoming' || includeUpcoming);
   // Same rule as the flight list, so both agree on what is upcoming
   const completedFlights = $derived(
     filteredFlights.filter((f) => isCompletedFlight(f.raw)),
@@ -95,7 +112,14 @@
     filteredFlights.length - completedFlights.length,
   );
   const countedFlights = $derived(
-    includeUpcoming ? filteredFlights : completedFlights,
+    countsUpcoming ? filteredFlights : completedFlights,
+  );
+  const showUpcomingSwitch = $derived(
+    timeView !== 'upcoming' && upcomingCount > 0,
+  );
+  const showTimeView = $derived(timeView !== undefined && flights.length > 0);
+  const flightsInTimeView = $derived(
+    inTimeView ? flights.filter(inTimeView) : flights,
   );
 
   // Share pages have no filters, so there is nothing for a year to set.
@@ -108,10 +132,10 @@
     const matchesYearFilters = flightMatcher(perYearFilters(filters), {
       seatUserId,
     });
-    return flights.filter(
+    return flightsInTimeView.filter(
       (flight) =>
         matchesYearFilters(flight) &&
-        (includeUpcoming || isCompletedFlight(flight.raw)),
+        (countsUpcoming || isCompletedFlight(flight.raw)),
     );
   });
 
@@ -431,11 +455,28 @@
           </Button>
         {/if}
       </div>
+    {:else if timeView && timeView !== 'all' && (!hasFlightFilters(filters) || flightsInTimeView.length === 0)}
+      <h3 class="text-xl font-bold tracking-tight">
+        No {timeView} flights
+      </h3>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {FLIGHT_TIME_VIEW_COPY[timeView].empty}
+      </p>
+      <Button
+        class="mt-4"
+        variant="outline"
+        onclick={() => setFlightTimeView('all')}
+      >
+        Show all flights
+      </Button>
     {:else if hasFlightFilters(filters)}
       <h3 class="text-xl font-bold tracking-tight">No flights match</h3>
       <p class="mt-1 text-sm text-muted-foreground">
-        None of your {flights.length}
-        {pluralize(flights.length, 'flight')} fit the current filters.
+        None of your {flightsInTimeView.length}
+        {timeView && timeView !== 'all' ? `${timeView} ` : ''}{pluralize(
+          flightsInTimeView.length,
+          'flight',
+        )} fit the current filters.
       </p>
       <Button
         class="mt-4"
@@ -547,14 +588,20 @@
       {#if showScopeBanner}
         <AdminScopeBanner />
       {/if}
-      {#if showFilters || upcomingCount > 0}
+      {#if showTimeView}
+        <TimeViewTabs class="sm:hidden" />
+      {/if}
+      {#if showFilters || showUpcomingSwitch}
         <div class="flex items-start gap-3">
+          {#if showTimeView}
+            <TimeViewTabs class="hidden flex-none sm:flex" />
+          {/if}
           {#if showFilters}
             <div class="flex-1">
               <ResponsiveFilters {flights} bind:filters />
             </div>
           {/if}
-          {#if upcomingCount > 0}
+          {#if showUpcomingSwitch}
             <!-- As tall as the Filter button, so the switch stays level with
                  it when added filters wrap onto more lines -->
             <div class="ml-auto flex h-8 min-w-0 items-center">
