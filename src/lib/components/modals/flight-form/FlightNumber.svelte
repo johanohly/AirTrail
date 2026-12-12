@@ -80,6 +80,8 @@
     departureGate?: FlightFormData['departureGate'];
     arrivalTerminal?: FlightFormData['arrivalTerminal'];
     arrivalGate?: FlightFormData['arrivalGate'];
+    takeoffActual?: TZDate | null;
+    landingActual?: TZDate | null;
   };
 
   let lookupResults: LookupResult[] | null = $state(null);
@@ -252,6 +254,12 @@
           : null,
         arrivalScheduled: r.arrivalScheduled
           ? new TZDate(parseJSON(r.arrivalScheduled), r.arrivalTz ?? 'UTC')
+          : null,
+        takeoffActual: r.takeoffActual
+          ? new TZDate(parseJSON(r.takeoffActual), r.departureTz ?? 'UTC')
+          : null,
+        landingActual: r.landingActual
+          ? new TZDate(parseJSON(r.landingActual), r.arrivalTz ?? 'UTC')
           : null,
       }));
     } catch (e: unknown) {

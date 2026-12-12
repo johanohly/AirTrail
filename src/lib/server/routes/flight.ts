@@ -59,7 +59,11 @@ export const flightRouter = router({
       });
 
       const [onlyFlight] = results;
-      if (results.length === 1 && onlyFlight?.aircraftReg) {
+      if (
+        results.length === 1 &&
+        onlyFlight?.aircraftReg &&
+        !onlyFlight.aircraft
+      ) {
         onlyFlight.aircraft = await getAircraftFromReg(onlyFlight.aircraftReg);
       }
 
@@ -67,15 +71,17 @@ export const flightRouter = router({
       return results.map((r) => ({
         ...r,
         departure: r.departure ? r.departure.toISOString() : null,
-        departureTz: r.departure ? r.departure.timeZone : null,
+        departureTz: (r.departure ?? r.takeoffActual)?.timeZone ?? null,
         arrival: r.arrival ? r.arrival.toISOString() : null,
-        arrivalTz: r.arrival ? r.arrival.timeZone : null,
+        arrivalTz: (r.arrival ?? r.landingActual)?.timeZone ?? null,
         departureScheduled: r.departureScheduled
           ? r.departureScheduled.toISOString()
           : null,
         arrivalScheduled: r.arrivalScheduled
           ? r.arrivalScheduled.toISOString()
           : null,
+        takeoffActual: r.takeoffActual ? r.takeoffActual.toISOString() : null,
+        landingActual: r.landingActual ? r.landingActual.toISOString() : null,
       }));
     }),
   lookupAircraftByReg: authedProcedure

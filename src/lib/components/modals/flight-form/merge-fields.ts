@@ -60,6 +60,8 @@ export type LookupResultLike = {
   arrival: TZDate | null;
   departureScheduled: TZDate | null;
   arrivalScheduled: TZDate | null;
+  takeoffActual?: TZDate | null;
+  landingActual?: TZDate | null;
   departureTerminal?: string | null;
   departureGate?: string | null;
   arrivalTerminal?: string | null;
@@ -72,6 +74,8 @@ export type FetchedSources = {
   arrival: TZDate | null;
   departureScheduled: TZDate | null;
   arrivalScheduled: TZDate | null;
+  takeoffActual: TZDate | null;
+  landingActual: TZDate | null;
 };
 
 export type MergePlan = {
@@ -85,7 +89,8 @@ export const FORM_DATE_FORMAT = "yyyy-MM-dd'T'00:00:00.000'Z'";
  * Resolve which datetimes the lookup provides, mirroring the guards used when
  * applying: actual times are only used for non-future flights that have both a
  * departure and an arrival; scheduled times fall back to the lookup time for
- * future flights.
+ * future flights. Takeoff and landing need no guard, since the server only
+ * returns them once they happened.
  */
 export function getFetchedSources(
   result: LookupResultLike,
@@ -100,6 +105,8 @@ export function getFetchedSources(
       result.departureScheduled ?? (isFuture ? result.departure : null),
     arrivalScheduled:
       result.arrivalScheduled ?? (isFuture ? result.arrival : null),
+    takeoffActual: result.takeoffActual ?? null,
+    landingActual: result.landingActual ?? null,
   };
 }
 
@@ -245,6 +252,36 @@ const dateTimeDescriptor = (
     },
   };
 };
+
+/*
+ * A takeoff or landing time typed without its date still counts as a value,
+ * so it goes to the conflict picker rather than being replaced.
+ */
+const eventTimeDescriptors = (
+  current: FlightFormData,
+  fetched: { takeoffActual: TZDate | null; landingActual: TZDate | null },
+  formatTime: FormatTime,
+): MergeDescriptor[] =>
+  (
+    [
+      ['takeoffActual', 'Takeoff'],
+      ['landingActual', 'Landing'],
+    ] as const
+  ).map(([key, label]) => {
+    const descriptor = dateTimeDescriptor(
+      key,
+      label,
+      current,
+      fetched[key],
+      formatTime,
+    );
+    return {
+      ...descriptor,
+      currentPresent:
+        descriptor.currentPresent ||
+        isPresent(current[dateTimeFields[key].timeField]),
+    };
+  });
 
 const planFromDescriptors = (
   descriptors: MergeDescriptor[],
@@ -420,6 +457,7 @@ export function buildMergePlan(args: {
       sources.arrivalScheduled,
       formatTime,
     ),
+    ...eventTimeDescriptors(current, sources, formatTime),
     stringState(
       'departureTerminal',
       'Departure terminal',
@@ -452,38 +490,16 @@ export function buildMergePlan(args: {
   }));
 }
 
-/*
- * Merge plan for takeoff and landing times detected from a track. A time typed
- * without its date still counts as a value, so it goes to the conflict picker
- * rather than being replaced.
- */
 export function buildTrackTimesMergePlan(args: {
   current: FlightFormData;
   detected: { takeoffActual: TZDate | null; landingActual: TZDate | null };
   formatTime: FormatTime;
 }): MergePlan {
   const { current, detected, formatTime } = args;
-  const descriptors = (
-    [
-      ['takeoffActual', 'Takeoff'],
-      ['landingActual', 'Landing'],
-    ] as const
-  ).map(([key, label]) => {
-    const descriptor = dateTimeDescriptor(
-      key,
-      label,
-      current,
-      detected[key],
-      formatTime,
-    );
-    return {
-      ...descriptor,
-      currentPresent:
-        descriptor.currentPresent ||
-        isPresent(current[dateTimeFields[key].timeField]),
-    };
-  });
-  return planFromDescriptors(descriptors, () => current);
+  return planFromDescriptors(
+    eventTimeDescriptors(current, detected, formatTime),
+    () => current,
+  );
 }
 
 /** Build just the display/conflict state when no patch is needed. */

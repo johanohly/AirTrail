@@ -40,6 +40,30 @@ export const getAircraftByName = async (
   );
 };
 
+/*
+ * AeroDataBox names models slightly differently ("Airbus A320 NEO" for
+ * "Airbus A320neo"), so names are compared on letters and digits only.
+ */
+export const getAircraftByLooseName = async (
+  input: string,
+): Promise<Aircraft | null> => {
+  const normalized = input.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!normalized) return null;
+
+  return (
+    (await db
+      .selectFrom('aircraft')
+      .selectAll()
+      .where(
+        sql<string>`regexp_replace(lower(name), '[^a-z0-9]', '', 'g')`,
+        '=',
+        normalized,
+      )
+      .orderBy('id')
+      .executeTakeFirst()) ?? null
+  );
+};
+
 export const findAircraft = async (
   input: string,
 ): Promise<Aircraft[] | null> => {

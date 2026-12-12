@@ -5,6 +5,7 @@ import { getAircraftFromReg, getFlightRoute } from './aerodatabox';
 
 const {
   getAircraftByIcao,
+  getAircraftByLooseName,
   getAirportByIcao,
   getAirlineByIcao,
   getAirlineByIata,
@@ -12,6 +13,7 @@ const {
   checkRequest,
 } = vi.hoisted(() => ({
   getAircraftByIcao: vi.fn(),
+  getAircraftByLooseName: vi.fn(),
   getAirportByIcao: vi.fn(),
   getAirlineByIcao: vi.fn(),
   getAirlineByIata: vi.fn(),
@@ -26,6 +28,7 @@ const {
 
 vi.mock('$lib/server/utils/aircraft', () => ({
   getAircraftByIcao,
+  getAircraftByLooseName,
 }));
 
 vi.mock('$lib/server/utils/airport', () => ({
@@ -221,5 +224,233 @@ describe('endpoint selection', () => {
       `https://api.aerodatabox.com/flights/number/SK728/${format(date, 'yyyy-MM-dd')}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`,
     );
     expect(init).toEqual({ headers: { 'X-Api-Key': 'test-api-key' } });
+  });
+});
+
+describe('getFlightRoute movement times', () => {
+  const utc = (iso: string) => Date.parse(iso);
+
+  const airport = (icao: string, tzId: string) => ({
+    id: 1,
+    icao,
+    iata: icao,
+    lat: 0,
+    lon: 0,
+    tz: tzId,
+    name: icao,
+    municipality: null,
+    type: 'large_airport',
+    continent: 'EU',
+    country: 'DK',
+    custom: false,
+  });
+
+  // Departure in Copenhagen (+02:00 in June), arrival in New York (-04:00), so
+  // a time read in the wrong timezone shows up as a different instant.
+  const flight = (
+    departure: Record<string, unknown>,
+    arrival: Record<string, unknown>,
+  ) => ({
+    departure: {
+      airport: { icao: 'EKCH', timeZone: 'Europe/Copenhagen' },
+      ...departure,
+    },
+    arrival: {
+      airport: { icao: 'KJFK', timeZone: 'America/New_York' },
+      ...arrival,
+    },
+  });
+
+  const lookup = async (body: unknown) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(body)),
+    );
+    const result = await getFlightRoute('SK728');
+    return result[0]!;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getConfig.mockResolvedValue({
+      integrations: {
+        aeroDataBoxKey: 'test-api-key',
+        aeroDataBoxEndpoint: 'rapidapi',
+      },
+    });
+    getAirportByIcao.mockImplementation(async (icao: string) =>
+      icao === 'EKCH'
+        ? airport('EKCH', 'Europe/Copenhagen')
+        : airport('KJFK', 'America/New_York'),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves takeoff and landing empty before the flight has a runway time', async () => {
+    const result = await lookup([
+      flight(
+        { revisedTime: { utc: '2026-06-15T08:05:00Z' } },
+        { revisedTime: { utc: '2026-06-15T11:45:00Z' } },
+      ),
+    ]);
+
+    expect(result.departure?.getTime()).toBe(utc('2026-06-15T08:05:00Z'));
+    expect(result.departure?.timeZone).toBe('Europe/Copenhagen');
+    expect(result.arrival?.getTime()).toBe(utc('2026-06-15T11:45:00Z'));
+    expect(result.arrival?.timeZone).toBe('America/New_York');
+    expect(result.takeoffActual).toBeNull();
+    expect(result.landingActual).toBeNull();
+  });
+
+  it('reads takeoff and landing from runwayTime in each airport timezone', async () => {
+    const result = await lookup([
+      flight(
+        {
+          revisedTime: { utc: '2026-06-15T08:05:00Z' },
+          runwayTime: { utc: '2026-06-15T08:22:00Z' },
+        },
+        {
+          revisedTime: { utc: '2026-06-15T11:45:00Z' },
+          runwayTime: { utc: '2026-06-15T11:32:00Z' },
+        },
+      ),
+    ]);
+
+    expect(result.departure?.getTime()).toBe(utc('2026-06-15T08:05:00Z'));
+    expect(result.takeoffActual?.getTime()).toBe(utc('2026-06-15T08:22:00Z'));
+    expect(result.takeoffActual?.timeZone).toBe('Europe/Copenhagen');
+    expect(result.landingActual?.getTime()).toBe(utc('2026-06-15T11:32:00Z'));
+    expect(result.landingActual?.timeZone).toBe('America/New_York');
+  });
+
+  it('reads a landed flight as AeroDataBox sends it', async () => {
+    // SK 1213 CPH-AAL on 2026-12-12, trimmed from a live response.
+    const result = await lookup([
+      flight(
+        {
+          scheduledTime: {
+            utc: '2026-12-12 12:10Z',
+            local: '2026-12-12 13:10+01:00',
+          },
+          revisedTime: {
+            utc: '2026-12-12 12:50Z',
+            local: '2026-12-12 13:50+01:00',
+          },
+          runwayTime: {
+            utc: '2026-12-12 13:17Z',
+            local: '2026-12-12 14:17+01:00',
+          },
+        },
+        {
+          scheduledTime: {
+            utc: '2026-12-12 13:00Z',
+            local: '2026-12-12 14:00+01:00',
+          },
+          revisedTime: {
+            utc: '2026-12-12 13:48Z',
+            local: '2026-12-12 14:48+01:00',
+          },
+          runwayTime: {
+            utc: '2026-12-12 13:48Z',
+            local: '2026-12-12 14:48+01:00',
+          },
+        },
+      ),
+    ]);
+
+    expect(result.departure?.getTime()).toBe(utc('2026-12-12T12:50:00Z'));
+    expect(result.takeoffActual?.getTime()).toBe(utc('2026-12-12T13:17:00Z'));
+    expect(result.landingActual?.getTime()).toBe(utc('2026-12-12T13:48:00Z'));
+  });
+
+  it('ignores a runway time in the future', async () => {
+    const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const result = await lookup([
+      flight(
+        { runwayTime: { utc: '2026-06-15T08:22:00Z' } },
+        { runwayTime: { utc: soon } },
+      ),
+    ]);
+
+    expect(result.takeoffActual?.getTime()).toBe(utc('2026-06-15T08:22:00Z'));
+    expect(result.landingActual).toBeNull();
+  });
+
+  it('never uses predictedTime', async () => {
+    const result = await lookup([
+      flight(
+        {
+          revisedTime: { utc: '2026-06-15T08:05:00Z' },
+          predictedTime: { utc: '2026-06-15T12:00:00Z' },
+        },
+        {
+          revisedTime: { utc: '2026-06-15T11:45:00Z' },
+          predictedTime: { utc: '2026-06-15T18:00:00Z' },
+        },
+      ),
+    ]);
+
+    expect(result.departure?.getTime()).toBe(utc('2026-06-15T08:05:00Z'));
+    expect(result.arrival?.getTime()).toBe(utc('2026-06-15T11:45:00Z'));
+    expect(result.takeoffActual).toBeNull();
+    expect(result.landingActual).toBeNull();
+  });
+
+  it('reads the local member when utc is missing', async () => {
+    const result = await lookup([
+      flight(
+        {
+          revisedTime: {
+            utc: '2026-03-08T00:30:00Z',
+            local: '2026-03-08 01:30+01:00',
+          },
+        },
+        {
+          revisedTime: {
+            local: '2026-03-08 00:00-04:00',
+          },
+        },
+      ),
+    ]);
+
+    expect(result.departure?.getTime()).toBe(utc('2026-03-08T00:30:00Z'));
+    expect(result.departure?.timeZone).toBe('Europe/Copenhagen');
+    expect(result.arrival?.getTime()).toBe(utc('2026-03-08T04:00:00Z'));
+    expect(result.arrival?.timeZone).toBe('America/New_York');
+  });
+
+  it('falls back to scheduledTime when revisedTime is absent', async () => {
+    const result = await lookup([
+      flight(
+        {
+          scheduledTime: { utc: '2026-06-15T08:00:00Z' },
+          runwayTime: { utc: '2026-06-15T08:22:00Z' },
+        },
+        { scheduledTime: { utc: '2026-06-15T11:30:00Z' } },
+      ),
+    ]);
+
+    expect(result.departure?.getTime()).toBe(utc('2026-06-15T08:00:00Z'));
+    expect(result.arrival?.getTime()).toBe(utc('2026-06-15T11:30:00Z'));
+    expect(result.takeoffActual?.getTime()).toBe(utc('2026-06-15T08:22:00Z'));
+    expect(result.landingActual).toBeNull();
+  });
+
+  it('matches the aircraft from the model in the flight response', async () => {
+    const aircraft = { id: 7, icao: 'A20N', name: 'Airbus A320neo' };
+    getAircraftByLooseName.mockResolvedValueOnce(aircraft);
+    const result = await lookup([
+      {
+        ...flight({}, {}),
+        aircraft: { reg: 'EI-SIK', model: 'Airbus A320 NEO' },
+      },
+    ]);
+
+    expect(getAircraftByLooseName).toHaveBeenCalledWith('Airbus A320 NEO');
+    expect(result.aircraft).toBe(aircraft);
+    expect(result.aircraftReg).toBe('EI-SIK');
   });
 });
