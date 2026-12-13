@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
 
   const filterContentZIndexProperty = '--airtrail-filter-content-z-index';
   let filterContentZIndexStack: Array<{ id: symbol; value: string }> = [];
