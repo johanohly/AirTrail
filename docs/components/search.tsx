@@ -2,6 +2,7 @@
 
 import { useDocsSearch } from "fumadocs-core/search/client";
 import { staticClient } from "fumadocs-core/search/client/orama-static";
+import type { SharedProps } from "fumadocs-ui/components/dialog/search";
 import {
   SearchDialog,
   SearchDialogClose,
@@ -11,7 +12,6 @@ import {
   SearchDialogInput,
   SearchDialogList,
   SearchDialogOverlay,
-  type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
 import posthog from "posthog-js";
 import { useCallback, useRef } from "react";
