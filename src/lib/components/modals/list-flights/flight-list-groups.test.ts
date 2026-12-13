@@ -330,6 +330,20 @@ describe('buildFlightListYears', () => {
     ]);
   });
 
+  it('keeps a flight without times above the boundary on its own day', () => {
+    const [onward, inbound] = dubaiConnection;
+    const today = { ...onward!, departure: null, arrival: null } as Flight;
+
+    // 23:00 in Dubai, where the onward leg leaves from.
+    const years = build([today, inbound!], '2024-03-02T19:00:00Z');
+
+    expect(groupedIds(years)).toEqual([[2], [1]]);
+    expect(years[0]!.groups.map((group) => group.startsPastSection)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
   it('marks the boundary on the first group of an older year', () => {
     const [onward] = dubaiConnection;
     const upcoming = {
