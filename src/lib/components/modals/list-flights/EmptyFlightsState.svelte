@@ -8,6 +8,7 @@
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
   } from '$lib/flight-time-view';
+  import { emptyFlightsKind } from './empty-flights-state';
 
   type PreviewAirport = {
     iata: string | null;
@@ -27,6 +28,7 @@
     hasTempFilters = false,
     hasFilters = false,
     timeView,
+    timeViewHasFlights = true,
     onShowAllFlights,
     onShowAllTimes,
     onAddFlight,
@@ -35,6 +37,7 @@
     hasTempFilters?: boolean;
     hasFilters?: boolean;
     timeView?: FlightTimeView;
+    timeViewHasFlights?: boolean;
     onShowAllFlights?: () => void;
     onShowAllTimes?: () => void;
     onAddFlight?: () => void;
@@ -127,12 +130,15 @@
   // Duplicate for infinite scroll illusion
   const scrollCards = $derived([...previewFlights, ...previewFlights]);
 
-  const kind = $derived.by(() => {
-    if (flights.length === 0) return 'none';
-    if (hasTempFilters) return 'temp';
-    if (hasFilters || !timeView || timeView === 'all') return 'filters';
-    return 'time-view';
-  });
+  const kind = $derived(
+    emptyFlightsKind({
+      hasFlights: flights.length > 0,
+      hasTempFilters,
+      hasFilters,
+      timeView,
+      timeViewHasFlights,
+    }),
+  );
   const viewing = $derived(
     timeView && timeView !== 'all' ? timeView : undefined,
   );

@@ -57,6 +57,7 @@
   import type { NavigateFlights } from '$lib/flight-navigation';
   import {
     FLIGHT_TIME_VIEW_COPY,
+    matchesTimeView,
     type FlightTimeView,
   } from '$lib/flight-time-view';
   import { canShowFlightOnMap } from '$lib/flight-visibility';
@@ -538,6 +539,10 @@
         {hasTempFilters}
         hasFilters={hasFlightFilters(filters)}
         {timeView}
+        timeViewHasFlights={!timeView ||
+          flights.some(
+            matchesTimeView(timeView, referenceTime ?? flightListReferenceTime),
+          )}
         onShowAllTimes={() => setFlightTimeView('all')}
         onShowAllFlights={hasTempFilters ? clearTempFilters : undefined}
         onAddFlight={!canCreateFlight
