@@ -1,0 +1,110 @@
+import { db } from '#lib/db/index.ts';
+import { getFlightPrimitive } from '#lib/db/queries.ts';
+import type { Flight } from '#lib/db/types.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import {
+  findStoredFlightMatch,
+  planFlightCompletion,
+  type LookupTarget,
+} from '#lib/server/utils/flight-lookup/complete-flight.ts';
+import { FlightLookupError } from '#lib/server/utils/flight-lookup/errors.ts';
+import { requireFlightScope } from '../access';
+import { ApiOperationError } from '../errors';
+import type { ApiPrincipal } from '../principal';
+import { flightDto } from './flights';
+
+const lookupTarget = (flight: Flight): LookupTarget => {
+  const { flightNumber, from, to } = flight;
+  if (!flightNumber?.trim())
+    throw new ApiOperationError(
+      'validation_failed',
+      'The flight has no flight number',
+    );
+  if (!from || !to)
+    throw new ApiOperationError(
+      'validation_failed',
+      'The flight has no departure or arrival airport',
+    );
+  if (flight.datePrecision !== 'day')
+    throw new ApiOperationError(
+      'validation_failed',
+      'Only a flight with a full date can be looked up',
+    );
+  return { ...flight, flightNumber, from, to };
+};
+
+const sameFlight = (a: LookupTarget, b: LookupTarget) =>
+  a.flightNumber === b.flightNumber &&
+  a.from.id === b.from.id &&
+  a.to.id === b.to.id &&
+  a.date === b.date;
+
+const findMatch = async (target: LookupTarget) => {
+  try {
+    const match = await findStoredFlightMatch(target);
+    if (match.kind === 'none')
+      throw new ApiOperationError(
+        'not_found',
+        'No flight with this number was found on this route and date',
+      );
+    if (match.kind === 'ambiguous')
+      throw new ApiOperationError(
+        'conflict',
+        `${match.count} flights with this number match this route and date`,
+      );
+    return match.result;
+  } catch (error) {
+    if (error instanceof FlightLookupError)
+      throw new ApiOperationError('validation_failed', error.message);
+    throw error;
+  }
+};
+
+/*
+ * Fills a stored flight's empty fields from a lookup of its own flight number,
+ * date and route. The lookup runs outside the transaction; the write re-reads
+ * the locked row, so a value saved in the meantime is never overwritten.
+ */
+export const lookupFlightDetails = async (
+  principal: ApiPrincipal,
+  id: number,
+) => {
+  await requireFlightScope(principal, 'update', id);
+  if (isPublicDemo())
+    throw new ApiOperationError(
+      'forbidden',
+      'Flight lookups are disabled in the public demo',
+    );
+  const flight = await getFlightPrimitive(db, id);
+  if (!flight) throw new ApiOperationError('not_found', 'Flight not found');
+  const target = lookupTarget(flight);
+  const result = await findMatch(target);
+
+  const changed = await db.transaction().execute(async (trx) => {
+    await trx
+      .selectFrom('flight')
+      .select('id')
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+    await requireFlightScope(principal, 'update', id, trx);
+    const current = await getFlightPrimitive(trx, id);
+    if (!current) throw new ApiOperationError('not_found', 'Flight not found');
+    const currentTarget = lookupTarget(current);
+    if (!sameFlight(target, currentTarget))
+      throw new ApiOperationError(
+        'conflict',
+        'The flight changed during the lookup',
+      );
+    const plan = planFlightCompletion(currentTarget, result);
+    if (plan.changed.length > 0)
+      await trx
+        .updateTable('flight')
+        .set(plan.values)
+        .where('id', '=', id)
+        .execute();
+    return plan.changed;
+  });
+
+  return { flight: await flightDto(id), changed };
+};

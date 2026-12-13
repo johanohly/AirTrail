@@ -50,6 +50,11 @@ export const API_OPERATIONS = {
     conditional: ['flight.delete.any'],
     mcpTool: 'airtrail_delete_flight',
   },
+  'api-v1-lookup-flight-details': {
+    requires: ['flight.update.own'],
+    conditional: ['flight.update.any'],
+    mcpTool: 'airtrail_lookup_flight_details',
+  },
   'api-v1-get-flight-track': {
     requires: ['tracks.read', 'flight.read.own'],
     conditional: ['flight.read.any'],

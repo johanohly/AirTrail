@@ -3,7 +3,7 @@ title: Getting Started
 description: Authenticate with and call the AirTrail v1 REST API.
 ---
 
-AirTrail has a versioned REST API for integrations and custom clients. It covers flights, flight tracks, exports, statistics, reference data, custom-field definitions, preferences, visited countries, public shares, users, and roles.
+AirTrail has a versioned REST API for integrations and custom clients. It covers flights, flight tracks, flight lookups, exports, statistics, reference data, custom-field definitions, preferences, visited countries, public shares, users, and roles.
 
 ## Base URL and discovery
 
@@ -15,10 +15,10 @@ https://your-instance.example/api/v1
 
 Two public documents describe the API. Neither needs authentication.
 
-| URL                   | Contents                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `/api/v1` (or `/api`) | API version, instance version, authentication methods, MCP endpoint, and every scope |
-| `/api/v1/openapi.yaml` | The OpenAPI 3.1 document for the v1 API                                           |
+| URL                    | Contents                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `/api/v1` (or `/api`)  | API version, instance version, authentication methods, MCP endpoint, and every scope |
+| `/api/v1/openapi.yaml` | The OpenAPI 3.1 document for the v1 API                                              |
 
 The reference pages in this section are generated from the same OpenAPI document.
 
@@ -138,17 +138,17 @@ Errors use one JSON shape:
 
 `details` is present only on some errors, such as validation failures.
 
-| Code                 | Status | Meaning                                                           |
-| -------------------- | ------ | ----------------------------------------------------------------- |
-| `bad_request`        | 400    | Invalid query parameter, cursor, or request                       |
-| `invalid_json`       | 400    | The request body is not valid JSON                                |
-| `unauthorized`       | 401    | The bearer credential is missing, invalid, or expired             |
-| `forbidden`          | 403    | The user's role does not permit the action                        |
-| `insufficient_scope` | 403    | The credential lacks a required scope                             |
-| `not_found`          | 404    | The resource does not exist or is not visible to the user         |
+| Code                 | Status | Meaning                                                              |
+| -------------------- | ------ | -------------------------------------------------------------------- |
+| `bad_request`        | 400    | Invalid query parameter, cursor, or request                          |
+| `invalid_json`       | 400    | The request body is not valid JSON                                   |
+| `unauthorized`       | 401    | The bearer credential is missing, invalid, or expired                |
+| `forbidden`          | 403    | The user's role does not permit the action                           |
+| `insufficient_scope` | 403    | The credential lacks a required scope                                |
+| `not_found`          | 404    | The resource does not exist or is not visible to the user            |
 | `conflict`           | 409    | The request conflicts with existing data, such as a taken share slug |
-| `validation_failed`  | 422    | The request body failed validation                                |
-| `internal_error`     | 500    | An unexpected server error                                        |
+| `validation_failed`  | 422    | The request body failed validation                                   |
+| `internal_error`     | 500    | An unexpected server error                                           |
 
 A `401` response includes a `WWW-Authenticate` header with the required scopes and the protected-resource metadata URL.
 
@@ -158,12 +158,12 @@ A flight that exists but that the user's role cannot access returns `not_found`,
 
 The OAuth endpoints are rate limited per client IP address:
 
-| Endpoint                | Limit                  |
-| ----------------------- | ---------------------- |
-| `GET /oauth/authorize`  | 60 requests per minute |
-| `POST /oauth/token`     | 30 requests per minute |
-| `POST /oauth/revoke`    | 30 requests per minute |
-| `POST /oauth/register`  | 10 requests per minute |
+| Endpoint               | Limit                  |
+| ---------------------- | ---------------------- |
+| `GET /oauth/authorize` | 60 requests per minute |
+| `POST /oauth/token`    | 30 requests per minute |
+| `POST /oauth/revoke`   | 30 requests per minute |
+| `POST /oauth/register` | 10 requests per minute |
 
 Over the limit, AirTrail returns `429` with the OAuth error `temporarily_unavailable` and a `Retry-After` header. Limits are kept in memory per AirTrail process. The `/api/v1` endpoints are not rate limited.
 
@@ -181,15 +181,15 @@ The `/api/v1` endpoints, the MCP endpoint, the OAuth token, registration, and re
 
 The legacy API (`/api/flight/*` and `/api/stats`, listed under **Legacy API** in this section) is deprecated and will be removed in the next major release.
 
-| Legacy endpoint               | v1 endpoint                     |
-| ----------------------------- | ------------------------------- |
-| `GET /api/flight/list`        | `GET /api/v1/flights`           |
-| `GET /api/flight/get/{id}`    | `GET /api/v1/flights/{id}`      |
-| `POST /api/flight/save` (new) | `POST /api/v1/flights`          |
-| `POST /api/flight/save` (with `id`) | `PUT /api/v1/flights/{id}` |
-| `POST /api/flight/delete`     | `DELETE /api/v1/flights/{id}`   |
-| `GET /api/flight/export`      | `GET /api/v1/flights/export`    |
-| `GET /api/stats`              | `GET /api/v1/stats`             |
+| Legacy endpoint                     | v1 endpoint                   |
+| ----------------------------------- | ----------------------------- |
+| `GET /api/flight/list`              | `GET /api/v1/flights`         |
+| `GET /api/flight/get/{id}`          | `GET /api/v1/flights/{id}`    |
+| `POST /api/flight/save` (new)       | `POST /api/v1/flights`        |
+| `POST /api/flight/save` (with `id`) | `PUT /api/v1/flights/{id}`    |
+| `POST /api/flight/delete`           | `DELETE /api/v1/flights/{id}` |
+| `GET /api/flight/export`            | `GET /api/v1/flights/export`  |
+| `GET /api/stats`                    | `GET /api/v1/stats`           |
 
 Differences to plan for:
 

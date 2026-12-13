@@ -190,6 +190,64 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/flights/{id}/lookup:
+    parameters:
+      - $ref: '#/components/parameters/FlightId'
+    post:
+      tags: [Flights]
+      operationId: api-v1-lookup-flight-details
+      security:
+        - bearerAuth: [flight.update.own]
+      summary: Complete a flight from its flight number
+      description: >-
+        Looks the flight up by its own flight number, date and route, with the
+        same lookup as the flight form, and fills only fields that are empty:
+        the airline, aircraft, registration, scheduled and actual departure
+        and arrival times, takeoff and landing times, terminals and gates.
+        The route, flight number and an existing airline are never changed.
+        Only a result on the flight's route is used. Actual times are not
+        filled for a flight that hasn't departed yet. When the departure or
+        arrival time is filled, the duration is recalculated, and the flight
+        date follows the departure's local day. Without an AeroDataBox key,
+        the lookup only provides the airline.
+      x-conditional-scopes: [flight.update.any]
+      responses:
+        '200':
+          description: >-
+            The updated flight and the fields that changed. An empty
+            `changed` list means the lookup had nothing to add.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightLookupResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: >-
+            The flight does not exist or is not visible, or the lookup found
+            no flight on its route and date.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            More than one flight matches the flight number, route and date.
+            Nothing is written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >-
+            The flight has no flight number, no departure or arrival airport,
+            or no full date, or its date is outside the lookup's range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/flights/{id}/track:
     parameters:
       - $ref: '#/components/parameters/FlightId'
@@ -1480,6 +1538,37 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Flight'
+    FlightLookupResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [flight, changed]
+          properties:
+            flight:
+              $ref: '#/components/schemas/Flight'
+            changed:
+              type: array
+              description: The flight fields the lookup filled, in a fixed order.
+              items:
+                type: string
+                enum:
+                  - airline
+                  - aircraft
+                  - aircraftReg
+                  - departureTerminal
+                  - departureGate
+                  - arrivalTerminal
+                  - arrivalGate
+                  - departure
+                  - arrival
+                  - departureScheduled
+                  - arrivalScheduled
+                  - takeoffActual
+                  - landingActual
+                  - date
+                  - duration
     FlightCollection:
       type: object
       required: [data, page]

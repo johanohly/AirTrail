@@ -76,7 +76,7 @@ export const exportFlights = async (
   scope: FlightScope,
 ) => generateBackup(visibleFlightScope(principal, scope, 'export'));
 
-const flightDto = async (id: number) => {
+export const flightDto = async (id: number) => {
   const flight = await loadFlight(id);
   if (!flight) throw new ApiOperationError('not_found', 'Flight not found');
   return toFlightDto(flight, await getFlightTrackSummary(id));

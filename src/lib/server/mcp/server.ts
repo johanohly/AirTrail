@@ -21,6 +21,7 @@ import {
   listFlights,
   updateFlight,
 } from '#lib/server/api/v1/services/flights.ts';
+import { lookupFlightDetails } from '#lib/server/api/v1/services/flight-lookup.ts';
 import {
   deleteFlightTrack,
   getFlightTrack,
@@ -135,6 +136,17 @@ export const createMcpServer = (principal: ApiPrincipal) => {
       await deleteFlight(principal, id);
       return { id, deleted: true };
     },
+  );
+
+  tool(
+    'api-v1-lookup-flight-details',
+    {
+      description:
+        "Fill a flight's empty details (aircraft, registration, times, terminals and gates) by looking up its flight number, date and route",
+      inputSchema: idInput,
+    },
+    'Unable to look up flight',
+    ({ id }) => lookupFlightDetails(principal, id),
   );
 
   tool(

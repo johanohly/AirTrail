@@ -1,4 +1,3 @@
-import { parseISO } from 'date-fns';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
@@ -24,7 +23,7 @@ import {
   validateFlightDates,
 } from '#lib/server/utils/flight.ts';
 import { getAircraftFromReg } from '#lib/server/utils/flight-lookup/aerodatabox.ts';
-import { getFlightRoute } from '#lib/server/utils/flight-lookup/flight-lookup.ts';
+import { findFlights } from '#lib/server/utils/flight-lookup/flight-lookup.ts';
 import { validateFlightImportPermissions } from '#lib/server/utils/flight-import.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
 import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
@@ -53,23 +52,10 @@ export const flightRouter = router({
       }),
     )
     .query(async ({ input }) => {
-      // Demo visitors are anonymous, so they don't get to drive outbound requests.
-      if (isPublicDemo()) return [];
-
-      const results = await getFlightRoute(input.flightNumber, {
-        // @ts-expect-error - We know the date string is a full ISO datetime string
-        date: input.date ? parseISO(input.date.split('T')[0]) : undefined,
+      const results = await findFlights(input.flightNumber, {
+        date: input.date,
         preferredRoute: input.preferredRoute,
       });
-
-      const [onlyFlight] = results;
-      if (
-        results.length === 1 &&
-        onlyFlight?.aircraftReg &&
-        !onlyFlight.aircraft
-      ) {
-        onlyFlight.aircraft = await getAircraftFromReg(onlyFlight.aircraftReg);
-      }
 
       // The below mess is required to maintain timezone through serialization
       return results.map((r) => ({
