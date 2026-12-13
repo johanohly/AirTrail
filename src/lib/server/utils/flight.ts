@@ -87,7 +87,7 @@ type ExistingPassengerRecord = PassengerRecord & { id: number };
 const canonicalPassengerRecords = (passengers: readonly PassengerRecord[]) =>
   passengers
     .map((passenger) => [
-      passenger.id === undefined ? null : passenger.id,
+      passenger.id ?? null,
       passenger.userId,
       passenger.guestName,
       passenger.seat,

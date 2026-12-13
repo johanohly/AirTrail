@@ -88,17 +88,15 @@ export const prepareFlightArcData = (data: FlightData[]) => {
     const key = [flight.from.name, flight.to.name]
       .sort((a, b) => a.localeCompare(b))
       .join('-');
-    if (!routeMap[key]) {
-      routeMap[key] = {
-        distance: greatCircleDistance(flight.from, flight.to)!,
-        from: flight.from,
-        to: flight.to,
-        flights: [],
-        airlines: [],
-        exclusivelyFuture: false,
-        frequency: 1,
-      };
-    }
+    routeMap[key] ??= {
+      distance: greatCircleDistance(flight.from, flight.to)!,
+      from: flight.from,
+      to: flight.to,
+      flights: [],
+      airlines: [],
+      exclusivelyFuture: false,
+      frequency: 1,
+    };
 
     routeMap[key].flights.push(formatSimpleFlight(flight));
 

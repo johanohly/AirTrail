@@ -254,19 +254,19 @@ export const processFR24File = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[fromCode]) unknownAirports[fromCode] = [];
+      unknownAirports[fromCode] ??= [];
       unknownAirports[fromCode].push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[toCode]) unknownAirports[toCode] = [];
+      unknownAirports[toCode] ??= [];
       unknownAirports[toCode].push(flightIndex);
     }
     if (!airline && airlineKey) {
-      if (!unknownAirlines[airlineKey]) unknownAirlines[airlineKey] = [];
+      unknownAirlines[airlineKey] ??= [];
       unknownAirlines[airlineKey].push(flightIndex);
     }
     if (!aircraft && rawAircraft) {
-      if (!unknownAircraft[rawAircraft]) unknownAircraft[rawAircraft] = [];
+      unknownAircraft[rawAircraft] ??= [];
       unknownAircraft[rawAircraft].push(flightIndex);
     }
 

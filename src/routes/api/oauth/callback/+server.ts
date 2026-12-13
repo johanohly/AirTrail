@@ -122,13 +122,11 @@ export const POST: RequestHandler = async ({
   }
 
   // Case 2: User is not logged in (user is logging in via OAuth)
-  if (!user) {
-    user = await db
-      .selectFrom('user')
-      .selectAll()
-      .where('oauthId', '=', profile.sub)
-      .executeTakeFirst();
-  }
+  user ??= await db
+    .selectFrom('user')
+    .selectAll()
+    .where('oauthId', '=', profile.sub)
+    .executeTakeFirst();
 
   // Re-evaluate OAuth-managed users on every login when configured. A manual
   // role assignment changes the source to local and is never overwritten.

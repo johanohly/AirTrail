@@ -152,16 +152,15 @@ export const processJetLogFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[row.origin]) unknownAirports[row.origin] = [];
+      unknownAirports[row.origin] ??= [];
       unknownAirports[row.origin]!.push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[row.destination])
-        unknownAirports[row.destination] = [];
+      unknownAirports[row.destination] ??= [];
       unknownAirports[row.destination]!.push(flightIndex);
     }
     if (!airline && airlineCode) {
-      if (!unknownAirlines[airlineCode]) unknownAirlines[airlineCode] = [];
+      unknownAirlines[airlineCode] ??= [];
       unknownAirlines[airlineCode]!.push(flightIndex);
     }
 

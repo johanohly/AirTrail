@@ -241,12 +241,8 @@ export const processByAirFile = async (
         airlineCode = match[1];
         const mappedAirline = options.airlineMapping?.[airlineCode];
         airline = mappedAirline || null;
-        if (!airline) {
-          airline = (await getAirlineByIata(airlineCode)) ?? null;
-        }
-        if (!airline) {
-          airline = (await getAirlineByIcao(airlineCode)) ?? null;
-        }
+        airline ??= (await getAirlineByIata(airlineCode)) ?? null;
+        airline ??= (await getAirlineByIcao(airlineCode)) ?? null;
       }
     }
 
@@ -258,15 +254,15 @@ export const processByAirFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[fromCode]) unknownAirports[fromCode] = [];
+      unknownAirports[fromCode] ??= [];
       unknownAirports[fromCode]!.push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[toCode]) unknownAirports[toCode] = [];
+      unknownAirports[toCode] ??= [];
       unknownAirports[toCode]!.push(flightIndex);
     }
     if (!airline && airlineCode) {
-      if (!unknownAirlines[airlineCode]) unknownAirlines[airlineCode] = [];
+      unknownAirlines[airlineCode] ??= [];
       unknownAirlines[airlineCode]!.push(flightIndex);
     }
 

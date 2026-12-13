@@ -223,12 +223,8 @@ export const processFlightyFile = async (
       airlineIcao = row.airline.trim().toUpperCase();
       const mappedAirline = options.airlineMapping?.[airlineIcao];
       airline = mappedAirline || null;
-      if (!airline) {
-        airline = (await getAirlineByIcao(airlineIcao)) ?? null;
-      }
-      if (!airline) {
-        airline = (await getAirlineByIata(airlineIcao)) ?? null;
-      }
+      airline ??= (await getAirlineByIcao(airlineIcao)) ?? null;
+      airline ??= (await getAirlineByIata(airlineIcao)) ?? null;
     }
 
     const aircraftName = row.aircraft_type_name?.trim() || null;
@@ -247,19 +243,19 @@ export const processFlightyFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[row.from]) unknownAirports[row.from] = [];
+      unknownAirports[row.from] ??= [];
       unknownAirports[row.from]!.push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[row.to]) unknownAirports[row.to] = [];
+      unknownAirports[row.to] ??= [];
       unknownAirports[row.to]!.push(flightIndex);
     }
     if (!airline && airlineIcao) {
-      if (!unknownAirlines[airlineIcao]) unknownAirlines[airlineIcao] = [];
+      unknownAirlines[airlineIcao] ??= [];
       unknownAirlines[airlineIcao]!.push(flightIndex);
     }
     if (!aircraft && aircraftName) {
-      if (!unknownAircraft[aircraftName]) unknownAircraft[aircraftName] = [];
+      unknownAircraft[aircraftName] ??= [];
       unknownAircraft[aircraftName]!.push(flightIndex);
     }
 

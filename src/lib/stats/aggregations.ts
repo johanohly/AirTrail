@@ -71,9 +71,7 @@ export function countriesByContinentDistribution(
     if (country.continent) {
       continentByCode.set(country.alpha2, country.continent);
 
-      if (!result[country.continent]) {
-        result[country.continent] = { visited: 0, total: 0 };
-      }
+      result[country.continent] ??= { visited: 0, total: 0 };
       result[country.continent]!.total++;
     }
   }
@@ -111,9 +109,7 @@ export function countriesByContinentDetails(
   for (const country of COUNTRIES) {
     if (!country.continent) continue;
 
-    if (!result[country.continent]) {
-      result[country.continent] = [];
-    }
+    result[country.continent] ??= [];
 
     result[country.continent]!.push({
       name: country.name,

@@ -94,15 +94,15 @@ export const processAITAFile = async (
 
       // Track unknown codes with flight index
       if (!from && rawFrom) {
-        if (!unknownAirports[rawFrom]) unknownAirports[rawFrom] = [];
+        unknownAirports[rawFrom] ??= [];
         unknownAirports[rawFrom].push(flightIndex);
       }
       if (!to && rawTo) {
-        if (!unknownAirports[rawTo]) unknownAirports[rawTo] = [];
+        unknownAirports[rawTo] ??= [];
         unknownAirports[rawTo].push(flightIndex);
       }
       if (!airline && airlineIata) {
-        if (!unknownAirlines[airlineIata]) unknownAirlines[airlineIata] = [];
+        unknownAirlines[airlineIata] ??= [];
         unknownAirlines[airlineIata].push(flightIndex);
       }
 
