@@ -100,8 +100,10 @@
       <Button
         variant="outline"
         disabled={isDeleting}
-        onclick={() => (open = false)}>Cancel</Button
+        onclick={() => (open = false)}
       >
+        Cancel
+      </Button>
       <Button
         variant="destructive"
         disabled={!isConfirmed || isDeleting}

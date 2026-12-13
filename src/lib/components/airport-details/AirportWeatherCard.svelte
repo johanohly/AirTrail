@@ -279,8 +279,8 @@
         {Math.round(convertWindSpeed(kt, prefs))}<span
           class="text-muted-foreground font-normal"
         >
-          {windSpeedUnitLabel(prefs)} · {WIND_META[lvl].label}</span
-        >
+          {windSpeedUnitLabel(prefs)} · {WIND_META[lvl].label}
+        </span>
       </span>
     </div>
     <div class="flex gap-0.5 mt-1.5">
@@ -537,32 +537,40 @@
                   class={lit.N ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
                   font-weight={lit.N ? '900' : '700'}
-                  letter-spacing="0.5">N</text
+                  letter-spacing="0.5"
                 >
+                  N
+                </text>
                 <text
                   x="78"
                   y="51"
                   text-anchor="middle"
                   class={lit.E ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
-                  font-weight={lit.E ? '900' : '700'}>E</text
+                  font-weight={lit.E ? '900' : '700'}
                 >
+                  E
+                </text>
                 <text
                   x="48"
                   y="83"
                   text-anchor="middle"
                   class={lit.S ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
-                  font-weight={lit.S ? '900' : '700'}>S</text
+                  font-weight={lit.S ? '900' : '700'}
                 >
+                  S
+                </text>
                 <text
                   x="18"
                   y="51"
                   text-anchor="middle"
                   class={lit.W ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
-                  font-weight={lit.W ? '900' : '700'}>W</text
+                  font-weight={lit.W ? '900' : '700'}
                 >
+                  W
+                </text>
 
                 {#if metar.wind.varies}
                   {@const start = metar.wind.varies.from}

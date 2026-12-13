@@ -28,8 +28,9 @@
       />
       <span class="font-medium">{platform.name}</span>
       {#if platform.description}
-        <span class="text-xs text-muted-foreground">{platform.description}</span
-        >
+        <span class="text-xs text-muted-foreground">
+          {platform.description}
+        </span>
       {/if}
       {#if platform.extensions?.length}
         <div class="mt-1 flex flex-wrap gap-1">

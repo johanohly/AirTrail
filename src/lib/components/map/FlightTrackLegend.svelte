@@ -65,9 +65,9 @@
           style:background={gradient}
           aria-hidden="true"
         ></span>
-        <span class="text-[10px] font-semibold uppercase tracking-wide"
-          >Altitude</span
-        >
+        <span class="text-[10px] font-semibold uppercase tracking-wide">
+          Altitude
+        </span>
         <ChevronDown
           size={13}
           class="text-muted-foreground transition-transform duration-150 group-open:rotate-180"
@@ -101,8 +101,9 @@
                   ? '-translate-x-full'
                   : '-translate-x-1/2'}"
               style:left={`${(labelAltitudes[index]! / FLIGHT_TRACK_MAX_ALTITUDE_FEET) * 100}%`}
-              >{label}</span
             >
+              {label}
+            </span>
           {/each}
         </div>
         <div

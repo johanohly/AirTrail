@@ -145,8 +145,9 @@
           Show all {items.length}
         </Button>
       {:else}
-        <span class="ml-auto text-xs text-muted-foreground">{items.length}</span
-        >
+        <span class="ml-auto text-xs text-muted-foreground">
+          {items.length}
+        </span>
       {/if}
     </div>
     {#if items.length === 0}

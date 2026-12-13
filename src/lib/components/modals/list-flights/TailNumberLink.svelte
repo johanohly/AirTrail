@@ -33,8 +33,9 @@
         target="_blank"
         rel="noopener"
         class="underline decoration-dotted underline-offset-2 hover:text-foreground"
-        >{reg}</a
       >
+        {reg}
+      </a>
     {/snippet}
   </TooltipPrimitive.Trigger><TooltipPrimitive.Portal>
     <TooltipPrimitive.Content sideOffset={8} side="top">

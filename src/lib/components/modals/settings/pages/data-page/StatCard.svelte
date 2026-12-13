@@ -33,7 +33,9 @@
 
   <div class="relative font-mono text-2xl font-semibold sm:text-right">
     <span class="text-[#DCDADA] dark:text-[#525252]">{zeros()}</span><span
-      class="text-primary">{value}</span
+      class="text-primary"
     >
+      {value}
+    </span>
   </div>
 </div>

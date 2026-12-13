@@ -510,9 +510,9 @@
         </Button>
       {/if}
     </div>
-    <Button size="sm" disabled={parsing} onclick={() => (open = false)}
-      >Done</Button
-    >
+    <Button size="sm" disabled={parsing} onclick={() => (open = false)}>
+      Done
+    </Button>
   </div>
 </Modal>
 

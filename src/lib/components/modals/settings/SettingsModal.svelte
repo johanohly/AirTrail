@@ -277,8 +277,10 @@
             href="https://github.com/johanohly/AirTrail"
             target="_blank"
             rel="noopener noreferrer"
-            class="font-medium text-foreground hover:underline">AirTrail</a
+            class="font-medium text-foreground hover:underline"
           >
+            AirTrail
+          </a>
           {#if hasClientPermission(page.data.authorization, 'instance.release.check') && versionState.latestVersion && versionState.latestVersion !== version}
             ({version}, {versionState.latestVersion} available)
           {:else}

@@ -37,9 +37,11 @@
       By default, AirTrail uses <a
         href="https://ourairports.com/"
         target="_blank"
-        class="underline text-blue-500">OurAirports</a
-      > as the source for airport data. If OurAirports updates their data, you can
-      in turn update the internal data used by AirTrail here.
+        class="underline text-blue-500"
+      >
+        OurAirports
+      </a> as the source for airport data. If OurAirports updates their data, you
+      can in turn update the internal data used by AirTrail here.
     </CardDescription>
   </CardHeader>
   <CardContent>

@@ -1,6 +1,4 @@
-import { Readable } from 'node:stream';
-
-import * as tar from 'tar';
+import { entries } from 'tar';
 import type { ZodType } from 'zod';
 
 import { airlinesDataSchema, aircraftListDataSchema } from '$lib/data/types';
@@ -223,34 +221,25 @@ async function fetchAirlineIconsFromGitHub(): Promise<Map<string, IconData>> {
     throw new Error(`Failed to fetch tarball: ${response.status}`);
   }
 
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const readable = Readable.from(buffer);
+  if (!response.body) {
+    throw new Error('Tarball response has no body');
+  }
 
-  await new Promise<void>((resolve, reject) => {
-    const parser = new tar.Parser({
-      filter: (path) => /\/data\/icons\/airlines\/[^/]+\.[a-z]+$/.test(path),
-      onReadEntry: (entry) => {
-        const chunks: Buffer[] = [];
-        entry.on('data', (chunk: Buffer) => chunks.push(chunk));
-        entry.on('end', () => {
-          const filename = entry.path.split('/').pop();
-          if (filename) {
-            const sourceId = filename.replace(/\.[^.]+$/, '');
-            const extension = filename.substring(filename.lastIndexOf('.'));
-            sourceIdToIcon.set(sourceId, {
-              buffer: Buffer.concat(chunks),
-              extension,
-            });
-          }
-        });
-      },
-    });
-
-    parser.on('end', resolve);
-    parser.on('error', reject);
-
-    readable.pipe(parser);
+  const icons = entries(response.body, {
+    filter: (path) => /\/data\/icons\/airlines\/[^/]+\.[a-z]+$/.test(path),
   });
+  for await (const entry of icons) {
+    if (entry.type !== 'File') continue;
+
+    const filename = entry.path.split('/').pop();
+    if (!filename) continue;
+
+    const bytes = await entry.bytes();
+    sourceIdToIcon.set(filename.replace(/\.[^.]+$/, ''), {
+      buffer: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+      extension: filename.substring(filename.lastIndexOf('.')),
+    });
+  }
 
   return sourceIdToIcon;
 }

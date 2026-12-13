@@ -186,8 +186,9 @@
             target="_blank"
             rel="noopener noreferrer"
             class="text-primary underline underline-offset-2"
-            >Request a CARTO basemap key</a
-          >. Use a key issued for this AirTrail domain. Each user's browser
+          >
+            Request a CARTO basemap key
+          </a>. Use a key issued for this AirTrail domain. Each user's browser
           sends the key directly to CARTO.
         </p>
       </div>
@@ -299,8 +300,9 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-primary underline underline-offset-2"
-                >Create a Protomaps API key</a
-              >, then add this AirTrail origin to its CORS allowlist. Leave
+              >
+                Create a Protomaps API key
+              </a>, then add this AirTrail origin to its CORS allowlist. Leave
               blank to keep the configured key.
             </Form.Description>
             <Form.FieldErrors />

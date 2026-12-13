@@ -28,8 +28,10 @@
         >
           <span
             class="min-w-0 text-sm font-medium leading-5 [overflow-wrap:anywhere]"
-            title={code}>{code}</span
+            title={code}
           >
+            {code}
+          </span>
         </div>
         <div class="min-w-0">{@render children(code)}</div>
       </div>

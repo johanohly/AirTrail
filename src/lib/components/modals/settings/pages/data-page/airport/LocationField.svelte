@@ -70,8 +70,10 @@
 <span
   class={cn('text-sm font-medium leading-none', {
     'text-destructive': $errors.lat || $errors.lon,
-  })}>Location *</span
+  })}
 >
+  Location *
+</span>
 <MapLibre
   bind:map
   onclick={markLocation}

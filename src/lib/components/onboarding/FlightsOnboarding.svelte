@@ -84,9 +84,9 @@
             </p>
           </div>
         </div>
-        <Button onclick={startImport} class="w-full mt-auto"
-          >Start import</Button
-        >
+        <Button onclick={startImport} class="w-full mt-auto">
+          Start import
+        </Button>
       </Card>
       <Card class="p-4 flex flex-col gap-4">
         <div class="flex items-start gap-3">

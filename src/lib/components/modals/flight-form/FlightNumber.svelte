@@ -313,8 +313,10 @@
             {#snippet content()}
               For more detailed results, configure the <a
                 href="https://airtrail.johan.ohly.dk/docs/integrations/aerodatabox"
-                target="_blank">AeroDataBox integration.</a
+                target="_blank"
               >
+                AeroDataBox integration.
+              </a>
             {/snippet}
           </HelpTooltip>
         {/if}
@@ -335,7 +337,8 @@
           disabled={!$formData.flightNumber || isSearching || isApplying}
           variant="secondary"
           class="h-full"
-          >{isSearching ? 'Searching...' : 'Search'}
+        >
+          {isSearching ? 'Searching...' : 'Search'}
         </Button>
       </div>
     {/snippet}
@@ -353,8 +356,10 @@
         variant="ghost"
         size="sm"
         onclick={clearResults}
-        disabled={isApplying}>Clear</Button
+        disabled={isApplying}
       >
+        Clear
+      </Button>
     </div>
 
     <div class="space-y-1.5">

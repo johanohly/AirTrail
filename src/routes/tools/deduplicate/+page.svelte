@@ -172,6 +172,7 @@
   <Button
     onclick={deleteFlights}
     disabled={!table.getRowModel().rows.some((row) => row.getIsSelected())}
-    >Delete Flights
+  >
+    Delete Flights
   </Button>
 </div>

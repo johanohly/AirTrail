@@ -189,8 +189,10 @@
       Export your data. Learn more about the data formats <a
         href="https://airtrail.johan.ohly.dk/docs/features/export#export-formats"
         target="_blank"
-        class="text-blue-500 underline">in the documentation</a
-      >.
+        class="text-blue-500 underline"
+      >
+        in the documentation
+      </a>.
     </p>
   {/snippet}
   <div class="space-y-6">

@@ -74,9 +74,9 @@
                   onJump(mark.year);
                 }}
               >
-                <span class="text-sm font-medium"
-                  >{formatListYear(mark.year)}</span
-                >
+                <span class="text-sm font-medium">
+                  {formatListYear(mark.year)}
+                </span>
                 <span class="text-[11px] font-normal text-muted-foreground">
                   {mark.flights}
                 </span>

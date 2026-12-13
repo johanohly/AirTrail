@@ -181,9 +181,11 @@
           >
             <div class="flex flex-row gap-2 justify-between">
               <div class="flex flex-col overflow-hidden">
-                <span class={cn('truncate', { 'text-sm font-medium': compact })}
-                  >{toTitleCase(airport.name)}</span
+                <span
+                  class={cn('truncate', { 'text-sm font-medium': compact })}
                 >
+                  {toTitleCase(airport.name)}
+                </span>
                 <p class={cn('text-sm', { 'text-xs': compact })}>
                   {#if airport.iata}
                     <span class="text-muted-foreground">IATA</span>

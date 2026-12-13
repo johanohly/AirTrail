@@ -57,9 +57,9 @@
           bind:checked={ownerOnly}
           aria-labelledby="owner-only-label"
         />
-        <Label id="owner-only-label" for="owner-only"
-          >Only import your flights</Label
-        >
+        <Label id="owner-only-label" for="owner-only">
+          Only import your flights
+        </Label>
       </div>
     {/if}
     {#if showRestoreMode}

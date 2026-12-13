@@ -173,9 +173,9 @@
             )}
           >
             <div class="flex flex-col overflow-hidden">
-              <span class={cn('truncate', { 'text-sm font-medium': compact })}
-                >{entry.name}</span
-              >
+              <span class={cn('truncate', { 'text-sm font-medium': compact })}>
+                {entry.name}
+              </span>
               <p
                 class={cn('text-sm text-muted-foreground', {
                   'text-xs': compact,

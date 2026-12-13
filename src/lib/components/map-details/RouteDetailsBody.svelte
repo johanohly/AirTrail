@@ -150,9 +150,9 @@
       <span aria-hidden="true">·</span>
     {/if}
     {#if lastFlownLabel}
-      <span
-        >last flown <span class="text-foreground">{lastFlownLabel}</span></span
-      >
+      <span>
+        last flown <span class="text-foreground">{lastFlownLabel}</span>
+      </span>
     {/if}
   </div>
 </section>

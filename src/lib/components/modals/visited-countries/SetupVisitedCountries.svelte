@@ -39,13 +39,14 @@
   closeButton={false}
 >
   <h1 class="text-lg font-medium">Welcome to your globe</h1>
-  <Button onclick={importFlights} disabled={loading}
-    >Fill from your flights
+  <Button onclick={importFlights} disabled={loading}>
+    Fill from your flights
   </Button>
   <Button
     onclick={() => (manualOverride = true)}
     variant="outline"
     disabled={loading}
-    >Start from scratch
+  >
+    Start from scratch
   </Button>
 </Modal>

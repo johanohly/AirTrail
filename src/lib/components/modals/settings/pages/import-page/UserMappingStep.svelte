@@ -152,13 +152,15 @@
     {/await}
 
     <div class="mt-4 flex justify-between">
-      <Button variant="outline" onclick={() => onback?.()} disabled={busy}
-        >Back</Button
-      >
+      <Button variant="outline" onclick={() => onback?.()} disabled={busy}>
+        Back
+      </Button>
       <Button
         onclick={() => onnext?.(localMapping)}
-        disabled={busy || !canContinue}>Continue Import</Button
+        disabled={busy || !canContinue}
       >
+        Continue Import
+      </Button>
     </div>
   </Card>
 </div>

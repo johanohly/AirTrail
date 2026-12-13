@@ -434,8 +434,8 @@
                       ? 'airport-local time'
                       : prefs.flightTimeDisplay === 'utc'
                         ? 'UTC'
-                        : `your system timezone (${editTz})`}</span
-                  >. These preferences apply to this form and the rest of
+                        : `your system timezone (${editTz})`}
+                  </span>. These preferences apply to this form and the rest of
                   AirTrail.
                 </p>
                 <div class="flex flex-col gap-3">

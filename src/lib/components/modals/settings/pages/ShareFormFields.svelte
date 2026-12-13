@@ -217,9 +217,9 @@
       <Form.Control>
         {#snippet children({ props })}
           <Checkbox bind:checked={$formData.showFlightNumbers} {...props} />
-          <Form.Label class="text-sm font-normal"
-            >Show Flight Numbers</Form.Label
-          >
+          <Form.Label class="text-sm font-normal">
+            Show Flight Numbers
+          </Form.Label>
         {/snippet}
       </Form.Control>
     </Form.Field>
@@ -237,9 +237,9 @@
       <Form.Control>
         {#snippet children({ props })}
           <Checkbox bind:checked={$formData.showAircraft} {...props} />
-          <Form.Label class="text-sm font-normal"
-            >Show Aircraft Types and Tail Numbers</Form.Label
-          >
+          <Form.Label class="text-sm font-normal">
+            Show Aircraft Types and Tail Numbers
+          </Form.Label>
         {/snippet}
       </Form.Control>
     </Form.Field>

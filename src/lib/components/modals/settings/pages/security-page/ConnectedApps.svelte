@@ -55,8 +55,10 @@
             variant="outline"
             size="icon"
             {...props}
-            title="Revoke access"><X size={16} /></Button
-          >{/snippet}
+            title="Revoke access"
+          >
+            <X size={16} />
+          </Button>{/snippet}
       </Confirm>
     </Card>
   {:else}

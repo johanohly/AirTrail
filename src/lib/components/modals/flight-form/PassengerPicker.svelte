@@ -237,12 +237,12 @@
                   <User size={14} class="text-muted-foreground" />
                 </div>
                 <div class="flex flex-col min-w-0">
-                  <span class="truncate text-sm font-medium"
-                    >{user.displayName}</span
-                  >
-                  <span class="truncate text-xs text-muted-foreground"
-                    >@{user.username}</span
-                  >
+                  <span class="truncate text-sm font-medium">
+                    {user.displayName}
+                  </span>
+                  <span class="truncate text-xs text-muted-foreground">
+                    @{user.username}
+                  </span>
                 </div>
               </li>
             {/each}
@@ -296,9 +296,9 @@
                   <UserPlus size={14} class="text-muted-foreground" />
                 </div>
                 <span class="text-sm text-muted-foreground">
-                  Use "<span class="font-medium text-foreground"
-                    >{trimmedInput}</span
-                  >" as guest
+                  Use "<span class="font-medium text-foreground">
+                    {trimmedInput}
+                  </span>" as guest
                 </span>
               </li>
             {/if}
@@ -316,9 +316,9 @@
                   <UserRoundPlus size={14} class="text-muted-foreground" />
                 </div>
                 <span class="text-sm text-muted-foreground">
-                  Create new user "<span class="font-medium text-foreground"
-                    >{trimmedInput}</span
-                  >"
+                  Create new user "<span class="font-medium text-foreground">
+                    {trimmedInput}
+                  </span>"
                 </span>
               </li>
             {/if}

@@ -176,9 +176,11 @@
             <div class="flex items-center gap-2 overflow-hidden">
               <AirlineIcon {airline} size={compact ? 20 : 36} />
               <div class="flex flex-col overflow-hidden">
-                <span class={cn('truncate', { 'text-sm font-medium': compact })}
-                  >{toTitleCase(airline.name)}</span
+                <span
+                  class={cn('truncate', { 'text-sm font-medium': compact })}
                 >
+                  {toTitleCase(airline.name)}
+                </span>
                 <p
                   class={cn('text-sm text-muted-foreground', {
                     'text-xs': compact,

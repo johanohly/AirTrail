@@ -134,9 +134,9 @@
       {#each templates as template (template.key)}
         <Tabs.Trigger value={template.key} class="px-3">
           {template.label}
-          <span class="text-xs font-normal text-muted-foreground"
-            >{template.count}</span
-          >
+          <span class="text-xs font-normal text-muted-foreground">
+            {template.count}
+          </span>
         </Tabs.Trigger>
       {/each}
     </Tabs.List>
@@ -179,13 +179,15 @@
         variant="ghost"
         size="sm"
         class="h-7 shrink-0 px-2 text-muted-foreground"
-        onclick={() => (search = '')}>Clear</Button
+        onclick={() => (search = '')}
       >
+        Clear
+      </Button>
     {/if}
-    <span class="shrink-0 text-xs tabular-nums text-muted-foreground"
-      ><strong class="font-semibold text-foreground">{selected.length}</strong>
-      / {availableNames.length}</span
-    >
+    <span class="shrink-0 text-xs tabular-nums text-muted-foreground">
+      <strong class="font-semibold text-foreground">{selected.length}</strong>
+      / {availableNames.length}
+    </span>
   </div>
 
   <div class="overflow-hidden rounded-md border bg-muted/20">
@@ -206,11 +208,9 @@
             aria-hidden="true"
           />
           <span class="flex-1">{group.category}</span>
-          <span class="text-xs font-medium tabular-nums text-muted-foreground"
-            >{group.selectedCount > 0
-              ? `${group.selectedCount} selected`
-              : ''}</span
-          >
+          <span class="text-xs font-medium tabular-nums text-muted-foreground">
+            {group.selectedCount > 0 ? `${group.selectedCount} selected` : ''}
+          </span>
         </button>
 
         {#if isExpanded(group.category)}

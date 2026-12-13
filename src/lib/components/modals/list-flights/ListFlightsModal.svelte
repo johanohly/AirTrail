@@ -689,9 +689,9 @@
                                 >
                                   <div class="flex flex-col items-center">
                                     <Plane size="20" />
-                                    <span class="whitespace-nowrap text-xs"
-                                      >{flight.durationDisplay}</span
-                                    >
+                                    <span class="whitespace-nowrap text-xs">
+                                      {flight.durationDisplay}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
@@ -843,9 +843,9 @@
         <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
           <Tooltip.AutoTooltip text={flight.aircraft.name} class="truncate" />
         </div>
-        <span class="shrink-0"
-          >&nbsp;(<TailNumberLink reg={flight.aircraftReg} />)</span
-        >
+        <span class="shrink-0">
+          &nbsp;(<TailNumberLink reg={flight.aircraftReg} />)
+        </span>
       {:else}
         <TailNumberLink reg={flight.aircraftReg} />
       {/if}

@@ -379,8 +379,10 @@
       Import your data from another platform. Learn more about the platforms <a
         href="https://airtrail.johan.ohly.dk/docs/features/import"
         target="_blank"
-        class="text-blue-500 underline">in the documentation</a
-      >.
+        class="text-blue-500 underline"
+      >
+        in the documentation
+      </a>.
     </p>
   {/snippet}
 
@@ -440,9 +442,10 @@
         <Alert.Description>
           While logged in to your Miles & More account in your browser, open <span
             class="font-mono text-xs break-all"
-            >https://api.travelid.lufthansa.com/flightstats/v3/me/segmentList?departureDateRange=10000%20months&size=10000&page=0</span
-          > and save the response as a JSON file. Fare class and aircraft type are
-          matched on a best-effort basis and should be double-checked after import.
+          >
+            https://api.travelid.lufthansa.com/flightstats/v3/me/segmentList?departureDateRange=10000%20months&size=10000&page=0
+          </span> and save the response as a JSON file. Fare class and aircraft type
+          are matched on a best-effort basis and should be double-checked after import.
         </Alert.Description>
       </Alert.Root>
     {/if}

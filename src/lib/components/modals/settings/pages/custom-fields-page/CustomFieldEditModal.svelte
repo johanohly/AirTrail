@@ -170,9 +170,9 @@
     <ModalBody>
       <div class="grid gap-4">
         <div class="grid gap-1">
-          <label class="text-sm font-medium" for="custom-field-label"
-            >Label</label
-          >
+          <label class="text-sm font-medium" for="custom-field-label">
+            Label
+          </label>
           <Input
             id="custom-field-label"
             value={editing.label}
@@ -192,9 +192,9 @@
         </div>
 
         <div class="grid gap-1">
-          <label class="text-sm font-medium" for="custom-field-type-trigger"
-            >Type</label
-          >
+          <label class="text-sm font-medium" for="custom-field-type-trigger">
+            Type
+          </label>
           <Select.Root
             type="single"
             value={editing.fieldType}
@@ -208,9 +208,9 @@
               editing.fieldType = nextType;
             }}
           >
-            <Select.Trigger id="custom-field-type-trigger"
-              >{FIELD_TYPE_LABELS[editing.fieldType]}</Select.Trigger
-            >
+            <Select.Trigger id="custom-field-type-trigger">
+              {FIELD_TYPE_LABELS[editing.fieldType]}
+            </Select.Trigger>
             <Select.Content>
               <Select.Item value="text" label="Short text" />
               <Select.Item value="textarea" label="Long text" />
@@ -246,9 +246,9 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div class="grid gap-1">
-              <label class="text-sm font-medium" for="custom-field-min-length"
-                >Min length</label
-              >
+              <label class="text-sm font-medium" for="custom-field-min-length">
+                Min length
+              </label>
               <Input
                 id="custom-field-min-length"
                 type="number"
@@ -256,9 +256,9 @@
               />
             </div>
             <div class="grid gap-1">
-              <label class="text-sm font-medium" for="custom-field-max-length"
-                >Max length</label
-              >
+              <label class="text-sm font-medium" for="custom-field-max-length">
+                Max length
+              </label>
               <Input
                 id="custom-field-max-length"
                 type="number"
@@ -269,9 +269,9 @@
         {:else if editing.fieldType === 'number'}
           <div class="grid grid-cols-2 gap-3">
             <div class="grid gap-1">
-              <label class="text-sm font-medium" for="custom-field-min-value"
-                >Min value</label
-              >
+              <label class="text-sm font-medium" for="custom-field-min-value">
+                Min value
+              </label>
               <Input
                 id="custom-field-min-value"
                 type="number"
@@ -279,9 +279,9 @@
               />
             </div>
             <div class="grid gap-1">
-              <label class="text-sm font-medium" for="custom-field-max-value"
-                >Max value</label
-              >
+              <label class="text-sm font-medium" for="custom-field-max-value">
+                Max value
+              </label>
               <Input
                 id="custom-field-max-value"
                 type="number"
@@ -293,9 +293,9 @@
 
         {#if editing.fieldType === 'select' || editing.fieldType === 'multi-select'}
           <div class="grid gap-1">
-            <label class="text-sm font-medium" for="custom-field-options"
-              >Options (one per line)</label
-            >
+            <label class="text-sm font-medium" for="custom-field-options">
+              Options (one per line)
+            </label>
             <textarea
               id="custom-field-options"
               class="min-h-24 w-full rounded-md border bg-background p-2 text-sm"
@@ -310,22 +310,22 @@
               id="custom-field-required"
               bind:checked={editing.required}
             />
-            <label class="text-sm font-normal" for="custom-field-required"
-              >Required</label
-            >
+            <label class="text-sm font-normal" for="custom-field-required">
+              Required
+            </label>
           </div>
           <div class="flex items-center gap-2">
             <Switch id="custom-field-active" bind:checked={editing.active} />
-            <label class="text-sm font-normal" for="custom-field-active"
-              >Active</label
-            >
+            <label class="text-sm font-normal" for="custom-field-active">
+              Active
+            </label>
           </div>
         </div>
 
         <div class="grid gap-1">
-          <label class="text-sm font-medium" for="custom-field-description"
-            >Description</label
-          >
+          <label class="text-sm font-medium" for="custom-field-description">
+            Description
+          </label>
           <Input
             id="custom-field-description"
             bind:value={editing.description}
@@ -363,9 +363,9 @@
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <Button variant="outline" disabled={saving} onclick={close}
-            >Cancel</Button
-          >
+          <Button variant="outline" disabled={saving} onclick={close}>
+            Cancel
+          </Button>
           <Button loading={saving} onclick={save}>Save</Button>
         </div>
       </div>

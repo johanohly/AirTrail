@@ -129,8 +129,10 @@
                     text-anchor="middle"
                     font-size="9"
                     font-weight="700"
-                    fill="#6d28d9">CTR</text
+                    fill="#6d28d9"
                   >
+                    CTR
+                  </text>
                 </svg>
               {:else if option.value === 'airports'}
                 <img

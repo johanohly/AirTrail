@@ -202,9 +202,9 @@
               {#snippet children({ props })}
                 <div class="grid gap-1">
                   <Form.Label>Issuer URL</Form.Label>
-                  <Form.Description
-                    >The URL of the OAuth provider.</Form.Description
-                  >
+                  <Form.Description>
+                    The URL of the OAuth provider.
+                  </Form.Description>
                 </div>
                 <Input
                   bind:value={$formData.issuerUrl}
@@ -572,9 +572,9 @@
             >
               Reset
             </Button>
-            <Form.Button size="sm" disabled={!changes}
-              >Save connection</Form.Button
-            >
+            <Form.Button size="sm" disabled={!changes}>
+              Save connection
+            </Form.Button>
           </div>
         </div>
       </form>
