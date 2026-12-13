@@ -107,6 +107,7 @@
         contained={touchPointer.current ? 'window' : 'container'}
         motion={touchPointer.current ? 'none' : 'spring'}
         portal={false}
+        class="rounded-md border bg-popover text-popover-foreground shadow-md backdrop-blur-none"
       >
         {#snippet children({ data: column })}
           <span class="whitespace-nowrap">{flightCount(column)}</span>
