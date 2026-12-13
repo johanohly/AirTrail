@@ -37,7 +37,9 @@ export const GET: RequestHandler = async ({ params }) => {
   return new Response(fileBuffer, {
     headers: {
       'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // Short-lived: a replaced file keeps its path, and a cached copy keeps
+      // whatever headers it was first served with.
+      'Cache-Control': 'public, max-age=86400',
       // Airline icons may be SVGs with scripts in them. `<img>` never runs
       // those, but opening the URL directly would, on the app's origin.
       'X-Content-Type-Options': 'nosniff',
