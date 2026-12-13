@@ -49,11 +49,13 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
   // A stored secret belongs to one client at one provider. Keeping it after
   // the issuer or client ID changes would send it to whatever token endpoint
-  // the new issuer advertises.
+  // the new issuer advertises. A secret set in the environment can't be
+  // entered here, so it stays the operator's to keep in step.
   if (
     data.clientSecret === undefined &&
     currentConfig?.clientSecret &&
-    providerChanged
+    providerChanged &&
+    !appConfig.envConfigured?.oauth?.clientSecret
   ) {
     setError(
       form,

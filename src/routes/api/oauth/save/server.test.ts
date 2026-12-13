@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
   set: vi.fn(),
+  envConfigured: null as { oauth: Record<string, boolean> } | null,
 }));
 
 vi.mock('$lib/server/authorization/authorize', () => ({
@@ -12,7 +13,9 @@ vi.mock('$lib/server/utils/config', () => ({
   appConfig: {
     get: async () => ({ oauth: mocks.current }),
     set: mocks.set,
-    envConfigured: null,
+    get envConfigured() {
+      return mocks.envConfigured;
+    },
   },
 }));
 
@@ -50,6 +53,7 @@ beforeEach(() => {
     clientSecret: 'stored-secret',
   };
   mocks.set.mockReset().mockResolvedValue(true);
+  mocks.envConfigured = null;
 });
 
 describe('saving the OAuth config', () => {
@@ -71,6 +75,17 @@ describe('saving the OAuth config', () => {
   it('asks for the secret again when the client ID changes', async () => {
     expect((await save({ clientId: 'other' })).type).toBe('failure');
     expect(mocks.set).not.toHaveBeenCalled();
+  });
+
+  it('changes the issuer when the secret comes from the environment', async () => {
+    mocks.envConfigured = { oauth: { clientSecret: true } };
+
+    const result = await save({ issuerUrl: 'https://other.example' });
+
+    expect(result.type).toBe('success');
+    expect(mocks.set.mock.calls[0]![0].oauth.issuerUrl).toBe(
+      'https://other.example',
+    );
   });
 
   it('saves a new issuer with a new secret', async () => {
