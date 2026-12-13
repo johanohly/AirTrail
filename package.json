@@ -60,7 +60,7 @@
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
     "@floating-ui/dom": "^1.8.0",
-    "@formkit/auto-animate": "^0.10.3",
+    "@formkit/auto-animate": "^0.11.0",
     "@humanspeak/svelte-markdown": "^2.4.2",
     "@humanspeak/svelte-virtual-list": "^0.5.16",
     "@internationalized/date": "^3.12.4",
