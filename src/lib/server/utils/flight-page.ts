@@ -5,18 +5,26 @@ import { canListFlights } from '#lib/server/authorization/flight.ts';
 import { trpcServer } from '#lib/server/server.ts';
 
 /**
+ * Returns what a page's server load prefetched, for the client's query cache.
+ * SvelteKit 3 serializes each load's data as soon as that load resolves, so
+ * the root layout's copy goes out before any page has prefetched anything.
+ * Pages that prefetch return this after their queries instead.
+ */
+export const hydratePrefetched = (event: RequestEvent) => ({
+  trpc: trpcServer.hydrateToClient(event),
+});
+
+/**
  * Prefetches the flight list and flight tracks for the map page and its
  * `/flights` and `/statistics` aliases, so the initial render has data ready.
  */
-export const prefetchFlightPageData = async (
-  event: Pick<RequestEvent, 'locals'>,
-): Promise<void> => {
+export const prefetchFlightPageData = async (event: RequestEvent) => {
   if (
-    !event.locals.authorization ||
-    !canListFlights(event.locals.authorization, DEFAULT_FLIGHT_SCOPE)
+    event.locals.authorization &&
+    canListFlights(event.locals.authorization, DEFAULT_FLIGHT_SCOPE)
   ) {
-    return;
+    await trpcServer.flight.list.ssr({ scope: 'mine' });
+    await trpcServer.flightTrack.list.ssr({ scope: 'mine' });
   }
-  await trpcServer.flight.list.ssr({ scope: 'mine' });
-  await trpcServer.flightTrack.list.ssr({ scope: 'mine' });
+  return hydratePrefetched(event);
 };

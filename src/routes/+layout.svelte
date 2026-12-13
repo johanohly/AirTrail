@@ -31,9 +31,11 @@
     }
   });
 
-  const queryClient = data.trpc
-    ? trpc.hydrateFromServer(() => data.trpc!)
-    : undefined;
+  // Pages that prefetch return the filled cache in their own data; see
+  // `hydratePrefetched`.
+  const hydrated = () =>
+    (page.data as { trpc?: typeof data.trpc }).trpc ?? data.trpc!;
+  const queryClient = data.trpc ? trpc.hydrateFromServer(hydrated) : undefined;
 
   onMount(() => {
     // Register the service worker so its precache + runtime map caching take
