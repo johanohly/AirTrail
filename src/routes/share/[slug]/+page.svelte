@@ -192,6 +192,7 @@
       {filters}
       showFilters={false}
       showCountryStats={false}
+      showReasons={false}
       onOpenFlight={shareSettings.showFlightList
         ? openSharedFlightInList
         : undefined}

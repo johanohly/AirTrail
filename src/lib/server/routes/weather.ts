@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { db } from '$lib/db';
+import { isPublicDemo } from '$lib/server/demo/mode';
 import { authedProcedure, router } from '$lib/server/trpc';
 import { getParsedMetar } from '$lib/server/utils/metar';
 
@@ -8,6 +9,9 @@ export const weatherRouter = router({
   getMetar: authedProcedure
     .input(z.string().regex(/^[A-Za-z][A-Za-z0-9]{3}$/))
     .query(async ({ ctx, input }) => {
+      // Demo visitors are anonymous, so they don't get to drive outbound requests.
+      if (isPublicDemo()) return null;
+
       // Restrict to ICAOs referenced by an actual flight to limit outbound
       // fetches and prevent enumeration of arbitrary station codes.
       const referenced = await db

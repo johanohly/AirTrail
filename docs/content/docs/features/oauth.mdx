@@ -32,6 +32,7 @@ To configure OAuth authentication in AirTrail, either open **Settings → OAuth*
 The same settings are available in both the `.env` file and the settings page.
 On startup, AirTrail will check the `.env` file for OAuth settings and use them if they are present.
 Settings that are configured in the `.env` file will not be editable in the settings page.
+Only the owner can change the issuer URL and client ID, since whoever picks the provider decides who can sign in as which user.
 
 | Setting            | Env. Var. Name                     | Default              | Description                                                                                                                                                   |
 | ------------------ | ---------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

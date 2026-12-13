@@ -180,6 +180,9 @@ const validateValueType = (
   return null;
 };
 
+/** Longest value tested against an admin-defined pattern. */
+const MAX_REGEX_INPUT_LENGTH = 1000;
+
 const validateRules = (
   definition: ValueDefinition,
   value: unknown,
@@ -188,15 +191,6 @@ const validateRules = (
   if (!validation) return null;
 
   if (isTextLike(definition.fieldType) && typeof value === 'string') {
-    if (validation.regex) {
-      try {
-        if (!new RegExp(validation.regex).test(value)) {
-          return 'Does not match the required pattern';
-        }
-      } catch {
-        return 'Uses an invalid validation pattern';
-      }
-    }
     if (
       typeof validation.minLength === 'number' &&
       value.length < validation.minLength
@@ -208,6 +202,21 @@ const validateRules = (
       value.length > validation.maxLength
     ) {
       return `Must be at most ${validation.maxLength} characters`;
+    }
+    if (validation.regex) {
+      // Any user can read the pattern and pick the value, and a backtracking
+      // pattern on a long value blocks the server for everyone. Lengths are
+      // checked first for that reason, and longer values fail closed.
+      if (value.length > MAX_REGEX_INPUT_LENGTH) {
+        return `Must be at most ${MAX_REGEX_INPUT_LENGTH} characters to match the required pattern`;
+      }
+      try {
+        if (!new RegExp(validation.regex).test(value)) {
+          return 'Does not match the required pattern';
+        }
+      } catch {
+        return 'Uses an invalid validation pattern';
+      }
     }
   }
 

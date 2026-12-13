@@ -12,6 +12,21 @@ export const ALLOWED_IMAGE_TYPES = [
 export const ALLOWED_IMAGE_EXTENSIONS = ['.png', '.jpg', '.svg', '.webp'];
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
+/*
+ * Relative paths reach the upload manager from request URLs and from stored
+ * `iconPath` values, so every file operation resolves them here and refuses
+ * anything that lands outside the upload root.
+ */
+export const resolveUploadPath = (
+  root: string,
+  relativePath: string,
+): string | null => {
+  const base = path.resolve(root);
+  const fullPath = path.resolve(base, relativePath);
+  const prefix = base.endsWith(path.sep) ? base : base + path.sep;
+  return fullPath.startsWith(prefix) ? fullPath : null;
+};
+
 class UploadManager {
   #uploadLocation: string | null = null;
   #isConfigured: boolean = false;
@@ -65,7 +80,7 @@ class UploadManager {
 
   getFilePath(relativePath: string): string | null {
     if (!this.#uploadLocation) return null;
-    return path.join(this.#uploadLocation, relativePath);
+    return resolveUploadPath(this.#uploadLocation, relativePath);
   }
 
   async saveFile(
@@ -74,7 +89,8 @@ class UploadManager {
   ): Promise<boolean> {
     if (!this.#isReady || !this.#uploadLocation) return false;
 
-    const fullPath = path.join(this.#uploadLocation, relativePath);
+    const fullPath = resolveUploadPath(this.#uploadLocation, relativePath);
+    if (!fullPath) return false;
     const dir = path.dirname(fullPath);
 
     // Ensure directory exists
@@ -89,8 +105,8 @@ class UploadManager {
   async deleteFile(relativePath: string): Promise<boolean> {
     if (!this.#isReady || !this.#uploadLocation) return false;
 
-    const fullPath = path.join(this.#uploadLocation, relativePath);
-    if (fs.existsSync(fullPath)) {
+    const fullPath = resolveUploadPath(this.#uploadLocation, relativePath);
+    if (fullPath && fs.existsSync(fullPath)) {
       fs.unlinkSync(fullPath);
       return true;
     }
@@ -98,8 +114,8 @@ class UploadManager {
   }
 
   fileExists(relativePath: string): boolean {
-    if (!this.#uploadLocation) return false;
-    return fs.existsSync(path.join(this.#uploadLocation, relativePath));
+    const fullPath = this.getFilePath(relativePath);
+    return fullPath !== null && fs.existsSync(fullPath);
   }
 }
 

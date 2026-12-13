@@ -32,6 +32,13 @@ export const isCrossSiteFormPost = (request: {
 }) => {
   if (CSRF_EXEMPT_PATHS.has(request.pathname)) return false;
   if (!MUTATING_METHODS.has(request.method)) return false;
-  if (!FORM_CONTENT_TYPES.has(mediaType(request.contentType))) return false;
+  const type = mediaType(request.contentType);
+  // A bodyless `fetch` or `sendBeacon` needs no preflight either. Browsers
+  // always send an Origin with these, so a missing one marks a non-browser
+  // client, such as a bearer-token `DELETE`, which has no cookie to borrow.
+  if (type === '') {
+    return request.origin !== null && request.origin !== request.expectedOrigin;
+  }
+  if (!FORM_CONTENT_TYPES.has(type)) return false;
   return request.origin !== request.expectedOrigin;
 };

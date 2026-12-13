@@ -28,6 +28,13 @@ import { isCompletedFlight } from '$lib/utils/data/flight-timeline';
 import type { ErrorActionResult } from '$lib/utils/forms';
 import { baseShareSchema, type shareSchema } from '$lib/zod/share';
 
+type SharedPassenger = Pick<
+  FlightPassenger,
+  'seat' | 'seatClass' | 'seatNumber'
+> & {
+  user: Pick<NonNullable<FlightPassenger['user']>, 'displayName'> | null;
+};
+
 // Use complete objects instead of individual field properties
 interface SanitizedFlight {
   id: number;
@@ -37,9 +44,8 @@ interface SanitizedFlight {
   manualDistance: number | null;
   sortKey: number | null;
   trackDistance: number | null;
-  flightReason: string | null;
   aircraftReg: string | null;
-  passengers: FlightPassenger[];
+  passengers: SharedPassenger[];
   // Conditionally included fields based on privacy settings
   flightNumber?: string | null;
   airline?: Airline | null;
@@ -137,6 +143,9 @@ const assertSlugAvailable = async (slug: string, exceptId?: number) => {
   if (exceptId !== undefined) query = query.where('id', '!=', exceptId);
   if (await query.executeTakeFirst()) throw new ShareSlugTakenError();
 };
+
+/** Every time is a full timestamp, so it would reveal a hidden date. */
+const sharesTimes = (share: PublicShare) => share.showTimes && share.showDates;
 
 /** Tracks are drawn on the map, so they cannot be shown without it. */
 const withTrackInvariant = <T extends Partial<ShareValues>>(
@@ -314,7 +323,7 @@ export async function getPublicShareData(slug: string) {
             sourceFormat: row.sourceFormat,
             sourceName: row.sourceName,
           },
-          { includeTimes: share.showTimes },
+          { includeTimes: sharesTimes(share) },
         ),
       ];
     }),
@@ -370,15 +379,15 @@ export function sanitizeFlightData(
   share: PublicShare,
 ): SanitizedFlight[] {
   return flights.map((flight) => {
-    // Create sanitized passengers array (only include user's passengers, remove sensitive data)
     const userPassengers = flight.passengers
       .filter((passenger) => passenger.userId === share.userId)
-      .map((passenger) => ({
-        ...passenger,
+      .map((passenger): SharedPassenger => ({
+        user: passenger.user
+          ? { displayName: passenger.user.displayName }
+          : null,
         seat: share.showSeat ? passenger.seat : null,
         seatClass: share.showSeat ? passenger.seatClass : null,
         seatNumber: share.showSeat ? passenger.seatNumber : null,
-        userId: passenger.userId,
       }));
 
     const sanitized: SanitizedFlight = {
@@ -390,7 +399,6 @@ export function sanitizeFlightData(
       sortKey: flight.sortKey,
       trackDistance:
         share.showMap && share.showTracks ? flight.trackDistance : null,
-      flightReason: userPassengers[0]?.flightReason ?? null,
       aircraftReg: share.showAircraft ? flight.aircraftReg : null,
       passengers: userPassengers,
     };
@@ -408,7 +416,7 @@ export function sanitizeFlightData(
       sanitized.aircraft = flight.aircraft;
     }
 
-    if (share.showTimes) {
+    if (sharesTimes(share)) {
       sanitized.departure = flight.departure;
       sanitized.arrival = flight.arrival;
       sanitized.departureScheduled = flight.departureScheduled;

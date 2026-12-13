@@ -4,12 +4,13 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 import type { RequestHandler } from './$types';
 
 import { db } from '$lib/db';
+import { lucia } from '$lib/server/auth';
 import { isPublicDemo } from '$lib/server/demo/mode';
-import { getUserPasswordHash } from '$lib/server/utils/auth';
+import { createSession, getUserPasswordHash } from '$lib/server/utils/auth';
 import { hashArgon2, verifyArgon2 } from '$lib/server/utils/hash';
 import { editPasswordSchema } from '$lib/zod/user';
 
-export const POST: RequestHandler = async ({ locals, request }) => {
+export const POST: RequestHandler = async ({ cookies, locals, request }) => {
   const form = await superValidate(request, zod(editPasswordSchema));
   if (!form.valid) return actionResult('failure', { form });
   // The demo's account switcher finds accounts by password.
@@ -57,6 +58,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     form.message = { type: 'error', text: 'Failed to update password' };
     return actionResult('failure', { form });
   }
+
+  // Changing the password is how a user locks out someone who learned the old
+  // one, so every session goes. The caller gets a fresh one.
+  await lucia.invalidateUserSessions(user.id);
+  await createSession(lucia, user.id, cookies);
 
   form.message = {
     type: 'success',

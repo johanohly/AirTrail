@@ -12,6 +12,7 @@ import {
   resolveFlightScope,
 } from '$lib/flight-scope';
 import { attachFlightCustomFieldValues } from '$lib/server/utils/custom-fields';
+import { isPublicDemo } from '$lib/server/demo/mode';
 import { moveFlight } from '$lib/server/utils/flight-move';
 import {
   createFlight,
@@ -52,6 +53,9 @@ export const flightRouter = router({
       }),
     )
     .query(async ({ input }) => {
+      // Demo visitors are anonymous, so they don't get to drive outbound requests.
+      if (isPublicDemo()) return [];
+
       const results = await getFlightRoute(input.flightNumber, {
         // @ts-expect-error - We know the date string is a full ISO datetime string
         date: input.date ? parseISO(input.date.split('T')[0]) : undefined,
@@ -87,6 +91,7 @@ export const flightRouter = router({
   lookupAircraftByReg: authedProcedure
     .input(z.string())
     .query(async ({ input }) => {
+      if (isPublicDemo()) return null;
       return await getAircraftFromReg(input);
     }),
   list: authedProcedure
@@ -222,7 +227,7 @@ export const flightRouter = router({
         mode: z.enum(['personal', 'restore']).default('personal'),
       }),
     )
-    .mutation(async ({ ctx: { user, authorization }, input }) => {
+    .mutation(async ({ ctx: { authorization }, input }) => {
       for (const flight of input.flights) {
         const dateError = validateFlightDates(flight);
         if (dateError) {
@@ -240,7 +245,7 @@ export const flightRouter = router({
 
       return await createManyFlights(
         input.flights,
-        user.id,
+        authorization,
         input.dedupe ?? true,
         input.mode,
       );

@@ -17,7 +17,7 @@
   let result: { cols: string[]; rows: any[] } | { error: string } | null =
     $state(null);
   const execute = async () => {
-    result = await api.sql.execute.query(query);
+    result = await api.sql.execute.mutate(query);
   };
 </script>
 

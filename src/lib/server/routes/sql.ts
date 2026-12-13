@@ -9,7 +9,7 @@ import { permissionProcedure, router } from '$lib/server/trpc';
 export const sqlRouter = router({
   execute: permissionProcedure('tools.sql.execute')
     .input(z.string())
-    .query(async ({ input }) => {
+    .mutation(async ({ input }) => {
       // The permission is never granted in a demo; this also covers the owner.
       if (isPublicDemo()) throw new TRPCError({ code: 'FORBIDDEN' });
       try {

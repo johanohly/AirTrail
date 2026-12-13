@@ -1,5 +1,10 @@
 import { error } from '@sveltejs/kit';
-import { actionResult, type Infer, superValidate } from 'sveltekit-superforms';
+import {
+  actionResult,
+  type Infer,
+  setError,
+  superValidate,
+} from 'sveltekit-superforms';
 import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
@@ -25,6 +30,39 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   // Don't overwrite clientSecret if it's not provided
   if (!data.clientSecret && currentConfig) {
     data.clientSecret = undefined;
+  }
+
+  const providerChanged =
+    (data.issuerUrl ?? '') !== (currentConfig?.issuerUrl ?? '') ||
+    (data.clientId ?? '') !== (currentConfig?.clientId ?? '');
+
+  // SSO logins trust whichever user the provider names, so whoever picks the
+  // provider can sign in as anyone, the owner included.
+  if (providerChanged && !locals.authorization.isOwner) {
+    setError(
+      form,
+      'issuerUrl',
+      'Only the owner can change the issuer URL or client ID',
+    );
+    return actionResult('failure', { form });
+  }
+
+  // A stored secret belongs to one client at one provider. Keeping it after
+  // the issuer or client ID changes would send it to whatever token endpoint
+  // the new issuer advertises. A secret set in the environment can't be
+  // entered here, so it stays the operator's to keep in step.
+  if (
+    data.clientSecret === undefined &&
+    currentConfig?.clientSecret &&
+    providerChanged &&
+    !appConfig.envConfigured?.oauth?.clientSecret
+  ) {
+    setError(
+      form,
+      'clientSecret',
+      'Enter the client secret again after changing the issuer or client ID',
+    );
+    return actionResult('failure', { form });
   }
 
   for (const key in data) {

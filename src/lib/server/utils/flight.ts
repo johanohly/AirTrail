@@ -414,6 +414,14 @@ export const saveFlightAggregate = async (
   }
 
   return db.transaction().execute(async (trx) => {
+    // Lock the row so a concurrent passenger removal commits before the
+    // participation check reads, and a removed passenger can't re-add itself.
+    await trx
+      .selectFrom('flight')
+      .select('id')
+      .where('id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
     const existing = await getFlightPrimitive(trx, id);
     if (!existing) throw new AuthorizationError('Flight not found', 404);
     const ownership = await flightOwnership(authorization.userId, id, trx);
@@ -790,7 +798,7 @@ const signature = (f: CreateFlight) => {
  */
 export const createManyFlights = async (
   data: CreateFlight[],
-  userId: string,
+  authorization: AuthorizationContext,
   dedupe = true,
   mode: FlightImportMode = 'personal',
 ): Promise<{
@@ -798,6 +806,7 @@ export const createManyFlights = async (
   updatedFlights: number;
   attachedPassengers: number;
 }> => {
+  const { userId } = authorization;
   if (!dedupe) {
     const insertedFlights = data.length;
     const attachedPassengers = data.reduce(
@@ -877,7 +886,16 @@ export const createManyFlights = async (
     const existingFlight = existingBySig.get(key);
     if (existingFlight) {
       const existingId = existingFlight.id;
-      if (f.track) {
+      // A personal import may only enrich a matched flight the importer could
+      // edit. Without that it still deduplicates, but leaves the flight alone.
+      const canEnrich =
+        mode === 'restore' ||
+        canAccessResolvedOwnership(
+          authorization,
+          'update',
+          userPassengerByFlight.has(existingId) ? 'own' : 'any',
+        );
+      if (canEnrich && f.track) {
         tracksToUpsert.push({
           flightId: existingId,
           track: f.track,
@@ -887,10 +905,9 @@ export const createManyFlights = async (
           },
         });
       }
-      const referenceUpdate = getMissingFlightReferenceUpdate(
-        existingFlight,
-        f,
-      );
+      const referenceUpdate = canEnrich
+        ? getMissingFlightReferenceUpdate(existingFlight, f)
+        : null;
       if (referenceUpdate) {
         referenceUpdates.push({
           flightId: existingId,

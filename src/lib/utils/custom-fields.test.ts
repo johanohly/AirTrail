@@ -25,6 +25,30 @@ const definition = (
 });
 
 describe('validateCustomFieldValue', () => {
+  it('checks length before running the pattern', () => {
+    const field = definition({
+      fieldType: 'text',
+      required: false,
+      validationJson: { maxLength: 10, regex: '^(a+)+$' },
+    });
+
+    expect(validateCustomFieldValue(field, 'a'.repeat(40) + '!')).toBe(
+      'Must be at most 10 characters',
+    );
+  });
+
+  it('does not run the pattern on very long values', () => {
+    const field = definition({
+      fieldType: 'textarea',
+      required: false,
+      validationJson: { regex: '^(a+)+$' },
+    });
+
+    expect(validateCustomFieldValue(field, 'a'.repeat(5000) + '!')).toBe(
+      'Must be at most 1000 characters to match the required pattern',
+    );
+  });
+
   it('uses the same multi-select policy for every caller', () => {
     const field = definition();
 
@@ -44,7 +68,7 @@ describe('validateCustomFieldValue', () => {
           fieldType: 'text',
           validationJson: { minLength: 3, regex: '^[A-Z]+$' },
         }),
-        'ab',
+        'abc',
       ),
     ).toBe('Does not match the required pattern');
     expect(

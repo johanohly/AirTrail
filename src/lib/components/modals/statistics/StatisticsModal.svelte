@@ -69,6 +69,7 @@
     showFilters = true,
     seatUserId,
     showCountryStats = true,
+    showReasons = true,
     onOpenFlight,
     onOpenAirport,
   }: {
@@ -80,6 +81,8 @@
     showFilters?: boolean;
     seatUserId?: string;
     showCountryStats?: boolean;
+    // Shares leave flight reasons out, so the list would only say "No Data".
+    showReasons?: boolean;
     onOpenFlight?: (flightId: number) => void;
     onOpenAirport?: (airportId: number) => void;
   } = $props();
@@ -631,7 +634,9 @@
           class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-10"
         >
           {@render lists(
-            ['seat-class', 'seat', 'reason', 'seat-numbers'],
+            showReasons
+              ? ['seat-class', 'seat', 'reason', 'seat-numbers']
+              : ['seat-class', 'seat', 'seat-numbers'],
             'lg:grid-cols-1 lg:content-start lg:self-start',
           )}
           <SeatMap

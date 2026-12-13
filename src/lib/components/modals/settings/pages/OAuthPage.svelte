@@ -10,6 +10,7 @@
   import { PageHeader } from '.';
 
   import { invalidateAll } from '$app/navigation';
+  import { page } from '$app/state';
   import { Locked } from '$lib/components/helpers';
   import * as Alert from '$lib/components/ui/alert';
   import { Badge } from '$lib/components/ui/badge';
@@ -39,6 +40,7 @@
     | { kind: 'error'; message: string };
 
   let { dirty = $bindable(false) }: { dirty?: boolean } = $props();
+  const isOwner = $derived(page.data.authorization?.isOwner ?? false);
   let activeSection = $state('connection');
   let mappingDirty = $state(false);
   let connectionTest = $state<ConnectionTestState>({ kind: 'idle' });
@@ -189,8 +191,11 @@
           </Form.Field>
         </Locked>
         <Locked
-          locked={appConfig.envConfigured?.oauth?.issuerUrl ?? false}
-          tooltip={lockedTooltip}
+          locked={(appConfig.envConfigured?.oauth?.issuerUrl ?? false) ||
+            !isOwner}
+          tooltip={appConfig.envConfigured?.oauth?.issuerUrl
+            ? lockedTooltip
+            : ownerOnlyTooltip}
         >
           <Form.Field {form} name="issuerUrl">
             <Form.Control>
@@ -212,8 +217,11 @@
           </Form.Field>
         </Locked>
         <Locked
-          locked={appConfig.envConfigured?.oauth?.clientId ?? false}
-          tooltip={lockedTooltip}
+          locked={(appConfig.envConfigured?.oauth?.clientId ?? false) ||
+            !isOwner}
+          tooltip={appConfig.envConfigured?.oauth?.clientId
+            ? lockedTooltip
+            : ownerOnlyTooltip}
         >
           <Form.Field {form} name="clientId">
             <Form.Control>
@@ -581,6 +589,10 @@
     </Tabs.Content>
   </Tabs.Root>
 </PageHeader>
+
+{#snippet ownerOnlyTooltip()}
+  <p>Only the owner can change the provider.</p>
+{/snippet}
 
 {#snippet lockedTooltip()}
   <p>

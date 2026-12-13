@@ -148,7 +148,9 @@ export const validateAndSaveAirline = async (
         icao: airline.icao,
         iata: airline.iata,
         sourceId: null,
-        iconPath: airline.iconPath ?? null,
+        // Icons are only set through the upload endpoint, which picks the
+        // path itself. A client-supplied path would later be deleted as-is.
+        iconPath: null,
       });
     } catch (_) {
       return {
