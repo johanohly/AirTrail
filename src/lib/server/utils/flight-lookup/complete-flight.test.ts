@@ -323,4 +323,10 @@ describe('findStoredFlightMatch', () => {
     expect(match.kind === 'match' && match.result.aircraft).toBe(a330);
     expect(mocks.getAircraftFromReg).toHaveBeenCalledWith('LN-RKH');
   });
+
+  it('asks for the aircraft of a registration once', async () => {
+    mocks.getFlightRoute.mockResolvedValue([result({ aircraft: null })]);
+    await findStoredFlightMatch(stored());
+    expect(mocks.getAircraftFromReg).toHaveBeenCalledTimes(1);
+  });
 });

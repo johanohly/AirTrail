@@ -5,7 +5,6 @@ import { FlightLookupError } from './errors';
 import {
   findFlights,
   matchesRoute,
-  withAircraftFromReg,
   type FlightLookupResultItem,
 } from './flight-lookup';
 
@@ -31,7 +30,9 @@ export type FlightLookupMatch =
 
 /*
  * Looks a stored flight up by its own flight number, date and route. Only a
- * result on its route counts, so the caller never has to pick one.
+ * result on its route counts, so the caller never has to pick one. A single
+ * route match is the only result `findFlights` returns, so it already carries
+ * the aircraft from its registration.
  */
 export const findStoredFlightMatch = async (
   flight: LookupTarget,
@@ -53,7 +54,7 @@ export const findStoredFlightMatch = async (
   const [match] = matches;
   if (!match) return { kind: 'none' };
   if (matches.length > 1) return { kind: 'ambiguous', count: matches.length };
-  return { kind: 'match', result: await withAircraftFromReg(match) };
+  return { kind: 'match', result: match };
 };
 
 const TIME_FIELDS = [
