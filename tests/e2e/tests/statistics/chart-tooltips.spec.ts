@@ -21,6 +21,9 @@ async function openStatistics(page: Page) {
   }
   await login(page, user);
   await page.getByTestId('statistics-button').click();
+  // The click leaves the pointer where the button was, which on a phone can
+  // be over a chart in the modal and open a second tooltip there.
+  await page.mouse.move(0, 0);
 }
 
 // Visibility assertions alone do not detect a tooltip behind the modal.

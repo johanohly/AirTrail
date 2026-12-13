@@ -19,11 +19,13 @@
   import { ListFlightsModal, StatisticsModal } from '$lib/components/modals';
   import FlightsOnboarding from '$lib/components/onboarding/FlightsOnboarding.svelte';
   import { createFlightNavigator } from '$lib/flight-navigation';
+  import { matchesTimeView } from '$lib/flight-time-view';
   import { includeFocusedFlightInList } from '$lib/flight-visibility';
   import { waitForModalHistoryIdle } from '$lib/components/ui/modal/modal-history';
   import {
     closeMapDetails,
     flightScopeState,
+    flightTimeViewState,
     focusFlightInList,
     mapDetailsState,
     openAirportDetails,
@@ -127,12 +129,38 @@
     }
   });
 
+  const timeView = $derived(flightTimeViewState.current);
+
+  // Taken again whenever the view, the flights or what's on screen changes, so
+  // a flight that lands while the page is open moves over without a refetch.
+  let returnedToPage = $state(0);
+  const timeViewNow = $derived.by(() => {
+    void [
+      timeView,
+      flights,
+      openModalsState.listFlights,
+      openModalsState.statistics,
+      returnedToPage,
+    ];
+    return new Date();
+  });
+
+  const inTimeView = $derived(
+    timeView === 'all' ? null : matchesTimeView(timeView, timeViewNow),
+  );
+
+  const flightsInTimeView = $derived(
+    inTimeView ? flights.filter(inTimeView) : flights,
+  );
+
   const filteredFlights = $derived(
-    flights.filter(flightMatcher(filters, { seatUserId: effectiveSeatUserId })),
+    flightsInTimeView.filter(
+      flightMatcher(filters, { seatUserId: effectiveSeatUserId }),
+    ),
   );
 
   const filteredDrilldownFlights = $derived(
-    flights.filter(
+    flightsInTimeView.filter(
       flightMatcher(filters, { seatUserId: effectiveSeatUserId, tempFilters }),
     ),
   );
@@ -228,6 +256,15 @@
   };
 
   onMount(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') returnedToPage += 1;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () =>
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+  });
+
+  onMount(() => {
     restoreViewFromPath();
     // Browser forward can land on the entry of a modal that has since been
     // closed, leaving a view path in the address bar with no modal open.
@@ -263,6 +300,8 @@
     bind:tempFilters
     {flights}
     filteredFlights={drilldownFlights}
+    {timeView}
+    referenceTime={timeViewNow}
     {focusedFlightOutsideFilters}
     {deleteFlight}
     {moveFlight}
@@ -275,6 +314,8 @@
     bind:open={openModalsState.statistics}
     {flights}
     {filteredFlights}
+    {timeView}
+    inTimeView={inTimeView ?? undefined}
     bind:filters
     visitedCountries={showCountryStats ? visitedCountriesData : []}
     seatUserId={effectiveSeatUserId}
@@ -289,6 +330,7 @@
     {flights}
     {filteredFlights}
     {flightTracks}
+    {timeView}
     onNavigate={navigateFlights}
   />
   <MapDetailsPane

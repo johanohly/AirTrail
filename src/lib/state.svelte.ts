@@ -6,6 +6,11 @@ import {
 import type { ClientAppConfig, FullAppConfig } from '$lib/server/utils/config';
 import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '$lib/flight-scope';
 import {
+  readFlightTimeView,
+  writeFlightTimeView,
+  type FlightTimeView,
+} from '$lib/flight-time-view';
+import {
   mapPreferences,
   type RouteDisplayMode,
 } from '$lib/map/map-preferences.svelte';
@@ -183,6 +188,15 @@ export const flightScopeState = $state<{
 
 export const setFlightScope = (scope: FlightScope) => {
   flightScopeState.current = scope;
+};
+
+export const flightTimeViewState = $state<{ current: FlightTimeView }>({
+  current: readFlightTimeView(),
+});
+
+export const setFlightTimeView = (view: FlightTimeView) => {
+  flightTimeViewState.current = view;
+  writeFlightTimeView(view);
 };
 
 /* The user whose seats the shown flights are about, or none for all users. */

@@ -124,6 +124,7 @@
     tempFilters = $bindable(),
     onNavigate,
     hoverEnabled = true,
+    fadeFutureRoutes = true,
   }: {
     flights: FlightData[];
     flightArcs: FlightArc[];
@@ -131,6 +132,8 @@
     tempFilters?: TempFilters;
     onNavigate?: NavigateFlights;
     hoverEnabled?: boolean;
+    /** Off when every route shown is a future one, so none of them is faint. */
+    fadeFutureRoutes?: boolean;
   } = $props();
 
   const visitedAirports = $derived.by(() => {
@@ -485,7 +488,7 @@
 
   const getBaseArcColor = (point: 'source' | 'target') => {
     return (d: FlightArc): Color => {
-      if (d.exclusivelyFuture) {
+      if (d.exclusivelyFuture && fadeFutureRoutes) {
         return FUTURE_COLOR;
       }
       if (mapPreferences.arcColor === 'byFrequency') {
@@ -634,6 +637,7 @@
         selectedRoute,
         mapPreferences.arcColor,
         arcFrequencyPercentileByRoute,
+        fadeFutureRoutes,
       ],
       getTargetColor: [
         hoveredArc,
@@ -643,6 +647,7 @@
         selectedRoute,
         mapPreferences.arcColor,
         arcFrequencyPercentileByRoute,
+        fadeFutureRoutes,
       ],
       getWidth: [
         mapPreferences.arcThickness,
@@ -767,6 +772,7 @@
                 selectedRoute,
                 mapPreferences.arcColor,
                 arcFrequencyPercentileByRoute,
+                fadeFutureRoutes,
               ],
               altitudeColor: [
                 hoveredArc,
