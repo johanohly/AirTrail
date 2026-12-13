@@ -9,6 +9,7 @@ import {
   addDays,
 } from 'date-fns';
 
+import { FlightLookupError } from './errors';
 import type {
   FlightLookupProviderOptions,
   FlightLookupResult,
@@ -128,7 +129,10 @@ export async function getFlightRoute(
 
   const date = opts?.date;
   if (date && !isValidDateWithin365(date)) {
-    throw new Error('Date must be within 365 days of today');
+    throw new FlightLookupError(
+      'invalid_date',
+      'Date must be within 365 days of today',
+    );
   }
 
   let path: string;
@@ -148,7 +152,7 @@ export async function getFlightRoute(
   const resp = await fetchAeroDataBox(path);
 
   if (resp.status === 204) {
-    throw new Error('No matching flights found');
+    throw new FlightLookupError('not_found', 'No matching flights found');
   }
   if (!resp.ok) {
     console.error('Failed to fetch flight data:', resp.statusText);
@@ -157,7 +161,7 @@ export async function getFlightRoute(
 
   const data = (await resp.json()) as AedbxFlight[];
   if (!Array.isArray(data) || data.length === 0) {
-    throw new Error('No matching flights found');
+    throw new FlightLookupError('not_found', 'No matching flights found');
   }
 
   const result: FlightLookupResult = [];

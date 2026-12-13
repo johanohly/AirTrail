@@ -10,10 +10,11 @@ vi.mock('#lib/db/index.ts', () => ({ db: {} }));
 vi.mock('#lib/server/demo/mode.ts', () => ({
   isPublicDemo: mocks.isPublicDemo,
 }));
-vi.mock('#lib/server/utils/flight-lookup/flight-lookup.ts', () => ({
-  getFlightRoute: mocks.getFlightRoute,
+vi.mock('#lib/server/utils/config.ts', () => ({
+  appConfig: { get: async () => ({ integrations: { aeroDataBoxKey: 'key' } }) },
 }));
 vi.mock('#lib/server/utils/flight-lookup/aerodatabox.ts', () => ({
+  getFlightRoute: mocks.getFlightRoute,
   getAircraftFromReg: mocks.getAircraftFromReg,
 }));
 

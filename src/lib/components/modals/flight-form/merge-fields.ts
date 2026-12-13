@@ -1,6 +1,7 @@
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
 
+import type { FetchedSources } from '#lib/flight-lookup/fetched-times.ts';
 import {
   formatTimeValue,
   mergeTimeWithDate,
@@ -68,47 +69,12 @@ export type LookupResultLike = {
   arrivalGate?: string | null;
 };
 
-/** The timezone-aware datetimes the lookup actually contributes to the form. */
-export type FetchedSources = {
-  departure: TZDate | null;
-  arrival: TZDate | null;
-  departureScheduled: TZDate | null;
-  arrivalScheduled: TZDate | null;
-  takeoffActual: TZDate | null;
-  landingActual: TZDate | null;
-};
-
 export type MergePlan = {
   states: MergeFieldState[];
   buildPatch: (choices: MergeChoices) => Partial<FlightFormData>;
 };
 
 export const FORM_DATE_FORMAT = "yyyy-MM-dd'T'00:00:00.000'Z'";
-
-/**
- * Resolve which datetimes the lookup provides, mirroring the guards used when
- * applying: actual times are only used for non-future flights that have both a
- * departure and an arrival; scheduled times fall back to the lookup time for
- * future flights. Takeoff and landing need no guard, since the server only
- * returns them once they happened.
- */
-export function getFetchedSources(
-  result: LookupResultLike,
-  isFuture: boolean,
-): FetchedSources {
-  const actualAvailable = !!(result.departure && result.arrival && !isFuture);
-
-  return {
-    departure: actualAvailable ? result.departure : null,
-    arrival: actualAvailable ? result.arrival : null,
-    departureScheduled:
-      result.departureScheduled ?? (isFuture ? result.departure : null),
-    arrivalScheduled:
-      result.arrivalScheduled ?? (isFuture ? result.arrival : null),
-    takeoffActual: result.takeoffActual ?? null,
-    landingActual: result.landingActual ?? null,
-  };
-}
 
 const isPresent = (value: string | null | undefined): boolean =>
   value !== null && value !== undefined && value.trim() !== '';

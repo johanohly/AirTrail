@@ -453,6 +453,31 @@ export const saveFlightAggregate = async (
   });
 };
 
+type DurationAirport = { id: number; lat: number; lon: number };
+
+/** Seconds from departure to arrival, or an estimate from the distance. */
+export const flightDuration = ({
+  from,
+  to,
+  departure,
+  arrival,
+}: {
+  from: DurationAirport;
+  to: DurationAirport;
+  departure?: Date | null;
+  arrival?: Date | null;
+}): number | null => {
+  if (departure && arrival) return differenceInSeconds(arrival, departure);
+  // Between the same airport there is no distance to estimate from.
+  if (from.id === to.id) return null;
+  return estimateFlightDuration(
+    distanceBetween(
+      { lon: from.lon, lat: from.lat },
+      { lon: to.lon, lat: to.lat },
+    ) / 1000,
+  );
+};
+
 type FlightFormValues = {
   values: CreateFlight;
   customFields: Record<string, unknown>;
@@ -513,14 +538,7 @@ export const flightValuesFromForm = (
       return pathError('departure', 'Too far in the past');
     }
 
-    let duration: number | null = null;
-    if (from.id !== to.id) {
-      const fromLonLat = { lon: from.lon, lat: from.lat };
-      const toLonLat = { lon: to.lon, lat: to.lat };
-      duration = estimateFlightDuration(
-        distanceBetween(fromLonLat, toLonLat) / 1000,
-      );
-    }
+    const duration = flightDuration({ from, to });
 
     const values = {
       from,
@@ -683,17 +701,7 @@ export const flightValuesFromForm = (
     );
   }
 
-  let duration: number | null = null;
-  if (departure && arrival) {
-    duration = differenceInSeconds(arrival, departure);
-  } else if (from.id !== to.id) {
-    // if the airports are the same, the duration can't be calculated
-    const fromLonLat = { lon: from.lon, lat: from.lat };
-    const toLonLat = { lon: to.lon, lat: to.lat };
-    duration = estimateFlightDuration(
-      distanceBetween(fromLonLat, toLonLat) / 1000,
-    );
-  }
+  const duration = flightDuration({ from, to, departure, arrival });
 
   const values = {
     from,

@@ -16,6 +16,11 @@
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
   import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import {
+    getFetchedSources,
+    isFutureLookupResult,
+  } from '#lib/flight-lookup/fetched-times.ts';
+  import { getLookupDate } from '#lib/flight-lookup/lookup-date.ts';
   import { appConfig } from '#lib/state.svelte.ts';
   import { api } from '#lib/trpc/index.ts';
   import {
@@ -28,12 +33,10 @@
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
     buildMergePlan,
-    getFetchedSources,
     isConflict,
     type MergeChoices,
     type MergeField,
   } from './merge-fields';
-  import { getLookupDate } from './lookup-date';
 
   const prefs = $derived(getPreferences(page.data.user));
 
@@ -100,20 +103,8 @@
     lookupResults = null;
   }
 
-  function isFutureFlight(result: LookupResult): boolean {
-    const referenceDate =
-      result.departureScheduled ??
-      result.departure ??
-      result.arrivalScheduled ??
-      result.arrival ??
-      null;
-
-    if (!referenceDate) return false;
-    return referenceDate.getTime() > Date.now();
-  }
-
   function getPreferredTimetableTab(result: LookupResult): TimetableTab | null {
-    const futureFlight = isFutureFlight(result);
+    const futureFlight = isFutureLookupResult(result);
     const hasActualTimes = !!(
       result.departure &&
       result.arrival &&
@@ -146,7 +137,7 @@
       isApplying = false;
     }
 
-    const sources = getFetchedSources(result, isFutureFlight(result));
+    const sources = getFetchedSources(result, isFutureLookupResult(result));
     const plan = buildMergePlan({
       current: $formData,
       result,

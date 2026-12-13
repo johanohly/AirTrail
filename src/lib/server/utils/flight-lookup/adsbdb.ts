@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { FlightLookupError } from './errors';
+
 import { getAirlineByIcao } from '#lib/server/utils/airline.ts';
 import { getAirportByIcao } from '#lib/server/utils/airport.ts';
 import { RequestRateLimiter } from '#lib/utils/ratelimiter.ts';
@@ -23,20 +25,20 @@ export async function getFlightRoute(flightNumber: string) {
     `https://api.adsbdb.com/v0/callsign/${flightNumber}`,
   );
   if (!resp.ok) {
-    throw new Error('Flight not found');
+    throw new FlightLookupError('not_found', 'Flight not found');
   }
 
   const data = await resp.json();
   const parseResult = flightRouteSchema.safeParse(data);
   if (!parseResult.success) {
-    throw new Error('Flight not found');
+    throw new FlightLookupError('not_found', 'Flight not found');
   }
 
   const result = parseResult.data.response.flightroute;
   const from = await getAirportByIcao(result.origin.icao_code);
   const to = await getAirportByIcao(result.destination.icao_code);
   if (!from || !to) {
-    throw new Error('Flight not found');
+    throw new FlightLookupError('not_found', 'Flight not found');
   }
 
   const airline = await getAirlineByIcao(result.airline.icao);
