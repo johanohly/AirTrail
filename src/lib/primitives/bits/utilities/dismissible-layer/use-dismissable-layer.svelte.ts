@@ -10,16 +10,16 @@ import {
 import { watch } from "runed";
 import { on } from "svelte/events";
 import type { DismissibleLayerImplProps, InteractOutsideBehaviorType } from "./types.js";
-import { type EventCallback } from "$lib/primitives/internal/events.js";
-import { debounce } from "$lib/primitives/internal/debounce.js";
-import { noop } from "$lib/primitives/internal/noop.js";
-import { getOwnerDocument, isOrContainsTarget } from "$lib/primitives/internal/elements.js";
-import { isElementOrSVGElement } from "$lib/primitives/internal/is.js";
-import { isClickTrulyOutside } from "$lib/primitives/internal/dom.js";
+import { type EventCallback } from "#lib/primitives/internal/events.js";
+import { debounce } from "#lib/primitives/internal/debounce.js";
+import { noop } from "#lib/primitives/internal/noop.js";
+import { getOwnerDocument, isOrContainsTarget } from "#lib/primitives/internal/elements.js";
+import { isElementOrSVGElement } from "#lib/primitives/internal/is.js";
+import { isClickTrulyOutside } from "#lib/primitives/internal/dom.js";
 import {
 	CONTEXT_MENU_CONTENT_ATTR,
 	CONTEXT_MENU_TRIGGER_ATTR,
-} from "$lib/primitives/bits/menu/menu.svelte.js";
+} from "#lib/primitives/bits/menu/menu.svelte.js";
 
 globalThis.bitsDismissableLayers ??= new Map<
 	DismissibleLayerState,

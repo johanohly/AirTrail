@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { mergeProps } from "svelte-toolbelt";
 	import type { DateRangePickerTriggerProps } from "../types.js";
-	import PopoverTrigger from "$lib/primitives/bits/popover/components/popover-trigger.svelte";
-	import { dateRangeFieldAttrs } from "$lib/primitives/bits/date-range-field/date-range-field.svelte.js";
+	import PopoverTrigger from "#lib/primitives/bits/popover/components/popover-trigger.svelte";
+	import { dateRangeFieldAttrs } from "#lib/primitives/bits/date-range-field/date-range-field.svelte.js";
 	import {
 		handleSegmentNavigation,
 		isSegmentNavigationKey,
-	} from "$lib/primitives/internal/date-time/field/segments.js";
+	} from "#lib/primitives/internal/date-time/field/segments.js";
 
 	let { ref = $bindable(null), onkeydown, ...restProps }: DateRangePickerTriggerProps = $props();
 

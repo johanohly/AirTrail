@@ -2,11 +2,11 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { TooltipContentProps } from "../types.js";
 	import { TooltipContentState } from "../tooltip.svelte.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import PopperLayer from "$lib/primitives/bits/utilities/popper-layer/popper-layer.svelte";
-	import { getFloatingContentCSSVars } from "$lib/primitives/internal/floating-svelte/floating-utils.svelte.js";
-	import PopperLayerForceMount from "$lib/primitives/bits/utilities/popper-layer/popper-layer-force-mount.svelte";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import PopperLayer from "#lib/primitives/bits/utilities/popper-layer/popper-layer.svelte";
+	import { getFloatingContentCSSVars } from "#lib/primitives/internal/floating-svelte/floating-utils.svelte.js";
+	import PopperLayerForceMount from "#lib/primitives/bits/utilities/popper-layer/popper-layer-force-mount.svelte";
+	import { noop } from "#lib/primitives/internal/noop.js";
 
 	const uid = $props.id();
 

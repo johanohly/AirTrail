@@ -13,17 +13,17 @@
     canDeduplicateOwnFlights,
     canFillOwnFlightTimes,
     hasClientPermission,
-  } from '$lib/authorization/permissions';
+  } from '#lib/authorization/permissions.ts';
   import {
     Dock,
     DockDropdownItem,
     DockFloatingItem,
     DockTooltipItem,
-  } from '$lib/components/dock';
-  import { Separator } from '$lib/components/ui/separator';
-  import { openModalsState } from '$lib/state.svelte';
-  import { flyAndScale } from '$lib/utils';
-  import { currentPathname } from '$lib/utils/location-path.svelte';
+  } from '#lib/components/dock/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
+  import { flyAndScale } from '#lib/utils/index.ts';
+  import { currentPathname } from '#lib/utils/location-path.svelte.ts';
 
   const pathname = $derived(currentPathname());
 

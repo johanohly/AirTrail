@@ -1,15 +1,15 @@
 import type { DateValue } from "@internationalized/date";
-import type { OnChangeFn, WithChild, WithChildren, Without } from "$lib/primitives/internal/types.js";
-import type { BitsPrimitiveDivAttributes } from "$lib/primitives/shared/attributes.js";
-import type { CalendarRootSnippetProps } from "$lib/primitives/types.js";
+import type { OnChangeFn, WithChild, WithChildren, Without } from "#lib/primitives/internal/types.js";
+import type { BitsPrimitiveDivAttributes } from "#lib/primitives/shared/attributes.js";
+import type { CalendarRootSnippetProps } from "#lib/primitives/types.js";
 import type {
 	DateMatcher,
 	DateOnInvalid,
 	DateValidator,
 	EditableSegmentPart,
-} from "$lib/primitives/shared/index.js";
-import type { Granularity, WeekStartsOn } from "$lib/primitives/shared/date/types.js";
-import type { PortalProps } from "$lib/primitives/bits/utilities/portal/index.js";
+} from "#lib/primitives/shared/index.js";
+import type { Granularity, WeekStartsOn } from "#lib/primitives/shared/date/types.js";
+import type { PortalProps } from "#lib/primitives/bits/utilities/portal/index.js";
 
 export type DatePickerRootPropsWithoutHTML = WithChildren<{
 	/**
@@ -296,7 +296,7 @@ export type {
 	PopoverArrowProps as DatePickerArrowProps,
 	PopoverClosePropsWithoutHTML as DatePickerClosePropsWithoutHTML,
 	PopoverCloseProps as DatePickerCloseProps,
-} from "$lib/primitives/bits/popover/types.js";
+} from "#lib/primitives/bits/popover/types.js";
 
 export type {
 	DateFieldInputPropsWithoutHTML as DatePickerInputPropsWithoutHTML,
@@ -305,7 +305,7 @@ export type {
 	DateFieldLabelProps as DatePickerLabelProps,
 	DateFieldSegmentPropsWithoutHTML as DatePickerSegmentPropsWithoutHTML,
 	DateFieldSegmentProps as DatePickerSegmentProps,
-} from "$lib/primitives/bits/date-field/types.js";
+} from "#lib/primitives/bits/date-field/types.js";
 
 export type DatePickerCalendarPropsWithoutHTML = WithChild<{}, CalendarRootSnippetProps>;
 
@@ -342,4 +342,4 @@ export type {
 	CalendarMonthSelectPropsWithoutHTML as DatePickerMonthSelectPropsWithoutHTML,
 	CalendarYearSelectProps as DatePickerYearSelectProps,
 	CalendarYearSelectPropsWithoutHTML as DatePickerYearSelectPropsWithoutHTML,
-} from "$lib/primitives/bits/calendar/types.js";
+} from "#lib/primitives/bits/calendar/types.js";

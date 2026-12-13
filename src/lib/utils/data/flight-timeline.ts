@@ -1,8 +1,11 @@
 import { TZDate } from '@date-fns/tz';
 import { isBefore } from 'date-fns';
 
-import type { Flight, FlightDatePrecision } from '$lib/db/types';
-import { getFlightDateRange, parseLocalizeISO } from '$lib/utils/datetime';
+import type { Flight, FlightDatePrecision } from '#lib/db/types.ts';
+import {
+  getFlightDateRange,
+  parseLocalizeISO,
+} from '#lib/utils/datetime/index.ts';
 
 export type FlightTimeline = {
   precision: FlightDatePrecision;

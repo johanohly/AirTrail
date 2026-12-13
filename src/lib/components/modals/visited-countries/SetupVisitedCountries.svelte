@@ -1,9 +1,9 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Modal } from '$lib/components/ui/modal';
-  import { api, trpc } from '$lib/trpc';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
 
   let {
     countries,

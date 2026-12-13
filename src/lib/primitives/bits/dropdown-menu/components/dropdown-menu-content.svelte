@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { DropdownMenuContentProps } from "../types.js";
-	import { MenuContentState } from "$lib/primitives/bits/menu/menu.svelte.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import PopperLayer from "$lib/primitives/bits/utilities/popper-layer/popper-layer.svelte";
-	import { getFloatingContentCSSVars } from "$lib/primitives/internal/floating-svelte/floating-utils.svelte.js";
-	import PopperLayerForceMount from "$lib/primitives/bits/utilities/popper-layer/popper-layer-force-mount.svelte";
+	import { MenuContentState } from "#lib/primitives/bits/menu/menu.svelte.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import PopperLayer from "#lib/primitives/bits/utilities/popper-layer/popper-layer.svelte";
+	import { getFloatingContentCSSVars } from "#lib/primitives/internal/floating-svelte/floating-utils.svelte.js";
+	import PopperLayerForceMount from "#lib/primitives/bits/utilities/popper-layer/popper-layer-force-mount.svelte";
 
 	const uid = $props.id();
 

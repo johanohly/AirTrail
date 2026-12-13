@@ -7,10 +7,10 @@
     type FlightListYearSummary,
   } from './flight-list-groups';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Popover from '$lib/components/ui/popover';
-  import { LabelledSeparator } from '$lib/components/ui/separator';
-  import { cn } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { LabelledSeparator } from '#lib/components/ui/separator/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     years,

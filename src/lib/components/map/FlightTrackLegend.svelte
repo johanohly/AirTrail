@@ -9,12 +9,12 @@
     FLIGHT_TRACK_ALTITUDE_COLOR_STOPS,
     FLIGHT_TRACK_MAX_ALTITUDE_FEET,
     getFlightTrackColor,
-  } from '$lib/map/flight-track-style';
+  } from '#lib/map/flight-track-style.ts';
   import {
     altitudeUnitLabel,
     convertAltitude,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   const mobile = new MediaQuery('(max-width: 767px)');
   const labelAltitudes = [0, 10_000, 20_000, 30_000, 40_000, 51_000];

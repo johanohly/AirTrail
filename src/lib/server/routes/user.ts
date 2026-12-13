@@ -9,19 +9,19 @@ import {
   router,
 } from '../trpc';
 
-import { db } from '$lib/db';
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { loadLockedAuthorizationContext } from '$lib/server/authorization/context';
+import { db } from '#lib/db/index.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { loadLockedAuthorizationContext } from '#lib/server/authorization/context.ts';
 import {
   canActOnUser,
   listDirectoryUsers,
-} from '$lib/server/authorization/users';
-import { lockRoles } from '$lib/server/authorization/roles';
-import { createApiKey } from '$lib/server/utils/auth';
-import { updateUserPreferences } from '$lib/server/utils/user';
-import { updatePreferencesSchema } from '$lib/zod/user';
-import { grantableSubset } from '$lib/api/v1/scopes';
-import { customFlightReasonsSchema } from '$lib/utils/flight-reasons';
+} from '#lib/server/authorization/users.ts';
+import { lockRoles } from '#lib/server/authorization/roles.ts';
+import { createApiKey } from '#lib/server/utils/auth.ts';
+import { updateUserPreferences } from '#lib/server/utils/user.ts';
+import { updatePreferencesSchema } from '#lib/zod/user.ts';
+import { grantableSubset } from '#lib/api/v1/scopes.ts';
+import { customFlightReasonsSchema } from '#lib/utils/flight-reasons.ts';
 
 export const userRouter = router({
   flightReasons: authedProcedure.query(async ({ ctx }) => {

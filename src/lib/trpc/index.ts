@@ -3,7 +3,7 @@ import { createTRPCSvelte } from 'trpc-svelte-query';
 
 import { transformer } from './transformer';
 
-import type { AppRouter } from '$lib/server/routes/_app';
+import type { AppRouter } from '#lib/server/routes/_app.ts';
 
 export const trpc = createTRPCSvelte<AppRouter>({
   links: [

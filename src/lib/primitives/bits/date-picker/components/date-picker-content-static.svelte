@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { mergeProps } from "svelte-toolbelt";
 	import type { DatePickerContentStaticProps } from "../types.js";
-	import PopoverContentStatic from "$lib/primitives/bits/popover/components/popover-content-static.svelte";
-	import { pickerOpenFocus } from "$lib/primitives/internal/date-time/calendar-helpers.svelte.js";
+	import PopoverContentStatic from "#lib/primitives/bits/popover/components/popover-content-static.svelte";
+	import { pickerOpenFocus } from "#lib/primitives/internal/date-time/calendar-helpers.svelte.js";
 
 	let {
 		ref = $bindable(null),

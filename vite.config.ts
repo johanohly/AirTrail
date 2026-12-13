@@ -1,5 +1,8 @@
+import { preprocessMeltUI, sequence } from '@melt-ui/pp';
 import { o7Icon } from '@o7/icon/vite';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
@@ -173,9 +176,44 @@ const pwaOptions = {
   },
 } satisfies Partial<VitePWAOptions>;
 
+const meltUI = preprocessMeltUI();
+
 export default defineConfig({
   resolve: {
     dedupe: ['@internationalized/date', 'maplibre-gl'],
   },
-  plugins: [o7Icon(), tailwindcss(), sveltekit(), VitePWA(pwaOptions)],
+  plugins: [
+    o7Icon(),
+    tailwindcss(),
+    sveltekit({
+      preprocess: sequence([
+        vitePreprocess(),
+        {
+          ...meltUI,
+          // Without a svelte.config.js, Melt UI's preprocessor logs a failed
+          // config lookup for every file, so it only gets files that use it.
+          markup: (input) =>
+            input.content.includes('use:melt')
+              ? meltUI.markup?.(input)
+              : undefined,
+        },
+      ]),
+      compilerOptions: {
+        // The vendored bits-ui source stays identical to upstream, so its
+        // warnings are upstream's to fix.
+        warningFilter: (warning) =>
+          !/(^|[\\/])src[\\/]lib[\\/]primitives[\\/]/.test(
+            warning.filename ?? '',
+          ),
+      },
+      adapter: adapter(),
+      // `'*'` turns off SvelteKit's origin check, which is reimplemented in
+      // src/hooks.server.ts so the OAuth token/revoke endpoints can accept
+      // form-encoded POSTs from non-browser clients, which send no Origin
+      // header (RFC 6749 §3.2, §4.1.3).
+      csrf: { trustedOrigins: ['*'] },
+      version: { name: process.env.npm_package_version },
+    }),
+    VitePWA(pwaOptions),
+  ],
 });

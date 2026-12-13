@@ -6,12 +6,14 @@ const mocks = vi.hoisted(() => ({
   getAircraftFromReg: vi.fn(),
 }));
 
-vi.mock('$lib/db', () => ({ db: {} }));
-vi.mock('$lib/server/demo/mode', () => ({ isPublicDemo: mocks.isPublicDemo }));
-vi.mock('$lib/server/utils/flight-lookup/flight-lookup', () => ({
+vi.mock('#lib/db/index.ts', () => ({ db: {} }));
+vi.mock('#lib/server/demo/mode.ts', () => ({
+  isPublicDemo: mocks.isPublicDemo,
+}));
+vi.mock('#lib/server/utils/flight-lookup/flight-lookup.ts', () => ({
   getFlightRoute: mocks.getFlightRoute,
 }));
-vi.mock('$lib/server/utils/flight-lookup/aerodatabox', () => ({
+vi.mock('#lib/server/utils/flight-lookup/aerodatabox.ts', () => ({
   getAircraftFromReg: mocks.getAircraftFromReg,
 }));
 

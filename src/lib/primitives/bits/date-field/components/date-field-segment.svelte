@@ -2,7 +2,7 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import { DateFieldSegmentState } from "../date-field.svelte.js";
 	import type { DateFieldSegmentProps } from "../types.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
 
 	const uid = $props.id();
 

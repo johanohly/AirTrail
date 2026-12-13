@@ -1,19 +1,19 @@
 import type { RequestHandler } from './$types';
-import { parseScopes } from '$lib/api/v1/scopes';
+import { parseScopes } from '#lib/api/v1/scopes.ts';
 import {
   formValue,
   oauthError,
   oauthRateLimit,
   readForm,
   tokenResponse,
-} from '$lib/server/oauth/http';
+} from '#lib/server/oauth/http.ts';
 import {
   authenticateClient,
   consumeAuthorizationCode,
   issueTokens,
   rotateRefreshToken,
-} from '$lib/server/oauth/server';
-import { RATE_LIMITS } from '$lib/server/security/rate-limit';
+} from '#lib/server/oauth/server.ts';
+import { RATE_LIMITS } from '#lib/server/security/rate-limit.ts';
 
 export const POST: RequestHandler = async (event) => {
   const limited = oauthRateLimit(event, RATE_LIMITS.oauthToken);

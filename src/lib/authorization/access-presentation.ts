@@ -2,7 +2,7 @@ import {
   isApiScope,
   isReadOnlyScope,
   scopeDefinition,
-} from '$lib/api/v1/scopes';
+} from '#lib/api/v1/scopes.ts';
 import { PERMISSION_CATALOG } from './permissions';
 
 export const ACCESS_CATEGORY_ORDER = [

@@ -3,8 +3,8 @@
   import { Axis, Bars, Chart, Labels, Svg, Tooltip } from 'layerchart';
   import { MediaQuery } from 'svelte/reactivity';
 
-  import { Button } from '$lib/components/ui/button';
-  import { pluralize } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { pluralize } from '#lib/utils/index.ts';
 
   type Column = {
     key: number;

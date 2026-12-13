@@ -9,7 +9,7 @@
     RAINVIEWER_MAX_NATIVE_ZOOM,
     RAINVIEWER_METADATA_URL,
     RAINVIEWER_SOURCE_ID,
-  } from '$lib/map/rainviewer';
+  } from '#lib/map/rainviewer.ts';
 
   const REFRESH_INTERVAL_MS = 5 * 60_000;
 

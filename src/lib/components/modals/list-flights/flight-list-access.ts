@@ -1,7 +1,7 @@
 import {
   hasClientPermission,
   type Permission,
-} from '$lib/authorization/permissions';
+} from '#lib/authorization/permissions.ts';
 
 type ClientAuthorization = {
   isOwner: boolean;

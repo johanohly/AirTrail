@@ -9,9 +9,9 @@ import pg from 'pg';
 
 import type { DB } from './schema';
 
-import { env } from '$env/dynamic/private';
+import { DB_URL } from '$app/env/private';
 
-export const pool = new pg.Pool({ connectionString: env.DB_URL });
+export const pool = new pg.Pool({ connectionString: DB_URL });
 const dialect = new PostgresDialect({ pool });
 
 export const db = new Kysely<DB>({

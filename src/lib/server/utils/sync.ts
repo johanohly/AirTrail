@@ -1,10 +1,10 @@
 import { entries } from 'tar';
 import type { ZodType } from 'zod';
 
-import { airlinesDataSchema, aircraftListDataSchema } from '$lib/data/types';
-import { db } from '$lib/db';
-import { appConfig } from '$lib/server/utils/config';
-import { uploadManager } from '$lib/server/utils/uploads';
+import { airlinesDataSchema, aircraftListDataSchema } from '#lib/data/types.ts';
+import { db } from '#lib/db/index.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { uploadManager } from '#lib/server/utils/uploads.ts';
 
 const GITHUB_RAW_BASE_URL =
   'https://raw.githubusercontent.com/johanohly/AirTrail/main';

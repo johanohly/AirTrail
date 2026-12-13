@@ -21,7 +21,7 @@
 
   import { DrawerRootState, type SnapPoint } from './internal.svelte';
 
-  import { Dialog as DialogPrimitive } from '$lib/primitives';
+  import { Dialog as DialogPrimitive } from '#lib/primitives/index.ts';
 
   let {
     open = $bindable(false),

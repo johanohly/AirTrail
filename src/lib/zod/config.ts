@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MAP_PROVIDERS, PROTOMAPS_SOURCE_KINDS } from '$lib/map/basemap';
+import { MAP_PROVIDERS, PROTOMAPS_SOURCE_KINDS } from '#lib/map/basemap.ts';
 
 export const DEFAULT_PROTOMAPS_ASSETS_BASE_URL =
   'https://protomaps.github.io/basemaps-assets';
@@ -139,6 +139,22 @@ export const appConfigSchema = z.object({
   map: mapConfigSchema,
   data: dataConfigSchema,
 });
+
+/*
+ * Every app config setting can be set from an environment variable named after
+ * its snake_case path, such as `OAUTH_CLIENT_ID` for `oauth.clientId`.
+ */
+export const appConfigEnvPaths = (
+  schema: z.ZodObject = appConfigSchema,
+  parentPath: string[] = [],
+): string[][] =>
+  Object.entries(schema.shape).flatMap(([key, value]) => {
+    const snakeKey = key.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+    const path = [...parentPath, snakeKey];
+    return value instanceof z.ZodObject
+      ? appConfigEnvPaths(value, path)
+      : [path];
+  });
 
 export const clientAppConfigSchema = appConfigSchema.extend({
   oauth: appConfigSchema.shape.oauth.omit({ clientSecret: true }),

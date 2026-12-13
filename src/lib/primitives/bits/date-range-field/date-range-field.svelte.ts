@@ -9,20 +9,20 @@ import {
 } from "svelte-toolbelt";
 import { Context, watch } from "runed";
 import { DateFieldInputState, DateFieldRootState } from "../date-field/date-field.svelte.js";
-import { useId } from "$lib/primitives/internal/use-id.js";
+import { useId } from "#lib/primitives/internal/use-id.js";
 import type {
 	DateOnInvalid,
 	DateRange,
 	DateRangeValidator,
 	SegmentPart,
-} from "$lib/primitives/shared/index.js";
-import type { RefAttachment, WithRefOpts } from "$lib/primitives/internal/types.js";
-import { createBitsAttrs, boolToEmptyStrOrUndef } from "$lib/primitives/internal/attrs.js";
-import type { Granularity } from "$lib/primitives/shared/date/types.js";
-import { type Formatter, createFormatter } from "$lib/primitives/internal/date-time/formatter.js";
-import { removeDescriptionElement } from "$lib/primitives/internal/date-time/field/helpers.js";
-import { isBefore } from "$lib/primitives/internal/date-time/utils.js";
-import { getFirstSegment } from "$lib/primitives/internal/date-time/field/segments.js";
+} from "#lib/primitives/shared/index.js";
+import type { RefAttachment, WithRefOpts } from "#lib/primitives/internal/types.js";
+import { createBitsAttrs, boolToEmptyStrOrUndef } from "#lib/primitives/internal/attrs.js";
+import type { Granularity } from "#lib/primitives/shared/date/types.js";
+import { type Formatter, createFormatter } from "#lib/primitives/internal/date-time/formatter.js";
+import { removeDescriptionElement } from "#lib/primitives/internal/date-time/field/helpers.js";
+import { isBefore } from "#lib/primitives/internal/date-time/utils.js";
+import { getFirstSegment } from "#lib/primitives/internal/date-time/field/segments.js";
 
 export const dateRangeFieldAttrs = createBitsAttrs({
 	component: "date-range-field",

@@ -1,4 +1,4 @@
-import { normalizeMapTheme, type MapProvider } from '$lib/map/basemap';
+import { normalizeMapTheme, type MapProvider } from '#lib/map/basemap.ts';
 
 export const AIRPORT_STYLE_ROUTE_PATH = '/api/map-styles/airport/style.json';
 export const getAirportGatePillImageId = (theme: string) =>

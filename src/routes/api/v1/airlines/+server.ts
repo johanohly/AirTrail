@@ -1,6 +1,6 @@
-import { apiRoute } from '$lib/server/api/v1/route';
-import { apiV1Collection } from '$lib/server/api/v1/response';
-import { searchAirlines } from '$lib/server/api/v1/services/reference';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { apiV1Collection } from '#lib/server/api/v1/response.ts';
+import { searchAirlines } from '#lib/server/api/v1/services/reference.ts';
 
 export const GET = apiRoute('api-v1-search-airlines', async ({ event }) =>
   apiV1Collection(

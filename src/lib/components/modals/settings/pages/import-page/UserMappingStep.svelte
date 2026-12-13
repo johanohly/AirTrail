@@ -2,10 +2,10 @@
   import { Users } from '@o7/icon/lucide';
 
   import { page } from '$app/state';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import * as Select from '$lib/components/ui/select';
-  import { api } from '$lib/trpc';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { api } from '#lib/trpc/index.ts';
 
   let {
     exportedUsers = [],

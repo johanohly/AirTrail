@@ -1,6 +1,6 @@
 import { Protocol } from 'pmtiles';
 
-import { maplibregl } from '$lib/map/maplibre';
+import { maplibregl } from '#lib/map/maplibre.ts';
 
 let registrations = 0;
 let protocol: Protocol | null = null;

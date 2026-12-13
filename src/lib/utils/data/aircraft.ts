@@ -1,9 +1,13 @@
 import { LRUCache } from 'lru-cache';
 
-import type { Aircraft } from '$lib/db/types';
-import { api } from '$lib/trpc';
-import type { FlightData } from '$lib/utils';
-import { type CacheEntry, notFound, unwrap } from '$lib/utils/data/cache-utils';
+import type { Aircraft } from '#lib/db/types.ts';
+import { api } from '#lib/trpc/index.ts';
+import type { FlightData } from '#lib/utils/index.ts';
+import {
+  type CacheEntry,
+  notFound,
+  unwrap,
+} from '#lib/utils/data/cache-utils.ts';
 
 export const formatAircraft = (flight: FlightData) => {
   const aircraft = flight.aircraft?.name;

@@ -1,4 +1,4 @@
-import { COUNTRIES } from '$lib/data/countries';
+import { COUNTRIES } from '#lib/data/countries.ts';
 
 export type Country = (typeof COUNTRIES)[number];
 

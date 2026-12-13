@@ -1,5 +1,5 @@
-import { env } from '$env/dynamic/private';
-import type { Permission } from '$lib/authorization/permissions';
+import { DEMO_MODE, DEMO_SESSION_ENDS_AT } from '$app/env/private';
+import type { Permission } from '#lib/authorization/permissions.ts';
 
 /*
  * `DEMO_MODE=true` turns an instance into a public demo: it seeds the demo
@@ -11,7 +11,7 @@ import type { Permission } from '$lib/authorization/permissions';
 export type DemoMode = 'off' | 'public' | 'screenshots';
 
 export const demoMode = (): DemoMode => {
-  const value = env.DEMO_MODE?.trim().toLowerCase();
+  const value = DEMO_MODE?.trim().toLowerCase();
   if (value === 'true' || value === '1') return 'public';
   if (value === 'screenshots') return 'screenshots';
   return 'off';
@@ -32,7 +32,7 @@ export const DEMO_DENIED_PERMISSIONS: readonly Permission[] = [
 
 /** When the hosting orchestrator will stop this instance, if it said so. */
 export const demoSessionEndsAt = () => {
-  const value = env.DEMO_SESSION_ENDS_AT?.trim();
+  const value = DEMO_SESSION_ENDS_AT?.trim();
   if (!value) return null;
   const date = new Date(/^\d+$/.test(value) ? Number(value) : value);
   return Number.isNaN(date.getTime()) ? null : date;

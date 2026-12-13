@@ -1,11 +1,11 @@
 import { page } from '$app/state';
 import { buildFlightMilestones } from './flight-milestones';
 
-import { sortByDepartureDesc } from '$lib/components/modals/list-flights/flight-list-groups';
-import type { NavigateFlights } from '$lib/flight-navigation';
-import { mapDetailsState, openRouteDetails } from '$lib/state.svelte';
-import { type FlightData } from '$lib/utils';
-import { getPreferences } from '$lib/utils/preferences';
+import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
+import type { NavigateFlights } from '#lib/flight-navigation.ts';
+import { mapDetailsState, openRouteDetails } from '#lib/state.svelte.ts';
+import { type FlightData } from '#lib/utils/index.ts';
+import { getPreferences } from '#lib/utils/preferences/index.ts';
 
 export function useFlightDetails(
   flights: () => FlightData[],

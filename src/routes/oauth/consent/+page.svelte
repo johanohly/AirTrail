@@ -3,11 +3,11 @@
 
   import type { PageProps } from './$types';
 
-  import ScopePicker from '$lib/components/access/ScopePicker.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { MCP_DOCUMENTATION_URL } from '$lib/api/v1/discovery';
-  import type { ApiScope } from '$lib/api/v1/scopes';
+  import ScopePicker from '#lib/components/access/ScopePicker.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { MCP_DOCUMENTATION_URL } from '#lib/api/v1/discovery.ts';
+  import type { ApiScope } from '#lib/api/v1/scopes.ts';
 
   const { data }: PageProps = $props();
   // Pre-select only what the client asked for, not everything the role allows.

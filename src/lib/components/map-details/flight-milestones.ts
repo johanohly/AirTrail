@@ -1,5 +1,12 @@
-import { codeForAirport, routeLabelForFlight } from '$lib/stats/aggregations';
-import { passengerForUser, toTitleCase, type FlightData } from '$lib/utils';
+import {
+  codeForAirport,
+  routeLabelForFlight,
+} from '#lib/stats/aggregations.ts';
+import {
+  passengerForUser,
+  toTitleCase,
+  type FlightData,
+} from '#lib/utils/index.ts';
 
 export type FlightMilestone = { key: string; text: string };
 

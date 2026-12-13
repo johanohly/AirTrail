@@ -16,15 +16,15 @@
   import { useFlightDetails } from './useFlightDetails.svelte';
   import { useRouteDetails } from './useRouteDetails.svelte';
 
-  import type { FlightFilters } from '$lib/components/flight-filters/types';
-  import type { NavigateFlights } from '$lib/flight-navigation';
+  import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
+  import type { NavigateFlights } from '#lib/flight-navigation.ts';
   import {
     closeMapDetails,
     isFocusedFlight,
     mapDetailsState,
-  } from '$lib/state.svelte';
-  import type { FlightData } from '$lib/utils';
-  import { isMediumScreen } from '$lib/utils/size';
+  } from '#lib/state.svelte.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
 
   let {
     flights,

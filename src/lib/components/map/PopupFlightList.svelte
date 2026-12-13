@@ -1,9 +1,12 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { AirlineIcon, RouteArrow } from '$lib/components/display';
-  import { sortByDepartureDesc } from '$lib/components/modals/list-flights/flight-list-groups';
-  import type { SimpleFlight } from '$lib/utils';
-  import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
+  import { AirlineIcon, RouteArrow } from '#lib/components/display/index.ts';
+  import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
+  import type { SimpleFlight } from '#lib/utils/index.ts';
+  import {
+    formatFlightDate,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   let { flights }: { flights: SimpleFlight[] } = $props();
 

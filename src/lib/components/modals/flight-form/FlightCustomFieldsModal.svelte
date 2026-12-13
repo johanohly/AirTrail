@@ -4,14 +4,18 @@
   import CustomFieldInput from './CustomFieldInput.svelte';
   import { validateCustomFields } from './validate-custom-fields';
 
-  import * as Alert from '$lib/components/ui/alert';
-  import { Button } from '$lib/components/ui/button';
-  import { Modal, ModalBody, ModalHeader } from '$lib/components/ui/modal';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import {
+    Modal,
+    ModalBody,
+    ModalHeader,
+  } from '#lib/components/ui/modal/index.ts';
   import {
     normalizeOptions,
     type CustomFieldDefinition,
-  } from '$lib/utils/custom-fields';
-  import { isSmallScreen } from '$lib/utils/size';
+  } from '#lib/utils/custom-fields.ts';
+  import { isSmallScreen } from '#lib/utils/size.ts';
 
   let {
     definitions = [],

@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 
-import { deleteFlight } from '$lib/server/api/v1/services/flights';
-import { legacyApiRoute } from '$lib/server/utils/api';
+import { deleteFlight } from '#lib/server/api/v1/services/flights.ts';
+import { legacyApiRoute } from '#lib/server/utils/api.ts';
 
 const deleteFlightSchema = z.object({
   id: z.number(),

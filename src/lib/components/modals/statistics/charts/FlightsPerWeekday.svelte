@@ -1,11 +1,11 @@
 <script lang="ts">
   import ColumnChart from './ColumnChart.svelte';
 
-  import type { FlightData } from '$lib/utils';
+  import type { FlightData } from '#lib/utils/index.ts';
   import {
     getStartOfWeekDay,
     supportsWeekdayBreakdown,
-  } from '$lib/utils/datetime';
+  } from '#lib/utils/datetime/index.ts';
 
   let {
     flights,

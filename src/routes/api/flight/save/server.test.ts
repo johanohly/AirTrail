@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FlightTrackInput } from '$lib/track/schema';
+import type { FlightTrackInput } from '#lib/track/schema.ts';
 
 const mocks = vi.hoisted(() => ({ saveFlightAggregate: vi.fn() }));
 
@@ -13,8 +13,8 @@ const airport = {
   lon: 12.6,
 };
 
-vi.mock('$lib/server/utils/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/api')>()),
+vi.mock('#lib/server/utils/api.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/server/utils/api.ts')>()),
   legacyApiRoute:
     (handler: (context: { principal: object; event: object }) => unknown) =>
     (event: object) =>
@@ -24,13 +24,13 @@ vi.mock('$lib/server/utils/api', async (importOriginal) => ({
       }),
 }));
 
-vi.mock('$lib/server/utils/airport', () => ({
+vi.mock('#lib/server/utils/airport.ts', () => ({
   getAirportByIcao: async () => airport,
   getAirportByIata: async () => airport,
 }));
 
-vi.mock('$lib/server/utils/flight', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/flight')>()),
+vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/server/utils/flight.ts')>()),
   saveFlightAggregate: mocks.saveFlightAggregate,
 }));
 

@@ -5,7 +5,7 @@ import {
   type OpenAipOverlayGroup,
 } from './openaip';
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 export type AppearanceOption<T extends string> = {
   value: T;

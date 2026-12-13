@@ -1,14 +1,14 @@
 import type { Time } from "@internationalized/date";
-import type { OnChangeFn, WithChild, Without } from "$lib/primitives/internal/types.js";
+import type { OnChangeFn, WithChild, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveSpanAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { TimeSegmentPart } from "$lib/primitives/shared/index.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { TimeSegmentPart } from "#lib/primitives/shared/index.js";
 import type {
 	TimeFieldSegmentProps,
 	TimeFieldSegmentPropsWithoutHTML,
-} from "$lib/primitives/bits/time-field/types.js";
+} from "#lib/primitives/bits/time-field/types.js";
 import type {
 	EditableTimeSegmentPart,
 	TimeGranularity,
@@ -16,7 +16,7 @@ import type {
 	TimeRange,
 	TimeRangeValidator,
 	TimeValue,
-} from "$lib/primitives/shared/date/types.js";
+} from "#lib/primitives/shared/date/types.js";
 
 export type TimeRangeFieldRootPropsWithoutHTML<T extends TimeValue = Time> = WithChild<{
 	/**

@@ -5,16 +5,22 @@
   import { writable } from 'svelte/store';
 
   import { page } from '$app/state';
-  import { createDefaultFilters } from '$lib/components/flight-filters/model';
-  import type { FlightFilters } from '$lib/components/flight-filters/types';
-  import { Map } from '$lib/components/map';
-  import type { Flight, FlightPassenger } from '$lib/db/types';
-  import type { AppRouter } from '$lib/server/routes/_app';
-  import type { FlightTrackRow } from '$lib/track/schema';
-  import { ListFlightsModal, StatisticsModal } from '$lib/components/modals';
-  import { clearFlightListFocus, focusFlightInList } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
-  import { prepareFlightData } from '$lib/utils';
+  import { createDefaultFilters } from '#lib/components/flight-filters/model.ts';
+  import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
+  import { Map } from '#lib/components/map/index.ts';
+  import type { Flight, FlightPassenger } from '#lib/db/types.ts';
+  import type { AppRouter } from '#lib/server/routes/_app.ts';
+  import type { FlightTrackRow } from '#lib/track/schema.ts';
+  import {
+    ListFlightsModal,
+    StatisticsModal,
+  } from '#lib/components/modals/index.ts';
+  import {
+    clearFlightListFocus,
+    focusFlightInList,
+  } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { prepareFlightData } from '#lib/utils/index.ts';
 
   type ShareFlight =
     inferRouterOutputs<AppRouter>['share']['public']['flights'][number];

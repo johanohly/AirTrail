@@ -2,7 +2,7 @@
 	import { boxWith } from "svelte-toolbelt";
 	import type { EscapeLayerImplProps } from "./types.js";
 	import { EscapeLayerState } from "./use-escape-layer.svelte.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
 
 	let {
 		escapeKeydownBehavior = "close",

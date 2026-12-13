@@ -2,7 +2,7 @@
   import { CircleQuestionMark } from '@o7/icon/lucide';
   import type { Snippet } from 'svelte';
 
-  import * as Popover from '$lib/components/ui/popover';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
 
   const {
     text,

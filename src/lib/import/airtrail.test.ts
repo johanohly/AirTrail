@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { processAirTrailFile } from './airtrail';
 
-import { BACKUP_SCHEMA_VERSION } from '$lib/backup';
+import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
 
 const {
   getAirportByIcao,
@@ -60,7 +60,7 @@ vi.mock('$app/state', () => ({
   },
 }));
 
-vi.mock('$lib/trpc', () => ({
+vi.mock('#lib/trpc/index.ts', () => ({
   api: {
     user: {
       list: {
@@ -70,16 +70,16 @@ vi.mock('$lib/trpc', () => ({
   },
 }));
 
-vi.mock('$lib/utils/data/airports/cache', () => ({
+vi.mock('#lib/utils/data/airports/cache.ts', () => ({
   getAirportByIcao,
 }));
 
-vi.mock('$lib/utils/data/airlines', () => ({
+vi.mock('#lib/utils/data/airlines.ts', () => ({
   getAirlineByIcao,
   getAirlineByName,
 }));
 
-vi.mock('$lib/utils/data/aircraft', () => ({
+vi.mock('#lib/utils/data/aircraft.ts', () => ({
   getAircraftByIcao,
   getAircraftByName,
 }));

@@ -1,16 +1,17 @@
 import { z } from 'zod';
 
-import { env } from '$env/dynamic/private';
-import { db } from '$lib/db';
-import { mapConfigsHaveSameSettings } from '$lib/map/map-settings';
-import { type DeepBoolean, deepSetAllValues } from '$lib/utils';
-import { deepMerge, removeUndefined, mapSetValues } from '$lib/utils/other';
+import * as env from '$app/env/private';
+import { db } from '#lib/db/index.ts';
+import { mapConfigsHaveSameSettings } from '#lib/map/map-settings.ts';
+import { type DeepBoolean, deepSetAllValues } from '#lib/utils/index.ts';
+import { deepMerge, removeUndefined, mapSetValues } from '#lib/utils/other.ts';
 import {
+  appConfigEnvPaths,
   appConfigSchema,
   clientAppConfigSchema,
   DEFAULT_MAP_CONFIG,
   type MapConfig,
-} from '$lib/zod/config';
+} from '#lib/zod/config.ts';
 
 export type FullAppConfig = z.infer<typeof appConfigSchema>;
 export type ClientAppConfig = z.infer<typeof clientAppConfigSchema>;
@@ -138,26 +139,6 @@ export class AppConfig {
     return parsed.data;
   }
 
-  #extractAllKeys(
-    schema: z.ZodObject<any>,
-    parentPath: string[] = [],
-  ): string[][] {
-    const paths: string[][] = [];
-
-    for (const [key, value] of Object.entries(schema.shape)) {
-      const snakeKey = key.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
-      const fullPath = [...parentPath, snakeKey];
-
-      if (value instanceof z.ZodObject) {
-        paths.push(...this.#extractAllKeys(value, fullPath));
-      } else {
-        paths.push(fullPath);
-      }
-    }
-
-    return paths;
-  }
-
   /*
    * Only booleans and null are converted. Numeric settings use `z.coerce`, so
    * everything else stays a string -- a digit-only OAuth client ID included.
@@ -171,7 +152,7 @@ export class AppConfig {
   }
 
   async loadFromEnv() {
-    const configPaths = this.#extractAllKeys(appConfigSchema);
+    const configPaths = appConfigEnvPaths();
     // An empty variable (`KEY=` in .env) counts as unset.
     const envEntries = Object.entries(env).reduce<
       Record<string, string | boolean | null>

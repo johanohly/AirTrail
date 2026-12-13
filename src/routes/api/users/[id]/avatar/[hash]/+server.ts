@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 
-import { getAvatar } from '$lib/server/utils/avatar';
+import { getAvatar } from '#lib/server/utils/avatar.ts';
 
 /*
  * Public so pictures load on share pages. The URL needs both the random user

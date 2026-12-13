@@ -1,25 +1,25 @@
 <script lang="ts" generics="TContext = any">
-	import MenuItem from "$lib/primitives/bits/menu/components/menu-item.svelte";
-	import MenuCheckboxItem from "$lib/primitives/bits/menu/components/menu-checkbox-item.svelte";
-	import MenuRadioGroup from "$lib/primitives/bits/menu/components/menu-radio-group.svelte";
-	import MenuRadioItem from "$lib/primitives/bits/menu/components/menu-radio-item.svelte";
-	import MenuGroup from "$lib/primitives/bits/menu/components/menu-group.svelte";
-	import MenuGroupHeading from "$lib/primitives/bits/menu/components/menu-group-heading.svelte";
-	import MenuSeparator from "$lib/primitives/bits/menu/components/menu-separator.svelte";
-	import MenuSub from "$lib/primitives/bits/menu/components/menu-sub.svelte";
-	import MenuSubTrigger from "$lib/primitives/bits/menu/components/menu-sub-trigger.svelte";
-	import MenuSubContent from "$lib/primitives/bits/menu/components/menu-sub-content.svelte";
-	import Portal from "$lib/primitives/bits/utilities/portal/portal.svelte";
-	import DataSurface from "$lib/primitives/bits/menu-data/components/data-surface.svelte";
-	import DataInput from "$lib/primitives/bits/menu-data/components/data-input.svelte";
-	import DataList from "$lib/primitives/bits/menu-data/components/data-list.svelte";
-	import DataEmpty from "$lib/primitives/bits/menu-data/components/data-empty.svelte";
-	import type { DisplayNode, DisplayRowNode } from "$lib/primitives/bits/menu-data/types.js";
+	import MenuItem from "#lib/primitives/bits/menu/components/menu-item.svelte";
+	import MenuCheckboxItem from "#lib/primitives/bits/menu/components/menu-checkbox-item.svelte";
+	import MenuRadioGroup from "#lib/primitives/bits/menu/components/menu-radio-group.svelte";
+	import MenuRadioItem from "#lib/primitives/bits/menu/components/menu-radio-item.svelte";
+	import MenuGroup from "#lib/primitives/bits/menu/components/menu-group.svelte";
+	import MenuGroupHeading from "#lib/primitives/bits/menu/components/menu-group-heading.svelte";
+	import MenuSeparator from "#lib/primitives/bits/menu/components/menu-separator.svelte";
+	import MenuSub from "#lib/primitives/bits/menu/components/menu-sub.svelte";
+	import MenuSubTrigger from "#lib/primitives/bits/menu/components/menu-sub-trigger.svelte";
+	import MenuSubContent from "#lib/primitives/bits/menu/components/menu-sub-content.svelte";
+	import Portal from "#lib/primitives/bits/utilities/portal/portal.svelte";
+	import DataSurface from "#lib/primitives/bits/menu-data/components/data-surface.svelte";
+	import DataInput from "#lib/primitives/bits/menu-data/components/data-input.svelte";
+	import DataList from "#lib/primitives/bits/menu-data/components/data-list.svelte";
+	import DataEmpty from "#lib/primitives/bits/menu-data/components/data-empty.svelte";
+	import type { DisplayNode, DisplayRowNode } from "#lib/primitives/bits/menu-data/types.js";
 	import {
 		isDisplayGroupNode,
 		isDisplayRadioGroupNode,
 		isDisplaySeparatorNode,
-	} from "$lib/primitives/bits/menu-data/types.js";
+	} from "#lib/primitives/bits/menu-data/types.js";
 	import type {
 		Column,
 		DataTableFilterActions,

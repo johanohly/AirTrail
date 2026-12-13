@@ -5,8 +5,8 @@
   import {
     DELAY_THRESHOLD_MINUTES,
     punctualityReport,
-  } from '$lib/stats/punctuality';
-  import { pluralize, type FlightData } from '$lib/utils';
+  } from '#lib/stats/punctuality.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
 
   let {
     flights,

@@ -1,7 +1,7 @@
 import { onDestroyEffect, type ReadableBox, type ReadableBoxedValues } from "svelte-toolbelt";
 import { watch } from "runed";
-import { AnimationsComplete } from "$lib/primitives/internal/animations-complete.js";
-import type { TransitionState } from "$lib/primitives/internal/attrs.js";
+import { AnimationsComplete } from "#lib/primitives/internal/animations-complete.js";
+import type { TransitionState } from "#lib/primitives/internal/attrs.js";
 
 export interface PresenceOptions
 	extends ReadableBoxedValues<{

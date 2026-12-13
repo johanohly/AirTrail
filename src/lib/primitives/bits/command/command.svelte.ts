@@ -15,12 +15,12 @@ import type {
 	BitsPointerEvent,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import { createBitsAttrs, boolToStr, boolToEmptyStrOrUndef } from "$lib/primitives/internal/attrs.js";
-import { getFirstNonCommentChild } from "$lib/primitives/internal/dom.js";
+} from "#lib/primitives/internal/types.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import { createBitsAttrs, boolToStr, boolToEmptyStrOrUndef } from "#lib/primitives/internal/attrs.js";
+import { getFirstNonCommentChild } from "#lib/primitives/internal/dom.js";
 import { computeCommandScore } from "./index.js";
-import { cssEscape } from "$lib/primitives/internal/css-escape.js";
+import { cssEscape } from "#lib/primitives/internal/css-escape.js";
 
 const COMMAND_VALUE_ATTR = "data-value";
 

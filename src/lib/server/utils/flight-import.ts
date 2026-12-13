@@ -1,6 +1,6 @@
-import type { CreateFlight, Flight } from '$lib/db/types';
-import type { AuthorizationContext } from '$lib/server/authorization/context';
-import { hasPermission } from '$lib/server/authorization/authorize';
+import type { CreateFlight, Flight } from '#lib/db/types.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
 
 export type FlightImportMode = 'personal' | 'restore';
 

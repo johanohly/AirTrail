@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { prepareFlightArcData, prepareFlightData } from './data';
 
-import type { Airport, Flight } from '$lib/db/types';
+import type { Airport, Flight } from '#lib/db/types.ts';
 
 const airport = (id: number, name: string, lat: number, lon: number) =>
   ({ id, name, tz: 'UTC', lat, lon, iata: name }) as Airport;

@@ -9,23 +9,23 @@
 
   import { PageHeader } from '.';
 
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import { Locked } from '$lib/components/helpers';
-  import * as Alert from '$lib/components/ui/alert';
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { Input, PasswordInput } from '$lib/components/ui/input';
-  import * as Select from '$lib/components/ui/select';
-  import { Switch } from '$lib/components/ui/switch';
-  import * as Tabs from '$lib/components/ui/tabs';
-  import { Collapsible } from '$lib/primitives';
-  import { appConfig } from '$lib/state.svelte';
-  import { api } from '$lib/trpc';
-  import { cancelHighlight, cn, highlightElement } from '$lib/utils';
-  import { getErrorText } from '$lib/utils/error';
-  import { oauthConfigSchema } from '$lib/zod/config';
+  import { Locked } from '#lib/components/helpers/index.ts';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input, PasswordInput } from '#lib/components/ui/input/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { Collapsible } from '#lib/primitives/index.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cancelHighlight, cn, highlightElement } from '#lib/utils/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
+  import { oauthConfigSchema } from '#lib/zod/config.ts';
 
   type ConnectionTestState =
     | { kind: 'idle' }
@@ -59,7 +59,7 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            invalidateAll();
+            refreshAll();
 
             // special case for client secret, as it isn't stored in the client app config
             $formData.clientSecret = '';

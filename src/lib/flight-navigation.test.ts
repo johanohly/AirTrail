@@ -10,7 +10,7 @@ import {
   includeFocusedRouteOnMap,
 } from './flight-visibility';
 
-import { createDefaultTempFilters } from '$lib/components/flight-filters/types';
+import { createDefaultTempFilters } from '#lib/components/flight-filters/types.ts';
 
 const flight = (id: number, from: number | null, to: number | null) => ({
   id,

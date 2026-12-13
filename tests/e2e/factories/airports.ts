@@ -1,5 +1,5 @@
 import { db } from '@test/db';
-import type { Airport } from '$lib/db/types';
+import type { Airport } from '#lib/db/types.ts';
 
 export interface AirportInput {
   icao: string;

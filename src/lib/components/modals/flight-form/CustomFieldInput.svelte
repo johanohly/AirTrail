@@ -1,18 +1,18 @@
 <script lang="ts">
-  import AircraftPicker from '$lib/components/form-fields/AircraftPicker.svelte';
-  import AirlinePicker from '$lib/components/form-fields/AirlinePicker.svelte';
-  import AirportPicker from '$lib/components/form-fields/AirportPicker.svelte';
-  import { Input } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
-  import { Switch } from '$lib/components/ui/switch';
-  import * as Select from '$lib/components/ui/select';
-  import type { Aircraft, Airline, Airport } from '$lib/db/types';
-  import { api } from '$lib/trpc';
+  import AircraftPicker from '#lib/components/form-fields/AircraftPicker.svelte';
+  import AirlinePicker from '#lib/components/form-fields/AirlinePicker.svelte';
+  import AirportPicker from '#lib/components/form-fields/AirportPicker.svelte';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
   import {
     isEntityType,
     normalizeOptions,
     type FieldType,
-  } from '$lib/utils/custom-fields';
+  } from '#lib/utils/custom-fields.ts';
 
   // Module-level cache: avoids re-fetching the same entity on every mount
   const entityCache = new Map<string, Airport | Airline | Aircraft>();

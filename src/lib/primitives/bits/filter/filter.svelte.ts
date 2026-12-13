@@ -1,5 +1,5 @@
 import { Context } from "runed";
-import { createBitsAttrs } from "$lib/primitives/internal/attrs.js";
+import { createBitsAttrs } from "#lib/primitives/internal/attrs.js";
 import { createColumns } from "./columns.js";
 import { filterOperations } from "./operations.js";
 import type {

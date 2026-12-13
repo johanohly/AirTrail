@@ -2,8 +2,8 @@
   import NumberFlow from '@number-flow/svelte';
   import { PlaneLanding, PlaneTakeoff } from '@o7/icon/lucide';
 
-  import { cn, type FlightData } from '$lib/utils';
-  import { getAirportVisitSummary } from '$lib/utils/data/airport-visits';
+  import { cn, type FlightData } from '#lib/utils/index.ts';
+  import { getAirportVisitSummary } from '#lib/utils/data/airport-visits.ts';
 
   let {
     flights,

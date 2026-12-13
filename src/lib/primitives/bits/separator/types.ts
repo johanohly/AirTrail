@@ -1,6 +1,6 @@
-import type { WithChild, Without } from "$lib/primitives/internal/types.js";
-import type { Orientation } from "$lib/primitives/shared/index.js";
-import type { BitsPrimitiveDivAttributes } from "$lib/primitives/shared/attributes.js";
+import type { WithChild, Without } from "#lib/primitives/internal/types.js";
+import type { Orientation } from "#lib/primitives/shared/index.js";
+import type { BitsPrimitiveDivAttributes } from "#lib/primitives/shared/attributes.js";
 
 export type SeparatorRootPropsWithoutHTML = WithChild<{
 	/**

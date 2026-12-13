@@ -3,7 +3,7 @@
 
   import DrillDownSheet from '../DrillDownSheet.svelte';
 
-  import type { CountryDetail } from '$lib/stats/aggregations';
+  import type { CountryDetail } from '#lib/stats/aggregations.ts';
 
   let {
     continent,

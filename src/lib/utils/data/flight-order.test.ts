@@ -7,7 +7,7 @@ import {
   planMove,
 } from './flight-order';
 
-import type { Airport, Flight } from '$lib/db/types';
+import type { Airport, Flight } from '#lib/db/types.ts';
 
 const LHR = { id: 1, tz: 'Europe/London' } as Airport;
 const ORD = { id: 2, tz: 'America/Chicago' } as Airport;

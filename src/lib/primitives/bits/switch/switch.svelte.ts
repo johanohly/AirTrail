@@ -7,14 +7,14 @@ import {
 	boolToTrueOrUndef,
 	createBitsAttrs,
 	boolToEmptyStrOrUndef,
-} from "$lib/primitives/internal/attrs.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+} from "#lib/primitives/internal/attrs.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 import type {
 	BitsKeyboardEvent,
 	BitsPointerEvent,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 
 const switchAttrs = createBitsAttrs({
 	component: "switch",

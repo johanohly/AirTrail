@@ -6,14 +6,17 @@
     AirlineIcon,
     RouteArrow,
     TimeDisplay,
-  } from '$lib/components/display';
-  import { cn, type FlightData } from '$lib/utils';
+  } from '#lib/components/display/index.ts';
+  import { cn, type FlightData } from '#lib/utils/index.ts';
   import {
     buildFlightSideTimes,
     timingClass,
     type FlightSideTimes,
-  } from '$lib/utils/flight-timing';
-  import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
+  } from '#lib/utils/flight-timing.ts';
+  import {
+    formatFlightDate,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     flight,

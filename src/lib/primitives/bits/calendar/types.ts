@@ -1,5 +1,5 @@
 import type { DateValue } from "@internationalized/date";
-import type { OnChangeFn, WithChild, Without } from "$lib/primitives/internal/types.js";
+import type { OnChangeFn, WithChild, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
@@ -11,8 +11,8 @@ import type {
 	BitsPrimitiveThAttributes,
 	BitsPrimitiveTheadAttributes,
 	BitsPrimitiveTrAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { DateMatcher, Month, WeekStartsOn } from "$lib/primitives/shared/date/types.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { DateMatcher, Month, WeekStartsOn } from "#lib/primitives/shared/date/types.js";
 
 export type CalendarRootSnippetProps = {
 	months: Month<DateValue>[];

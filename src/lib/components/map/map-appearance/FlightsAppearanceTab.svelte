@@ -15,9 +15,9 @@
   import {
     FLIGHT_TRACK_ALTITUDE_COLOR_STOPS,
     FLIGHT_TRACK_MAX_ALTITUDE_FEET,
-  } from '$lib/map/flight-track-style';
-  import { mapPreferences } from '$lib/map/map-preferences.svelte';
-  import { setRouteDisplayPreference } from '$lib/state.svelte';
+  } from '#lib/map/flight-track-style.ts';
+  import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
+  import { setRouteDisplayPreference } from '#lib/state.svelte.ts';
 
   let {
     showTracksSection = false,

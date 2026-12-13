@@ -5,18 +5,18 @@
 
   import AirlineFormFields from './AirlineFormFields.svelte';
 
-  import IconUploadField from '$lib/components/form-fields/IconUploadField.svelte';
+  import IconUploadField from '#lib/components/form-fields/IconUploadField.svelte';
   import { SquarePen } from '@o7/icon/lucide';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import * as Form from '$lib/components/ui/form';
-  import { Label } from '$lib/components/ui/label';
-  import type { Airline } from '$lib/db/types';
-  import { trpc } from '$lib/trpc';
-  import { airlineSchema } from '$lib/zod/airline';
+  } from '#lib/components/ui/modal/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import type { Airline } from '#lib/db/types.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { airlineSchema } from '#lib/zod/airline.ts';
 
   let {
     airline,

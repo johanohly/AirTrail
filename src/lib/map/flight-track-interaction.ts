@@ -1,6 +1,6 @@
 import type { Color } from '@deck.gl/core';
 
-import type { Route } from '$lib/components/flight-filters/types';
+import type { Route } from '#lib/components/flight-filters/types.ts';
 
 import {
   getRouteKey,

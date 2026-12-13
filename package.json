@@ -72,9 +72,9 @@
     "@o7/icon": "^0.3.98",
     "@oslojs/encoding": "^1.1.0",
     "@playwright/test": "^1.66.0",
-    "@sveltejs/adapter-auto": "^7.0.1",
-    "@sveltejs/adapter-node": "^5.5.8",
-    "@sveltejs/kit": "^2.70.4",
+    "@sveltejs/adapter-auto": "^10.0.0",
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "^3.5.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/svelte-query": "^5.90.2",
@@ -122,7 +122,7 @@
     "prettier-plugin-svelte": "^4.2.0",
     "prisma": "7.10.0",
     "prisma-kysely": "3.2.2",
-    "runed": "^0.35.1",
+    "runed": "^0.38.0",
     "semver": "^7.8.6",
     "start-server-and-test": "^3.0.13",
     "svelte": "^5.61.0",
@@ -148,8 +148,10 @@
     "zod": "^4.6.7"
   },
   "overrides": {
-    "cookie": "0.7.2",
     "lodash-es": "4.18.1",
     "mysql2": "3.24.4"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
   }
 }

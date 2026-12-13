@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Separator } from '$lib/components/ui/separator';
-  import { cn } from '$lib/utils';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   // Marks the point in the list where upcoming flights end and flown ones begin.
   let { class: className }: { class?: string } = $props();

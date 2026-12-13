@@ -7,17 +7,17 @@
 
   import { PageHeader } from '.';
 
-  import { invalidateAll } from '$app/navigation';
-  import { Locked } from '$lib/components/helpers';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import * as Select from '$lib/components/ui/select';
-  import { Switch } from '$lib/components/ui/switch';
-  import { appConfig } from '$lib/state.svelte';
+  import { refreshAll } from '$app/navigation';
+  import { Locked } from '#lib/components/helpers/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
   import {
     type AeroDataBoxEndpoint,
     integrationsConfigSchema,
-  } from '$lib/zod/config';
+  } from '#lib/zod/config.ts';
 
   const ENDPOINT_LABELS: Record<AeroDataBoxEndpoint, string> = {
     rapidapi: 'RapidAPI',
@@ -40,7 +40,7 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            invalidateAll();
+            refreshAll();
             toast.success(form.message.text);
             return;
           }

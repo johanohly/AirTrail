@@ -1,8 +1,8 @@
 import { tz, TZDate } from '@date-fns/tz';
 import { isBefore, parse } from 'date-fns';
 
-import type { FlightDatePrecision } from '$lib/db/types';
-import type { TimeFormat } from '$lib/zod/user';
+import type { FlightDatePrecision } from '#lib/db/types.ts';
+import type { TimeFormat } from '#lib/zod/user.ts';
 
 import { parseLocalISO } from './parse';
 

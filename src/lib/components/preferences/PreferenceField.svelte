@@ -9,8 +9,8 @@
     weekStartsOnOptions,
     windSpeedUnitOptions,
     type Option,
-  } from '$lib/utils/preferences';
-  import type { Preferences } from '$lib/zod/user';
+  } from '#lib/utils/preferences/index.ts';
+  import type { Preferences } from '#lib/zod/user.ts';
 
   export type PreferenceField = keyof Preferences;
 
@@ -43,12 +43,12 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
 
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import { Label } from '$lib/components/ui/label';
-  import * as Select from '$lib/components/ui/select';
-  import { api } from '$lib/trpc';
-  import { defaultPreferences } from '$lib/utils/preferences';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { defaultPreferences } from '#lib/utils/preferences/index.ts';
 
   let {
     field,
@@ -95,7 +95,7 @@
         [field]: next,
       });
       if (!ok) throw new Error('No rows updated');
-      await invalidateAll();
+      await refreshAll();
     } catch (err) {
       console.error(err);
       toast.error(`Failed to update ${labelText.toLowerCase()}`);

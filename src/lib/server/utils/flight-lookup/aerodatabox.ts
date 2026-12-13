@@ -14,16 +14,19 @@ import type {
   FlightLookupResult,
 } from './flight-lookup';
 
-import type { Aircraft, Airline } from '$lib/db/types';
+import type { Aircraft, Airline } from '#lib/db/types.ts';
 import {
   getAircraftByIcao,
   getAircraftByLooseName,
-} from '$lib/server/utils/aircraft';
-import { getAirlineByIcao, getAirlineByIata } from '$lib/server/utils/airline';
-import { getAirportByIcao } from '$lib/server/utils/airport';
-import { appConfig } from '$lib/server/utils/config';
-import { RequestRateLimiter } from '$lib/utils/ratelimiter';
-import type { AeroDataBoxEndpoint } from '$lib/zod/config';
+} from '#lib/server/utils/aircraft.ts';
+import {
+  getAirlineByIcao,
+  getAirlineByIata,
+} from '#lib/server/utils/airline.ts';
+import { getAirportByIcao } from '#lib/server/utils/airport.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { RequestRateLimiter } from '#lib/utils/ratelimiter.ts';
+import type { AeroDataBoxEndpoint } from '#lib/zod/config.ts';
 
 const AERODATABOX_GATEWAYS: Record<
   AeroDataBoxEndpoint,

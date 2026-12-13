@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { DropdownMenu as DropdownMenuPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { DropdownMenu as DropdownMenuPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

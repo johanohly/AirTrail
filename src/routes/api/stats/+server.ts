@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 
-import { requireOperation } from '$lib/server/api/v1/access';
-import { parseFlightScope } from '$lib/server/api/v1/query';
-import { getFlightStats } from '$lib/server/api/v1/services/flights';
-import { legacyApiRoute } from '$lib/server/utils/api';
+import { requireOperation } from '#lib/server/api/v1/access.ts';
+import { parseFlightScope } from '#lib/server/api/v1/query.ts';
+import { getFlightStats } from '#lib/server/api/v1/services/flights.ts';
+import { legacyApiRoute } from '#lib/server/utils/api.ts';
 
 export const GET = legacyApiRoute(async ({ principal, event }) => {
   requireOperation(principal, 'api-v1-get-stats');

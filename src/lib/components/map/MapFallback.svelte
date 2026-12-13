@@ -2,8 +2,8 @@
   import { HeartCrack } from '@o7/icon/lucide';
   import { onMount } from 'svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import type { FlightData } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   let {
     flights,

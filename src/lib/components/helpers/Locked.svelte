@@ -2,8 +2,8 @@
   import { Lock } from '@o7/icon/lucide';
   import type { Snippet } from 'svelte';
 
-  import * as Tooltip from '$lib/components/ui/tooltip';
-  import { cn } from '$lib/utils';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     locked,

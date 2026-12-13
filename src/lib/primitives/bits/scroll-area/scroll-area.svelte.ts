@@ -16,13 +16,13 @@ import {
 	type ReadableBoxedValues,
 } from "svelte-toolbelt";
 import type { ScrollAreaType } from "./types.js";
-import type { BitsPointerEvent, RefAttachment, WithRefOpts } from "$lib/primitives/internal/types.js";
-import { type Direction, type Orientation, mergeProps, useId } from "$lib/primitives/shared/index.js";
-import { clamp } from "$lib/primitives/internal/clamp.js";
+import type { BitsPointerEvent, RefAttachment, WithRefOpts } from "#lib/primitives/internal/types.js";
+import { type Direction, type Orientation, mergeProps, useId } from "#lib/primitives/shared/index.js";
+import { clamp } from "#lib/primitives/internal/clamp.js";
 import { on } from "svelte/events";
-import { createBitsAttrs } from "$lib/primitives/internal/attrs.js";
-import { StateMachine } from "$lib/primitives/internal/state-machine.js";
-import { SvelteResizeObserver } from "$lib/primitives/internal/svelte-resize-observer.svelte.js";
+import { createBitsAttrs } from "#lib/primitives/internal/attrs.js";
+import { StateMachine } from "#lib/primitives/internal/state-machine.js";
+import { SvelteResizeObserver } from "#lib/primitives/internal/svelte-resize-observer.svelte.js";
 
 const scrollAreaAttrs = createBitsAttrs({
 	component: "scroll-area",

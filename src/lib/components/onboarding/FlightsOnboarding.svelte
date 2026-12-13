@@ -3,11 +3,11 @@
   import { onMount } from 'svelte';
 
   import { page } from '$app/state';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Modal } from '$lib/components/ui/modal';
-  import { platforms } from '$lib/import/platforms';
-  import { openModalsState } from '$lib/state.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { platforms } from '#lib/import/platforms.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
 
   let { flightsCount = 0 }: { flightsCount?: number } = $props();
 

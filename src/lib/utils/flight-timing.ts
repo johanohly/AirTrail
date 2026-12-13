@@ -1,7 +1,7 @@
 import type { FlightData } from './data/data';
 
-import type { Airport } from '$lib/db/types';
-import { parseLocalizeISO } from '$lib/utils/datetime';
+import type { Airport } from '#lib/db/types.ts';
+import { parseLocalizeISO } from '#lib/utils/datetime/index.ts';
 
 export type TimingStatus = 'early' | 'late' | null;
 

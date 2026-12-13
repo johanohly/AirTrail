@@ -5,26 +5,26 @@
 
   import { PageHeader } from '../index';
 
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import {
     canCreateUserAccount,
     hasClientPermission,
-  } from '$lib/authorization/permissions';
-  import { UserAvatar } from '$lib/components/display';
-  import { Confirm } from '$lib/components/helpers';
-  import UserModal from '$lib/components/modals/settings/pages/users-page/UserModal.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import type { DirectoryUser, PublicUser } from '$lib/db/types';
-  import { api } from '$lib/trpc';
+  } from '#lib/authorization/permissions.ts';
+  import { UserAvatar } from '#lib/components/display/index.ts';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import UserModal from '#lib/components/modals/settings/pages/users-page/UserModal.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import type { DirectoryUser, PublicUser } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
   import {
     defaultPreferences,
     getPreferences,
     matchPreset,
     presets,
-  } from '$lib/utils/preferences';
-  import type { Preferences } from '$lib/zod/user';
+  } from '#lib/utils/preferences/index.ts';
+  import type { Preferences } from '#lib/zod/user.ts';
 
   const presetSummary = (user: PublicUser): string => {
     const prefs = getPreferences(user);
@@ -43,7 +43,7 @@
     if (!success) {
       return void toast.error('Failed to delete user.');
     }
-    await invalidateAll();
+    await refreshAll();
     toast.success('User deleted.');
   };
 

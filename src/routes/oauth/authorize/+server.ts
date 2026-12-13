@@ -1,20 +1,20 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { db } from '$lib/db';
+import { db } from '#lib/db/index.ts';
 import {
   PROTECTED_RESOURCES,
   protectedResourceKey,
-} from '$lib/api/v1/resources';
-import { parseScopes } from '$lib/api/v1/scopes';
-import { oauthError, oauthRateLimit } from '$lib/server/oauth/http';
-import { OAUTH_REQUEST_COOKIE } from '$lib/server/oauth/resume';
-import { RATE_LIMITS } from '$lib/server/security/rate-limit';
+} from '#lib/api/v1/resources.ts';
+import { parseScopes } from '#lib/api/v1/scopes.ts';
+import { oauthError, oauthRateLimit } from '#lib/server/oauth/http.ts';
+import { OAUTH_REQUEST_COOKIE } from '#lib/server/oauth/resume.ts';
+import { RATE_LIMITS } from '#lib/server/security/rate-limit.ts';
 import {
   AUTHORIZATION_REQUEST_TTL_MS,
   cleanupExpiredOAuthRecords,
   validateRedirectUri,
-} from '$lib/server/oauth/server';
-import { generateString } from '$lib/server/utils/random';
+} from '#lib/server/oauth/server.ts';
+import { generateString } from '#lib/server/utils/random.ts';
 
 export const GET: RequestHandler = async (event) => {
   const { url, locals, cookies } = event;

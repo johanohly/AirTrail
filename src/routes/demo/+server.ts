@@ -3,11 +3,11 @@ import { error, redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 import { resolve } from '$app/paths';
-import { db } from '$lib/db';
-import { lucia } from '$lib/server/auth';
-import { ACCOUNTS, isDemoAccount } from '$lib/server/demo/accounts';
-import { isPublicDemo } from '$lib/server/demo/mode';
-import { createSession } from '$lib/server/utils/auth';
+import { db } from '#lib/db/index.ts';
+import { lucia } from '#lib/server/auth.ts';
+import { ACCOUNTS, isDemoAccount } from '#lib/server/demo/accounts.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import { createSession } from '#lib/server/utils/auth.ts';
 
 /*
  * The demo's front door: signs the visitor in as a demo account, Maya unless

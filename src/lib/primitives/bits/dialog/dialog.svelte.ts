@@ -12,16 +12,16 @@ import {
 	getDataOpenClosed,
 	boolToEmptyStrOrUndef,
 	getDataTransitionAttrs,
-} from "$lib/primitives/internal/attrs.js";
+} from "#lib/primitives/internal/attrs.js";
 import type {
 	BitsKeyboardEvent,
 	BitsMouseEvent,
 	OnChangeFn,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import { PresenceManager } from "$lib/primitives/internal/presence-manager.svelte.js";
+} from "#lib/primitives/internal/types.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import { PresenceManager } from "#lib/primitives/internal/presence-manager.svelte.js";
 
 type DialogVariant = "alert-dialog" | "dialog";
 

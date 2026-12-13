@@ -5,23 +5,23 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import {
     FlightCustomFieldsModal,
     FlightForm,
     FlightTerminalGateModal,
     FlightTrackModal,
-  } from '$lib/components/modals/flight-form';
-  import * as Form from '$lib/components/ui/form';
+  } from '#lib/components/modals/flight-form/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBreadcrumbHeader,
     ModalFooter,
-  } from '$lib/components/ui/modal';
-  import { flightAddedState, openModalsState } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
-  import { flightFormSchema } from '$lib/zod/flight';
+  } from '#lib/components/ui/modal/index.ts';
+  import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
 

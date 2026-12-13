@@ -3,10 +3,10 @@
 	generics="TData = unknown, TType extends import('../types.js').ColumnDataType = import('../types.js').ColumnDataType, TContext = any"
 >
 	import { mergeProps } from "svelte-toolbelt";
-	import Root from "$lib/primitives/bits/menu/components/menu.svelte";
-	import Trigger from "$lib/primitives/bits/menu/components/menu-trigger.svelte";
-	import Portal from "$lib/primitives/bits/utilities/portal/portal.svelte";
-	import Content from "$lib/primitives/bits/dropdown-menu/components/dropdown-menu-content.svelte";
+	import Root from "#lib/primitives/bits/menu/components/menu.svelte";
+	import Trigger from "#lib/primitives/bits/menu/components/menu-trigger.svelte";
+	import Portal from "#lib/primitives/bits/utilities/portal/portal.svelte";
+	import Content from "#lib/primitives/bits/dropdown-menu/components/dropdown-menu-content.svelte";
 	import type { FilterValueProps } from "../types.js";
 	import {
 		filterAttrs,

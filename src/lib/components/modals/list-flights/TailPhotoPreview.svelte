@@ -1,9 +1,9 @@
 <script lang="ts">
   import { toStore } from 'svelte/store';
 
-  import AircraftPhotoFigure from '$lib/components/map-details/AircraftPhotoFigure.svelte';
-  import { trpc } from '$lib/trpc';
-  import { PHOTO_BROWSER_CACHE_MS } from '$lib/zod/aircraft-photo';
+  import AircraftPhotoFigure from '#lib/components/map-details/AircraftPhotoFigure.svelte';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { PHOTO_BROWSER_CACHE_MS } from '#lib/zod/aircraft-photo.ts';
 
   let { reg }: { reg: string } = $props();
 

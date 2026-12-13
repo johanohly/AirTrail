@@ -19,16 +19,16 @@ import type {
 	BitsMouseEvent,
 	WithRefOpts,
 	RefAttachment,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import {
 	createBitsAttrs,
 	boolToStr,
 	boolToStrTrueOrUndef,
 	boolToEmptyStrOrUndef,
-} from "$lib/primitives/internal/attrs.js";
-import { isBrowser, isNumberString } from "$lib/primitives/internal/is.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import { useId } from "$lib/primitives/internal/use-id.js";
+} from "#lib/primitives/internal/attrs.js";
+import { isBrowser, isNumberString } from "#lib/primitives/internal/is.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import { useId } from "#lib/primitives/internal/use-id.js";
 import type {
 	DateAndTimeSegmentObj,
 	DateOnInvalid,
@@ -41,9 +41,9 @@ import type {
 	SegmentValueObj,
 	TimeSegmentObj,
 	EditableTimeSegmentPart,
-} from "$lib/primitives/shared/date/types.js";
-import { type Formatter, createFormatter } from "$lib/primitives/internal/date-time/formatter.js";
-import { type Announcer, getAnnouncer } from "$lib/primitives/internal/date-time/announcer.js";
+} from "#lib/primitives/shared/date/types.js";
+import { type Formatter, createFormatter } from "#lib/primitives/internal/date-time/formatter.js";
+import { type Announcer, getAnnouncer } from "#lib/primitives/internal/date-time/announcer.js";
 import {
 	areAllSegmentsFilled,
 	createContent,
@@ -58,19 +58,19 @@ import {
 	isFirstSegment,
 	removeDescriptionElement,
 	setDescription,
-} from "$lib/primitives/internal/date-time/field/helpers.js";
+} from "#lib/primitives/internal/date-time/field/helpers.js";
 import {
 	DATE_SEGMENT_PARTS,
 	EDITABLE_TIME_SEGMENT_PARTS,
-} from "$lib/primitives/internal/date-time/field/parts.js";
-import { getDaysInMonth, isBefore, toDate } from "$lib/primitives/internal/date-time/utils.js";
+} from "#lib/primitives/internal/date-time/field/parts.js";
+import { getDaysInMonth, isBefore, toDate } from "#lib/primitives/internal/date-time/utils.js";
 import {
 	getFirstSegment,
 	handleSegmentNavigation,
 	isSegmentNavigationKey,
 	moveToNextSegment,
 	moveToPrevSegment,
-} from "$lib/primitives/internal/date-time/field/segments.js";
+} from "#lib/primitives/internal/date-time/field/segments.js";
 
 export const dateFieldAttrs = createBitsAttrs({
 	component: "date-field",

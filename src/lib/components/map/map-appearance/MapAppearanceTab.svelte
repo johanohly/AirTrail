@@ -1,7 +1,7 @@
 <script lang="ts">
   import { mode } from 'mode-watcher';
   import { fly } from 'svelte/transition';
-  import { base } from '$app/paths';
+  import { asset } from '$app/paths';
 
   import AppearanceTile from '../AppearanceTile.svelte';
   import {
@@ -10,7 +10,7 @@
     PROJECTION_OPTIONS,
   } from '../map-appearance-options';
 
-  import { mapPreferences } from '$lib/map/map-preferences.svelte';
+  import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
 
   const basemapPreviewTheme = $derived(
     mode.current === 'dark' ? 'dark' : 'light',
@@ -36,8 +36,8 @@
           {#snippet illustration()}
             <img
               src={option.value === 'satellite'
-                ? `${base}/basemap-previews/satellite.jpg`
-                : `${base}/basemap-previews/default-${basemapPreviewTheme}.png`}
+                ? asset('basemap-previews/satellite.jpg')
+                : asset(`basemap-previews/default-${basemapPreviewTheme}.png`)}
               alt=""
               draggable="false"
               class="size-full object-cover"

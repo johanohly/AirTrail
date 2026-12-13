@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   numUpdatedRows: 1n,
 }));
 
-vi.mock('$lib/db', () => ({
+vi.mock('#lib/db/index.ts', () => ({
   db: {
     updateTable: () => ({
       set: () => ({
@@ -19,8 +19,8 @@ vi.mock('$lib/db', () => ({
     }),
   },
 }));
-vi.mock('$lib/server/demo/mode', () => ({ isPublicDemo: () => false }));
-vi.mock('$lib/server/auth', () => ({
+vi.mock('#lib/server/demo/mode.ts', () => ({ isPublicDemo: () => false }));
+vi.mock('#lib/server/auth.ts', () => ({
   lucia: {
     invalidateUserSessions: mocks.invalidateUserSessions,
     createSession: mocks.createSession,
@@ -31,11 +31,11 @@ vi.mock('$lib/server/auth', () => ({
     }),
   },
 }));
-vi.mock('$lib/server/utils/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/auth')>()),
+vi.mock('#lib/server/utils/auth.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/server/utils/auth.ts')>()),
   getUserPasswordHash: async () => 'current-hash',
 }));
-vi.mock('$lib/server/utils/hash', () => ({
+vi.mock('#lib/server/utils/hash.ts', () => ({
   hashArgon2: async () => 'new-hash',
   verifyArgon2: async (_hash: string, password: string) =>
     password === 'current-password',

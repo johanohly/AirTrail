@@ -9,7 +9,7 @@ import Separator from './command-separator.svelte';
 import Shortcut from './command-shortcut.svelte';
 import Root from './command.svelte';
 
-import { Command as CommandPrimitive } from '$lib/primitives';
+import { Command as CommandPrimitive } from '#lib/primitives/index.ts';
 
 const Loading = CommandPrimitive.Loading;
 const Viewport = CommandPrimitive.Viewport;

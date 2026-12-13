@@ -1,5 +1,9 @@
-import { createLookupCache } from '$lib/server/utils/lookup-cache';
-import type { CloudLayer, FlightCategory, ParsedMetar } from '$lib/zod/metar';
+import { createLookupCache } from '#lib/server/utils/lookup-cache.ts';
+import type {
+  CloudLayer,
+  FlightCategory,
+  ParsedMetar,
+} from '#lib/zod/metar.ts';
 
 const TTL_MS = 10 * 60 * 1000;
 const STALE_FALLBACK_MS = 6 * 60 * 60 * 1000;

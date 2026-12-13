@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { buttonVariants } from '$lib/components/ui/button';
-  import { AlertDialog as AlertDialogPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { buttonVariants } from '#lib/components/ui/button/index.ts';
+  import { AlertDialog as AlertDialogPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

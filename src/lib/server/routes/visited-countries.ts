@@ -2,18 +2,18 @@ import { z } from 'zod';
 
 import { permissionProcedure, router } from '../trpc';
 
-import { db } from '$lib/db';
-import { VisitedCountryStatus } from '$lib/db/types';
-import { listFlights } from '$lib/server/utils/flight';
+import { db } from '#lib/db/index.ts';
+import { VisitedCountryStatus } from '#lib/db/types.ts';
+import { listFlights } from '#lib/server/utils/flight.ts';
 import {
   countryCodesFromFlights,
   isKnownCountryCode,
-} from '$lib/utils/data/countries';
+} from '#lib/utils/data/countries.ts';
 import {
   listVisitedCountries,
   removeVisitedCountry,
   setVisitedCountry,
-} from '$lib/server/utils/visited-countries';
+} from '#lib/server/utils/visited-countries.ts';
 
 const VisitedCountrySchema = z.object({
   code: z.string().length(2).refine(isKnownCountryCode, {

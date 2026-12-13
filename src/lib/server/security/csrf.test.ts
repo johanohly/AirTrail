@@ -1,3 +1,4 @@
+import { loadConfigFromFile, type Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 import { CSRF_EXEMPT_PATHS, isCrossSiteFormPost } from './csrf';
@@ -82,7 +83,25 @@ describe('cross-site form post detection', () => {
 
 describe('sveltekit configuration', () => {
   it('disables the built-in origin check this replaces', async () => {
-    const { default: config } = await import('../../../../svelte.config.js');
-    expect(config.kit?.csrf?.checkOrigin).toBe(false);
+    const loaded = await loadConfigFromFile(
+      { command: 'build', mode: 'production' },
+      'vite.config.ts',
+    );
+    const plugins: unknown[] = [];
+    const collect = async (option: unknown): Promise<void> => {
+      const value = await option;
+      if (Array.isArray(value)) {
+        for (const item of value) await collect(item);
+      } else {
+        plugins.push(value);
+      }
+    };
+    await collect(loaded?.config.plugins);
+    const kit = plugins.find(
+      (plugin): plugin is Plugin =>
+        (plugin as Plugin | null)?.name === 'vite-plugin-sveltekit-setup',
+    );
+    // `'*'` is how SvelteKit 3 turns its form origin check off.
+    expect(kit?.api.options.csrf.trustedOrigins).toEqual(['*']);
   });
 });

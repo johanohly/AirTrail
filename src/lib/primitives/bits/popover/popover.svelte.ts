@@ -6,13 +6,13 @@ import {
 	DOMContext,
 } from "svelte-toolbelt";
 import { Context, watch } from "runed";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 import {
 	createBitsAttrs,
 	boolToStr,
 	getDataOpenClosed,
 	getDataTransitionAttrs,
-} from "$lib/primitives/internal/attrs.js";
+} from "#lib/primitives/internal/attrs.js";
 import type {
 	BitsFocusEvent,
 	BitsKeyboardEvent,
@@ -21,11 +21,11 @@ import type {
 	OnChangeFn,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import { isElement, isTouch } from "$lib/primitives/internal/is.js";
-import type { Measurable } from "$lib/primitives/internal/floating-svelte/types.js";
-import { PresenceManager } from "$lib/primitives/internal/presence-manager.svelte.js";
-import { SafePolygon } from "$lib/primitives/internal/safe-polygon.svelte.js";
+} from "#lib/primitives/internal/types.js";
+import { isElement, isTouch } from "#lib/primitives/internal/is.js";
+import type { Measurable } from "#lib/primitives/internal/floating-svelte/types.js";
+import { PresenceManager } from "#lib/primitives/internal/presence-manager.svelte.js";
+import { SafePolygon } from "#lib/primitives/internal/safe-polygon.svelte.js";
 import { isTabbable } from "tabbable";
 
 const popoverAttrs = createBitsAttrs({

@@ -10,7 +10,7 @@ import {
 } from './schema';
 import { parseReadsbTrackLegs } from './readsb';
 
-import { parseCsvLine, sanitizeHeader } from '$lib/utils/csv';
+import { parseCsvLine, sanitizeHeader } from '#lib/utils/csv.ts';
 
 export type ParsedTrackFile = FlightTrackInput & {
   originalPointCount: number;

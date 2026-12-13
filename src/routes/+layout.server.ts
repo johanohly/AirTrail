@@ -3,14 +3,14 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 
 import { resolve } from '$app/paths';
-import { trpcServer } from '$lib/server/server';
-import { appConfig } from '$lib/server/utils/config';
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { ACCOUNTS, SWITCHABLE_ACCOUNTS } from '$lib/server/demo/accounts';
-import { demoSessionEndsAt, isPublicDemo } from '$lib/server/demo/mode';
-import { toClientAuthorization } from '$lib/server/authorization/context';
-import { listDirectoryUsers } from '$lib/server/authorization/users';
-import { toPageUser } from '$lib/server/utils/user';
+import { trpcServer } from '#lib/server/server.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { ACCOUNTS, SWITCHABLE_ACCOUNTS } from '#lib/server/demo/accounts.ts';
+import { demoSessionEndsAt, isPublicDemo } from '#lib/server/demo/mode.ts';
+import { toClientAuthorization } from '#lib/server/authorization/context.ts';
+import { listDirectoryUsers } from '#lib/server/authorization/users.ts';
+import { toPageUser } from '#lib/server/utils/user.ts';
 
 export const load = async (event: Parameters<LayoutServerLoad>[0]) => {
   if (
@@ -19,7 +19,7 @@ export const load = async (event: Parameters<LayoutServerLoad>[0]) => {
     event.route.id !== '/(auth)/setup' &&
     event.route.id !== '/share/[slug]'
   ) {
-    return redirect(302, resolve('/login'));
+    return redirect(302, resolve('login'));
   }
 
   const config = await appConfig.getClientConfig();

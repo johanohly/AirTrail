@@ -7,15 +7,15 @@ import type {
   CreateFlight,
   FlightDatePrecision,
   FlightPassenger,
-} from '$lib/db/types';
-import { getAirlineMappingKey } from '$lib/import/airline-mapping';
-import type { PlatformOptions } from '$lib/import/model';
-import { parseCsv } from '$lib/utils';
-import { getAircraftByIcao } from '$lib/utils/data/aircraft';
-import { getAirlineByCodes } from '$lib/utils/data/airlines';
-import { getAirportByIcao } from '$lib/utils/data/airports/cache';
-import { parseLocalISO, toUtc } from '$lib/utils/datetime';
-import type { BuiltinFlightReason } from '$lib/utils/flight-reasons';
+} from '#lib/db/types.ts';
+import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { parseCsv } from '#lib/utils/index.ts';
+import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
+import { getAirlineByCodes } from '#lib/utils/data/airlines.ts';
+import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
 
 const FR24_AIRPORT_REGEX = /\(([a-zA-Z0-9]{3})\/(?<ICAO>[a-zA-Z]{4})\)/;
 const FR24_SEAT_TYPE_MAP: Record<string, FlightPassenger['seat']> = {

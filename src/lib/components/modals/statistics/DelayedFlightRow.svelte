@@ -3,9 +3,12 @@
   import BreakdownRow from './BreakdownRow.svelte';
 
   import { page } from '$app/state';
-  import { codeForAirport } from '$lib/stats/aggregations';
-  import { formatSignedDelay, type FlightDelay } from '$lib/stats/punctuality';
-  import { formatDate, getPreferences } from '$lib/utils/preferences';
+  import { codeForAirport } from '#lib/stats/aggregations.ts';
+  import {
+    formatSignedDelay,
+    type FlightDelay,
+  } from '#lib/stats/punctuality.ts';
+  import { formatDate, getPreferences } from '#lib/utils/preferences/index.ts';
 
   let {
     delay,

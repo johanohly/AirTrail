@@ -5,7 +5,7 @@ import {
   setTempRoute,
   type Route,
   type TempFilters,
-} from '$lib/components/flight-filters/types';
+} from '#lib/components/flight-filters/types.ts';
 
 export type FlightListFocus =
   | { type: 'flight'; flightId: number }

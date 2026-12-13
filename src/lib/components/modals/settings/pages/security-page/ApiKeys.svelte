@@ -4,15 +4,15 @@
   import { formatDistanceToNow } from 'date-fns';
   import { toast } from 'svelte-sonner';
 
-  import { TimeDisplay } from '$lib/components/display';
-  import { Confirm } from '$lib/components/helpers';
-  import CreateKey from '$lib/components/modals/settings/pages/security-page/CreateKey.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Collapsible } from '$lib/components/ui/collapsible';
-  import type { ApiKey } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { accessSummary } from '$lib/authorization/access-presentation';
+  import { TimeDisplay } from '#lib/components/display/index.ts';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import CreateKey from '#lib/components/modals/settings/pages/security-page/CreateKey.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Collapsible } from '#lib/components/ui/collapsible/index.ts';
+  import type { ApiKey } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { accessSummary } from '#lib/authorization/access-presentation.ts';
 
   let loaded = $state(false);
   let keys: ApiKey[] = $state([]);

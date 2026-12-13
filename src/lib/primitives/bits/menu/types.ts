@@ -7,14 +7,14 @@ import type {
 	WithChildNoChildrenSnippetProps,
 	WithChildren,
 	Without,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { Direction } from "$lib/primitives/shared/index.js";
-import type { PortalProps } from "$lib/primitives/bits/utilities/portal/types.js";
-import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "$lib/primitives/shared/types.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { Direction } from "#lib/primitives/shared/index.js";
+import type { PortalProps } from "#lib/primitives/bits/utilities/portal/types.js";
+import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "#lib/primitives/shared/types.js";
 import type { Align } from "../utilities/floating-layer/use-floating-layer.svelte.js";
 
 export type MenuRootPropsWithoutHTML = WithChildren<{

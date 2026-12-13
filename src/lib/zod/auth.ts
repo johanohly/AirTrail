@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { preferencesSchema, userSchema } from '$lib/zod/user';
+import { preferencesSchema, userSchema } from '#lib/zod/user.ts';
 
 export const signUpSchema = userSchema
   .omit({ roleId: true })

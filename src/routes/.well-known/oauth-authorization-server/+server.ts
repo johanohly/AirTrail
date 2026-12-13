@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { API_SCOPES } from '$lib/api/v1/scopes';
+import { API_SCOPES } from '#lib/api/v1/scopes.ts';
 
 export const GET: RequestHandler = ({ url }) => {
   const issuer = url.origin;

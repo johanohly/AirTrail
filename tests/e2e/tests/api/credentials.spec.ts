@@ -6,8 +6,8 @@ import { airportsFactory } from '@test/factories/airports';
 import { usersFactory } from '@test/factories/users';
 import { db, expect, test } from '@test/index';
 
-import type { ApiScope } from '$lib/api/v1/scopes';
-import { hashSha256 } from '$lib/server/utils/hash';
+import type { ApiScope } from '#lib/api/v1/scopes.ts';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
 
 const ORIGIN = 'http://localhost:3000';
 const API_V1 = `${ORIGIN}/api/v1`;

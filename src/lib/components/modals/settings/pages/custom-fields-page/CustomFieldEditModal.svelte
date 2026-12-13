@@ -2,18 +2,18 @@
   import { SlidersHorizontal } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import { CustomFieldInput } from '$lib/components/modals/flight-form';
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input';
-  import { Switch } from '$lib/components/ui/switch';
+  import { CustomFieldInput } from '#lib/components/modals/flight-form/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import * as Select from '$lib/components/ui/select';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import { api, trpc } from '$lib/trpc';
+  } from '#lib/components/ui/modal/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
 
   import {
     FIELD_TYPE_LABELS,

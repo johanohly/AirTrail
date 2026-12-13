@@ -6,12 +6,12 @@ import {
   flightInputSchema,
   shareInputSchema,
   visitedCountryInputSchema,
-} from '$lib/api/v1/schemas';
-import { updatePreferencesSchema } from '$lib/zod/user';
-import { flightTrackInputSchema } from '$lib/track/schema';
-import { requireOperation } from '$lib/server/api/v1/access';
-import type { ApiPrincipal } from '$lib/server/api/v1/principal';
-import { parseFlightScope, parsePage } from '$lib/server/api/v1/query';
+} from '#lib/api/v1/schemas.ts';
+import { updatePreferencesSchema } from '#lib/zod/user.ts';
+import { flightTrackInputSchema } from '#lib/track/schema.ts';
+import { requireOperation } from '#lib/server/api/v1/access.ts';
+import type { ApiPrincipal } from '#lib/server/api/v1/principal.ts';
+import { parseFlightScope, parsePage } from '#lib/server/api/v1/query.ts';
 import {
   createFlight,
   deleteFlight,
@@ -20,12 +20,12 @@ import {
   getFlightStats,
   listFlights,
   updateFlight,
-} from '$lib/server/api/v1/services/flights';
+} from '#lib/server/api/v1/services/flights.ts';
 import {
   deleteFlightTrack,
   getFlightTrack,
   setFlightTrack,
-} from '$lib/server/api/v1/services/tracks';
+} from '#lib/server/api/v1/services/tracks.ts';
 import {
   createShare,
   deleteShare,
@@ -36,8 +36,8 @@ import {
   setVisitedCountry,
   updatePreferences,
   updateShare,
-} from '$lib/server/api/v1/services/personal';
-import { getProfile } from '$lib/server/api/v1/services/profile';
+} from '#lib/server/api/v1/services/personal.ts';
+import { getProfile } from '#lib/server/api/v1/services/profile.ts';
 import {
   getAircraft,
   getAirline,
@@ -45,7 +45,7 @@ import {
   searchAircraft,
   searchAirlines,
   searchAirports,
-} from '$lib/server/api/v1/services/reference';
+} from '#lib/server/api/v1/services/reference.ts';
 import { operationTools } from './tool';
 
 const idInput = { id: z.number().int().positive() };

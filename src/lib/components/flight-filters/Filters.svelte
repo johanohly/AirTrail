@@ -78,8 +78,8 @@
   } from './types';
 
   import { page } from '$app/state';
-  import UserAvatar from '$lib/components/display/UserAvatar.svelte';
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
+  import UserAvatar from '#lib/components/display/UserAvatar.svelte';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
   import {
     createColumns,
     Filter,
@@ -88,9 +88,9 @@
     type FilterIcon,
     type FilterMenuGroup,
     type FiltersState,
-  } from '$lib/primitives';
-  import { scopeSeatUserId } from '$lib/state.svelte';
-  import { cn, type FlightData } from '$lib/utils';
+  } from '#lib/primitives/index.ts';
+  import { scopeSeatUserId } from '#lib/state.svelte.ts';
+  import { cn, type FlightData } from '#lib/utils/index.ts';
 
   let {
     flights = $bindable(),

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button';
-  import { Switch } from '$lib/components/ui/switch';
-  import { seatNumberDistribution } from '$lib/stats/aggregations';
-  import { pluralize, type FlightData } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import { seatNumberDistribution } from '#lib/stats/aggregations.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
 
   let {
     flights,

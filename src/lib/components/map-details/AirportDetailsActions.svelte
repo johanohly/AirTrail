@@ -5,7 +5,7 @@
     closeMapDetails,
     focusAirportRoutes,
     focusMapDetails,
-  } from '$lib/state.svelte';
+  } from '#lib/state.svelte.ts';
 
   import DetailsActionButton from './DetailsActionButton.svelte';
 

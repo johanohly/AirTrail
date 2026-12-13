@@ -6,16 +6,16 @@
 
   import AircraftFormFields from './AircraftFormFields.svelte';
 
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import * as Form from '$lib/components/ui/form';
-  import type { Aircraft } from '$lib/db/types';
-  import { trpc } from '$lib/trpc';
-  import { aircraftSchema } from '$lib/zod/aircraft';
+  } from '#lib/components/ui/modal/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import type { Aircraft } from '#lib/db/types.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { aircraftSchema } from '#lib/zod/aircraft.ts';
 
   let {
     aircraft,

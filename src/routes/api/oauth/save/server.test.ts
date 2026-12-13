@@ -6,10 +6,10 @@ const mocks = vi.hoisted(() => ({
   envConfigured: null as { oauth: Record<string, boolean> } | null,
 }));
 
-vi.mock('$lib/server/authorization/authorize', () => ({
+vi.mock('#lib/server/authorization/authorize.ts', () => ({
   hasPermission: () => true,
 }));
-vi.mock('$lib/server/utils/config', () => ({
+vi.mock('#lib/server/utils/config.ts', () => ({
   appConfig: {
     get: async () => ({ oauth: mocks.current }),
     set: mocks.set,

@@ -5,7 +5,7 @@
   import DelayedFlightRow from './DelayedFlightRow.svelte';
   import ShowAllButton from './ShowAllButton.svelte';
 
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
   import {
     DELAY_THRESHOLD_MINUTES,
     formatDelay,
@@ -13,9 +13,9 @@
     PUNCTUALITY_GROUPS,
     punctualityReport,
     type PunctualityGroupKey,
-  } from '$lib/stats/punctuality';
-  import { pluralize, type FlightData } from '$lib/utils';
-  import { round } from '$lib/utils/number';
+  } from '#lib/stats/punctuality.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
+  import { round } from '#lib/utils/number.ts';
 
   let {
     flights,

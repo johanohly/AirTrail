@@ -1,7 +1,7 @@
 import { Context, watch } from "runed";
 import { afterTick, onDestroyEffect } from "svelte-toolbelt";
 import { untrack } from "svelte";
-import { createBitsAttrs } from "$lib/primitives/internal/attrs.js";
+import { createBitsAttrs } from "#lib/primitives/internal/attrs.js";
 import type {
 	DeepSearchConfig,
 	DeepSearchProp,
@@ -15,7 +15,7 @@ import { filterNodes } from "./utils.js";
 import {
 	useMaybeMenuContentContext,
 	type MenuHighlightModality,
-} from "$lib/primitives/bits/menu/menu.svelte.js";
+} from "#lib/primitives/bits/menu/menu.svelte.js";
 
 export const dataMenuAttrs = createBitsAttrs({
 	component: "menu-data",

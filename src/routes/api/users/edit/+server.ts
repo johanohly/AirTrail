@@ -3,10 +3,10 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { db } from '$lib/db';
-import { isPublicDemo } from '$lib/server/demo/mode';
-import { usernameExists } from '$lib/server/utils/auth';
-import { editUserSchema } from '$lib/zod/user';
+import { db } from '#lib/db/index.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import { usernameExists } from '#lib/server/utils/auth.ts';
+import { editUserSchema } from '#lib/zod/user.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const form = await superValidate(request, zod(editUserSchema));

@@ -2,7 +2,7 @@ import type { Color } from '@deck.gl/core';
 
 import type { FlightTrackIdentity } from './flight-layer-data';
 
-import type { FlightTrackSample } from '$lib/track/schema';
+import type { FlightTrackSample } from '#lib/track/schema.ts';
 
 export type FlightTrackEdgeStyle = {
   altitudeFeet: number | null;

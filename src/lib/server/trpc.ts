@@ -2,9 +2,9 @@ import { TRPCError, initTRPC } from '@trpc/server';
 
 import type { Context } from './context';
 
-import { transformer } from '$lib/trpc/transformer';
-import type { Permission } from '$lib/authorization/permissions';
-import { hasPermission } from '$lib/server/authorization/authorize';
+import { transformer } from '#lib/trpc/transformer.ts';
+import type { Permission } from '#lib/authorization/permissions.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
 
 const t = initTRPC.context<Context>().create({
   transformer,

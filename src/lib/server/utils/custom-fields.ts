@@ -2,14 +2,14 @@ import type { Kysely } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'kysely';
 
-import type { DB } from '$lib/db/schema';
-import type { Flight, FlightCustomFieldValue } from '$lib/db/types';
+import type { DB } from '#lib/db/schema';
+import type { Flight, FlightCustomFieldValue } from '#lib/db/types.ts';
 import {
   isCustomFieldValueEmpty,
   type EntityType,
   type FieldType,
   validateCustomFieldValue,
-} from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
 
 type InputValueArray = Array<{ fieldId: number; value?: unknown | null }>;
 type InputValueRecord = Record<string, unknown>;

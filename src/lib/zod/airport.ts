@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { AirportTypes, Continents } from '$lib/db/types';
+import { AirportTypes, Continents } from '#lib/db/types.ts';
 
 export const airportSchema = z.object({
   id: z.number().nullable(),

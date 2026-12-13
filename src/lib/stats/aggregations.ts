@@ -1,13 +1,13 @@
-import { COUNTRIES } from '$lib/data/countries';
+import { COUNTRIES } from '#lib/data/countries.ts';
 import {
   ContinentMap,
   type VisitedCountry,
   VisitedCountryStatus,
   wasVisited,
-} from '$lib/db/types';
-import { FlightReasons } from '$lib/db/types';
-import { type FlightData, toTitleCase } from '$lib/utils';
-import { flightReasonLabel } from '$lib/utils/flight-reasons';
+} from '#lib/db/types.ts';
+import { FlightReasons } from '#lib/db/types.ts';
+import { type FlightData, toTitleCase } from '#lib/utils/index.ts';
+import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
 
 // Keep custom labels distinct from the chart's synthetic buckets.
 const reasonBucketLabel = (reason: string) =>

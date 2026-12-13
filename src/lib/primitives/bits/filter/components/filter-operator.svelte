@@ -3,14 +3,14 @@
 	generics="TData = unknown, TType extends import('../types.js').ColumnDataType = import('../types.js').ColumnDataType, TContext = any"
 >
 	import { mergeProps } from "svelte-toolbelt";
-	import Root from "$lib/primitives/bits/menu/components/menu.svelte";
-	import Trigger from "$lib/primitives/bits/menu/components/menu-trigger.svelte";
-	import Portal from "$lib/primitives/bits/utilities/portal/portal.svelte";
-	import Content from "$lib/primitives/bits/dropdown-menu/components/dropdown-menu-content.svelte";
-	import DataSurface from "$lib/primitives/bits/menu-data/components/data-surface.svelte";
-	import DataInput from "$lib/primitives/bits/menu-data/components/data-input.svelte";
-	import DataList from "$lib/primitives/bits/menu-data/components/data-list.svelte";
-	import DataEmpty from "$lib/primitives/bits/menu-data/components/data-empty.svelte";
+	import Root from "#lib/primitives/bits/menu/components/menu.svelte";
+	import Trigger from "#lib/primitives/bits/menu/components/menu-trigger.svelte";
+	import Portal from "#lib/primitives/bits/utilities/portal/portal.svelte";
+	import Content from "#lib/primitives/bits/dropdown-menu/components/dropdown-menu-content.svelte";
+	import DataSurface from "#lib/primitives/bits/menu-data/components/data-surface.svelte";
+	import DataInput from "#lib/primitives/bits/menu-data/components/data-input.svelte";
+	import DataList from "#lib/primitives/bits/menu-data/components/data-list.svelte";
+	import DataEmpty from "#lib/primitives/bits/menu-data/components/data-empty.svelte";
 	import type { FilterOperatorProps } from "../types.js";
 	import {
 		filterAttrs,

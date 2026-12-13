@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Undo2, X } from '@o7/icon/lucide';
 
-  import { Button } from '$lib/components/ui/button';
-  import { cn } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     showPreviousView = false,

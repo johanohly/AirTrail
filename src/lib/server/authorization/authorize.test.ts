@@ -8,7 +8,7 @@ import {
   normalizePermissions,
   permissionsStrictlyInclude,
   type Permission,
-} from '$lib/authorization/permissions';
+} from '#lib/authorization/permissions.ts';
 import type { AuthorizationContext } from './context';
 import { hasPermission, permissionsAreSubset } from './authorize';
 import { canActOnUserWithPermissions } from './users';

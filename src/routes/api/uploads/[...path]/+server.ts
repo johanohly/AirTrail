@@ -3,7 +3,7 @@ import * as path from 'node:path';
 
 import type { RequestHandler } from './$types';
 
-import { uploadManager } from '$lib/server/utils/uploads';
+import { uploadManager } from '#lib/server/utils/uploads.ts';
 
 const MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',

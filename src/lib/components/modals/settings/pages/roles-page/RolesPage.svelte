@@ -11,14 +11,14 @@
   import type {
     Permission,
     PermissionGroup,
-  } from '$lib/authorization/permissions';
-  import { canSetDefaultRole } from '$lib/authorization/permissions';
-  import { Confirm } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { TextTooltip } from '$lib/components/ui/tooltip';
-  import { api } from '$lib/trpc';
-  import { getErrorText } from '$lib/utils/error';
+  } from '#lib/authorization/permissions.ts';
+  import { canSetDefaultRole } from '#lib/authorization/permissions.ts';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { TextTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
 
   type Role = EditableRole & {
     id: string;

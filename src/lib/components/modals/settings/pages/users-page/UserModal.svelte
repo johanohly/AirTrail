@@ -4,20 +4,20 @@
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import * as Select from '$lib/components/ui/select';
-  import type { PublicUser } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { addUserSchema, adminEditUserSchema } from '$lib/zod/user';
+  } from '#lib/components/ui/modal/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import type { PublicUser } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { addUserSchema, adminEditUserSchema } from '#lib/zod/user.ts';
 
   import EditableAvatar from '../EditableAvatar.svelte';
 
@@ -83,7 +83,7 @@
       async onUpdate({ form: f }) {
         if (f.message) {
           if (f.message.type === 'success') {
-            await invalidateAll();
+            await refreshAll();
             onSuccess?.($formData.username);
             open = false;
             return void toast.success(f.message.text);

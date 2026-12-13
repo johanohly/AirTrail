@@ -1,11 +1,11 @@
 import { sql } from 'kysely';
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import type { Airport } from '$lib/db/types';
-import { forEachCsvRow } from '$lib/utils/csv-stream';
-import { deepEqual } from '$lib/utils/other';
-import { airportSourceSchema } from '$lib/zod/airport';
+import { db } from '#lib/db/index.ts';
+import type { Airport } from '#lib/db/types.ts';
+import { forEachCsvRow } from '#lib/utils/csv-stream.ts';
+import { deepEqual } from '#lib/utils/other.ts';
+import { airportSourceSchema } from '#lib/zod/airport.ts';
 
 import { airportContinent } from './continent';
 import { getAirportTimezone, withBoundedGeoTzCache } from './timezone';

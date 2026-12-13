@@ -4,8 +4,8 @@
   import {
     RadioGroup as RadioGroupPrimitive,
     type WithoutChildrenOrChild,
-  } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

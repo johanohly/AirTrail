@@ -2,7 +2,8 @@
 
 This directory is the source of [bits-ui](https://github.com/huntabyte/bits-ui),
 copied into AirTrail so changes to the primitives are ordinary commits here
-instead of releases of a fork. App code imports it as `$lib/primitives`.
+instead of releases of a fork. App code imports it as
+`#lib/primitives/index.ts`.
 
 ## Provenance
 
@@ -20,8 +21,9 @@ files differ, from TypeScript and `csstype` version noise.
 
 ## Local changes at vendor time
 
-- `$lib/` imports were rewritten to `$lib/primitives/`. Nothing else in the
-  vendored files was edited, so `git diff` against upstream stays readable.
+- `$lib/` imports were rewritten to `#lib/primitives/`, with the file
+  extensions SvelteKit 3 requires. Nothing else in the vendored files was
+  edited, so `git diff` against upstream stays readable.
 - Bits AirTrail doesn't use, and that nothing vendored imports, were left
   out: `accordion`, `aspect-ratio`, `button`, `combobox`, `context-menu`,
   `link-preview`, `menubar`, `meter`, `navigation-menu`, `pagination`,
@@ -34,7 +36,7 @@ files differ, from TypeScript and `csstype` version noise.
   `tabbable`, plus `csstype` for types.
 - The directory is excluded from Prettier (`.prettierignore`) and ESLint
   (`eslint.config.js`), and its Svelte compiler warnings are filtered in
-  `svelte.config.js`, so the code keeps upstream's formatting.
+  `vite.config.ts`, so the code keeps upstream's formatting.
 
 ## Changes since vendoring
 

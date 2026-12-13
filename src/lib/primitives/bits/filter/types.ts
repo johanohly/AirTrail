@@ -1,13 +1,13 @@
 import type { Expand } from "svelte-toolbelt";
 import type { Component, ComponentType, Snippet, SvelteComponent } from "svelte";
-import type { OnChangeFn, WithChild, WithChildren, Without } from "$lib/primitives/internal/types.js";
+import type { OnChangeFn, WithChild, WithChildren, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveInputAttributes,
 	BitsPrimitiveSpanAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { PortalProps } from "$lib/primitives/bits/utilities/portal/types.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { PortalProps } from "#lib/primitives/bits/utilities/portal/types.js";
 import type { FilterNodeDef } from "./menu-nodes.js";
 
 export type ElementType<T> = T extends (infer U)[] ? U : T;

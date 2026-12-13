@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { version } from '$app/environment';
+  import { version } from '$app/env';
 
   import { PageHeader } from '.';
-  import { versionState } from '$lib/state.svelte';
-  import { checkForNewVersions } from '$lib/utils/version';
+  import { versionState } from '#lib/state.svelte.ts';
+  import { checkForNewVersions } from '#lib/utils/version.ts';
 
   $effect(() => {
     if (!versionState.alreadyChecked && !versionState.isChecking) {

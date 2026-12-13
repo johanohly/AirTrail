@@ -1,10 +1,10 @@
 import { NodePostgresAdapter } from '@lucia-auth/adapter-postgresql';
 import { Lucia } from 'lucia';
 
-import { dev } from '$app/environment';
-import { env } from '$env/dynamic/private';
-import { pool } from '$lib/db';
-import type { DB } from '$lib/db/schema';
+import { dev } from '$app/env';
+import { ORIGIN } from '$app/env/private';
+import { pool } from '#lib/db/index.ts';
+import type { DB } from '#lib/db/schema';
 
 const adapter = new NodePostgresAdapter(pool, {
   user: 'user',
@@ -14,7 +14,7 @@ const adapter = new NodePostgresAdapter(pool, {
 export const lucia = new Lucia(adapter, {
   sessionCookie: {
     attributes: {
-      secure: !dev && env.ORIGIN?.startsWith('https://'),
+      secure: !dev && ORIGIN?.startsWith('https://'),
     },
   },
   getUserAttributes(db) {

@@ -5,28 +5,28 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
   import {
     FlightCustomFieldsModal,
     FlightForm,
     FlightTerminalGateModal,
     FlightTrackModal,
-  } from '$lib/components/modals/flight-form';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
+  } from '#lib/components/modals/flight-form/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBreadcrumbHeader,
     ModalFooter,
-  } from '$lib/components/ui/modal';
-  import { openModalsState } from '$lib/state.svelte';
-  import { toFlightTrackInput } from '$lib/track/schema';
-  import { api, trpc } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
-  import { type FlightData } from '$lib/utils';
-  import { decomposeToLocal, isUsingAmPm } from '$lib/utils/datetime';
-  import { flightFormSchema } from '$lib/zod/flight';
+  } from '#lib/components/ui/modal/index.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
+  import { toFlightTrackInput } from '#lib/track/schema.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { type FlightData } from '#lib/utils/index.ts';
+  import { decomposeToLocal, isUsingAmPm } from '#lib/utils/datetime/index.ts';
+  import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let {
     flight,

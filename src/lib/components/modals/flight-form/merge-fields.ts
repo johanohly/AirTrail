@@ -5,8 +5,8 @@ import {
   formatTimeValue,
   mergeTimeWithDate,
   parseTimeValue,
-} from '$lib/utils/datetime';
-import type { FlightFormData } from '$lib/zod/flight';
+} from '#lib/utils/datetime/index.ts';
+import type { FlightFormData } from '#lib/zod/flight.ts';
 
 /** Formats a timezone-aware datetime's time part for display. */
 export type FormatTime = (date: TZDate) => string;

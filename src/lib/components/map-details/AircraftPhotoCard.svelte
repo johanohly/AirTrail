@@ -1,9 +1,9 @@
 <script lang="ts">
   import { writable } from 'svelte/store';
 
-  import { Button } from '$lib/components/ui/button';
-  import { trpc } from '$lib/trpc';
-  import { PHOTO_BROWSER_CACHE_MS } from '$lib/zod/aircraft-photo';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { PHOTO_BROWSER_CACHE_MS } from '#lib/zod/aircraft-photo.ts';
 
   import AircraftPhotoFigure from './AircraftPhotoFigure.svelte';
 

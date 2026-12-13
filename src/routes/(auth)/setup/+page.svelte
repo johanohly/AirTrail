@@ -7,13 +7,16 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import { goto } from '$app/navigation';
-  import { PreferenceField, PresetPicker } from '$lib/components/preferences';
-  import * as Form from '$lib/components/ui/form';
-  import { Globe } from '$lib/components/ui/globe';
-  import { Input, PasswordInput } from '$lib/components/ui/input';
-  import { cn } from '$lib/utils';
-  import { presets } from '$lib/utils/preferences';
-  import { signUpSchema } from '$lib/zod/auth';
+  import {
+    PreferenceField,
+    PresetPicker,
+  } from '#lib/components/preferences/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Globe } from '#lib/components/ui/globe/index.ts';
+  import { Input, PasswordInput } from '#lib/components/ui/input/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { presets } from '#lib/utils/preferences/index.ts';
+  import { signUpSchema } from '#lib/zod/auth.ts';
 
   const { data } = $props();
   const { isSetup } = data;

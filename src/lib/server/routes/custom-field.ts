@@ -3,21 +3,25 @@ import type { RawBuilder } from 'kysely';
 import { sql } from 'kysely';
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import { authedProcedure, permissionProcedure, router } from '$lib/server/trpc';
-import type { AuthorizationContext } from '$lib/server/authorization/context';
-import { canAccessFlight } from '$lib/server/authorization/flight';
+import { db } from '#lib/db/index.ts';
+import {
+  authedProcedure,
+  permissionProcedure,
+  router,
+} from '#lib/server/trpc.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
+import { canAccessFlight } from '#lib/server/authorization/flight.ts';
 import {
   CustomFieldValidationError,
   persistEntityCustomFields,
-} from '$lib/server/utils/custom-fields';
+} from '#lib/server/utils/custom-fields.ts';
 import {
   CUSTOM_FIELD_ENTITY_TYPES,
   CUSTOM_FIELD_KEY_PATTERN,
   CUSTOM_FIELD_TYPES,
   type EntityType,
   validateCustomFieldDefinition,
-} from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
 
 const entityTypeSchema = z.enum(CUSTOM_FIELD_ENTITY_TYPES);
 

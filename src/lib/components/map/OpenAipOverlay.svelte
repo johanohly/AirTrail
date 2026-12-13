@@ -9,7 +9,7 @@
   import {
     OPENAIP_AIRSPACE_SOURCE_ID,
     type OpenAipOverlayLayer,
-  } from '$lib/map/openaip';
+  } from '#lib/map/openaip.ts';
 
   let {
     tileUrlTemplate,

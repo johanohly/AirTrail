@@ -6,25 +6,25 @@ const mocks = vi.hoisted(() => ({
   verifyArgon2: vi.fn(),
 }));
 
-vi.mock('$lib/server/auth', () => ({ lucia: {} }));
-vi.mock('$lib/server/oauth/resume', () => ({ postLoginTarget: () => '/' }));
-vi.mock('$lib/server/utils/oauth-link-token', () => ({
+vi.mock('#lib/server/auth.ts', () => ({ lucia: {} }));
+vi.mock('#lib/server/oauth/resume.ts', () => ({ postLoginTarget: () => '/' }));
+vi.mock('#lib/server/utils/oauth-link-token.ts', () => ({
   linkOAuthAccountWithToken: vi.fn(),
 }));
-vi.mock('$lib/server/security/rate-limit', () => ({
+vi.mock('#lib/server/security/rate-limit.ts', () => ({
   checkRateLimit: () => ({ allowed: true }),
   RATE_LIMITS: {},
 }));
-vi.mock('$lib/server/utils/auth', () => ({
+vi.mock('#lib/server/utils/auth.ts', () => ({
   getUserWithPassword: mocks.getUserWithPassword,
   createSession: mocks.createSession,
 }));
-vi.mock('$lib/server/utils/hash', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/hash')>()),
+vi.mock('#lib/server/utils/hash.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/server/utils/hash.ts')>()),
   verifyArgon2: mocks.verifyArgon2,
 }));
 
-const { DUMMY_ARGON2_HASH } = await import('$lib/server/utils/hash');
+const { DUMMY_ARGON2_HASH } = await import('#lib/server/utils/hash.ts');
 const { POST } = await import('./+server');
 
 const login = () =>

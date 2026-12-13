@@ -1,11 +1,11 @@
 import { differenceInSeconds, format } from 'date-fns';
 
 import { page } from '$app/state';
-import type { Airline, CreateFlight } from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { getAirlineByIata } from '$lib/utils/data/airlines';
-import { getAirportByIata } from '$lib/utils/data/airports/cache';
-import { parseLocalISO } from '$lib/utils/datetime';
+import type { Airline, CreateFlight } from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
+import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO } from '#lib/utils/datetime/index.ts';
 
 // Basic ICS line unfolding: lines beginning with space/tab are continuations
 const unfoldIcs = (input: string): string[] => {

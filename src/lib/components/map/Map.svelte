@@ -23,75 +23,75 @@
 
   import { AirportsArcsLayer } from '.';
 
-  import { browser } from '$app/environment';
-  import { base } from '$app/paths';
-  import AdminScopeBanner from '$lib/components/admin/AdminScopeBanner.svelte';
-  import Filters from '$lib/components/flight-filters/Filters.svelte';
-  import MobileFiltersModal from '$lib/components/flight-filters/MobileFiltersModal.svelte';
+  import { browser } from '$app/env';
+  import { resolve } from '$app/paths';
+  import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
+  import Filters from '#lib/components/flight-filters/Filters.svelte';
+  import MobileFiltersModal from '#lib/components/flight-filters/MobileFiltersModal.svelte';
   import {
     createDefaultFilters,
     hasFlightFilters,
-  } from '$lib/components/flight-filters/model';
-  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
+  } from '#lib/components/flight-filters/model.ts';
+  import TimeViewTabs from '#lib/components/flight-filters/TimeViewTabs.svelte';
   import {
     hasTempFilters as hasActiveTempFilters,
     routeMatchesEndpoints,
     type FlightFilters,
     type Route,
     type TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import * as Popover from '$lib/components/ui/popover';
-  import type { NavigateFlights } from '$lib/flight-navigation';
-  import type { FlightTimeView } from '$lib/flight-time-view';
-  import { includeFocusedRouteOnMap } from '$lib/flight-visibility';
-  import { AIRPORT_DETAIL_LAYER_IDS } from '$lib/map/airport-style';
+  } from '#lib/components/flight-filters/types.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import type { NavigateFlights } from '#lib/flight-navigation.ts';
+  import type { FlightTimeView } from '#lib/flight-time-view.ts';
+  import { includeFocusedRouteOnMap } from '#lib/flight-visibility.ts';
+  import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
   import {
     getAppMapImages,
     getConfiguredAppMapStyleUrl,
     isManagedAppMapStyleUrl,
-  } from '$lib/map/app-style';
+  } from '#lib/map/app-style.ts';
   import {
     createMapCameraController,
     type CameraFocusTarget,
     type MapCameraController,
-  } from '$lib/map/camera-controller';
+  } from '#lib/map/camera-controller.ts';
   import {
     buildFitShape,
     getRouteKey,
     hasFallbackFlightArcs,
-  } from '$lib/map/flight-layer-data';
-  import { bottomObstructionInset } from '$lib/map/map-obstructions';
-  import { exposeRenderState } from '$lib/map/render-state';
+  } from '#lib/map/flight-layer-data.ts';
+  import { bottomObstructionInset } from '#lib/map/map-obstructions.ts';
+  import { exposeRenderState } from '#lib/map/render-state.ts';
   import {
     initMapPreferences,
     mapPreferences,
-  } from '$lib/map/map-preferences.svelte';
+  } from '#lib/map/map-preferences.svelte.ts';
   import {
     getOpenAipOverlayLayers,
     OPENAIP_TILE_URL_TEMPLATE,
     type OpenAipTheme,
-  } from '$lib/map/openaip';
-  import { registerPmtilesProtocol } from '$lib/map/pmtiles';
+  } from '#lib/map/openaip.ts';
+  import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
   import {
     bindRuntimeMapImages,
     bindStyleLayerVisibility,
     supportsMapWebGL,
-  } from '$lib/map/runtime';
+  } from '#lib/map/runtime.ts';
   import {
     appConfig,
     flightScopeState,
     flightAddedState,
     getFlightRouteDisplay,
     mapDetailsState,
-  } from '$lib/state.svelte';
-  import type { FlightTrackRow } from '$lib/track/schema';
+  } from '#lib/state.svelte.ts';
+  import type { FlightTrackRow } from '#lib/track/schema.ts';
   import {
     cn,
     prepareFlightArcData,
     prepareVisitedAirports,
     type FlightData,
-  } from '$lib/utils';
-  import { isMediumScreen } from '$lib/utils/size';
+  } from '#lib/utils/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
 
   const unregisterPmtiles = browser ? registerPmtilesProtocol() : null;
 
@@ -137,7 +137,7 @@
       mapPreferences.basemap,
     ),
   );
-  const images = $derived(getAppMapImages(base, currentTheme));
+  const images = $derived(getAppMapImages(currentTheme));
   const openAipTheme = $derived(
     (currentTheme === 'dark' ? 'dark' : 'light') as OpenAipTheme,
   );
@@ -151,11 +151,10 @@
     getOpenAipOverlayLayers(mapPreferences.openAipGroups, openAipTheme),
   );
   const usingDefaultAppStyle = $derived(isManagedAppMapStyleUrl(style));
-  const openAipTileUrlTemplate = $derived(
-    browser
-      ? `${window.location.origin}${base}${OPENAIP_TILE_URL_TEMPLATE}`
-      : `${base}${OPENAIP_TILE_URL_TEMPLATE}`,
-  );
+  const openAipTileUrlTemplate = $derived.by(() => {
+    const path = resolve(OPENAIP_TILE_URL_TEMPLATE.slice(1));
+    return browser ? `${window.location.origin}${path}` : path;
+  });
   const projection = $derived({ type: mapPreferences.projection });
   const mapRotationEnabled = $derived(mapPreferences.projection === 'mercator');
   const hiddenAirportLabelLayerIds = ['airport-overlay-name-label'];

@@ -4,12 +4,12 @@ import { jsonArrayFrom, jsonObjectFrom } from 'kysely/helpers/postgres';
 import type { DB } from './schema';
 import type { CreateFlight, CreateFlightPassenger } from './types';
 
-import { measureTrackDistance } from '$lib/track/distance';
+import { measureTrackDistance } from '#lib/track/distance.ts';
 import {
   flightTrackInputSchema,
   toFlightTrackPayload,
   type FlightTrackInput,
-} from '$lib/track/schema';
+} from '#lib/track/schema.ts';
 
 const airportDisplayName = sql<string>`regexp_replace("name", '\\s+International(\\s+Airport)?$', ' Intl.', 'i')`;
 

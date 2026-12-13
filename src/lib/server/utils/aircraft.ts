@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { sql } from 'kysely';
 
-import { db } from '$lib/db';
-import type { Aircraft } from '$lib/db/types';
-import type { ErrorActionResult } from '$lib/utils/forms';
-import type { aircraftSchema } from '$lib/zod/aircraft';
+import { db } from '#lib/db/index.ts';
+import type { Aircraft } from '#lib/db/types.ts';
+import type { ErrorActionResult } from '#lib/utils/forms.ts';
+import type { aircraftSchema } from '#lib/zod/aircraft.ts';
 
 export const getAircraft = async (id: number): Promise<Aircraft | null> => {
   return (

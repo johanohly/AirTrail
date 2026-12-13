@@ -13,8 +13,8 @@ import {
   type MergeFieldKey,
   type MergeFieldState,
 } from './merge-fields';
-import { mergeTimeWithDate } from '$lib/utils/datetime';
-import type { FlightFormData } from '$lib/zod/flight';
+import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
+import type { FlightFormData } from '#lib/zod/flight.ts';
 
 const airport = (id: number, icao: string, iata: string, tz = 'UTC') =>
   ({ id, icao, iata, tz, name: `${icao} Airport` }) as FlightFormData['from'];

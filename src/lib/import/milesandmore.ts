@@ -2,11 +2,11 @@ import { isMatch } from 'date-fns';
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { getAircraftByIcao } from '$lib/utils/data/aircraft';
-import { getAirlineByIata } from '$lib/utils/data/airlines';
-import { getAirportByIata } from '$lib/utils/data/airports/cache';
+import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
+import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
+import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
 
 // Miles & More's API returns fixed-width fields padded with trailing spaces
 // (e.g. "LX   ", "320  "), and older records may omit fields entirely, so

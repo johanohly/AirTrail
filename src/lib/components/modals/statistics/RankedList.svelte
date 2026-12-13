@@ -8,8 +8,8 @@
     FLIGHT_CHARTS,
     toBreakdown,
     type FlightChartKey,
-  } from '$lib/stats/aggregations';
-  import type { FlightData } from '$lib/utils';
+  } from '#lib/stats/aggregations.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   const VISIBLE_ROWS = 5;
 

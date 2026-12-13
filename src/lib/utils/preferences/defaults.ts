@@ -1,4 +1,4 @@
-import type { Preferences } from '$lib/zod/user';
+import type { Preferences } from '#lib/zod/user.ts';
 
 export const defaultPreferences: Preferences = {
   distanceUnit: 'km',

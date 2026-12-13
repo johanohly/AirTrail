@@ -2,10 +2,13 @@
   import type { TZDate } from '@date-fns/tz';
 
   import { page } from '$app/state';
-  import { AirlineIcon, RouteArrow } from '$lib/components/display';
-  import { Badge } from '$lib/components/ui/badge';
-  import type { Airline, Airport, FlightDatePrecision } from '$lib/db/types';
-  import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
+  import { AirlineIcon, RouteArrow } from '#lib/components/display/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import type { Airline, Airport, FlightDatePrecision } from '#lib/db/types.ts';
+  import {
+    formatFlightDate,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   type Flight = {
     from: Airport | null;

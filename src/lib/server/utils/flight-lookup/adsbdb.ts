@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { getAirlineByIcao } from '$lib/server/utils/airline';
-import { getAirportByIcao } from '$lib/server/utils/airport';
-import { RequestRateLimiter } from '$lib/utils/ratelimiter';
+import { getAirlineByIcao } from '#lib/server/utils/airline.ts';
+import { getAirportByIcao } from '#lib/server/utils/airport.ts';
+import { RequestRateLimiter } from '#lib/utils/ratelimiter.ts';
 
 const flightRouteSchema = z.object({
   response: z.object({

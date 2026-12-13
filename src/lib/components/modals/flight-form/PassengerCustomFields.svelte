@@ -5,11 +5,11 @@
   import CustomFieldInput from './CustomFieldInput.svelte';
   import { validateCustomFields } from './validate-custom-fields';
 
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
   import {
     normalizeOptions,
     type CustomFieldDefinition,
-  } from '$lib/utils/custom-fields';
+  } from '#lib/utils/custom-fields.ts';
 
   let {
     definitions = [],

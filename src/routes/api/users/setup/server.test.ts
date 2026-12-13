@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   createSession: vi.fn(),
 }));
 
-vi.mock('$lib/db', async () => {
+vi.mock('#lib/db/index.ts', async () => {
   const {
     CamelCasePlugin,
     Kysely,
@@ -58,12 +58,12 @@ vi.mock('$lib/db', async () => {
   });
   return { db };
 });
-vi.mock('$lib/server/auth', () => ({ lucia: {} }));
-vi.mock('$lib/server/utils/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/auth')>()),
+vi.mock('#lib/server/auth.ts', () => ({ lucia: {} }));
+vi.mock('#lib/server/utils/auth.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/server/utils/auth.ts')>()),
   createSession: mocks.createSession,
 }));
-vi.mock('$lib/server/utils/hash', () => ({
+vi.mock('#lib/server/utils/hash.ts', () => ({
   hashArgon2: async () => 'hash',
 }));
 

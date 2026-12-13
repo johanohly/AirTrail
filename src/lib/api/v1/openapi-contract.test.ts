@@ -3,15 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 
-import { API_SCOPES } from '$lib/api/v1/scopes';
-import { API_V1_ERROR_CODES } from '$lib/server/api/v1/errors';
+import { API_SCOPES } from '#lib/api/v1/scopes.ts';
+import { API_V1_ERROR_CODES } from '#lib/server/api/v1/errors.ts';
 import {
   flightInputSchema,
   passengerInputSchema,
   shareInputSchema,
   visitedCountryInputSchema,
-} from '$lib/api/v1/schemas';
-import { flightTrackInputSchema } from '$lib/track/schema';
+} from '#lib/api/v1/schemas.ts';
+import { flightTrackInputSchema } from '#lib/track/schema.ts';
 import {
   dateFormatSchema,
   distanceUnitSchema,
@@ -21,17 +21,17 @@ import {
   timeFormatSchema,
   weekStartsOnSchema,
   windSpeedUnitSchema,
-} from '$lib/zod/user';
+} from '#lib/zod/user.ts';
 import {
   FlightDatePrecisions,
   SeatClasses,
   SeatTypes,
   VisitedCountryStatus,
-} from '$lib/db/types';
+} from '#lib/db/types.ts';
 import {
   CUSTOM_FIELD_ENTITY_TYPES,
   CUSTOM_FIELD_TYPES,
-} from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
 
 /*
  * The OpenAPI document is written and reviewed by hand on purpose: generated

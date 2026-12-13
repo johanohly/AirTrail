@@ -6,13 +6,13 @@ import type {
 	WithChildNoChildrenSnippetProps,
 	WithChildren,
 	Without,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "$lib/primitives/shared/types.js";
-import type { PortalProps } from "$lib/primitives/types.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "#lib/primitives/shared/types.js";
+import type { PortalProps } from "#lib/primitives/types.js";
 import type { PresenceLayerProps } from "../utilities/presence-layer/types.js";
 
 export type PopoverRootPropsWithoutHTML = WithChildren<{

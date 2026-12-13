@@ -1,4 +1,4 @@
-import { Tooltip } from '$lib/primitives';
+import { Tooltip } from '#lib/primitives/index.ts';
 
 export type TimeDisplayMode = 'flight' | 'plain';
 

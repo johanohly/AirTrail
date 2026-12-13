@@ -1,13 +1,15 @@
 import {
   AIRPORT_STYLE_ROUTE_PATH,
   getAirportGatePillImageId,
-} from '$lib/map/airport-style';
-import { normalizeMapTheme } from '$lib/map/basemap';
+} from '#lib/map/airport-style.ts';
+import { normalizeMapTheme } from '#lib/map/basemap.ts';
 import {
   getOpenAipPatternImages,
   getOpenAipSymbolImages,
-} from '$lib/map/openaip';
+} from '#lib/map/openaip.ts';
 import type { CustomImageSpec } from 'svelte-maplibre';
+
+import { asset } from '$app/paths';
 import type { MapBasemap } from './basemap';
 
 type AppMapConfig = {
@@ -61,7 +63,6 @@ export const isManagedAppMapStyleUrl = (styleUrl: string) =>
   styleUrl.startsWith(`${AIRPORT_STYLE_ROUTE_PATH}?`);
 
 export const getAppMapImages = (
-  base = '',
   theme: string | undefined = 'light',
 ): CustomImageSpec[] => {
   const normalizedTheme = normalizeMapTheme(theme);
@@ -69,36 +70,38 @@ export const getAppMapImages = (
   return [
     {
       id: getAirportGatePillImageId('light'),
-      url: `${base}/airport-style/gate-pill-light@2x.png`,
+      url: asset('airport-style/gate-pill-light@2x.png'),
       options: {
         pixelRatio: 2,
       },
     },
     {
       id: getAirportGatePillImageId('dark'),
-      url: `${base}/airport-style/gate-pill-dark@2x.png`,
+      url: asset('airport-style/gate-pill-dark@2x.png'),
       options: {
         pixelRatio: 2,
       },
     },
-    ...['white', 'blue', 'gray', 'green', 'red', 'yellow'].map((color) => ({
-      id: `chevron-${color}`,
-      url: `${base}/airport-style/chevron-${color}@2x.png`,
-      options: { pixelRatio: 2 },
-    })),
+    ...(['white', 'blue', 'gray', 'green', 'red', 'yellow'] as const).map(
+      (color) => ({
+        id: `chevron-${color}`,
+        url: asset(`airport-style/chevron-${color}@2x.png`),
+        options: { pixelRatio: 2 },
+      }),
+    ),
     {
       id: 'papi',
-      url: `${base}/airport-style/papi@2x.png`,
+      url: asset('airport-style/papi@2x.png'),
       options: { pixelRatio: 2 },
     },
     {
       id: 'windsock',
-      url: `${base}/airport-style/windsock@2x.png`,
+      url: asset('airport-style/windsock@2x.png'),
       options: { pixelRatio: 2 },
     },
     {
       id: 'tower',
-      url: `${base}/airport-style/tower@2x.png`,
+      url: asset('airport-style/tower@2x.png'),
       options: { pixelRatio: 2 },
     },
     ...getOpenAipPatternImages(),

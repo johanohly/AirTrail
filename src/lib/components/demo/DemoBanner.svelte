@@ -3,8 +3,8 @@
   import { onMount } from 'svelte';
 
   import { page } from '$app/state';
-  import * as Popover from '$lib/components/ui/popover';
-  import { cn } from '$lib/utils';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   const INSTALL_URL =
     'https://airtrail.johan.ohly.dk/docs/overview/quick-start';

@@ -9,13 +9,13 @@ import type {
 	WithChildNoChildrenSnippetProps,
 	WithChildren,
 	Without,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { PortalProps } from "$lib/primitives/bits/utilities/portal/types.js";
-import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "$lib/primitives/shared/types.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { PortalProps } from "#lib/primitives/bits/utilities/portal/types.js";
+import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "#lib/primitives/shared/types.js";
 import type { TooltipTether as TooltipTetherImpl } from "./tooltip.svelte.js";
 
 export type TooltipTether<Payload = never> = TooltipTetherImpl<Payload>;

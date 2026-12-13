@@ -1,20 +1,20 @@
 <script lang="ts">
   import { ChevronRight, Info, Search } from '@o7/icon/lucide';
 
-  import AccessMatrix from '$lib/components/access/AccessMatrix.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input';
-  import * as Tabs from '$lib/components/ui/tabs';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import { cn } from '$lib/utils';
-  import type { ApiScope, GrantableScope } from '$lib/api/v1/scopes';
+  import AccessMatrix from '#lib/components/access/AccessMatrix.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import type { ApiScope, GrantableScope } from '#lib/api/v1/scopes.ts';
   import {
     accessPresentation,
     groupAccessItems,
     ACCESS_CATEGORY_ORDER,
     type AccessCategory,
-  } from '$lib/authorization/access-presentation';
-  import { createAccessSelection } from '$lib/authorization/access-selection';
+  } from '#lib/authorization/access-presentation.ts';
+  import { createAccessSelection } from '#lib/authorization/access-selection.ts';
 
   type Template = 'readonly' | 'full' | 'custom';
 

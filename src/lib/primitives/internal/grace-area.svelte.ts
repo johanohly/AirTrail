@@ -9,7 +9,7 @@ import { on } from "svelte/events";
 import { watch } from "runed";
 import { boxAutoReset } from "./box-auto-reset.svelte.js";
 import { isElement, isHTMLElement } from "./is.js";
-import type { Side } from "$lib/primitives/bits/utilities/floating-layer/use-floating-layer.svelte.js";
+import type { Side } from "#lib/primitives/bits/utilities/floating-layer/use-floating-layer.svelte.js";
 
 interface GraceAreaOptions {
 	enabled: Getter<boolean>;

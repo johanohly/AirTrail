@@ -2,12 +2,15 @@
   import type { SuperForm } from 'sveltekit-superforms';
   import { z } from 'zod';
 
-  import { AircraftField, AirlineField } from '$lib/components/form-fields';
-  import * as Form from '$lib/components/ui/form';
-  import { Input, Textarea } from '$lib/components/ui/input';
-  import { Separator } from '$lib/components/ui/separator';
-  import { appConfig } from '$lib/state.svelte';
-  import type { flightSchema } from '$lib/zod/flight';
+  import {
+    AircraftField,
+    AirlineField,
+  } from '#lib/components/form-fields/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input, Textarea } from '#lib/components/ui/input/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   import AircraftPhotoButton from './AircraftPhotoButton.svelte';
 

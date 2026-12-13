@@ -4,7 +4,7 @@ import {
   mapSettingsFormSchema,
   type MapConfig,
   type MapSettingsFormData,
-} from '$lib/zod/config';
+} from '#lib/zod/config.ts';
 
 export type PublicMapConfig = Omit<
   MapConfig,

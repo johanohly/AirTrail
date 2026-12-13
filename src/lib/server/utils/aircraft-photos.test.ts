@@ -5,11 +5,11 @@ const { getConfig, isPublicDemo } = vi.hoisted(() => ({
   isPublicDemo: vi.fn(() => false),
 }));
 
-vi.mock('$lib/server/utils/config', () => ({
+vi.mock('#lib/server/utils/config.ts', () => ({
   appConfig: { get: getConfig },
 }));
 
-vi.mock('$lib/server/demo/mode', () => ({ isPublicDemo }));
+vi.mock('#lib/server/demo/mode.ts', () => ({ isPublicDemo }));
 
 const HOUR_MS = 60 * 60 * 1000;
 const PHOTO_TTL_MS = 24 * HOUR_MS - 10 * 60 * 1000;

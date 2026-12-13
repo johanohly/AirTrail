@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 
-import { appConfig } from '$lib/server/utils/config';
+import { appConfig } from '#lib/server/utils/config.ts';
 
 const OPENAIP_TILE_BASE_URL = 'https://api.tiles.openaip.net/api/data/openaip';
 const PRIVATE_CACHE_CONTROL =

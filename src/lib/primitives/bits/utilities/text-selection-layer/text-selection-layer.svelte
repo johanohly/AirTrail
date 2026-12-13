@@ -2,7 +2,7 @@
 	import { boxWith } from "svelte-toolbelt";
 	import type { TextSelectionLayerImplProps } from "./types.js";
 	import { TextSelectionLayerState } from "./use-text-selection-layer.svelte.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
 
 	let {
 		preventOverflowTextSelection = true,

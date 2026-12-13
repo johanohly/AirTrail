@@ -4,16 +4,16 @@
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { PasswordInput } from '$lib/components/ui/input';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { PasswordInput } from '#lib/components/ui/input/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import { postViaForm } from '$lib/utils';
-  import { editPasswordSchema } from '$lib/zod/user';
+  } from '#lib/components/ui/modal/index.ts';
+  import { postViaForm } from '#lib/utils/index.ts';
+  import { editPasswordSchema } from '#lib/zod/user.ts';
 
   let open = false;
 

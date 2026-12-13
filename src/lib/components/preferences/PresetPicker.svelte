@@ -1,18 +1,18 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
 
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
-  import { cn } from '$lib/utils';
-  import { api } from '$lib/trpc';
+  import { cn } from '#lib/utils/index.ts';
+  import { api } from '#lib/trpc/index.ts';
   import {
     getPreferences,
     matchPreset,
     presetList,
     type PresetKey,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
-  import type { Preferences } from '$lib/zod/user';
+  import type { Preferences } from '#lib/zod/user.ts';
 
   let {
     mode = 'apply',
@@ -50,7 +50,7 @@
     try {
       const ok = await api.user.updatePreferences.mutate(preset.values);
       if (!ok) throw new Error('No rows updated');
-      await invalidateAll();
+      await refreshAll();
       toast.success(`Applied ${preset.label} preset`);
       onApplied?.(key, preset.values);
     } catch (err) {

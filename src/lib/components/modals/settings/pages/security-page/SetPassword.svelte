@@ -4,16 +4,16 @@
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-  import { invalidateAll } from '$app/navigation';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { PasswordInput } from '$lib/components/ui/input';
+  import { refreshAll } from '$app/navigation';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { PasswordInput } from '#lib/components/ui/input/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import { setPasswordSchema } from '$lib/zod/user';
+  } from '#lib/components/ui/modal/index.ts';
+  import { setPasswordSchema } from '#lib/zod/user.ts';
 
   let open = $state(false);
 
@@ -26,7 +26,7 @@
         if (!form.message) return;
         if (form.message.type === 'success') {
           toast.success(form.message.text);
-          await invalidateAll();
+          await refreshAll();
           open = false;
           return;
         }

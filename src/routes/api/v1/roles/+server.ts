@@ -1,8 +1,8 @@
-import { roleInputSchema } from '$lib/zod/role';
-import { parseJsonBody } from '$lib/server/api/v1/body';
-import { apiRoute } from '$lib/server/api/v1/route';
-import { apiV1Data } from '$lib/server/api/v1/response';
-import { createRole, listRoles } from '$lib/server/authorization/roles';
+import { roleInputSchema } from '#lib/zod/role.ts';
+import { parseJsonBody } from '#lib/server/api/v1/body.ts';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { apiV1Data } from '#lib/server/api/v1/response.ts';
+import { createRole, listRoles } from '#lib/server/authorization/roles.ts';
 
 export const GET = apiRoute('api-v1-list-roles', async () =>
   apiV1Data(await listRoles()),

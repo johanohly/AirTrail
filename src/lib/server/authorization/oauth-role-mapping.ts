@@ -1,14 +1,14 @@
-import type { DatabaseConnection } from '$lib/db/types';
+import type { DatabaseConnection } from '#lib/db/types.ts';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 
-import { db } from '$lib/db';
+import { db } from '#lib/db/index.ts';
 import type { AuthorizationContext } from './context';
 import { AuthorizationError, requireLockedPermissions } from './authorize';
 import { actorCanAssignRole, RoleOperationError } from './roles';
 import type {
   OAuthRoleMappingInput,
   OAuthRoleMappingMode,
-} from '$lib/zod/oauth-role-mapping';
+} from '#lib/zod/oauth-role-mapping.ts';
 
 export type OAuthClaims = Record<string, unknown>;
 

@@ -11,24 +11,24 @@
   import { onMount, tick } from 'svelte';
   import { toast } from 'svelte-sonner';
 
-  import { Locked } from '$lib/components/helpers';
-  import { confirmation } from '$lib/components/helpers/confirm';
-  import * as Alert from '$lib/components/ui/alert';
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import { Input, Textarea } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
-  import * as Select from '$lib/components/ui/select';
-  import { Switch } from '$lib/components/ui/switch';
-  import { api } from '$lib/trpc';
-  import { getErrorText } from '$lib/utils/error';
-  import { generateUUID } from '$lib/utils/string';
+  import { Locked } from '#lib/components/helpers/index.ts';
+  import { confirmation } from '#lib/components/helpers/confirm/index.ts';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input, Textarea } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
+  import { generateUUID } from '#lib/utils/string.ts';
   import {
     oauthClaimsSchema,
     type OAuthClaims,
     type OAuthRoleMappingInput,
     type OAuthRoleMappingMode,
-  } from '$lib/zod/oauth-role-mapping';
+  } from '#lib/zod/oauth-role-mapping.ts';
 
   type MappingDraft = OAuthRoleMappingInput & {
     draftId: string;

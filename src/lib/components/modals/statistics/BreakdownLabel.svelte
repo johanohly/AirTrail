@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { BreakdownDetails } from './breakdown';
 
-  import { AirlineIcon } from '$lib/components/display';
-  import type { FlightChartKey } from '$lib/stats/aggregations';
+  import { AirlineIcon } from '#lib/components/display/index.ts';
+  import type { FlightChartKey } from '#lib/stats/aggregations.ts';
 
   let {
     chartKey,

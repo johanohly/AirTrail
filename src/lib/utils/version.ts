@@ -1,11 +1,11 @@
 import semver, { SemVer } from 'semver';
 
-import { version } from '$app/environment';
-import { versionState } from '$lib/state.svelte';
+import { version } from '$app/env';
+import { versionState } from '#lib/state.svelte.ts';
 import {
   readDismissedVersion,
   writeDismissedVersion,
-} from '$lib/utils/version-storage';
+} from '#lib/utils/version-storage.ts';
 
 interface GitHubRelease {
   tag_name: string;

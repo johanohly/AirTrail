@@ -1,8 +1,8 @@
-import type { FlightCustomFieldValue } from '$lib/db/types';
-import { getFlightPassengerLabel, type FlightData } from '$lib/utils';
-import { isCustomFieldValueEmpty } from '$lib/utils/custom-fields';
-import { formatDate } from '$lib/utils/preferences';
-import type { Preferences } from '$lib/zod/user';
+import type { FlightCustomFieldValue } from '#lib/db/types.ts';
+import { getFlightPassengerLabel, type FlightData } from '#lib/utils/index.ts';
+import { isCustomFieldValueEmpty } from '#lib/utils/custom-fields.ts';
+import { formatDate } from '#lib/utils/preferences/index.ts';
+import type { Preferences } from '#lib/zod/user.ts';
 
 type DatePrefs = Pick<Preferences, 'dateFormat'>;
 

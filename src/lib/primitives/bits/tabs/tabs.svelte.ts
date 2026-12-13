@@ -7,17 +7,17 @@ import {
 	boolToStr,
 	boolToEmptyStrOrUndef,
 	boolToTrueOrUndef,
-} from "$lib/primitives/internal/attrs.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+} from "#lib/primitives/internal/attrs.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 import type {
 	BitsFocusEvent,
 	BitsKeyboardEvent,
 	BitsMouseEvent,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import type { Orientation } from "$lib/primitives/shared/index.js";
-import { RovingFocusGroup } from "$lib/primitives/internal/roving-focus-group.js";
+} from "#lib/primitives/internal/types.js";
+import type { Orientation } from "#lib/primitives/shared/index.js";
+import { RovingFocusGroup } from "#lib/primitives/internal/roving-focus-group.js";
 
 const tabsAttrs = createBitsAttrs({
 	component: "tabs",

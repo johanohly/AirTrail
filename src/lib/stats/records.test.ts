@@ -7,7 +7,7 @@ import {
   speedRecords,
   timeZoneRecord,
 } from './records';
-import type { FlightData } from '$lib/utils';
+import type { FlightData } from '#lib/utils/index.ts';
 
 const flight = (
   distance: number | null,

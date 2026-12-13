@@ -21,8 +21,8 @@ import {
 	getCheckedState,
 	isMouseEvent,
 } from "./utils.js";
-import { focusFirst } from "$lib/primitives/internal/focus.js";
-import { CustomEventDispatcher } from "$lib/primitives/internal/events.js";
+import { focusFirst } from "#lib/primitives/internal/focus.js";
+import { CustomEventDispatcher } from "#lib/primitives/internal/events.js";
 import type {
 	AnyFn,
 	BitsFocusEvent,
@@ -32,9 +32,9 @@ import type {
 	OnChangeFn,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import { isElement, isElementOrSVGElement, isHTMLElement } from "$lib/primitives/internal/is.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+} from "#lib/primitives/internal/types.js";
+import { isElement, isElementOrSVGElement, isHTMLElement } from "#lib/primitives/internal/is.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 import {
 	createBitsAttrs,
 	getAriaChecked,
@@ -42,16 +42,16 @@ import {
 	getDataOpenClosed,
 	boolToEmptyStrOrUndef,
 	getDataTransitionAttrs,
-} from "$lib/primitives/internal/attrs.js";
-import type { Direction } from "$lib/primitives/shared/index.js";
-import { IsUsingKeyboard } from "$lib/primitives/bits/utilities/is-using-keyboard/is-using-keyboard.svelte.js";
-import { getTabbableFrom } from "$lib/primitives/internal/tabbable.js";
+} from "#lib/primitives/internal/attrs.js";
+import type { Direction } from "#lib/primitives/shared/index.js";
+import { IsUsingKeyboard } from "#lib/primitives/bits/utilities/is-using-keyboard/is-using-keyboard.svelte.js";
+import { getTabbableFrom } from "#lib/primitives/internal/tabbable.js";
 import { isTabbable } from "tabbable";
 import type { KeyboardEventHandler, PointerEventHandler, MouseEventHandler } from "svelte/elements";
-import { DOMTypeahead } from "$lib/primitives/internal/dom-typeahead.svelte.js";
-import { RovingFocusGroup } from "$lib/primitives/internal/roving-focus-group.js";
-import { PresenceManager } from "$lib/primitives/internal/presence-manager.svelte.js";
-import { arraysAreEqual } from "$lib/primitives/internal/arrays.js";
+import { DOMTypeahead } from "#lib/primitives/internal/dom-typeahead.svelte.js";
+import { RovingFocusGroup } from "#lib/primitives/internal/roving-focus-group.js";
+import { PresenceManager } from "#lib/primitives/internal/presence-manager.svelte.js";
+import { arraysAreEqual } from "#lib/primitives/internal/arrays.js";
 
 export const CONTEXT_MENU_TRIGGER_ATTR = "data-context-menu-trigger";
 export const CONTEXT_MENU_CONTENT_ATTR = "data-context-menu-content";

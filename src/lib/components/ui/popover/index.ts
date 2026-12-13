@@ -1,6 +1,6 @@
 import Content from './popover-content.svelte';
 
-import { Popover as PopoverPrimitive } from '$lib/primitives';
+import { Popover as PopoverPrimitive } from '#lib/primitives/index.ts';
 
 const Root = PopoverPrimitive.Root;
 const Trigger = PopoverPrimitive.Trigger;

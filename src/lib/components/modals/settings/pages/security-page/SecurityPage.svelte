@@ -10,11 +10,11 @@
   import SetPassword from './SetPassword.svelte';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { Confirm } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { api } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
 
   const user = $derived(page.data.user);
 

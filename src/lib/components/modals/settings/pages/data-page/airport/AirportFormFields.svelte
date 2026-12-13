@@ -4,15 +4,15 @@
   import LocationField from './LocationField.svelte';
   import TimezoneField from './TimezoneField.svelte';
 
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import * as InputOTP from '$lib/components/ui/input-otp';
-  import * as Select from '$lib/components/ui/select';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import { AirportTypes } from '$lib/db/types';
-  import { REGEXP_ONLY_CHARS } from '$lib/primitives';
-  import { snakeToTitleCase } from '$lib/utils/string.js';
-  import type { airportSchema } from '$lib/zod/airport';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import * as InputOTP from '#lib/components/ui/input-otp/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { AirportTypes } from '#lib/db/types.ts';
+  import { REGEXP_ONLY_CHARS } from '#lib/primitives/index.ts';
+  import { snakeToTitleCase } from '#lib/utils/string.js';
+  import type { airportSchema } from '#lib/zod/airport.ts';
 
   const { form }: { form: SuperForm<Infer<typeof airportSchema>> } = $props();
 

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   getParsedMetar: vi.fn(),
 }));
 
-vi.mock('$lib/db', () => {
+vi.mock('#lib/db/index.ts', () => {
   const query: Record<string, unknown> = {};
   for (const method of ['selectFrom', 'select', 'where', 'limit']) {
     query[method] = () => query;
@@ -13,8 +13,10 @@ vi.mock('$lib/db', () => {
   query.executeTakeFirst = async () => ({ id: 1 });
   return { db: query };
 });
-vi.mock('$lib/server/demo/mode', () => ({ isPublicDemo: mocks.isPublicDemo }));
-vi.mock('$lib/server/utils/metar', () => ({
+vi.mock('#lib/server/demo/mode.ts', () => ({
+  isPublicDemo: mocks.isPublicDemo,
+}));
+vi.mock('#lib/server/utils/metar.ts', () => ({
   getParsedMetar: mocks.getParsedMetar,
 }));
 

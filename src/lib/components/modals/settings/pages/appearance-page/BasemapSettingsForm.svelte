@@ -1,32 +1,32 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { toast } from 'svelte-sonner';
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-  import { Locked } from '$lib/components/helpers';
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import * as Select from '$lib/components/ui/select';
+  import { Locked } from '#lib/components/helpers/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
   import {
     getConfiguredAppMapStyleUrl,
     isManagedAppMapStyleUrl,
-  } from '$lib/map/app-style';
+  } from '#lib/map/app-style.ts';
   import {
     MAP_THEMES,
     type MapProvider,
     type MapTheme,
     type ProtomapsSourceKind,
-  } from '$lib/map/basemap';
+  } from '#lib/map/basemap.ts';
   import {
     hasMapSettingsChanges,
     toMapSettingsFormData,
-  } from '$lib/map/map-settings';
-  import { loadMapStyleForHealthCheck } from '$lib/map/map-style-health';
-  import { appConfig } from '$lib/state.svelte';
-  import { mapSettingsFormSchema } from '$lib/zod/config';
+  } from '#lib/map/map-settings.ts';
+  import { loadMapStyleForHealthCheck } from '#lib/map/map-style-health.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { mapSettingsFormSchema } from '#lib/zod/config.ts';
 
   const PROVIDER_LABELS: Record<MapProvider, string> = {
     openfreemap: 'OpenFreeMap',
@@ -54,7 +54,7 @@
         if (!form.message) return;
 
         if (form.message.type === 'success') {
-          invalidateAll();
+          refreshAll();
           toast.success(form.message.text);
           return;
         }

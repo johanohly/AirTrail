@@ -1,17 +1,17 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
 
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-  } from '$lib/components/ui/card';
-  import { api } from '$lib/trpc';
-  import { cn } from '$lib/utils';
-  import { Duration } from '$lib/utils/datetime';
+  } from '#lib/components/ui/card/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
 
   const { fetchAirports }: { fetchAirports: () => Promise<void> } = $props();
 

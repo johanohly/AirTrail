@@ -2,7 +2,7 @@
 	import { boxWith } from "svelte-toolbelt";
 	import type { DismissibleLayerImplProps } from "./types.js";
 	import { DismissibleLayerState } from "./use-dismissable-layer.svelte.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
 
 	let {
 		interactOutsideBehavior = "close",

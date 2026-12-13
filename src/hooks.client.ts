@@ -1,1 +1,1 @@
-import '$lib/zod/setup';
+import '#lib/zod/setup.ts';

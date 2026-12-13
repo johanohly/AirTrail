@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { spring } from 'svelte/motion';
 
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
 
   const getThemeOptions = (): {
     dark: number;

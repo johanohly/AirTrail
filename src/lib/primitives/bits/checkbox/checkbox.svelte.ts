@@ -8,16 +8,16 @@ import type {
 	OnChangeFn,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import {
 	boolToStr,
 	createBitsAttrs,
 	getAriaChecked,
 	boolToEmptyStrOrUndef,
-} from "$lib/primitives/internal/attrs.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import { arraysAreEqual } from "$lib/primitives/internal/arrays.js";
-import { isHTMLElement } from "$lib/primitives/internal/is.js";
+} from "#lib/primitives/internal/attrs.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import { arraysAreEqual } from "#lib/primitives/internal/arrays.js";
+import { isHTMLElement } from "#lib/primitives/internal/is.js";
 
 const checkboxAttrs = createBitsAttrs({
 	component: "checkbox",

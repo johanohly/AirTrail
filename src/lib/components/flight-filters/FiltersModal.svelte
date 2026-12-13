@@ -4,9 +4,13 @@
   import type {
     FlightFilters,
     TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import { Modal, ModalBody, ModalHeader } from '$lib/components/ui/modal';
-  import type { FlightData } from '$lib/utils';
+  } from '#lib/components/flight-filters/types.ts';
+  import {
+    Modal,
+    ModalBody,
+    ModalHeader,
+  } from '#lib/components/ui/modal/index.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   let {
     open = $bindable(),

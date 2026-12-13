@@ -12,8 +12,11 @@
   import * as FormPrimitive from 'formsnap';
   import type { HTMLAttributes } from 'svelte/elements';
 
-  import type { WithElementRef, WithoutChildren } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import type {
+    WithElementRef,
+    WithoutChildren,
+  } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

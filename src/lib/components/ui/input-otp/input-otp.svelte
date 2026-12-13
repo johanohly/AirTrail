@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
 
-  import { PinInput as InputOTPPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { PinInput as InputOTPPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

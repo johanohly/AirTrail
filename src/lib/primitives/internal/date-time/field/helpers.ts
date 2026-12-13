@@ -20,10 +20,10 @@ import {
 	EDITABLE_TIME_SEGMENT_PARTS,
 } from "./parts.js";
 import { getSegments } from "./segments.js";
-import { isBrowser, isNull, isNumberString } from "$lib/primitives/internal/is.js";
-import { useId } from "$lib/primitives/internal/use-id.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import type { Granularity, HourCycle } from "$lib/primitives/shared/date/types.js";
+import { isBrowser, isNull, isNumberString } from "#lib/primitives/internal/is.js";
+import { useId } from "#lib/primitives/internal/use-id.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import type { Granularity, HourCycle } from "#lib/primitives/shared/date/types.js";
 
 export function initializeSegmentValues(granularity: Granularity) {
 	const calendarDateTimeGranularities = ["hour", "minute", "second"];

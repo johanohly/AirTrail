@@ -1,4 +1,4 @@
-import { confirmation } from '$lib/components/helpers/confirm';
+import { confirmation } from '#lib/components/helpers/confirm/index.ts';
 
 export type ModalDismissalMode = 'view' | 'dialog' | 'form';
 export type ModalPresentation = 'dialog' | 'sheet';

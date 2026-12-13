@@ -7,7 +7,7 @@ import {
   mergeImportMappings,
 } from './model';
 
-import type { Aircraft, CreateFlight } from '$lib/db/types';
+import type { Aircraft, CreateFlight } from '#lib/db/types.ts';
 
 const flight = (date: string) => ({ date }) as CreateFlight;
 

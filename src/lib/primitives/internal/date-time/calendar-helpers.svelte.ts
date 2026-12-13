@@ -25,11 +25,11 @@ import {
 	toDate,
 } from "./utils.js";
 import type { Formatter } from "./formatter.js";
-import { createBitsAttrs, boolToEmptyStrOrUndef } from "$lib/primitives/internal/attrs.js";
-import { chunk, isValidIndex } from "$lib/primitives/internal/arrays.js";
-import { isBrowser, isHTMLElement } from "$lib/primitives/internal/is.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import type { DateMatcher, Month } from "$lib/primitives/shared/index.js";
+import { createBitsAttrs, boolToEmptyStrOrUndef } from "#lib/primitives/internal/attrs.js";
+import { chunk, isValidIndex } from "#lib/primitives/internal/arrays.js";
+import { isBrowser, isHTMLElement } from "#lib/primitives/internal/is.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import type { DateMatcher, Month } from "#lib/primitives/shared/index.js";
 import { watch } from "runed";
 
 /**

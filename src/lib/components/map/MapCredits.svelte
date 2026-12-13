@@ -1,9 +1,13 @@
 <script lang="ts">
   import { getMapContext } from 'svelte-maplibre';
 
-  import { Modal, ModalBody, ModalHeader } from '$lib/components/ui/modal';
-  import { maplibregl } from '$lib/map/maplibre';
-  import { cn } from '$lib/utils';
+  import {
+    Modal,
+    ModalBody,
+    ModalHeader,
+  } from '#lib/components/ui/modal/index.ts';
+  import { maplibregl } from '#lib/map/maplibre.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let { besideDock = false }: { besideDock?: boolean } = $props();
 

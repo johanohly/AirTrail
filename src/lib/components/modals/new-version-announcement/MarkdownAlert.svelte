@@ -11,8 +11,8 @@
 
   import NewTabLink from './NewTabLink.svelte';
 
-  import * as Alert from '$lib/components/ui/alert';
-  import type { AlertVariant } from '$lib/components/ui/alert';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import type { AlertVariant } from '#lib/components/ui/alert/index.ts';
 
   let { text, alertType }: { text: string; alertType: AlertType } = $props();
 

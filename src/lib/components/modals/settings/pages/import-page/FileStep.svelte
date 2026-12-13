@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Upload } from '@o7/icon/lucide';
-  import { Card } from '$lib/components/ui/card';
-  import { Button } from '$lib/components/ui/button';
-  import { cn } from '$lib/utils';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     files = $bindable(null),

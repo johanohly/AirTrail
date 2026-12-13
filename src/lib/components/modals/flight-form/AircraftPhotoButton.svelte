@@ -3,11 +3,11 @@
   import { writable } from 'svelte/store';
   import { fade } from 'svelte/transition';
 
-  import AircraftPhotoFigure from '$lib/components/map-details/AircraftPhotoFigure.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import * as Popover from '$lib/components/ui/popover';
-  import { trpc } from '$lib/trpc';
-  import { PHOTO_BROWSER_CACHE_MS } from '$lib/zod/aircraft-photo';
+  import AircraftPhotoFigure from '#lib/components/map-details/AircraftPhotoFigure.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { PHOTO_BROWSER_CACHE_MS } from '#lib/zod/aircraft-photo.ts';
 
   let { reg }: { reg: string } = $props();
 

@@ -2,11 +2,11 @@ import { TRPCError } from '@trpc/server';
 import type { Insertable } from 'kysely';
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import { canShareOwnFlights } from '$lib/server/authorization/flight';
-import { loadAuthorizationContext } from '$lib/server/authorization/context';
-import { listFlightBaseQuery } from '$lib/db/queries';
-import type { public_share } from '$lib/db/schema';
+import { db } from '#lib/db/index.ts';
+import { canShareOwnFlights } from '#lib/server/authorization/flight.ts';
+import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
+import { listFlightBaseQuery } from '#lib/db/queries.ts';
+import type { public_share } from '#lib/db/schema';
 import type {
   Airport,
   Aircraft,
@@ -15,18 +15,18 @@ import type {
   FlightDatePrecision,
   FlightPassenger,
   PublicShare,
-} from '$lib/db/types';
-import { ShareFlightSelections } from '$lib/db/types';
-import { generateRandomString } from '$lib/server/utils/random';
-import { reduceFlightTrackForMap } from '$lib/track/render';
+} from '#lib/db/types.ts';
+import { ShareFlightSelections } from '#lib/db/types.ts';
+import { generateRandomString } from '#lib/server/utils/random.ts';
+import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
   flightTrackPayloadSchema,
   toFlightTrackInput,
   type FlightTrackInput,
-} from '$lib/track/schema';
-import { isCompletedFlight } from '$lib/utils/data/flight-timeline';
-import type { ErrorActionResult } from '$lib/utils/forms';
-import { baseShareSchema, type shareSchema } from '$lib/zod/share';
+} from '#lib/track/schema.ts';
+import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import type { ErrorActionResult } from '#lib/utils/forms.ts';
+import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
 
 type SharedPassenger = Pick<
   FlightPassenger,

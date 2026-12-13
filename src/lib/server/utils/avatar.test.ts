@@ -5,8 +5,12 @@ const { env } = vi.hoisted(() => ({
   env: {} as Record<string, string | undefined>,
 }));
 
-vi.mock('$env/dynamic/private', () => ({ env }));
-vi.mock('$lib/db', () => ({ db: {} }));
+vi.mock('$app/env/private', () => ({
+  get OAUTH_ALLOW_INSECURE_HTTP() {
+    return env.OAUTH_ALLOW_INSECURE_HTTP;
+  },
+}));
+vi.mock('#lib/db/index.ts', () => ({ db: {} }));
 
 import {
   AVATAR_SIZE,
@@ -15,7 +19,7 @@ import {
   planOAuthPictureSync,
   processAvatar,
 } from './avatar';
-import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
+import { isAvatarManagedByOAuth } from '#lib/utils/avatar.ts';
 
 const png = (width = 64, height = 32) =>
   sharp({

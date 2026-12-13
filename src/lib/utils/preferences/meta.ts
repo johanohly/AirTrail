@@ -11,7 +11,7 @@ import type {
   TimeFormat,
   WeekStartsOn,
   WindSpeedUnit,
-} from '$lib/zod/user';
+} from '#lib/zod/user.ts';
 
 export interface Option<T extends string> {
   value: T;

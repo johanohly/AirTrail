@@ -4,9 +4,9 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { appConfig } from '$lib/server/utils/config';
-import { integrationsConfigSchema } from '$lib/zod/config';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { integrationsConfigSchema } from '#lib/zod/config.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const form = await superValidate(request, zod(integrationsConfigSchema));
@@ -38,10 +38,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     aeroDataBoxKey !== currentConfig.aeroDataBoxKey &&
     appConfig.envConfigured?.integrations?.aeroDataBoxKey
   ) {
-    return error(500, {
-      message:
-        'This config field is controlled by the .env file and cannot be changed here.',
-    });
+    return error(
+      500,
+      'This config field is controlled by the .env file and cannot be changed here.',
+    );
   }
 
   if (
@@ -49,10 +49,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     aeroDataBoxEndpoint !== currentConfig.aeroDataBoxEndpoint &&
     appConfig.envConfigured?.integrations?.aeroDataBoxEndpoint
   ) {
-    return error(500, {
-      message:
-        'This config field is controlled by the .env file and cannot be changed here.',
-    });
+    return error(
+      500,
+      'This config field is controlled by the .env file and cannot be changed here.',
+    );
   }
 
   if (
@@ -60,10 +60,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     openAipKey !== currentConfig.openAipKey &&
     appConfig.envConfigured?.integrations?.openAipKey
   ) {
-    return error(500, {
-      message:
-        'This config field is controlled by the .env file and cannot be changed here.',
-    });
+    return error(
+      500,
+      'This config field is controlled by the .env file and cannot be changed here.',
+    );
   }
 
   if (
@@ -71,10 +71,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     aircraftPhotosEnabled !== currentConfig.aircraftPhotosEnabled &&
     appConfig.envConfigured?.integrations?.aircraftPhotosEnabled
   ) {
-    return error(500, {
-      message:
-        'This config field is controlled by the .env file and cannot be changed here.',
-    });
+    return error(
+      500,
+      'This config field is controlled by the .env file and cannot be changed here.',
+    );
   }
 
   const success = await appConfig.set({

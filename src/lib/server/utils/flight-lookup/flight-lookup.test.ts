@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Airport } from '$lib/db/types';
+import type { Airport } from '#lib/db/types.ts';
 
 import {
   preferRouteMatches,

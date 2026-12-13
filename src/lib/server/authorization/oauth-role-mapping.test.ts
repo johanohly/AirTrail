@@ -10,7 +10,7 @@ import {
 import {
   oauthRoleMappingSchema,
   type OAuthRoleMappingInput,
-} from '$lib/zod/oauth-role-mapping';
+} from '#lib/zod/oauth-role-mapping.ts';
 
 const mapping = (
   overrides: Partial<OAuthRoleMappingInput> = {},

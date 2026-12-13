@@ -2,14 +2,14 @@
   import { Calendar, Clock, Plane } from '@o7/icon/lucide';
 
   import { page } from '$app/state';
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
   import {
     formatDate,
     formatTime,
     getPreferences,
     getWeekStartsOn,
     resolveFlightTimeZone,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   const prefs = $derived(getPreferences(page.data.user));
 

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ApiScope } from '$lib/api/v1/scopes';
-import type { Permission } from '$lib/authorization/permissions';
+import type { ApiScope } from '#lib/api/v1/scopes.ts';
+import type { Permission } from '#lib/authorization/permissions.ts';
 import type { ApiPrincipal } from './principal';
 
 const flightOwnership = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/authorization/flight', async (importOriginal) => ({
+vi.mock('#lib/server/authorization/flight.ts', async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import('$lib/server/authorization/flight')
+    typeof import('#lib/server/authorization/flight.ts')
   >()),
   flightOwnership,
 }));

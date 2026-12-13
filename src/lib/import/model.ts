@@ -1,4 +1,9 @@
-import type { Aircraft, Airline, Airport, CreateFlight } from '$lib/db/types';
+import type {
+  Aircraft,
+  Airline,
+  Airport,
+  CreateFlight,
+} from '#lib/db/types.ts';
 
 export type UnknownImportValues = Record<string, number[]>;
 

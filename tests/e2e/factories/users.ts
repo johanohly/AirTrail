@@ -1,7 +1,7 @@
 import { db } from '@test/db';
 import { generateId } from 'lucia';
 
-import { hashArgon2 } from '$lib/server/utils/hash';
+import { hashArgon2 } from '#lib/server/utils/hash.ts';
 
 export interface User {
   id: string;

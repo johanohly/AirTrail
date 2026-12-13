@@ -6,4 +6,4 @@ export const generateString = (): string => {
   return encodeBase32LowerCaseNoPadding(bytes);
 };
 
-export { generateRandomString } from '$lib/utils/string';
+export { generateRandomString } from '#lib/utils/string.ts';

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import FloatingLayer from "$lib/primitives/bits/utilities/floating-layer/components/floating-layer.svelte";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import FloatingLayer from "#lib/primitives/bits/utilities/floating-layer/components/floating-layer.svelte";
+	import { noop } from "#lib/primitives/internal/noop.js";
 	import { type WritableBox, boxWith } from "svelte-toolbelt";
 	import { SelectRootState } from "../select.svelte.js";
 	import type { SelectRootProps } from "../types.js";

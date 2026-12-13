@@ -2,12 +2,12 @@ import {
   isPermission,
   permissionsStrictlyInclude,
   type Permission,
-} from '$lib/authorization/permissions';
-import { db } from '$lib/db';
-import type { DatabaseConnection, DirectoryUser } from '$lib/db/types';
-import { appConfig } from '$lib/server/utils/config';
-import { publicUserQuery } from '$lib/server/utils/user';
-import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
+} from '#lib/authorization/permissions.ts';
+import { db } from '#lib/db/index.ts';
+import type { DatabaseConnection, DirectoryUser } from '#lib/db/types.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { publicUserQuery } from '#lib/server/utils/user.ts';
+import { isAvatarManagedByOAuth } from '#lib/utils/avatar.ts';
 import type { AuthorizationContext } from './context';
 import { getRolePermissions } from './roles';
 import { hasPermission } from './authorize';

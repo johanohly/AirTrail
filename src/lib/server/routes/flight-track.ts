@@ -1,25 +1,25 @@
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
-import { db } from '$lib/db';
+import { db } from '#lib/db/index.ts';
 import {
   DEFAULT_FLIGHT_SCOPE,
   flightScopeSchema,
   resolveFlightScope,
-} from '$lib/flight-scope';
-import { authedProcedure, router } from '$lib/server/trpc';
-import { reduceFlightTrackForMap } from '$lib/track/render';
+} from '#lib/flight-scope.ts';
+import { authedProcedure, router } from '#lib/server/trpc.ts';
+import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackRow,
   type FlightTrackSourceFormat,
-} from '$lib/track/schema';
-import { canFillOwnFlightTimes } from '$lib/authorization/permissions';
+} from '#lib/track/schema.ts';
+import { canFillOwnFlightTimes } from '#lib/authorization/permissions.ts';
 import {
   canAccessFlight,
   canListFlights,
-} from '$lib/server/authorization/flight';
-import { fillTrackTimes } from '$lib/server/utils/track-event-times';
+} from '#lib/server/authorization/flight.ts';
+import { fillTrackTimes } from '#lib/server/utils/track-event-times.ts';
 
 const parseTrackRow = (
   row: {

@@ -5,10 +5,10 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
-  import type { Airport } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { cn, toTitleCase } from '$lib/utils';
-  import { airportSearchCache } from '$lib/utils/data/airports/cache';
+  import type { Airport } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cn, toTitleCase } from '#lib/utils/index.ts';
+  import { airportSearchCache } from '#lib/utils/data/airports/cache.ts';
 
   let {
     value = $bindable(null),

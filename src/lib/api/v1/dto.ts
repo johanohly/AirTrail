@@ -3,7 +3,7 @@ import type {
   custom_field_definition,
   public_share,
   visited_country,
-} from '$lib/db/schema';
+} from '#lib/db/schema';
 import type {
   Aircraft,
   Airline,
@@ -11,8 +11,8 @@ import type {
   Flight,
   FlightPassenger,
   User,
-} from '$lib/db/types';
-import { resolveFlightDistance } from '$lib/utils/flight-distance';
+} from '#lib/db/types.ts';
+import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
 
 export const toAirportDto = (airport: Airport | null) =>
   airport

@@ -6,21 +6,21 @@
 
   import AirlineFormFields from './AirlineFormFields.svelte';
 
-  import IconUploadField from '$lib/components/form-fields/IconUploadField.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { Label } from '$lib/components/ui/label';
+  import IconUploadField from '#lib/components/form-fields/IconUploadField.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import { trpc } from '$lib/trpc';
+  } from '#lib/components/ui/modal/index.ts';
+  import { trpc } from '#lib/trpc/index.ts';
   import {
     airlineSearchCache,
     clearAirlineLookupCaches,
-  } from '$lib/utils/data/airlines';
-  import { airlineSchema } from '$lib/zod/airline';
+  } from '#lib/utils/data/airlines.ts';
+  import { airlineSchema } from '#lib/zod/airline.ts';
 
   let { open = $bindable(false), withoutTrigger } = $props();
 

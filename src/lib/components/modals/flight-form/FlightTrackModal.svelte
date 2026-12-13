@@ -4,23 +4,33 @@
   import type { SuperForm } from 'sveltekit-superforms';
 
   import { page } from '$app/state';
-  import { Button } from '$lib/components/ui/button';
-  import { Modal, ModalBody, ModalHeader } from '$lib/components/ui/modal';
-  import { findAutomaticTrackCandidate } from '$lib/track/candidates';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import {
+    Modal,
+    ModalBody,
+    ModalHeader,
+  } from '#lib/components/ui/modal/index.ts';
+  import { findAutomaticTrackCandidate } from '#lib/track/candidates.ts';
   import {
     clearTrackEventTimes,
     prepareTrackEventTimes,
-  } from '$lib/track/event-times';
-  import { findTrackMismatches, type TrackMetadata } from '$lib/track/metadata';
-  import { parseTrackFile, type ParsedTrackCandidate } from '$lib/track/parser';
-  import type { FlightTrackInput } from '$lib/track/schema';
+  } from '#lib/track/event-times.ts';
+  import {
+    findTrackMismatches,
+    type TrackMetadata,
+  } from '#lib/track/metadata.ts';
+  import {
+    parseTrackFile,
+    type ParsedTrackCandidate,
+  } from '#lib/track/parser.ts';
+  import type { FlightTrackInput } from '#lib/track/schema.ts';
   import {
     formatDateTime,
     formatTime,
     getPreferences,
-  } from '$lib/utils/preferences';
-  import { isSmallScreen } from '$lib/utils/size';
-  import type { FlightFormData } from '$lib/zod/flight';
+  } from '#lib/utils/preferences/index.ts';
+  import { isSmallScreen } from '#lib/utils/size.ts';
+  import type { FlightFormData } from '#lib/zod/flight.ts';
 
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {

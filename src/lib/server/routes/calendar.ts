@@ -6,8 +6,8 @@ import {
   getFeed,
   regenerateFeedToken,
   updateFeed,
-} from '$lib/server/utils/calendar-feed';
-import { calendarUpdateSchema } from '$lib/zod/calendar';
+} from '#lib/server/utils/calendar-feed.ts';
+import { calendarUpdateSchema } from '#lib/zod/calendar.ts';
 
 export const calendarRouter = router({
   get: authedProcedure.query(async ({ ctx: { user } }) => {

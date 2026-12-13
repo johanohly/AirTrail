@@ -18,21 +18,21 @@
     RolesPage,
   } from './pages';
 
-  import { version } from '$app/environment';
+  import { version } from '$app/env';
   import { page } from '$app/state';
   import {
     hasClientPermission,
     type Permission,
-  } from '$lib/authorization/permissions';
-  import SettingsTabContainer from '$lib/components/modals/settings/SettingsTabContainer.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Modal } from '$lib/components/ui/modal';
-  import { Separator } from '$lib/components/ui/separator';
-  import { openModalsState, versionState } from '$lib/state.svelte';
-  import { cn } from '$lib/utils';
-  import { isMediumScreen } from '$lib/utils/size';
-  import { checkForNewVersions } from '$lib/utils/version';
-  import AnimatedSizeContainer from '$lib/components/ui/animated-size-container.svelte';
+  } from '#lib/authorization/permissions.ts';
+  import SettingsTabContainer from '#lib/components/modals/settings/SettingsTabContainer.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { openModalsState, versionState } from '#lib/state.svelte.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
+  import { checkForNewVersions } from '#lib/utils/version.ts';
+  import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
 
   const ACCOUNT_SETTINGS = [
     { title: 'General', id: 'general', permission: null },
@@ -184,7 +184,7 @@
                       ? 'text-primary bg-primary/10 hover:bg-primary/15'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card-hover',
                   )}
-                  data-sveltekit-noscroll
+                  data-sveltekit-reset="false"
                 >
                   {#if isActive}
                     <div
@@ -219,7 +219,7 @@
                         ? 'text-primary bg-primary/10 hover:bg-primary/15'
                         : 'text-muted-foreground hover:text-foreground hover:bg-card-hover',
                     )}
-                    data-sveltekit-noscroll
+                    data-sveltekit-reset="false"
                   >
                     {#if isActive}
                       <div

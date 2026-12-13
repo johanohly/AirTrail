@@ -6,15 +6,18 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
-  import { Calendar } from '$lib/components/ui/calendar';
-  import * as Form from '$lib/components/ui/form';
-  import * as Popover from '$lib/components/ui/popover';
-  import { TimeInput } from '$lib/components/ui/time-input';
-  import { DateField } from '$lib/primitives';
-  import { cn } from '$lib/utils';
-  import { dateValueFromISO, mergeTimeWithDate } from '$lib/utils/datetime';
-  import { formatTimeValue, parseTimeValue } from '$lib/utils/datetime/time';
-  import { compareTiming } from '$lib/utils/flight-timing';
+  import { Calendar } from '#lib/components/ui/calendar/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { TimeInput } from '#lib/components/ui/time-input/index.ts';
+  import { DateField } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import {
+    dateValueFromISO,
+    mergeTimeWithDate,
+  } from '#lib/utils/datetime/index.ts';
+  import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
+  import { compareTiming } from '#lib/utils/flight-timing.ts';
   import {
     formatTime as formatTimeWithPrefs,
     getPreferences,
@@ -23,8 +26,8 @@
     resolveDateLocale,
     resolveFlightEditTimeZone,
     resolveTimeLocale,
-  } from '$lib/utils/preferences';
-  import type { flightSchema } from '$lib/zod/flight';
+  } from '#lib/utils/preferences/index.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   type FlightFormData = z.infer<typeof flightSchema>;
   type DateFieldKey =

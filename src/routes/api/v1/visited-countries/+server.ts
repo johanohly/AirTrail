@@ -1,12 +1,12 @@
-import { visitedCountryInputSchema } from '$lib/api/v1/schemas';
-import { parseJsonBody } from '$lib/server/api/v1/body';
-import { apiRoute } from '$lib/server/api/v1/route';
-import { apiV1Data } from '$lib/server/api/v1/response';
+import { visitedCountryInputSchema } from '#lib/api/v1/schemas.ts';
+import { parseJsonBody } from '#lib/server/api/v1/body.ts';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { apiV1Data } from '#lib/server/api/v1/response.ts';
 import {
   listVisitedCountries,
   removeVisitedCountry,
   setVisitedCountry,
-} from '$lib/server/api/v1/services/personal';
+} from '#lib/server/api/v1/services/personal.ts';
 
 export const GET = apiRoute(
   'api-v1-list-visited-countries',

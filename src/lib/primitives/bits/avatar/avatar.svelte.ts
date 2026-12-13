@@ -8,8 +8,8 @@ import {
 import type { HTMLImgAttributes } from "svelte/elements";
 import { Context, watch } from "runed";
 import type { AvatarImageLoadingStatus } from "./types.js";
-import type { RefAttachment, WithRefOpts } from "$lib/primitives/internal/types.js";
-import { createBitsAttrs } from "$lib/primitives/internal/attrs.js";
+import type { RefAttachment, WithRefOpts } from "#lib/primitives/internal/types.js";
+import { createBitsAttrs } from "#lib/primitives/internal/attrs.js";
 
 const avatarAttrs = createBitsAttrs({
 	component: "avatar",

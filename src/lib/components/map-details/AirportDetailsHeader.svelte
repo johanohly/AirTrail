@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { prepareVisitedAirports } from '$lib/utils';
+  import type { prepareVisitedAirports } from '#lib/utils/index.ts';
 
   type VisitedAirport = ReturnType<typeof prepareVisitedAirports>[number];
 

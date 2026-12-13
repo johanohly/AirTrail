@@ -1,7 +1,7 @@
-import type { FlightFilters } from '$lib/components/flight-filters/types';
-import type { NavigateFlights } from '$lib/flight-navigation';
-import { mapDetailsState, openFlightDetails } from '$lib/state.svelte';
-import { prepareVisitedAirports, type FlightData } from '$lib/utils';
+import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
+import type { NavigateFlights } from '#lib/flight-navigation.ts';
+import { mapDetailsState, openFlightDetails } from '#lib/state.svelte.ts';
+import { prepareVisitedAirports, type FlightData } from '#lib/utils/index.ts';
 
 export function useAirportDetails(
   flights: () => FlightData[],

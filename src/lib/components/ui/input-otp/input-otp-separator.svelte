@@ -2,7 +2,7 @@
   import { Dot } from '@o7/icon/lucide';
   import type { HTMLAttributes } from 'svelte/elements';
 
-  import type { WithElementRef } from '$lib/primitives';
+  import type { WithElementRef } from '#lib/primitives/index.ts';
 
   let {
     ref = $bindable(null),

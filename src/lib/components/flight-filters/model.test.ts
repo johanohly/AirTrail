@@ -31,9 +31,9 @@ import {
   type TempFilters,
 } from './types';
 
-import type { FlightCustomFieldValue } from '$lib/db/types';
-import type { FiltersState } from '$lib/primitives';
-import type { FlightData } from '$lib/utils';
+import type { FlightCustomFieldValue } from '#lib/db/types.ts';
+import type { FiltersState } from '#lib/primitives/index.ts';
+import type { FlightData } from '#lib/utils/index.ts';
 
 type FlightInput = {
   id?: number;

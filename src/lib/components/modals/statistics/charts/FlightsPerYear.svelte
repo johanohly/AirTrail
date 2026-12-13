@@ -1,8 +1,8 @@
 <script lang="ts">
   import ColumnChart from './ColumnChart.svelte';
 
-  import { countFlightsPerYear } from '$lib/stats/aggregations';
-  import type { FlightData } from '$lib/utils';
+  import { countFlightsPerYear } from '#lib/stats/aggregations.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   let {
     flights,

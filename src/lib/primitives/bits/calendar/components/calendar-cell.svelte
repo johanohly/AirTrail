@@ -2,7 +2,7 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import { CalendarCellState } from "../calendar.svelte.js";
 	import type { CalendarCellProps } from "../types.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
 
 	const uid = $props.id();
 

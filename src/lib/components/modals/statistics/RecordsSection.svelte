@@ -2,23 +2,23 @@
   import type { Snippet } from 'svelte';
 
   import { page } from '$app/state';
-  import type { Airport } from '$lib/db/types';
-  import { codeForAirport } from '$lib/stats/aggregations';
+  import type { Airport } from '#lib/db/types.ts';
+  import { codeForAirport } from '#lib/stats/aggregations.ts';
   import {
     distanceRecords,
     durationRecords,
     latitudeRecords,
     speedRecords,
     timeZoneRecord,
-  } from '$lib/stats/records';
-  import type { FlightData } from '$lib/utils';
-  import { Duration } from '$lib/utils/datetime';
+  } from '#lib/stats/records.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
   import {
     formatDistance,
     formatFlightDate,
     formatSpeed,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     flights,

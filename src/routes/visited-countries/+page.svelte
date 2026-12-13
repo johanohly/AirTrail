@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { browser } from '$app/environment';
-  import { base } from '$app/paths';
+  import { browser } from '$app/env';
   import { RefreshCw } from '@o7/icon/lucide';
   import type * as maplibregl from 'maplibre-gl';
   import { mode } from 'mode-watcher';
@@ -18,23 +17,23 @@
   } from 'svelte-maplibre';
   import { toast } from 'svelte-sonner';
 
-  import { OnResizeEnd } from '$lib/components/helpers';
-  import { MapCredits } from '$lib/components/map';
+  import { OnResizeEnd } from '#lib/components/helpers/index.ts';
+  import { MapCredits } from '#lib/components/map/index.ts';
   import {
     EditVisitedCountry,
     SetupVisitedCountries,
-  } from '$lib/components/modals';
-  import type { VisitedCountryStatus } from '$lib/db/types';
+  } from '#lib/components/modals/index.ts';
+  import type { VisitedCountryStatus } from '#lib/db/types.ts';
   import {
     getAppMapImages,
     getConfiguredAppMapStyleUrl,
-  } from '$lib/map/app-style';
-  import { registerPmtilesProtocol } from '$lib/map/pmtiles';
-  import { exposeRenderState } from '$lib/map/render-state';
-  import { appConfig } from '$lib/state.svelte';
-  import { api, trpc } from '$lib/trpc';
-  import { pluralize } from '$lib/utils';
-  import { countryFromAlpha2 } from '$lib/utils/data/countries';
+  } from '#lib/map/app-style.ts';
+  import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
+  import { exposeRenderState } from '#lib/map/render-state.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
+  import { pluralize } from '#lib/utils/index.ts';
+  import { countryFromAlpha2 } from '#lib/utils/data/countries.ts';
 
   const unregisterPmtiles = browser ? registerPmtilesProtocol() : null;
 
@@ -85,7 +84,7 @@
   const style = $derived(
     getConfiguredAppMapStyleUrl(mode.current, appConfig.config?.map),
   );
-  const images = $derived(getAppMapImages(base));
+  const images = $derived(getAppMapImages());
 
   let editing = $state(false);
   let editingInfo: {

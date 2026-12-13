@@ -64,15 +64,15 @@ const {
   };
 });
 
-vi.mock('$lib/db', () => ({
+vi.mock('#lib/db/index.ts', () => ({
   db: mockDb,
 }));
 
-vi.mock('$lib/server/utils/hash', () => ({
+vi.mock('#lib/server/utils/hash.ts', () => ({
   hashSha256: mockHashSha256,
 }));
 
-vi.mock('$lib/server/utils/random', () => ({
+vi.mock('#lib/server/utils/random.ts', () => ({
   generateString: mockGenerateString,
 }));
 

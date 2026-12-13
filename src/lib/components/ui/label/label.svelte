@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Label as LabelPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Label as LabelPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

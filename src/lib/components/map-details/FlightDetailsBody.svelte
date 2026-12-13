@@ -5,25 +5,25 @@
   import FlightMilestones from './FlightMilestones.svelte';
   import type { FlightMilestone } from './flight-milestones';
 
-  import { Button } from '$lib/components/ui/button';
-  import { appConfig } from '$lib/state.svelte';
-  import { formatAircraft } from '$lib/utils/data/aircraft';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { formatAircraft } from '#lib/utils/data/aircraft.ts';
   import {
     formatSeatForUser,
     getFlightPassengerLabel,
     toTitleCase,
     type FlightData,
-  } from '$lib/utils';
-  import type { FlightPassenger } from '$lib/db/types';
-  import { averageSpeedKmh } from '$lib/stats/records';
-  import { Duration } from '$lib/utils/datetime';
+  } from '#lib/utils/index.ts';
+  import type { FlightPassenger } from '#lib/db/types.ts';
+  import { averageSpeedKmh } from '#lib/stats/records.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
   import {
     convertDistance,
     distanceUnitLabel,
     formatSpeed,
-  } from '$lib/utils/preferences';
-  import type { Preferences } from '$lib/zod/user';
-  import { flightReasonLabel } from '$lib/utils/flight-reasons';
+  } from '#lib/utils/preferences/index.ts';
+  import type { Preferences } from '#lib/zod/user.ts';
+  import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
 
   let {
     flight,

@@ -1,4 +1,4 @@
-import type { FlightFormData } from '$lib/zod/flight';
+import type { FlightFormData } from '#lib/zod/flight.ts';
 
 /** Upload-only context. Never include this in FlightTrackInput or persisted data. */
 export type TrackMetadata = {

@@ -2,10 +2,10 @@
   import { Plus, X } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input';
-  import { api, trpc } from '$lib/trpc';
-  import { customFlightReasonsSchema } from '$lib/utils/flight-reasons';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
+  import { customFlightReasonsSchema } from '#lib/utils/flight-reasons.ts';
 
   const query = trpc.user.flightReasons.query();
   const reasons = $derived($query.data ?? []);

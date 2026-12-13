@@ -1,14 +1,18 @@
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import { authedProcedure, permissionProcedure, router } from '$lib/server/trpc';
+import { db } from '#lib/db/index.ts';
+import {
+  authedProcedure,
+  permissionProcedure,
+  router,
+} from '#lib/server/trpc.ts';
 import {
   getAircraft,
   getAircraftByIcao,
   getAircraftByName,
-} from '$lib/server/utils/aircraft';
-import { getAircraftPhoto } from '$lib/server/utils/aircraft-photos';
-import { syncAircraft } from '$lib/server/utils/sync';
+} from '#lib/server/utils/aircraft.ts';
+import { getAircraftPhoto } from '#lib/server/utils/aircraft-photos.ts';
+import { syncAircraft } from '#lib/server/utils/sync.ts';
 
 export const aircraftRouter = router({
   get: authedProcedure.input(z.number()).query(async ({ input }) => {

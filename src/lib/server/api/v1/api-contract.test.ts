@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
 
-import { API_OPERATIONS, type ApiOperation } from '$lib/api/v1/operations';
+import { API_OPERATIONS, type ApiOperation } from '#lib/api/v1/operations.ts';
 import {
   API_SCOPES,
   MCP_DEFAULT_SCOPES,
@@ -18,22 +18,22 @@ import {
   parseScopes,
   scopeDefinition,
   type ApiScope,
-} from '$lib/api/v1/scopes';
-import { flightInputSchema } from '$lib/api/v1/schemas';
-import { pkceChallenge } from '$lib/server/oauth/server';
-import { effectiveApiPermissions } from '$lib/server/api/v1/access';
-import { createMcpServer } from '$lib/server/mcp/server';
+} from '#lib/api/v1/scopes.ts';
+import { flightInputSchema } from '#lib/api/v1/schemas.ts';
+import { pkceChallenge } from '#lib/server/oauth/server.ts';
+import { effectiveApiPermissions } from '#lib/server/api/v1/access.ts';
+import { createMcpServer } from '#lib/server/mcp/server.ts';
 import { principalHasScope, type ApiPrincipal } from './principal';
 import { encodeCursor } from './services/flight-page';
 import { parsePage } from './query';
 import {
   accessPresentation,
   accessSummary,
-} from '$lib/authorization/access-presentation';
+} from '#lib/authorization/access-presentation.ts';
 import {
   PERMISSIONS,
   PERMISSION_CATALOG,
-} from '$lib/authorization/permissions';
+} from '#lib/authorization/permissions.ts';
 
 const { parse } = createRequire(import.meta.url)('yaml') as {
   parse: (source: string) => Record<string, any>;

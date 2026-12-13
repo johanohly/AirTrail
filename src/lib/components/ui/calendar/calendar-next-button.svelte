@@ -1,9 +1,9 @@
 <script lang="ts">
   import { ChevronRight } from '@o7/icon/lucide';
 
-  import { buttonVariants } from '$lib/components/ui/button';
-  import { Calendar as CalendarPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { buttonVariants } from '#lib/components/ui/button/index.ts';
+  import { Calendar as CalendarPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

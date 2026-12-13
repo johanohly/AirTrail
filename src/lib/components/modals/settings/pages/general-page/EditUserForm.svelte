@@ -4,9 +4,9 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import { page } from '$app/state';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { editUserSchema } from '$lib/zod/user';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { editUserSchema } from '#lib/zod/user.ts';
 
   const form = superForm(
     defaults<Infer<typeof editUserSchema>>(page.data.user, zod(editUserSchema)),

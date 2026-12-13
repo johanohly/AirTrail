@@ -6,16 +6,16 @@ import type { PlatformOptions } from './model';
 import { processOpenFlightsFile } from './openflights';
 
 vi.mock('$app/state', () => ({ page: { data: { user: { id: 'user-1' } } } }));
-vi.mock('$lib/utils/data/airlines', () => ({
+vi.mock('#lib/utils/data/airlines.ts', () => ({
   getAirlineByCodes: async () => null,
   getAirlineByIata: async () => null,
   getAirlineByName: async () => null,
 }));
-vi.mock('$lib/utils/data/airports/cache', () => ({
+vi.mock('#lib/utils/data/airports/cache.ts', () => ({
   getAirportByIcao: async (icao: string) => ({ id: 1, icao, tz: 'UTC' }),
   getAirportByIata: async (iata: string) => ({ id: 1, iata, tz: 'UTC' }),
 }));
-vi.mock('$lib/utils/data/aircraft', () => ({
+vi.mock('#lib/utils/data/aircraft.ts', () => ({
   getAircraftByIcao: async () => null,
   getAircraftByName: async () => null,
 }));

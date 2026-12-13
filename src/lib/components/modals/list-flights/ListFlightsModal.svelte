@@ -35,39 +35,45 @@
   import YearRail from './YearRail.svelte';
 
   import { page as appPage } from '$app/state';
-  import type { Airport } from '$lib/db/types';
-  import { AirlineIcon, TimeDisplay } from '$lib/components/display';
+  import type { Airport } from '#lib/db/types.ts';
+  import { AirlineIcon, TimeDisplay } from '#lib/components/display/index.ts';
   import {
     clearTempFilters as clearTempFilterValues,
     hasTempFilters as hasActiveTempFilters,
     routeMatchesEndpoints,
     type FlightFilters,
     type TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import { hasFlightFilters } from '$lib/components/flight-filters/model';
-  import { AddFlightModal, EditFlightModal } from '$lib/components/modals';
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-  import { Modal } from '$lib/components/ui/modal';
-  import { ScrollArea } from '$lib/components/ui/scroll-area';
-  import { LabelledSeparator, Separator } from '$lib/components/ui/separator';
-  import * as Tooltip from '$lib/components/ui/tooltip';
-  import type { NavigateFlights } from '$lib/flight-navigation';
+  } from '#lib/components/flight-filters/types.ts';
+  import { hasFlightFilters } from '#lib/components/flight-filters/model.ts';
+  import {
+    AddFlightModal,
+    EditFlightModal,
+  } from '#lib/components/modals/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
+  import {
+    LabelledSeparator,
+    Separator,
+  } from '#lib/components/ui/separator/index.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+  import type { NavigateFlights } from '#lib/flight-navigation.ts';
   import {
     FLIGHT_TIME_VIEW_COPY,
     matchesTimeView,
     type FlightTimeView,
-  } from '$lib/flight-time-view';
-  import { canShowFlightOnMap } from '$lib/flight-visibility';
+  } from '#lib/flight-time-view.ts';
+  import { canShowFlightOnMap } from '#lib/flight-visibility.ts';
   import {
     appConfig,
     flightAddedState,
     flightListFocusState,
     flightScopeState,
     setFlightTimeView,
-  } from '$lib/state.svelte';
+  } from '#lib/state.svelte.ts';
   import {
     cn,
     cancelHighlight,
@@ -76,18 +82,24 @@
     highlightElement,
     scrollElementIntoView,
     type FlightData,
-  } from '$lib/utils';
-  import { formatAircraft } from '$lib/utils/data/aircraft';
+  } from '#lib/utils/index.ts';
+  import { formatAircraft } from '#lib/utils/data/aircraft.ts';
   import {
     listMoveOptions,
     type MoveDirection,
     type MoveOptions,
-  } from '$lib/utils/data/flight-order';
-  import { buildFlightSideTimes, timingClass } from '$lib/utils/flight-timing';
-  import { Duration } from '$lib/utils/datetime';
-  import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
-  import { isMediumScreen } from '$lib/utils/size';
-  import { urlForView } from '$lib/view-paths';
+  } from '#lib/utils/data/flight-order.ts';
+  import {
+    buildFlightSideTimes,
+    timingClass,
+  } from '#lib/utils/flight-timing.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
+  import {
+    formatFlightDate,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
+  import { urlForView } from '#lib/view-paths.ts';
 
   let {
     open = $bindable<boolean>(),

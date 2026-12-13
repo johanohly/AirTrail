@@ -1,6 +1,6 @@
 /*
  * SvelteKit's origin check, reimplemented because the built-in one (turned off
- * in svelte.config.js) runs before routing with no way to exempt a route. The
+ * in vite.config.ts) runs before routing with no way to exempt a route. The
  * OAuth token and revocation endpoints must accept form POSTs from non-browser
  * clients, which send no Origin (RFC 6749 3.2, 4.1.3). They authenticate from
  * the request body and never read cookies, so exempting them leaves no ambient
@@ -10,7 +10,7 @@
  * app uses no `$app/remote`; adopting it would need the same exemption.
  */
 
-import { mediaType } from '$lib/server/utils/http';
+import { mediaType } from '#lib/server/utils/http.ts';
 
 /** Content types a browser can produce from a plain form, per SvelteKit. */
 const FORM_CONTENT_TYPES = new Set([

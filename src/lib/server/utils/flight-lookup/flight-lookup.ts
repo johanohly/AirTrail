@@ -3,8 +3,8 @@ import type { TZDate } from '@date-fns/tz';
 import { getFlightRoute as getAdsbdbFlightRoute } from './adsbdb';
 import { getFlightRoute as getAerodataboxFlightRoute } from './aerodatabox';
 
-import type { Airport, Aircraft, Airline } from '$lib/db/types';
-import { appConfig } from '$lib/server/utils/config';
+import type { Airport, Aircraft, Airline } from '#lib/db/types.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
 
 export type FlightLookupProviderOptions = {
   date?: Date;

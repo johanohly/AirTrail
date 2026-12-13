@@ -10,11 +10,11 @@
     type SuperForm,
   } from 'sveltekit-superforms';
 
-  import { Calendar } from '$lib/components/ui/calendar';
-  import * as Form from '$lib/components/ui/form';
-  import * as Popover from '$lib/components/ui/popover';
-  import { DateField } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Calendar } from '#lib/components/ui/calendar/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { DateField } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     form,

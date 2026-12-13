@@ -5,10 +5,10 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
-  import type { Aircraft } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { cn } from '$lib/utils';
-  import { aircraftSearchCache } from '$lib/utils/data/aircraft';
+  import type { Aircraft } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { aircraftSearchCache } from '#lib/utils/data/aircraft.ts';
 
   let {
     value = $bindable(null),

@@ -1,12 +1,12 @@
-import { isPublicDemo } from '$lib/server/demo/mode';
-import { appConfig } from '$lib/server/utils/config';
-import { createLookupCache } from '$lib/server/utils/lookup-cache';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { createLookupCache } from '#lib/server/utils/lookup-cache.ts';
 import {
   type AircraftPhoto,
   type AircraftPhotoResult,
   PHOTO_BROWSER_CACHE_MS,
   planespottersResponseSchema,
-} from '$lib/zod/aircraft-photo';
+} from '#lib/zod/aircraft-photo.ts';
 
 /*
  * Planespotters' terms (https://www.planespotters.net/photo/api) allow fetching

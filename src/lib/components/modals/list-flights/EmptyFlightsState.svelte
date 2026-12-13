@@ -1,13 +1,13 @@
 <script lang="ts">
   import { Plus, PlaneTakeoff } from '@o7/icon/lucide';
 
-  import { RouteArrow } from '$lib/components/display';
-  import { Button } from '$lib/components/ui/button';
-  import type { Airline } from '$lib/db/types';
+  import { RouteArrow } from '#lib/components/display/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import type { Airline } from '#lib/db/types.ts';
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '$lib/flight-time-view';
+  } from '#lib/flight-time-view.ts';
   import { emptyFlightsKind } from './empty-flights-state';
 
   type PreviewAirport = {

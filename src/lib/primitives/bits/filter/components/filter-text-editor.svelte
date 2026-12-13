@@ -1,8 +1,8 @@
 <script lang="ts" generics="TData = unknown, TContext = any">
-	import DataSurface from "$lib/primitives/bits/menu-data/components/data-surface.svelte";
-	import DataInput from "$lib/primitives/bits/menu-data/components/data-input.svelte";
-	import DataList from "$lib/primitives/bits/menu-data/components/data-list.svelte";
-	import { dataMenuAttrs } from "$lib/primitives/bits/menu-data/menu-data.svelte.js";
+	import DataSurface from "#lib/primitives/bits/menu-data/components/data-surface.svelte";
+	import DataInput from "#lib/primitives/bits/menu-data/components/data-input.svelte";
+	import DataList from "#lib/primitives/bits/menu-data/components/data-list.svelte";
+	import { dataMenuAttrs } from "#lib/primitives/bits/menu-data/menu-data.svelte.js";
 	import type { Column, DataTableFilterActions } from "../types.js";
 	import { createTextFilterItems, type FilterMenuNodeMeta } from "../menu-nodes.js";
 	import { filterAttrs } from "../filter.svelte.js";

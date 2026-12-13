@@ -6,9 +6,9 @@ import {
   type FlightChartKey,
 } from './aggregations';
 
-import type { FlightData } from '$lib/utils';
-import { orderNewestFirst } from '$lib/utils/data/flight-order';
-import { Duration } from '$lib/utils/datetime';
+import type { FlightData } from '#lib/utils/index.ts';
+import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
+import { Duration } from '#lib/utils/datetime/index.ts';
 
 /**
  * A flight is "delayed" once it arrives at least this many minutes behind

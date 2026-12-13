@@ -1,7 +1,11 @@
 <script lang="ts">
-  import { Button } from '$lib/components/ui/button';
-  import { Modal, ModalBody, ModalHeader } from '$lib/components/ui/modal';
-  import { cn } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import {
+    Modal,
+    ModalBody,
+    ModalHeader,
+  } from '#lib/components/ui/modal/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   import type { MergeChoice, MergeChoices, MergeField } from './merge-fields';
 

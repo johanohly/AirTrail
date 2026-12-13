@@ -24,13 +24,13 @@
 
 <script lang="ts">
   import { onDestroy, setContext, tick, type Snippet } from 'svelte';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
 
-  import * as Dialog from '$lib/components/ui/dialog';
-  import * as Drawer from '$lib/components/ui/drawer';
-  import { cn } from '$lib/utils';
-  import { isMediumScreen } from '$lib/utils/size';
-  import { generateUUID } from '$lib/utils/string';
+  import * as Dialog from '#lib/components/ui/dialog/index.ts';
+  import * as Drawer from '#lib/components/ui/drawer/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
+  import { generateUUID } from '#lib/utils/string.ts';
   import {
     backModalHistory,
     closeModalHistory,

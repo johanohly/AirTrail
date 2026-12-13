@@ -15,17 +15,17 @@ import {
 } from "svelte-toolbelt";
 import { Context, watch } from "runed";
 import type { RangeCalendarRootState } from "../range-calendar/range-calendar.svelte.js";
-import { boolToStr, boolToStrTrueOrUndef, boolToEmptyStrOrUndef } from "$lib/primitives/internal/attrs.js";
+import { boolToStr, boolToStrTrueOrUndef, boolToEmptyStrOrUndef } from "#lib/primitives/internal/attrs.js";
 import type {
 	BitsKeyboardEvent,
 	BitsMouseEvent,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import { useId } from "$lib/primitives/internal/use-id.js";
-import type { DateMatcher, Month } from "$lib/primitives/shared/index.js";
-import { type Announcer, getAnnouncer } from "$lib/primitives/internal/date-time/announcer.js";
-import { type Formatter, createFormatter } from "$lib/primitives/internal/date-time/formatter.js";
+} from "#lib/primitives/internal/types.js";
+import { useId } from "#lib/primitives/internal/use-id.js";
+import type { DateMatcher, Month } from "#lib/primitives/shared/index.js";
+import { type Announcer, getAnnouncer } from "#lib/primitives/internal/date-time/announcer.js";
+import { type Formatter, createFormatter } from "#lib/primitives/internal/date-time/formatter.js";
 import {
 	calendarAttrs,
 	createAccessibleHeading,
@@ -44,9 +44,9 @@ import {
 	useEnsureNonDisabledPlaceholder,
 	useMonthViewOptionsSync,
 	useMonthViewPlaceholderSync,
-} from "$lib/primitives/internal/date-time/calendar-helpers.svelte.js";
-import { getDateValueType, isBefore, toDate } from "$lib/primitives/internal/date-time/utils.js";
-import type { WeekStartsOn } from "$lib/primitives/shared/date/types.js";
+} from "#lib/primitives/internal/date-time/calendar-helpers.svelte.js";
+import { getDateValueType, isBefore, toDate } from "#lib/primitives/internal/date-time/utils.js";
+import type { WeekStartsOn } from "#lib/primitives/shared/date/types.js";
 
 interface CalendarRootStateOpts
 	extends WithRefOpts,

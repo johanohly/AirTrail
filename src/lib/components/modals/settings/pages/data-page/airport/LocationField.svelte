@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { browser } from '$app/environment';
-  import { base } from '$app/paths';
+  import { browser } from '$app/env';
   import { MapPin } from '@o7/icon/lucide';
   import type * as maplibregl from 'maplibre-gl';
   import type { LngLatLike } from 'maplibre-gl';
@@ -16,20 +15,20 @@
   } from 'svelte-maplibre';
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
-  import MapCredits from '$lib/components/map/MapCredits.svelte';
-  import * as Form from '$lib/components/ui/form';
-  import * as Select from '$lib/components/ui/select';
-  import { COUNTRIES } from '$lib/data/countries';
-  import { Continents, ContinentMap } from '$lib/db/types';
+  import MapCredits from '#lib/components/map/MapCredits.svelte';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { COUNTRIES } from '#lib/data/countries.ts';
+  import { Continents, ContinentMap } from '#lib/db/types.ts';
   import {
     getAppMapImages,
     getConfiguredAppMapStyleUrl,
-  } from '$lib/map/app-style';
-  import { registerPmtilesProtocol } from '$lib/map/pmtiles';
-  import { appConfig } from '$lib/state.svelte';
-  import { cn } from '$lib/utils';
-  import { countryFromAlpha2 } from '$lib/utils/data/countries';
-  import type { airportSchema } from '$lib/zod/airport';
+  } from '#lib/map/app-style.ts';
+  import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { countryFromAlpha2 } from '#lib/utils/data/countries.ts';
+  import type { airportSchema } from '#lib/zod/airport.ts';
 
   const { form }: { form: SuperForm<Infer<typeof airportSchema>> } = $props();
 
@@ -42,7 +41,7 @@
   const style = $derived(
     getConfiguredAppMapStyleUrl(mode.current, appConfig.config?.map),
   );
-  const images = $derived(getAppMapImages(base, mode.current));
+  const images = $derived(getAppMapImages(mode.current));
 
   let marker: LngLatLike | null = $state(
     !$formData.lon && !$formData.lat

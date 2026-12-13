@@ -17,13 +17,13 @@ import {
 } from './flight-track-layers';
 import { getFlightTrackColor } from './flight-track-style';
 
-import { reduceFlightTrackForMap } from '$lib/track/render';
+import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
   toFlightTrackSamples,
   type FlightTrackCoordinate,
   type FlightTrackRow,
-} from '$lib/track/schema';
-import type { FlightData } from '$lib/utils';
+} from '#lib/track/schema.ts';
+import type { FlightData } from '#lib/utils/index.ts';
 
 const paths = [
   {

@@ -3,8 +3,8 @@ import {
   EARTH_RADIUS_METERS,
   interpolateGreatCircleArc,
   toUnitVector,
-} from '$lib/track/great-circle';
-import type { FlightTrackCoordinate } from '$lib/track/schema';
+} from '#lib/track/great-circle.ts';
+import type { FlightTrackCoordinate } from '#lib/track/schema.ts';
 
 const GREAT_CIRCLE_MIN_DISTANCE_METERS = 30_000;
 const GREAT_CIRCLE_TARGET_SEGMENT_METERS = 19_000;

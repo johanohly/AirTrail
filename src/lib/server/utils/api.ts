@@ -3,8 +3,8 @@ import { json, type RequestEvent, type RequestHandler } from '@sveltejs/kit';
 import {
   authenticateApiPrincipal,
   type ApiPrincipal,
-} from '$lib/server/api/v1/principal';
-import { asApiOperationError } from '$lib/server/api/v1/response';
+} from '#lib/server/api/v1/principal.ts';
+import { asApiOperationError } from '#lib/server/api/v1/response.ts';
 
 export const apiError = (message: string, status = 500) => {
   return json({ success: false, message }, { status });

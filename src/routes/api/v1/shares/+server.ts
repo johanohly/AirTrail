@@ -1,8 +1,11 @@
-import { shareInputSchema } from '$lib/api/v1/schemas';
-import { parseJsonBody } from '$lib/server/api/v1/body';
-import { apiRoute } from '$lib/server/api/v1/route';
-import { apiV1Data } from '$lib/server/api/v1/response';
-import { createShare, listShares } from '$lib/server/api/v1/services/personal';
+import { shareInputSchema } from '#lib/api/v1/schemas.ts';
+import { parseJsonBody } from '#lib/server/api/v1/body.ts';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { apiV1Data } from '#lib/server/api/v1/response.ts';
+import {
+  createShare,
+  listShares,
+} from '#lib/server/api/v1/services/personal.ts';
 
 export const GET = apiRoute('api-v1-list-shares', async ({ principal }) =>
   apiV1Data(await listShares(principal)),

@@ -9,15 +9,15 @@
 
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import * as Alert from '$lib/components/ui/alert';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { Globe } from '$lib/components/ui/globe';
-  import { Input, PasswordInput } from '$lib/components/ui/input';
-  import { AcrobaticLoader } from '$lib/components/ui/loader';
-  import { api } from '$lib/trpc';
-  import { isOAuthCallback } from '$lib/utils';
-  import { signInSchema } from '$lib/zod/auth';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Globe } from '#lib/components/ui/globe/index.ts';
+  import { Input, PasswordInput } from '#lib/components/ui/input/index.ts';
+  import { AcrobaticLoader } from '#lib/components/ui/loader/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { isOAuthCallback } from '#lib/utils/index.ts';
+  import { signInSchema } from '#lib/zod/auth.ts';
 
   const { data }: PageProps = $props();
   const isSetup = data.isSetup;
@@ -77,14 +77,14 @@
 
         // Clear the callback params, and keep auto-login from sending the user
         // straight back into the same failure.
-        await goto('/login?autoLogin=false', { replaceState: true });
+        await goto('/login?autoLogin=false', { replace: true });
         toast.error(err.message ?? 'OAuth login failed');
         oauthLoading = false;
         return;
       }
 
       const result: { redirectTo?: string } = await resp.json();
-      await goto(result.redirectTo ?? '/', { invalidateAll: true });
+      await goto(result.redirectTo ?? '/', { refreshAll: true });
       return;
     }
 
@@ -93,7 +93,7 @@
       !window.location.search.includes('autoLogin=false')
     ) {
       autoLoggingIn = true;
-      await goto('/login?autoLogin=false', { replaceState: true });
+      await goto('/login?autoLogin=false', { replace: true });
       await oauthLogin();
       return;
     }

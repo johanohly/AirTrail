@@ -10,19 +10,19 @@
   import { offsetLabel } from './zone-label';
 
   import { page } from '$app/state';
-  import { PreferenceField } from '$lib/components/preferences';
+  import { PreferenceField } from '#lib/components/preferences/index.ts';
   import {
     ModalContextKey,
     type ModalContext,
-  } from '$lib/components/ui/modal/Modal.svelte';
-  import * as Popover from '$lib/components/ui/popover';
-  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  } from '#lib/components/ui/modal/Modal.svelte';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
   import {
     formatDate,
     formatTime,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   const prefs = $derived(getPreferences(page.data.user));
 

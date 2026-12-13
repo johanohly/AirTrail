@@ -3,16 +3,19 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { db } from '$lib/db';
-import { loadLockedAuthorizationContext } from '$lib/server/authorization/context';
-import { actorCanAssignRole, lockRoles } from '$lib/server/authorization/roles';
+import { db } from '#lib/db/index.ts';
+import { loadLockedAuthorizationContext } from '#lib/server/authorization/context.ts';
+import {
+  actorCanAssignRole,
+  lockRoles,
+} from '#lib/server/authorization/roles.ts';
 import {
   canActOnUser,
   hasUserChangePermissions,
-} from '$lib/server/authorization/users';
-import { isPublicDemo } from '$lib/server/demo/mode';
-import { usernameExists } from '$lib/server/utils/auth';
-import { adminEditUserSchema } from '$lib/zod/user';
+} from '#lib/server/authorization/users.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import { usernameExists } from '#lib/server/utils/auth.ts';
+import { adminEditUserSchema } from '#lib/zod/user.ts';
 
 type UpdateResult =
   | { kind: 'updated' }

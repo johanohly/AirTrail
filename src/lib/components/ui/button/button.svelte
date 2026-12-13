@@ -5,7 +5,7 @@
   } from 'svelte/elements';
   import { type VariantProps, tv } from 'tailwind-variants';
 
-  import type { WithElementRef } from '$lib/primitives';
+  import type { WithElementRef } from '#lib/primitives/index.ts';
 
   export const buttonVariants = tv({
     base: 'relative overflow-hidden focus-visible:ring-ring inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all focus-visible:outline-hidden focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
@@ -50,7 +50,7 @@
 <script lang="ts">
   import { LoaderCircle } from '@o7/icon/lucide';
 
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     class: className,

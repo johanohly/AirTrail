@@ -3,14 +3,14 @@
   import { onMount } from 'svelte';
   import { FillLayer, GeoJSON } from 'svelte-maplibre';
 
-  import { mapPreferences } from '$lib/map/map-preferences.svelte';
+  import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import {
     createTimeOfDayGeoJson,
     TIME_OF_DAY_LAYER_ID_PREFIX,
     TIME_OF_DAY_SEVERITIES,
     TIME_OF_DAY_SOURCE_ID,
     type TimeOfDayProjection,
-  } from '$lib/map/time-of-day';
+  } from '#lib/map/time-of-day.ts';
 
   const REFRESH_INTERVAL_MS = 60_000;
   const NIGHT_FILL = 'rgb(5, 8, 18)';

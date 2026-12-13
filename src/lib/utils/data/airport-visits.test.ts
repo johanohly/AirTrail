@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Flight } from '$lib/db/types';
+import type { Flight } from '#lib/db/types.ts';
 import { getAirportVisitSummary } from './airport-visits';
 import { prepareFlightData } from './data';
 

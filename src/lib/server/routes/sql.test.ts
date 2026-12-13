@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/db', () => ({ db: {}, pool: { query: vi.fn() } }));
+vi.mock('#lib/db/index.ts', () => ({ db: {}, pool: { query: vi.fn() } }));
 
 import { sqlRouter } from './sql';
 

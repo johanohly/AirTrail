@@ -1,7 +1,7 @@
 import {
   routeMatchesEndpoints,
   type Route,
-} from '$lib/components/flight-filters/types';
+} from '#lib/components/flight-filters/types.ts';
 
 export const canShowFlightOnMap = (flight: {
   from: unknown | null;

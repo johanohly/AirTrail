@@ -5,29 +5,29 @@
   import { toast } from 'svelte-sonner';
 
   import { page as pageState } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import ResponsiveFilters from '$lib/components/flight-filters/ResponsiveFilters.svelte';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import ResponsiveFilters from '#lib/components/flight-filters/ResponsiveFilters.svelte';
   import {
     clearTempFilters,
     type FlightFilters,
     type TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
-  import { Confirm } from '$lib/components/helpers';
-  import AnimatedSizeContainer from '$lib/components/ui/animated-size-container.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Label } from '$lib/components/ui/label';
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
-  import * as Popover from '$lib/components/ui/popover';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
-  import * as Select from '$lib/components/ui/select';
-  import type { FlightScope } from '$lib/flight-scope';
-  import type { FlightTimeView } from '$lib/flight-time-view';
-  import { Portal } from '$lib/primitives';
-  import { flightScopeState, setFlightScope } from '$lib/state.svelte';
-  import { api } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
-  import type { FlightData } from '$lib/utils';
+  } from '#lib/components/flight-filters/types.ts';
+  import TimeViewTabs from '#lib/components/flight-filters/TimeViewTabs.svelte';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import type { FlightScope } from '#lib/flight-scope.ts';
+  import type { FlightTimeView } from '#lib/flight-time-view.ts';
+  import { Portal } from '#lib/primitives/index.ts';
+  import { flightScopeState, setFlightScope } from '#lib/state.svelte.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   let {
     flights = $bindable(),

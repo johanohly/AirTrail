@@ -3,14 +3,17 @@
   import { Tour } from '@o7/icon/material';
   import { toast } from 'svelte-sonner';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Textarea } from '$lib/components/ui/input/index.js';
-  import { Label } from '$lib/components/ui/label';
-  import { Modal } from '$lib/components/ui/modal';
-  import type { VisitedCountryStatus } from '$lib/db/types';
-  import { api, trpc } from '$lib/trpc';
-  import { cn } from '$lib/utils';
-  import { type Country, countryFromAlpha2 } from '$lib/utils/data/countries';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Textarea } from '#lib/components/ui/input/index.js';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import type { VisitedCountryStatus } from '#lib/db/types.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import {
+    type Country,
+    countryFromAlpha2,
+  } from '#lib/utils/data/countries.ts';
 
   let {
     open = $bindable(),

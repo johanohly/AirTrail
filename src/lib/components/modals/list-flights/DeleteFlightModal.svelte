@@ -1,10 +1,10 @@
 <script lang="ts">
   import FlightCard from './FlightCard.svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input';
-  import { Modal } from '$lib/components/ui/modal';
-  import type { Airline, Airport } from '$lib/db/types';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import type { Airline, Airport } from '#lib/db/types.ts';
 
   type Flight = {
     id: number;

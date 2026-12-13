@@ -4,7 +4,7 @@ import type { ZodError } from 'zod';
 import {
   protectedResourceMetadataUrl,
   type ProtectedResourceKey,
-} from '$lib/api/v1/resources';
+} from '#lib/api/v1/resources.ts';
 
 export const responseHeaders = {
   'Cache-Control': 'private, no-store',

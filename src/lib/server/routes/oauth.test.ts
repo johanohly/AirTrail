@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { oauthLinkBinding } from '$lib/server/utils/oauth';
+import { oauthLinkBinding } from '#lib/server/utils/oauth.ts';
 
 const mocks = vi.hoisted(() => ({
   set: vi.fn(),
   delete: vi.fn(),
 }));
 
-vi.mock('$lib/db', () => ({ db: {} }));
-vi.mock('$lib/server/utils/config', () => ({
+vi.mock('#lib/db/index.ts', () => ({ db: {} }));
+vi.mock('#lib/server/utils/config.ts', () => ({
   appConfig: { get: async () => ({ oauth: { enabled: true } }) },
 }));
-vi.mock('$lib/server/utils/oauth', async (importOriginal) => ({
+vi.mock('#lib/server/utils/oauth.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getAuthorizeUrl: async () => ({
     codeVerifier: 'verifier',

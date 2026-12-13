@@ -7,19 +7,19 @@
   import { registerSW } from 'virtual:pwa-register';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { NavigationDock } from '$lib/components';
-  import DemoBanner from '$lib/components/demo/DemoBanner.svelte';
-  import { TimeDisplayHost } from '$lib/components/display';
-  import { ConfirmWrapper, ScreenSize } from '$lib/components/helpers';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { NavigationDock } from '#lib/components/index.ts';
+  import DemoBanner from '#lib/components/demo/DemoBanner.svelte';
+  import { TimeDisplayHost } from '#lib/components/display/index.ts';
+  import { ConfirmWrapper, ScreenSize } from '#lib/components/helpers/index.ts';
   import {
     AddFlightModal,
     NewVersionAnnouncement,
     SettingsModal,
-  } from '$lib/components/modals';
-  import { Provider as TooltipProvider } from '$lib/components/ui/tooltip';
-  import { appConfig, openModalsState } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
+  } from '#lib/components/modals/index.ts';
+  import { Provider as TooltipProvider } from '#lib/components/ui/tooltip/index.ts';
+  import { appConfig, openModalsState } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
 
   const { data, children } = $props();
 

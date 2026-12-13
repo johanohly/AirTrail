@@ -2,26 +2,26 @@ import { randomUUID } from 'node:crypto';
 
 import { sql } from 'kysely';
 
-import { env } from '$env/dynamic/private';
+import { ORIGIN } from '$app/env/private';
 import {
   flightInputSchema,
   shareInputSchema,
   visitedCountryInputSchema,
-} from '$lib/api/v1/schemas';
-import type { ApiScope } from '$lib/api/v1/scopes';
-import { PERMISSIONS } from '$lib/authorization/permissions';
-import { db } from '$lib/db';
-import { publicUserFields, type User } from '$lib/db/types';
-import type { ApiPrincipal } from '$lib/server/api/v1/principal';
-import { createFlight } from '$lib/server/api/v1/services/flights';
+} from '#lib/api/v1/schemas.ts';
+import type { ApiScope } from '#lib/api/v1/scopes.ts';
+import { PERMISSIONS } from '#lib/authorization/permissions.ts';
+import { db } from '#lib/db/index.ts';
+import { publicUserFields, type User } from '#lib/db/types.ts';
+import type { ApiPrincipal } from '#lib/server/api/v1/principal.ts';
+import { createFlight } from '#lib/server/api/v1/services/flights.ts';
 import {
   createShare,
   setVisitedCountry,
-} from '$lib/server/api/v1/services/personal';
-import { loadAuthorizationContext } from '$lib/server/authorization/context';
-import { createRole } from '$lib/server/authorization/roles';
-import { hashArgon2, hashSha256 } from '$lib/server/utils/hash';
-import { presets, type PresetKey } from '$lib/utils/preferences/presets';
+} from '#lib/server/api/v1/services/personal.ts';
+import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
+import { createRole } from '#lib/server/authorization/roles.ts';
+import { hashArgon2, hashSha256 } from '#lib/server/utils/hash.ts';
+import { presets, type PresetKey } from '#lib/utils/preferences/presets.ts';
 
 import { ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from './accounts';
 import {
@@ -475,7 +475,7 @@ export const seedDemo = async () => {
       id: randomUUID(),
       clientId,
       userId: ids.maya,
-      resource: `${env.ORIGIN ?? ''}/api/mcp`,
+      resource: `${ORIGIN ?? ''}/api/mcp`,
       scopes: [
         'profile.read',
         'flight.read.own',

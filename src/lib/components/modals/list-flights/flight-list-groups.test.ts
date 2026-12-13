@@ -6,8 +6,8 @@ import {
   sortByDepartureDesc,
 } from './flight-list-groups';
 
-import type { Airport, Flight } from '$lib/db/types';
-import { prepareFlightData } from '$lib/utils';
+import type { Airport, Flight } from '#lib/db/types.ts';
+import { prepareFlightData } from '#lib/utils/index.ts';
 
 const airport = (id: number, tz: string, lat: number, lon: number): Airport =>
   ({ id, tz, lat, lon }) as Airport;

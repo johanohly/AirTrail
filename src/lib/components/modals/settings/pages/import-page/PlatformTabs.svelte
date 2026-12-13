@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Badge } from '$lib/components/ui/badge';
-  import { Label } from '$lib/components/ui/label';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
-  import { platforms, type Platform } from '$lib/import/platforms';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
+  import { platforms, type Platform } from '#lib/import/platforms.ts';
 
   let { platform = $bindable() }: { platform: Platform } = $props();
   let platformValue = $state(platform.value);

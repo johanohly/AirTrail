@@ -1,14 +1,14 @@
 import type { Kysely } from 'kysely';
 import type { z } from 'zod';
 
-import type { DB } from '$lib/db/schema';
-import type { PageUser, PublicUser, User } from '$lib/db/types';
-import type { AuthorizationContext } from '$lib/server/authorization/context';
-import { db } from '$lib/db';
-import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
-import type { updatePreferencesSchema } from '$lib/zod/user';
+import type { DB } from '#lib/db/schema';
+import type { PageUser, PublicUser, User } from '#lib/db/types.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
+import { db } from '#lib/db/index.ts';
+import { isAvatarManagedByOAuth } from '#lib/utils/avatar.ts';
+import type { updatePreferencesSchema } from '#lib/zod/user.ts';
 
-export { publicUserFields as publicUserSelect } from '$lib/db/types';
+export { publicUserFields as publicUserSelect } from '#lib/db/types.ts';
 
 export const publicUserQuery = (db: Kysely<DB>) =>
   db

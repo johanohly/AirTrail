@@ -8,7 +8,11 @@ const { env } = vi.hoisted(() => ({
   env: {} as Record<string, string | undefined>,
 }));
 
-vi.mock('$env/dynamic/private', () => ({ env }));
+vi.mock('$app/env/private', () => ({
+  get UPLOAD_LOCATION() {
+    return env.UPLOAD_LOCATION;
+  },
+}));
 
 import { resolveUploadPath, uploadManager } from './uploads';
 

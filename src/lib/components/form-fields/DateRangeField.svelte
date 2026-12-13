@@ -10,14 +10,14 @@
     type SuperForm,
   } from 'sveltekit-superforms';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Calendar from '$lib/components/ui/calendar';
-  import * as Form from '$lib/components/ui/form';
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
-  import { Portal } from '$lib/components/ui/popover';
-  import { ScrollArea } from '$lib/components/ui/scroll-area';
-  import { DateRangePicker } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Calendar from '#lib/components/ui/calendar/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
+  import { Portal } from '#lib/components/ui/popover/index.ts';
+  import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
+  import { DateRangePicker } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     form,

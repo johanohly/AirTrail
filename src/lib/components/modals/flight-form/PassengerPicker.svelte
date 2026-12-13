@@ -9,11 +9,11 @@
   import {
     canCreateUserAccount,
     hasClientPermission,
-  } from '$lib/authorization/permissions';
-  import UserModal from '$lib/components/modals/settings/pages/users-page/UserModal.svelte';
-  import type { PublicUser } from '$lib/db/types';
-  import { trpc } from '$lib/trpc';
-  import { cn } from '$lib/utils';
+  } from '#lib/authorization/permissions.ts';
+  import UserModal from '#lib/components/modals/settings/pages/users-page/UserModal.svelte';
+  import type { PublicUser } from '#lib/db/types.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     userId = $bindable<string | null>(null),

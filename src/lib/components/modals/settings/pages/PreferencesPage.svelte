@@ -9,10 +9,10 @@
     PreferenceField,
     PresetPicker,
     UnitsPreview,
-  } from '$lib/components/preferences';
-  import { Button } from '$lib/components/ui/button';
-  import * as Popover from '$lib/components/ui/popover';
-  import { Separator } from '$lib/components/ui/separator';
+  } from '#lib/components/preferences/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
 </script>
 
 <PageHeader

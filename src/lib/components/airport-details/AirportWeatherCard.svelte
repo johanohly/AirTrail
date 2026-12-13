@@ -15,13 +15,13 @@
   import { slide } from 'svelte/transition';
 
   import { page } from '$app/state';
-  import { PreferenceField } from '$lib/components/preferences';
-  import { Button } from '$lib/components/ui/button';
-  import * as Popover from '$lib/components/ui/popover';
-  import { TextTooltip } from '$lib/components/ui/tooltip';
-  import { openModalsState } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
-  import { cn } from '$lib/utils';
+  import { PreferenceField } from '#lib/components/preferences/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { TextTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
   import {
     convertDistance,
     convertTemperature,
@@ -30,8 +30,8 @@
     getPreferences,
     temperatureUnitLabel,
     windSpeedUnitLabel,
-  } from '$lib/utils/preferences';
-  import type { CloudLayer, FlightCategory } from '$lib/zod/metar';
+  } from '#lib/utils/preferences/index.ts';
+  import type { CloudLayer, FlightCategory } from '#lib/zod/metar.ts';
 
   const prefs = $derived(getPreferences(page.data.user));
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
+  import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
 </script>
 
 <TooltipPrimitive.Arrow width={12} height={6}>

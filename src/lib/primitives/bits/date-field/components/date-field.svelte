@@ -3,9 +3,9 @@
 	import { boxWith } from "svelte-toolbelt";
 	import { DateFieldRootState } from "../date-field.svelte.js";
 	import type { DateFieldRootProps } from "../types.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { getDefaultDate } from "$lib/primitives/internal/date-time/utils.js";
-	import { resolveLocaleProp } from "$lib/primitives/bits/utilities/config/prop-resolvers.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { getDefaultDate } from "#lib/primitives/internal/date-time/utils.js";
+	import { resolveLocaleProp } from "#lib/primitives/bits/utilities/config/prop-resolvers.js";
 
 	let {
 		disabled = false,

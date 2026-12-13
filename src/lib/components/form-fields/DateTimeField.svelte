@@ -5,21 +5,21 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
-  import { PreferenceField } from '$lib/components/preferences';
-  import { Button } from '$lib/components/ui/button';
-  import { Calendar } from '$lib/components/ui/calendar';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
-  import * as Popover from '$lib/components/ui/popover';
-  import * as Select from '$lib/components/ui/select';
-  import { TimeInput } from '$lib/components/ui/time-input';
-  import * as Tooltip from '$lib/components/ui/tooltip';
-  import { MONTHS } from '$lib/data/datetime';
-  import { DateField } from '$lib/primitives';
-  import { cn, toTitleCase } from '$lib/utils';
-  import { dateValueFromISO } from '$lib/utils/datetime';
-  import { formatTimeValue, parseTimeValue } from '$lib/utils/datetime/time';
+  import { PreferenceField } from '#lib/components/preferences/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Calendar } from '#lib/components/ui/calendar/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { TimeInput } from '#lib/components/ui/time-input/index.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+  import { MONTHS } from '#lib/data/datetime.ts';
+  import { DateField } from '#lib/primitives/index.ts';
+  import { cn, toTitleCase } from '#lib/utils/index.ts';
+  import { dateValueFromISO } from '#lib/utils/datetime/index.ts';
+  import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
   import {
     getPreferences,
     pairToDisplay,
@@ -27,8 +27,8 @@
     resolveDateLocale,
     resolveFlightEditTimeZone,
     resolveTimeLocale,
-  } from '$lib/utils/preferences';
-  import type { flightSchema } from '$lib/zod/flight';
+  } from '#lib/utils/preferences/index.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   let {
     field,
