@@ -115,7 +115,7 @@ export function useRouteDetails(
 
   const showAllFlights = () => {
     if (!selectedRoute) return;
-    onNavigate({
+    void onNavigate({
       destination: 'list',
       focus: { type: 'route', route: selectedRoute },
     });

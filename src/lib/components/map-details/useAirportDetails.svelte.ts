@@ -56,7 +56,7 @@ export function useAirportDetails(
 
   const showDepartures = () => {
     if (!airport) return;
-    onNavigate({
+    void onNavigate({
       destination: 'list',
       focus: {
         type: 'airport',
@@ -68,7 +68,7 @@ export function useAirportDetails(
 
   const showArrivals = () => {
     if (!airport) return;
-    onNavigate({
+    void onNavigate({
       destination: 'list',
       focus: {
         type: 'airport',

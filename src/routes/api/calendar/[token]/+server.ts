@@ -46,7 +46,7 @@ export const GET: RequestHandler = async ({ params }) => {
     reminderOffsetMinutes: feed.reminderOffsetMinutes,
   });
 
-  touchFeed(feed.id);
+  void touchFeed(feed.id);
 
   return new Response(body, {
     headers: {

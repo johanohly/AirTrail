@@ -47,7 +47,7 @@ export function useFlightDetails(
 
   const showInList = () => {
     if (!flight) return;
-    onNavigate({
+    void onNavigate({
       destination: 'list',
       focus: { type: 'flight', flightId: flight.id },
     });
