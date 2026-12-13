@@ -12,6 +12,9 @@ const pwaOptions = {
   // the application root so registration also works from nested routes.
   base: '/',
   scope: '/',
+  // SvelteKit 3 sets the client output directory per Vite environment, so the
+  // plugin would fall back to `dist` and the adapter would never copy `sw.js`.
+  outDir: '.svelte-kit/output/client',
   // SvelteKit doesn't run vite-plugin-pwa's HTML injection, so the service
   // worker is registered manually in src/routes/+layout.svelte.
   injectRegister: null,
