@@ -535,9 +535,14 @@
     <MapCredits besideDock />
     {#if showTimeView}
       <Control position="top-left">
-        <!-- An opaque backing, so the tabs look as they do in the list. -->
-        <div class="rounded-lg bg-background shadow-sm">
-          <TimeViewTabs />
+        <!-- In dark mode, the same surface as the map's own buttons. -->
+        <div
+          class="rounded-lg bg-background shadow-sm dark:border dark:bg-[hsl(var(--ml-bg))]"
+        >
+          <TimeViewTabs
+            listClass="dark:bg-transparent"
+            triggerClass="dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-muted"
+          />
         </div>
       </Control>
     {/if}
