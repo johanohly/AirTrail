@@ -9,7 +9,7 @@
 
   import { dockContext } from './context.svelte';
 
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     class: className = undefined,

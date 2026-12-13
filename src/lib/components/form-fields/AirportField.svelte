@@ -4,14 +4,14 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
   import AirportPicker from './AirportPicker.svelte';
 
-  import CreateAirport from '$lib/components/modals/settings/pages/data-page/airport/CreateAirport.svelte';
-  import * as Form from '$lib/components/ui/form';
-  import { toTitleCase } from '$lib/utils';
-  import type { flightSchema } from '$lib/zod/flight';
+  import CreateAirport from '#lib/components/modals/settings/pages/data-page/airport/CreateAirport.svelte';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { toTitleCase } from '#lib/utils/index.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   let {
     field,

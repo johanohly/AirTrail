@@ -3,11 +3,11 @@
 
   import type { PageProps } from './$types';
 
-  import ScopePicker from '$lib/components/access/ScopePicker.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { MCP_DOCUMENTATION_URL } from '$lib/api/v1/discovery';
-  import type { ApiScope } from '$lib/api/v1/scopes';
+  import ScopePicker from '#lib/components/access/ScopePicker.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { MCP_DOCUMENTATION_URL } from '#lib/api/v1/discovery.ts';
+  import type { ApiScope } from '#lib/api/v1/scopes.ts';
 
   const { data }: PageProps = $props();
   // Pre-select only what the client asked for, not everything the role allows.
@@ -28,9 +28,9 @@
         <span class="text-sm font-semibold tracking-tight">AirTrail</span>
       </a>
       <span class="h-6 w-px bg-border" aria-hidden="true"></span>
-      <span class="text-sm text-muted-foreground"
-        >{data.authorizationTarget}</span
-      >
+      <span class="text-sm text-muted-foreground">
+        {data.authorizationTarget}
+      </span>
     </div>
   </header>
 
@@ -59,9 +59,9 @@
             >
               <ShieldCheck size={13} />
             </span>
-            <span class="max-w-[min(70vw,28rem)] truncate"
-              >{data.clientName}</span
-            >
+            <span class="max-w-[min(70vw,28rem)] truncate">
+              {data.clientName}
+            </span>
           </div>
 
           <div class="overflow-hidden rounded-md border bg-muted/20">
@@ -71,8 +71,9 @@
               <span class="text-muted-foreground">Redirect URI hostname</span>
               <code
                 class="break-all text-right text-xs font-semibold text-foreground"
-                >{data.redirectHost}</code
               >
+                {data.redirectHost}
+              </code>
             </div>
             <div
               class="flex items-baseline justify-between gap-4 border-t px-3 py-2.5 text-sm"
@@ -80,8 +81,9 @@
               <span class="text-muted-foreground">Resource</span>
               <code
                 class="break-all text-right text-xs font-semibold text-foreground"
-                >{data.resource}</code
               >
+                {data.resource}
+              </code>
             </div>
           </div>
         </section>
@@ -107,14 +109,18 @@
             name="decision"
             value="deny"
             variant="outline"
-            class="sm:order-1">Deny</Button
+            class="sm:order-1"
           >
+            Deny
+          </Button>
           <Button
             type="submit"
             name="decision"
             value="approve"
-            class="sm:order-2 sm:min-w-40">Allow access</Button
+            class="sm:order-2 sm:min-w-40"
           >
+            Allow access
+          </Button>
         </form>
       </div>
     </Card>
@@ -127,7 +133,9 @@
     <span class="mx-2" aria-hidden="true">·</span>
     <a
       href={MCP_DOCUMENTATION_URL}
-      class="transition-colors hover:text-foreground">MCP docs</a
+      class="transition-colors hover:text-foreground"
     >
+      MCP docs
+    </a>
   </footer>
 </div>

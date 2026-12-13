@@ -7,8 +7,8 @@ import {
   type FlightArc,
 } from './flight-layer-data';
 
-import type { FlightTrackRow } from '$lib/track/schema';
-import type { FlightData } from '$lib/utils';
+import type { FlightTrackRow } from '#lib/track/schema.ts';
+import type { FlightData } from '#lib/utils/index.ts';
 
 describe('flight track layer data', () => {
   it('preserves canonical source coordinates in render paths', () => {

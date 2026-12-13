@@ -6,7 +6,7 @@ import { GET, POST } from './+server';
  * No credential lookup finds anything: every query chain resolves to no row,
  * so these tests need no database.
  */
-vi.mock('$lib/db', () => {
+vi.mock('#lib/db/index.ts', () => {
   const query: object = new Proxy(() => query, {
     get: (_, key) =>
       key === 'executeTakeFirst' ? async () => undefined : query,

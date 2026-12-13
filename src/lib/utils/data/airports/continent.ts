@@ -1,5 +1,5 @@
-import { COUNTRIES } from '$lib/data/countries';
-import { ContinentMap, Continents, type Airport } from '$lib/db/types';
+import { COUNTRIES } from '#lib/data/countries.ts';
+import { ContinentMap, Continents, type Airport } from '#lib/db/types.ts';
 
 type Continent = Airport['continent'];
 

@@ -1,9 +1,9 @@
-import type { OnChangeFn, WithChild, Without } from "$lib/primitives/internal/types.js";
+import type { OnChangeFn, WithChild, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveImgAttributes,
 	BitsPrimitiveSpanAttributes,
-} from "$lib/primitives/shared/attributes.js";
+} from "#lib/primitives/shared/attributes.js";
 
 export type AvatarImageLoadingStatus = "loading" | "loaded" | "error";
 

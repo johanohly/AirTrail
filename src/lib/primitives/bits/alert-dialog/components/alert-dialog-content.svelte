@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { afterSleep, boxWith, mergeProps } from "svelte-toolbelt";
 	import type { AlertDialogContentProps } from "../types.js";
-	import DismissibleLayer from "$lib/primitives/bits/utilities/dismissible-layer/dismissible-layer.svelte";
-	import EscapeLayer from "$lib/primitives/bits/utilities/escape-layer/escape-layer.svelte";
-	import FocusScope from "$lib/primitives/bits/utilities/focus-scope/focus-scope.svelte";
-	import TextSelectionLayer from "$lib/primitives/bits/utilities/text-selection-layer/text-selection-layer.svelte";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import ScrollLock from "$lib/primitives/bits/utilities/scroll-lock/scroll-lock.svelte";
-	import { DialogContentState } from "$lib/primitives/bits/dialog/dialog.svelte.js";
+	import DismissibleLayer from "#lib/primitives/bits/utilities/dismissible-layer/dismissible-layer.svelte";
+	import EscapeLayer from "#lib/primitives/bits/utilities/escape-layer/escape-layer.svelte";
+	import FocusScope from "#lib/primitives/bits/utilities/focus-scope/focus-scope.svelte";
+	import TextSelectionLayer from "#lib/primitives/bits/utilities/text-selection-layer/text-selection-layer.svelte";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import ScrollLock from "#lib/primitives/bits/utilities/scroll-lock/scroll-lock.svelte";
+	import { DialogContentState } from "#lib/primitives/bits/dialog/dialog.svelte.js";
 
 	const uid = $props.id();
 

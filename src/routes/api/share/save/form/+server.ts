@@ -3,10 +3,10 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { validateAndSaveShare } from '$lib/server/utils/share';
-import { canShareOwnFlights } from '$lib/server/authorization/flight';
-import { handleErrorActionResult } from '$lib/utils/forms';
-import { shareSchema } from '$lib/zod/share';
+import { validateAndSaveShare } from '#lib/server/utils/share.ts';
+import { canShareOwnFlights } from '#lib/server/authorization/flight.ts';
+import { handleErrorActionResult } from '#lib/utils/forms.ts';
+import { shareSchema } from '#lib/zod/share.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const formData = await request.formData();

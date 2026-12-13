@@ -1,17 +1,17 @@
 <script lang="ts">
   import { fly } from 'svelte/transition';
 
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-  } from '$lib/components/ui/card';
-  import { api } from '$lib/trpc';
-  import { cn } from '$lib/utils';
-  import { Duration } from '$lib/utils/datetime';
+  } from '#lib/components/ui/card/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
 
   const { fetchAirports }: { fetchAirports: () => Promise<void> } = $props();
 
@@ -37,9 +37,11 @@
       By default, AirTrail uses <a
         href="https://ourairports.com/"
         target="_blank"
-        class="underline text-blue-500">OurAirports</a
-      > as the source for airport data. If OurAirports updates their data, you can
-      in turn update the internal data used by AirTrail here.
+        class="underline text-blue-500"
+      >
+        OurAirports
+      </a> as the source for airport data. If OurAirports updates their data, you
+      can in turn update the internal data used by AirTrail here.
     </CardDescription>
   </CardHeader>
   <CardContent>

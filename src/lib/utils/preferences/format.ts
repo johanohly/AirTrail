@@ -11,9 +11,9 @@ import {
   ktToMs,
 } from './convert';
 
-import type { Preferences } from '$lib/zod/user';
-import type { FlightDatePrecision } from '$lib/db/types';
-import { getLocaleStartOfWeekDay } from '$lib/utils/datetime/helpers';
+import type { Preferences } from '#lib/zod/user.ts';
+import type { FlightDatePrecision } from '#lib/db/types.ts';
+import { getLocaleStartOfWeekDay } from '#lib/utils/datetime/helpers.ts';
 
 type DistancePrefs = Pick<Preferences, 'distanceUnit'>;
 type AltitudePrefs = Pick<Preferences, 'distanceUnit'>;

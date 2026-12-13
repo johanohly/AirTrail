@@ -1,11 +1,11 @@
 import { differenceInSeconds, format } from 'date-fns';
 
 import { page } from '$app/state';
-import type { Airline, CreateFlight, SeatClasses } from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { getAirlineByIata } from '$lib/utils/data/airlines';
-import { getAirportByIata } from '$lib/utils/data/airports/cache';
-import { parseLocalISO } from '$lib/utils/datetime';
+import type { Airline, CreateFlight, SeatClasses } from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
+import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO } from '#lib/utils/datetime/index.ts';
 
 const AITA_SEAT_CLASS_MAP: Record<string, (typeof SeatClasses)[number]> = {
   FIRST: 'first',
@@ -94,15 +94,15 @@ export const processAITAFile = async (
 
       // Track unknown codes with flight index
       if (!from && rawFrom) {
-        if (!unknownAirports[rawFrom]) unknownAirports[rawFrom] = [];
+        unknownAirports[rawFrom] ??= [];
         unknownAirports[rawFrom].push(flightIndex);
       }
       if (!to && rawTo) {
-        if (!unknownAirports[rawTo]) unknownAirports[rawTo] = [];
+        unknownAirports[rawTo] ??= [];
         unknownAirports[rawTo].push(flightIndex);
       }
       if (!airline && airlineIata) {
-        if (!unknownAirlines[airlineIata]) unknownAirlines[airlineIata] = [];
+        unknownAirlines[airlineIata] ??= [];
         unknownAirlines[airlineIata].push(flightIndex);
       }
 

@@ -2,17 +2,17 @@ import { error } from '@sveltejs/kit';
 
 import type { RequestHandler } from './$types';
 
-import { listFlightBaseQuery } from '$lib/db/queries';
-import { db } from '$lib/db';
-import { DEFAULT_FLIGHT_SCOPE } from '$lib/flight-scope';
-import { loadAuthorizationContext } from '$lib/server/authorization/context';
-import { canExportFlights } from '$lib/server/authorization/flight';
-import { buildCalendarFeed } from '$lib/server/utils/ical';
+import { listFlightBaseQuery } from '#lib/db/queries.ts';
+import { db } from '#lib/db/index.ts';
+import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight-scope.ts';
+import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
+import { canExportFlights } from '#lib/server/authorization/flight.ts';
+import { buildCalendarFeed } from '#lib/server/utils/ical.ts';
 import {
   getFeedByToken,
   getFeedOwnerName,
   touchFeed,
-} from '$lib/server/utils/calendar-feed';
+} from '#lib/server/utils/calendar-feed.ts';
 
 /**
  * Public, unauthenticated calendar feed. The secret token in the path is the
@@ -46,7 +46,7 @@ export const GET: RequestHandler = async ({ params }) => {
     reminderOffsetMinutes: feed.reminderOffsetMinutes,
   });
 
-  touchFeed(feed.id);
+  void touchFeed(feed.id);
 
   return new Response(body, {
     headers: {

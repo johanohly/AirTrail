@@ -6,15 +6,15 @@
   import CreateAircraft from './CreateAircraft.svelte';
   import EditAircraft from './EditAircraft.svelte';
 
-  import { Confirm } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Collapsible } from '$lib/components/ui/collapsible';
-  import { Modal } from '$lib/components/ui/modal';
-  import { Checkbox } from '$lib/components/ui/checkbox';
-  import { Input } from '$lib/components/ui/input';
-  import type { Aircraft } from '$lib/db/types';
-  import { api, trpc } from '$lib/trpc';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Collapsible } from '#lib/components/ui/collapsible/index.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import type { Aircraft } from '#lib/db/types.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
 
   const { aircraft = [] }: { aircraft: Aircraft[] } = $props();
 

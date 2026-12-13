@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Locate, X } from '@o7/icon/lucide';
 
-  import { closeMapDetails, focusMapDetails } from '$lib/state.svelte';
+  import { closeMapDetails, focusMapDetails } from '#lib/state.svelte.ts';
 
   import DetailsActionButton from './DetailsActionButton.svelte';
   import RouteDisplayToggle from './RouteDisplayToggle.svelte';

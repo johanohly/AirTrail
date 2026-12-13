@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Time } from '@internationalized/date';
 
-  import { TimeField } from '$lib/primitives';
+  import { TimeField } from '#lib/primitives/index.ts';
 
   let {
     value = $bindable<Time | undefined>(),

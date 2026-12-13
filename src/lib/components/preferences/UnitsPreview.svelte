@@ -12,7 +12,7 @@
     pressureUnitLabel,
     temperatureUnitLabel,
     windSpeedUnitLabel,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   const prefs = $derived(getPreferences(page.data.user));
 

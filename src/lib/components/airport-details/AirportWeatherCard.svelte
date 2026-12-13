@@ -15,13 +15,13 @@
   import { slide } from 'svelte/transition';
 
   import { page } from '$app/state';
-  import { PreferenceField } from '$lib/components/preferences';
-  import { Button } from '$lib/components/ui/button';
-  import * as Popover from '$lib/components/ui/popover';
-  import { TextTooltip } from '$lib/components/ui/tooltip';
-  import { openModalsState } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
-  import { cn } from '$lib/utils';
+  import { PreferenceField } from '#lib/components/preferences/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { TextTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
   import {
     convertDistance,
     convertTemperature,
@@ -30,8 +30,8 @@
     getPreferences,
     temperatureUnitLabel,
     windSpeedUnitLabel,
-  } from '$lib/utils/preferences';
-  import type { CloudLayer, FlightCategory } from '$lib/zod/metar';
+  } from '#lib/utils/preferences/index.ts';
+  import type { CloudLayer, FlightCategory } from '#lib/zod/metar.ts';
 
   const prefs = $derived(getPreferences(page.data.user));
 
@@ -279,8 +279,8 @@
         {Math.round(convertWindSpeed(kt, prefs))}<span
           class="text-muted-foreground font-normal"
         >
-          {windSpeedUnitLabel(prefs)} · {WIND_META[lvl].label}</span
-        >
+          {windSpeedUnitLabel(prefs)} · {WIND_META[lvl].label}
+        </span>
       </span>
     </div>
     <div class="flex gap-0.5 mt-1.5">
@@ -537,32 +537,40 @@
                   class={lit.N ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
                   font-weight={lit.N ? '900' : '700'}
-                  letter-spacing="0.5">N</text
+                  letter-spacing="0.5"
                 >
+                  N
+                </text>
                 <text
                   x="78"
                   y="51"
                   text-anchor="middle"
                   class={lit.E ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
-                  font-weight={lit.E ? '900' : '700'}>E</text
+                  font-weight={lit.E ? '900' : '700'}
                 >
+                  E
+                </text>
                 <text
                   x="48"
                   y="83"
                   text-anchor="middle"
                   class={lit.S ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
-                  font-weight={lit.S ? '900' : '700'}>S</text
+                  font-weight={lit.S ? '900' : '700'}
                 >
+                  S
+                </text>
                 <text
                   x="18"
                   y="51"
                   text-anchor="middle"
                   class={lit.W ? 'fill-foreground' : 'fill-muted-foreground/60'}
                   font-size="8"
-                  font-weight={lit.W ? '900' : '700'}>W</text
+                  font-weight={lit.W ? '900' : '700'}
                 >
+                  W
+                </text>
 
                 {#if metar.wind.varies}
                   {@const start = metar.wind.varies.from}

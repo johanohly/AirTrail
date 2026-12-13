@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { buildFlightMilestones } from './flight-milestones';
 
-import type { Airport, Flight, FlightPassenger } from '$lib/db/types';
-import { prepareFlightData, type FlightData } from '$lib/utils';
+import type { Airport, Flight, FlightPassenger } from '#lib/db/types.ts';
+import { prepareFlightData, type FlightData } from '#lib/utils/index.ts';
 
 const airport = (id: number, iata: string) =>
   ({ id, iata, icao: `X${iata}`, tz: 'UTC', lon: 0, lat: 0 }) as Airport;

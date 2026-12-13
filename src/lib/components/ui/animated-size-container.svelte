@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
 
   type TransitionConfig = {
     type?: 'spring' | 'tween' | 'keyframes' | 'inertia';

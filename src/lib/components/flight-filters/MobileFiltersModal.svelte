@@ -30,19 +30,19 @@
   } from './types';
 
   import { page } from '$app/state';
-  import UserAvatar from '$lib/components/display/UserAvatar.svelte';
-  import AnimatedSizeContainer from '$lib/components/ui/animated-size-container.svelte';
-  import { Button } from '$lib/components/ui/button';
+  import UserAvatar from '#lib/components/display/UserAvatar.svelte';
+  import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
     ModalBody,
     ModalFooter,
     ModalHeader,
-  } from '$lib/components/ui/modal';
-  import { scopeSeatUserId } from '$lib/state.svelte';
-  import { matchesWordPrefix } from '$lib/primitives';
-  import { cn, type FlightData } from '$lib/utils';
-  import { getPreferences } from '$lib/utils/preferences';
+  } from '#lib/components/ui/modal/index.ts';
+  import { scopeSeatUserId } from '#lib/state.svelte.ts';
+  import { matchesWordPrefix } from '#lib/primitives/index.ts';
+  import { cn, type FlightData } from '#lib/utils/index.ts';
+  import { getPreferences } from '#lib/utils/preferences/index.ts';
 
   type Screen =
     | { kind: 'home' }

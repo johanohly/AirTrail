@@ -5,10 +5,10 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
-  import type { Airport } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { cn, toTitleCase } from '$lib/utils';
-  import { airportSearchCache } from '$lib/utils/data/airports/cache';
+  import type { Airport } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cn, toTitleCase } from '#lib/utils/index.ts';
+  import { airportSearchCache } from '#lib/utils/data/airports/cache.ts';
 
   let {
     value = $bindable(null),
@@ -181,9 +181,11 @@
           >
             <div class="flex flex-row gap-2 justify-between">
               <div class="flex flex-col overflow-hidden">
-                <span class={cn('truncate', { 'text-sm font-medium': compact })}
-                  >{toTitleCase(airport.name)}</span
+                <span
+                  class={cn('truncate', { 'text-sm font-medium': compact })}
                 >
+                  {toTitleCase(airport.name)}
+                </span>
                 <p class={cn('text-sm', { 'text-xs': compact })}>
                   {#if airport.iata}
                     <span class="text-muted-foreground">IATA</span>

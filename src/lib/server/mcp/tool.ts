@@ -10,10 +10,10 @@ import type {
 } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 
-import { API_OPERATIONS, type McpOperationId } from '$lib/api/v1/operations';
-import { requireOperation } from '$lib/server/api/v1/access';
-import type { ApiPrincipal } from '$lib/server/api/v1/principal';
-import { asApiOperationError } from '$lib/server/api/v1/response';
+import { API_OPERATIONS, type McpOperationId } from '#lib/api/v1/operations.ts';
+import { requireOperation } from '#lib/server/api/v1/access.ts';
+import type { ApiPrincipal } from '#lib/server/api/v1/principal.ts';
+import { asApiOperationError } from '#lib/server/api/v1/response.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

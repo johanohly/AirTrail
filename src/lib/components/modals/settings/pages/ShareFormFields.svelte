@@ -1,17 +1,17 @@
 <script lang="ts">
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
-  import DateField from '$lib/components/form-fields/DateField.svelte';
-  import DateRangeField from '$lib/components/form-fields/DateRangeField.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Checkbox } from '$lib/components/ui/checkbox';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
-  import * as Select from '$lib/components/ui/select';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import { generateRandomString } from '$lib/utils/string';
-  import type { shareSchema } from '$lib/zod/share';
+  import DateField from '#lib/components/form-fields/DateField.svelte';
+  import DateRangeField from '#lib/components/form-fields/DateRangeField.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { generateRandomString } from '#lib/utils/string.ts';
+  import type { shareSchema } from '#lib/zod/share.ts';
 
   const { form }: { form: SuperForm<Infer<typeof shareSchema>> } = $props();
 
@@ -217,9 +217,9 @@
       <Form.Control>
         {#snippet children({ props })}
           <Checkbox bind:checked={$formData.showFlightNumbers} {...props} />
-          <Form.Label class="text-sm font-normal"
-            >Show Flight Numbers</Form.Label
-          >
+          <Form.Label class="text-sm font-normal">
+            Show Flight Numbers
+          </Form.Label>
         {/snippet}
       </Form.Control>
     </Form.Field>
@@ -237,9 +237,9 @@
       <Form.Control>
         {#snippet children({ props })}
           <Checkbox bind:checked={$formData.showAircraft} {...props} />
-          <Form.Label class="text-sm font-normal"
-            >Show Aircraft Types and Tail Numbers</Form.Label
-          >
+          <Form.Label class="text-sm font-normal">
+            Show Aircraft Types and Tail Numbers
+          </Form.Label>
         {/snippet}
       </Form.Control>
     </Form.Field>

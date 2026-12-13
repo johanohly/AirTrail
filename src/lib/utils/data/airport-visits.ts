@@ -1,4 +1,4 @@
-import { formatCompactFlightDate } from '$lib/utils/preferences';
+import { formatCompactFlightDate } from '#lib/utils/preferences/index.ts';
 import type { FlightData } from './data';
 import {
   getFlightTimelineWindow,

@@ -2,8 +2,8 @@
 	import { afterTick, mergeProps } from "svelte-toolbelt";
 	import type { DataListProps, DataListChildrenSnippetProps } from "../types.js";
 	import { dataMenuAttrs, useDataMenuSurfaceContext } from "../menu-data.svelte.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { kbd } from "$lib/primitives/internal/kbd.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { kbd } from "#lib/primitives/internal/kbd.js";
 
 	const uid = $props.id();
 

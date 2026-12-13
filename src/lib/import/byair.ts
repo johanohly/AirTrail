@@ -3,13 +3,16 @@ import { addDays, differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { parseCsv } from '$lib/utils';
-import { getAirlineByIata, getAirlineByIcao } from '$lib/utils/data/airlines';
-import { getAirportByIata } from '$lib/utils/data/airports/cache';
-import { parseLocalISO, toUtc } from '$lib/utils/datetime';
-import type { BuiltinFlightReason } from '$lib/utils/flight-reasons';
+import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { parseCsv } from '#lib/utils/index.ts';
+import {
+  getAirlineByIata,
+  getAirlineByIcao,
+} from '#lib/utils/data/airlines.ts';
+import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
 
@@ -238,12 +241,8 @@ export const processByAirFile = async (
         airlineCode = match[1];
         const mappedAirline = options.airlineMapping?.[airlineCode];
         airline = mappedAirline || null;
-        if (!airline) {
-          airline = (await getAirlineByIata(airlineCode)) ?? null;
-        }
-        if (!airline) {
-          airline = (await getAirlineByIcao(airlineCode)) ?? null;
-        }
+        airline ??= (await getAirlineByIata(airlineCode)) ?? null;
+        airline ??= (await getAirlineByIcao(airlineCode)) ?? null;
       }
     }
 
@@ -255,15 +254,15 @@ export const processByAirFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[fromCode]) unknownAirports[fromCode] = [];
+      unknownAirports[fromCode] ??= [];
       unknownAirports[fromCode]!.push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[toCode]) unknownAirports[toCode] = [];
+      unknownAirports[toCode] ??= [];
       unknownAirports[toCode]!.push(flightIndex);
     }
     if (!airline && airlineCode) {
-      if (!unknownAirlines[airlineCode]) unknownAirlines[airlineCode] = [];
+      unknownAirlines[airlineCode] ??= [];
       unknownAirlines[airlineCode]!.push(flightIndex);
     }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { COUNTRIES } from '$lib/data/countries';
+import { COUNTRIES } from '#lib/data/countries.ts';
 import { countryCodesFromFlights, countryFromAlpha2 } from './countries';
 
 describe('country registry', () => {

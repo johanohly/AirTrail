@@ -5,13 +5,13 @@ import type {
 	EditableSegmentPart,
 	SegmentPart,
 	WithChildren,
-} from "$lib/primitives/shared/index.js";
-import type { OnChangeFn, WithChild, Without } from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/shared/index.js";
+import type { OnChangeFn, WithChild, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveSpanAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { Granularity } from "$lib/primitives/shared/date/types.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { Granularity } from "#lib/primitives/shared/date/types.js";
 
 export type DateFieldRootPropsWithoutHTML = WithChildren<{
 	/**

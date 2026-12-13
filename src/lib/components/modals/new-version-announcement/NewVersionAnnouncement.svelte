@@ -5,18 +5,18 @@
   import ReleaseNotes from './ReleaseNotes.svelte';
   import UpdateToast from './UpdateToast.svelte';
 
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
     ModalBody,
     ModalFooter,
     ModalHeader,
-  } from '$lib/components/ui/modal';
-  import { versionState } from '$lib/state.svelte';
+  } from '#lib/components/ui/modal/index.ts';
+  import { versionState } from '#lib/state.svelte.ts';
   import {
     checkForNewVersions,
     dismissLatestVersion,
-  } from '$lib/utils/version';
+  } from '#lib/utils/version.ts';
 
   let open = $state(false);
   let singleRelease = $derived(

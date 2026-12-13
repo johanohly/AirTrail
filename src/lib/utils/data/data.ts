@@ -4,14 +4,14 @@ import { isAfter } from 'date-fns';
 import { resolveFlightTimeline } from './flight-timeline';
 
 import { page } from '$app/state';
-import type { Airport, Flight, FlightPassenger } from '$lib/db/types';
-import { toTitleCase } from '$lib/utils';
-import { nowIn } from '$lib/utils/datetime';
+import type { Airport, Flight, FlightPassenger } from '#lib/db/types.ts';
+import { toTitleCase } from '#lib/utils/index.ts';
+import { nowIn } from '#lib/utils/datetime/index.ts';
 import {
   greatCircleDistance,
   resolveFlightDistance,
   type FlightDistanceSource,
-} from '$lib/utils/flight-distance';
+} from '#lib/utils/flight-distance.ts';
 
 type ExcludedType<T, U> = {
   [P in keyof T as P extends keyof U ? never : P]: T[P];
@@ -88,17 +88,15 @@ export const prepareFlightArcData = (data: FlightData[]) => {
     const key = [flight.from.name, flight.to.name]
       .sort((a, b) => a.localeCompare(b))
       .join('-');
-    if (!routeMap[key]) {
-      routeMap[key] = {
-        distance: greatCircleDistance(flight.from, flight.to)!,
-        from: flight.from,
-        to: flight.to,
-        flights: [],
-        airlines: [],
-        exclusivelyFuture: false,
-        frequency: 1,
-      };
-    }
+    routeMap[key] ??= {
+      distance: greatCircleDistance(flight.from, flight.to)!,
+      from: flight.from,
+      to: flight.to,
+      flights: [],
+      airlines: [],
+      exclusivelyFuture: false,
+      frequency: 1,
+    };
 
     routeMap[key].flights.push(formatSimpleFlight(flight));
 

@@ -7,15 +7,15 @@
   import PageHeader from './PageHeader.svelte';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { Confirm } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Input } from '$lib/components/ui/input';
-  import { TextTooltip } from '$lib/components/ui/tooltip/index.js';
-  import type { PublicShare, ShareFlightSelection } from '$lib/db/types';
-  import { api, trpc } from '$lib/trpc';
-  import { formatDate, getPreferences } from '$lib/utils/preferences';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
+  import type { PublicShare, ShareFlightSelection } from '#lib/db/types.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
+  import { formatDate, getPreferences } from '#lib/utils/preferences/index.ts';
 
   const prefs = $derived(getPreferences(page.data.user));
   const canPublish = $derived(

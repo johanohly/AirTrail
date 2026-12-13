@@ -2,12 +2,16 @@
   import { ArrowUpRight } from '@o7/icon/lucide';
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { Modal, ModalBody, ModalHeader } from '$lib/components/ui/modal';
-  import { isSmallScreen } from '$lib/utils/size';
-  import type { flightSchema } from '$lib/zod/flight';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import {
+    Modal,
+    ModalBody,
+    ModalHeader,
+  } from '#lib/components/ui/modal/index.ts';
+  import { isSmallScreen } from '#lib/utils/size.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   let {
     form,

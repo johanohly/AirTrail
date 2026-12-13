@@ -4,10 +4,10 @@
 	import { type DateValue } from "@internationalized/date";
 	import { CalendarRootState } from "../calendar.svelte.js";
 	import type { CalendarRootProps } from "../types.js";
-	import { useId } from "$lib/primitives/internal/use-id.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { getDefaultDate } from "$lib/primitives/internal/date-time/utils.js";
-	import { resolveLocaleProp } from "$lib/primitives/bits/utilities/config/prop-resolvers.js";
+	import { useId } from "#lib/primitives/internal/use-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { getDefaultDate } from "#lib/primitives/internal/date-time/utils.js";
+	import { resolveLocaleProp } from "#lib/primitives/bits/utilities/config/prop-resolvers.js";
 
 	let {
 		child,

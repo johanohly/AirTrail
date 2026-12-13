@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
-  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
+  import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

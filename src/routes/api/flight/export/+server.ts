@@ -1,7 +1,7 @@
-import { parseFlightScope } from '$lib/server/api/v1/query';
-import { exportFlights } from '$lib/server/api/v1/services/flights';
-import { apiError, legacyApiRoute } from '$lib/server/utils/api';
-import { backupDownload, parseBackupFormat } from '$lib/server/utils/backup';
+import { parseFlightScope } from '#lib/server/api/v1/query.ts';
+import { exportFlights } from '#lib/server/api/v1/services/flights.ts';
+import { apiError, legacyApiRoute } from '#lib/server/utils/api.ts';
+import { backupDownload, parseBackupFormat } from '#lib/server/utils/backup.ts';
 
 export const GET = legacyApiRoute(async ({ principal, event }) => {
   const format = parseBackupFormat(event.url.searchParams.get('format'));

@@ -4,9 +4,9 @@ import {
   PERMISSION_CATALOG,
   type Permission,
   type PermissionSubject,
-} from '$lib/authorization/permissions';
-import type { AccessPlacement } from '$lib/authorization/access-presentation';
-import type { FlightScope } from '$lib/flight-scope';
+} from '#lib/authorization/permissions.ts';
+import type { AccessPlacement } from '#lib/authorization/access-presentation.ts';
+import type { FlightScope } from '#lib/flight-scope.ts';
 
 /*
  * Scopes that are exactly a permission. Their description and placement come

@@ -12,17 +12,17 @@ import {
 	boolToEmptyStrOrUndef,
 	getDataOpenClosed,
 	getDataTransitionAttrs,
-} from "$lib/primitives/internal/attrs.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+} from "#lib/primitives/internal/attrs.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 import type {
 	BitsKeyboardEvent,
 	BitsMouseEvent,
 	OnChangeFn,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import { on } from "svelte/events";
-import { PresenceManager } from "$lib/primitives/internal/presence-manager.svelte.js";
+import { PresenceManager } from "#lib/primitives/internal/presence-manager.svelte.js";
 
 const collapsibleAttrs = createBitsAttrs({
 	component: "collapsible",

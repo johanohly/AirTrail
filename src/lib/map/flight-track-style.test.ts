@@ -11,7 +11,7 @@ import {
 import {
   toFlightTrackSamples,
   type FlightTrackCoordinate,
-} from '$lib/track/schema';
+} from '#lib/track/schema.ts';
 
 const track = (
   coordinates: FlightTrackCoordinate[],

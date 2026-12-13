@@ -2,13 +2,13 @@
   import NumberFlow from '@number-flow/svelte';
 
   import { page } from '$app/state';
-  import type { FlightArc } from '$lib/map/flight-layer-data';
-  import { pluralize } from '$lib/utils';
+  import type { FlightArc } from '#lib/map/flight-layer-data.ts';
+  import { pluralize } from '#lib/utils/index.ts';
   import {
     convertDistance,
     distanceUnitLabel,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   import PopupFlightList from './PopupFlightList.svelte';
 

@@ -1,12 +1,12 @@
 import { TRPCError } from '@trpc/server';
 
-import { db } from '$lib/db';
-import type { CalendarFeed } from '$lib/db/types';
-import { generateString } from '$lib/server/utils/random';
+import { db } from '#lib/db/index.ts';
+import type { CalendarFeed } from '#lib/db/types.ts';
+import { generateString } from '#lib/server/utils/random.ts';
 import {
   DEFAULT_REMINDER_OFFSET,
   type CalendarUpdateInput,
-} from '$lib/zod/calendar';
+} from '#lib/zod/calendar.ts';
 
 /**
  * A user has at most one feed; the row existing is what "enabled" means.

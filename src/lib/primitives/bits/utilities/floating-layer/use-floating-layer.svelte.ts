@@ -22,12 +22,12 @@ import {
 	boxFrom,
 } from "svelte-toolbelt";
 import { Context, ElementSize, watch } from "runed";
-import type { Arrayable, WithRefOpts } from "$lib/primitives/internal/types.js";
-import { isNotNull } from "$lib/primitives/internal/is.js";
-import { useId } from "$lib/primitives/internal/use-id.js";
-import { useFloating } from "$lib/primitives/internal/floating-svelte/use-floating.svelte.js";
-import type { Measurable, UseFloatingReturn } from "$lib/primitives/internal/floating-svelte/types.js";
-import type { Direction, StyleProperties } from "$lib/primitives/shared/index.js";
+import type { Arrayable, WithRefOpts } from "#lib/primitives/internal/types.js";
+import { isNotNull } from "#lib/primitives/internal/is.js";
+import { useId } from "#lib/primitives/internal/use-id.js";
+import { useFloating } from "#lib/primitives/internal/floating-svelte/use-floating.svelte.js";
+import type { Measurable, UseFloatingReturn } from "#lib/primitives/internal/floating-svelte/types.js";
+import type { Direction, StyleProperties } from "#lib/primitives/shared/index.js";
 
 export const SIDE_OPTIONS = ["top", "right", "bottom", "left"] as const;
 export const ALIGN_OPTIONS = ["start", "center", "end"] as const;

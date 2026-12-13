@@ -11,24 +11,24 @@
   import { onMount, tick } from 'svelte';
   import { toast } from 'svelte-sonner';
 
-  import { Locked } from '$lib/components/helpers';
-  import { confirmation } from '$lib/components/helpers/confirm';
-  import * as Alert from '$lib/components/ui/alert';
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import { Input, Textarea } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
-  import * as Select from '$lib/components/ui/select';
-  import { Switch } from '$lib/components/ui/switch';
-  import { api } from '$lib/trpc';
-  import { getErrorText } from '$lib/utils/error';
-  import { generateUUID } from '$lib/utils/string';
+  import { Locked } from '#lib/components/helpers/index.ts';
+  import { confirmation } from '#lib/components/helpers/confirm/index.ts';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input, Textarea } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
+  import { generateUUID } from '#lib/utils/string.ts';
   import {
     oauthClaimsSchema,
     type OAuthClaims,
     type OAuthRoleMappingInput,
     type OAuthRoleMappingMode,
-  } from '$lib/zod/oauth-role-mapping';
+  } from '#lib/zod/oauth-role-mapping.ts';
 
   type MappingDraft = OAuthRoleMappingInput & {
     draftId: string;
@@ -537,13 +537,13 @@
                 <legend class="sr-only">{ruleLabel(mapping, index)}</legend>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span class="text-sm font-semibold"
-                      >{ruleLabel(mapping, index)}</span
-                    >
+                    <span class="text-sm font-semibold">
+                      {ruleLabel(mapping, index)}
+                    </span>
                     <Badge variant="outline">Priority {index + 1}</Badge>
-                    {#if !mapping.enabled}<Badge variant="secondary"
-                        >Disabled</Badge
-                      >{/if}
+                    {#if !mapping.enabled}<Badge variant="secondary">
+                        Disabled
+                      </Badge>{/if}
                   </div>
                   <div class="flex items-center gap-1" hidden={envConfigured}>
                     <Button
@@ -554,8 +554,10 @@
                       aria-label={`Move ${ruleLabel(mapping, index)} up`}
                       title="Move up"
                       disabled={index === 0}
-                      onclick={() => move(index, -1)}><ArrowUp /></Button
+                      onclick={() => move(index, -1)}
                     >
+                      <ArrowUp />
+                    </Button>
                     <Button
                       id={`oauth-rule-${mapping.draftId}-move-down`}
                       variant="ghost"
@@ -564,33 +566,39 @@
                       aria-label={`Move ${ruleLabel(mapping, index)} down`}
                       title="Move down"
                       disabled={index === mappings.length - 1}
-                      onclick={() => move(index, 1)}><ArrowDown /></Button
+                      onclick={() => move(index, 1)}
                     >
+                      <ArrowDown />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       class="max-sm:size-11"
                       aria-label={`Duplicate ${ruleLabel(mapping, index)}`}
                       title="Duplicate rule"
-                      onclick={() => duplicateMapping(index)}><Copy /></Button
+                      onclick={() => duplicateMapping(index)}
                     >
+                      <Copy />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       class="max-sm:size-11"
                       aria-label={`Remove ${ruleLabel(mapping, index)}`}
                       title="Remove rule"
-                      onclick={() => removeMapping(index)}><Trash2 /></Button
+                      onclick={() => removeMapping(index)}
                     >
+                      <Trash2 />
+                    </Button>
                   </div>
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
                   <div class="grid gap-1.5">
                     <Label for={`oauth-rule-${mapping.draftId}-name`}>
-                      Rule name <span class="font-normal text-muted-foreground"
-                        >(optional)</span
-                      >
+                      Rule name <span class="font-normal text-muted-foreground">
+                        (optional)
+                      </span>
                     </Label>
                     <Input
                       id={`oauth-rule-${mapping.draftId}-name`}
@@ -600,9 +608,9 @@
                     />
                   </div>
                   <div class="flex items-center gap-2 sm:pt-7">
-                    <Label for={`oauth-rule-${mapping.draftId}-enabled`}
-                      >Enabled</Label
-                    >
+                    <Label for={`oauth-rule-${mapping.draftId}-enabled`}>
+                      Enabled
+                    </Label>
                     <Switch
                       id={`oauth-rule-${mapping.draftId}-enabled`}
                       bind:checked={mapping.enabled}
@@ -628,9 +636,9 @@
                     class:opacity-60={!mapping.enabled}
                   >
                     <div class="grid gap-1.5">
-                      <Label for={`oauth-rule-${mapping.draftId}-source`}
-                        >Claim source</Label
-                      >
+                      <Label for={`oauth-rule-${mapping.draftId}-source`}>
+                        Claim source
+                      </Label>
                       <Select.Root
                         type="single"
                         bind:value={mapping.claimSource}
@@ -654,9 +662,9 @@
                       </p>
                     </div>
                     <div class="grid gap-1.5">
-                      <Label for={`oauth-rule-${mapping.draftId}-path`}
-                        >Claim path</Label
-                      >
+                      <Label for={`oauth-rule-${mapping.draftId}-path`}>
+                        Claim path
+                      </Label>
                       <Input
                         id={`oauth-rule-${mapping.draftId}-path`}
                         bind:value={mapping.claimPath}
@@ -682,9 +690,9 @@
                       {/if}
                     </div>
                     <div class="grid gap-1.5">
-                      <Label for={`oauth-rule-${mapping.draftId}-comparison`}
-                        >Comparison</Label
-                      >
+                      <Label for={`oauth-rule-${mapping.draftId}-comparison`}>
+                        Comparison
+                      </Label>
                       <Select.Root
                         type="single"
                         bind:value={mapping.operator}
@@ -708,9 +716,9 @@
                       </p>
                     </div>
                     <div class="grid gap-1.5">
-                      <Label for={`oauth-rule-${mapping.draftId}-value`}
-                        >Expected value</Label
-                      >
+                      <Label for={`oauth-rule-${mapping.draftId}-value`}>
+                        Expected value
+                      </Label>
                       <Input
                         id={`oauth-rule-${mapping.draftId}-value`}
                         bind:value={mapping.claimValue}
@@ -731,9 +739,9 @@
                       {/if}
                     </div>
                     <div class="grid gap-1.5 sm:col-span-2">
-                      <Label for={`oauth-rule-${mapping.draftId}-role`}
-                        >AirTrail role</Label
-                      >
+                      <Label for={`oauth-rule-${mapping.draftId}-role`}>
+                        AirTrail role
+                      </Label>
                       <Select.Root
                         type="single"
                         bind:value={mapping.roleId}
@@ -745,8 +753,9 @@
                           aria-describedby={errors.roleId
                             ? `oauth-rule-${mapping.draftId}-role-error`
                             : undefined}
-                          >{roleName(mapping.roleId)}</Select.Trigger
                         >
+                          {roleName(mapping.roleId)}
+                        </Select.Trigger>
                         <Select.Content>
                           {#each roles as role}<Select.Item
                               value={role.id}
@@ -786,8 +795,9 @@
           {#if testIsCurrent}
             <span
               class="ml-1 text-xs font-normal text-green-600 dark:text-green-400"
-              >Current draft tested</span
             >
+              Current draft tested
+            </span>
           {/if}
         </summary>
         <div class="space-y-4 border-t p-4">
@@ -862,9 +872,9 @@
             >
               {#if testState.result.kind === 'matched'}
                 <Info />
-                <Alert.Title
-                  >{testState.result.roleName} would be assigned</Alert.Title
-                >
+                <Alert.Title>
+                  {testState.result.roleName} would be assigned
+                </Alert.Title>
                 <Alert.Description>
                   {testedRuleLabel(testState.result.ruleIndex)} matched first.
                 </Alert.Description>
@@ -909,8 +919,10 @@
           variant="outline"
           size="sm"
           disabled={envConfigured || !isDirty || saving}
-          onclick={reset}>Reset</Button
+          onclick={reset}
         >
+          Reset
+        </Button>
         <Button
           size="sm"
           onclick={save}
@@ -922,10 +934,9 @@
           title={mode === 'on_login' && !testIsCurrent
             ? 'Test the current draft before publishing'
             : undefined}
-          >{mode === 'on_login'
-            ? 'Publish policy'
-            : 'Save role assignment'}</Button
         >
+          {mode === 'on_login' ? 'Publish policy' : 'Save role assignment'}
+        </Button>
       </div>
     </div>
     <p class="sr-only" aria-live="polite">{announcement}</p>

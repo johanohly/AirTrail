@@ -1,4 +1,4 @@
-import { quantify } from '$lib/utils/string';
+import { quantify } from '#lib/utils/string.ts';
 
 export class Duration {
   readonly days: number;

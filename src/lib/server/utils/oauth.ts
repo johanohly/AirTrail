@@ -11,9 +11,9 @@ import {
   randomState,
 } from 'openid-client';
 
-import { env } from '$env/dynamic/private';
-import { appConfig, type FullAppConfig } from '$lib/server/utils/config';
-import { hashSha256 } from '$lib/server/utils/hash';
+import { OAUTH_ALLOW_INSECURE_HTTP } from '$app/env/private';
+import { appConfig, type FullAppConfig } from '#lib/server/utils/config.ts';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
 
 export const OAUTH_STATE_COOKIE = 'airtrail_oauth_state';
 export const OAUTH_CODE_VERIFIER_COOKIE = 'airtrail_oauth_code_verifier';
@@ -63,7 +63,7 @@ export const discoverOAuthClient = async (config: OAuthDiscoveryConfig) => {
       tokenEndpointAuthMethod === 'client_secret_basic'
         ? ClientSecretBasic(clientSecret)
         : ClientSecretPost(clientSecret),
-      env.OAUTH_ALLOW_INSECURE_HTTP === 'true'
+      OAUTH_ALLOW_INSECURE_HTTP === 'true'
         ? { execute: [allowInsecureRequests] }
         : undefined,
     );

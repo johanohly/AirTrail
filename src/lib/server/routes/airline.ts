@@ -1,13 +1,17 @@
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import { authedProcedure, permissionProcedure, router } from '$lib/server/trpc';
+import { db } from '#lib/db/index.ts';
+import {
+  authedProcedure,
+  permissionProcedure,
+  router,
+} from '#lib/server/trpc.ts';
 import {
   getAirline,
   getAirlineByIcao,
   getAirlineByName,
-} from '$lib/server/utils/airline';
-import { syncAirlines, syncAirlineIcons } from '$lib/server/utils/sync';
+} from '#lib/server/utils/airline.ts';
+import { syncAirlines, syncAirlineIcons } from '#lib/server/utils/sync.ts';
 
 export const airlineRouter = router({
   get: authedProcedure.input(z.number()).query(async ({ input }) => {

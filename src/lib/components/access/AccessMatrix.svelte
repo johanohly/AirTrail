@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
-  import type { AccessRow } from '$lib/authorization/access-presentation';
-  import { Checkbox } from '$lib/components/ui/checkbox';
-  import { cn } from '$lib/utils';
+  import type { AccessRow } from '#lib/authorization/access-presentation.ts';
+  import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   type Action = AccessRow<T>['actions'][number];
 

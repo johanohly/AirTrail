@@ -1,9 +1,9 @@
 import type { Snippet } from "svelte";
-import type { OnChangeFn, WithChild, Without } from "$lib/primitives/internal/types.js";
+import type { OnChangeFn, WithChild, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveInputAttributes,
-} from "$lib/primitives/shared/attributes.js";
+} from "#lib/primitives/shared/attributes.js";
 
 export type PinInputRootSnippetProps = {
 	cells: PinInputCell[];

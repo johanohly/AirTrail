@@ -1,13 +1,13 @@
-import { db } from '$lib/db';
+import { db } from '#lib/db/index.ts';
 import {
   deleteFlightTrackPrimitiveWithConnection,
   upsertFlightTrackPrimitiveWithConnection,
-} from '$lib/db/queries';
+} from '#lib/db/queries.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackInput,
-} from '$lib/track/schema';
-import { fillFlightTimesFromTrackWithConnection } from '$lib/server/utils/flight';
+} from '#lib/track/schema.ts';
+import { fillFlightTimesFromTrackWithConnection } from '#lib/server/utils/flight.ts';
 import { requireFlightScope } from '../access';
 import type { ApiPrincipal } from '../principal';
 

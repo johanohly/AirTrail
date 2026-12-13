@@ -1,4 +1,4 @@
-export type { PlatformOptions } from '$lib/import/model';
+export type { PlatformOptions } from '#lib/import/model.ts';
 
 export type ImportFailure = {
   index: number;

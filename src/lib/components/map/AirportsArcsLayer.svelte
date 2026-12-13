@@ -19,8 +19,8 @@
   import {
     normalizeRoute,
     type TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import type { NavigateFlights } from '$lib/flight-navigation';
+  } from '#lib/components/flight-filters/types.ts';
+  import type { NavigateFlights } from '#lib/flight-navigation.ts';
   import {
     buildArcFrequencyPercentileByRoute,
     buildFlightTrackPaths,
@@ -29,32 +29,32 @@
     selectDrawnRoutes,
     type FlightArc,
     type FlightTrackPath,
-  } from '$lib/map/flight-layer-data';
+  } from '#lib/map/flight-layer-data.ts';
   import {
     applyFlightTrackInteractionColor,
     getEstimatedTrackUnderlayColor,
     getGroundTrackCasingColor,
     resolveRouteInteraction,
-  } from '$lib/map/flight-track-interaction';
+  } from '#lib/map/flight-track-interaction.ts';
   import {
     buildFlightTrackLayers,
     prepareFlightTrackLayerData,
-  } from '$lib/map/flight-track-layers';
+  } from '#lib/map/flight-track-layers.ts';
   import {
     getFlightTrackColor,
     type FlightTrackRun,
-  } from '$lib/map/flight-track-style';
-  import { getFlatMapAirportRadius } from '$lib/map/airport-circle-radius';
-  import { GlobeOcclusionExtension } from '$lib/map/globe-occlusion';
+  } from '#lib/map/flight-track-style.ts';
+  import { getFlatMapAirportRadius } from '#lib/map/airport-circle-radius.ts';
+  import { GlobeOcclusionExtension } from '#lib/map/globe-occlusion.ts';
   import {
     createPopupPositionController,
     getDeckPointerLngLat,
     getDeckPointerPixel,
     type DeckPointerEvent,
-  } from '$lib/map/map-popup-position';
-  import { mapPreferences } from '$lib/map/map-preferences.svelte';
-  import { getOverlayPixelRatio } from '$lib/map/overlay-pixel-ratio';
-  import { PreciseArcEndpointsExtension } from '$lib/map/precise-arc-endpoints';
+  } from '#lib/map/map-popup-position.ts';
+  import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
+  import { getOverlayPixelRatio } from '#lib/map/overlay-pixel-ratio.ts';
+  import { PreciseArcEndpointsExtension } from '#lib/map/precise-arc-endpoints.ts';
   import {
     closeMapDetails,
     getFlightRouteDisplay,
@@ -62,10 +62,10 @@
     openAirportDetails,
     openFlightDetails,
     openRouteDetails,
-  } from '$lib/state.svelte';
-  import type { FlightTrackRow } from '$lib/track/schema';
-  import { type FlightData, prepareVisitedAirports } from '$lib/utils';
-  import { isMediumScreen } from '$lib/utils/size';
+  } from '#lib/state.svelte.ts';
+  import type { FlightTrackRow } from '#lib/track/schema.ts';
+  import { type FlightData, prepareVisitedAirports } from '#lib/utils/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
 
   const AIRPORT_COLOR = (alpha: number): Color => [16, 185, 129, alpha]; // Tailwind emerald-500
   const INACTIVE_COLOR = (alpha: number): Color => [113, 113, 122, alpha];

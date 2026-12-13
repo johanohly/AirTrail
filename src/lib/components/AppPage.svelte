@@ -4,24 +4,27 @@
   import { toast } from 'svelte-sonner';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import {
     createDefaultFilters,
     flightMatcher,
-  } from '$lib/components/flight-filters/model';
+  } from '#lib/components/flight-filters/model.ts';
   import {
     createDefaultTempFilters,
     type FlightFilters,
     type TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import { Map } from '$lib/components/map';
-  import { MapDetailsPane } from '$lib/components/map-details';
-  import { ListFlightsModal, StatisticsModal } from '$lib/components/modals';
-  import FlightsOnboarding from '$lib/components/onboarding/FlightsOnboarding.svelte';
-  import { createFlightNavigator } from '$lib/flight-navigation';
-  import { matchesTimeView } from '$lib/flight-time-view';
-  import { includeFocusedFlightInList } from '$lib/flight-visibility';
-  import { waitForModalHistoryIdle } from '$lib/components/ui/modal/modal-history';
+  } from '#lib/components/flight-filters/types.ts';
+  import { Map } from '#lib/components/map/index.ts';
+  import { MapDetailsPane } from '#lib/components/map-details/index.ts';
+  import {
+    ListFlightsModal,
+    StatisticsModal,
+  } from '#lib/components/modals/index.ts';
+  import FlightsOnboarding from '#lib/components/onboarding/FlightsOnboarding.svelte';
+  import { createFlightNavigator } from '#lib/flight-navigation.ts';
+  import { matchesTimeView } from '#lib/flight-time-view.ts';
+  import { includeFocusedFlightInList } from '#lib/flight-visibility.ts';
+  import { waitForModalHistoryIdle } from '#lib/components/ui/modal/modal-history.ts';
   import {
     closeMapDetails,
     flightScopeState,
@@ -33,14 +36,14 @@
     openModalsState,
     scopeSeatUserId,
     setFlightScope,
-  } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
-  import { Card } from '$lib/components/ui/card';
-  import type { FlightScope } from '$lib/flight-scope';
-  import { prepareFlightData } from '$lib/utils';
-  import type { MoveDirection } from '$lib/utils/data/flight-order';
-  import { readViewFromPath, stripViewPath } from '$lib/view-paths';
+  } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import type { FlightScope } from '#lib/flight-scope.ts';
+  import { prepareFlightData } from '#lib/utils/index.ts';
+  import type { MoveDirection } from '#lib/utils/data/flight-order.ts';
+  import { readViewFromPath, stripViewPath } from '#lib/view-paths.ts';
 
   const user = $derived(page.data.user);
   const canReadOwnFlightsAtLoad = hasClientPermission(

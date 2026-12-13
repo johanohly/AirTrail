@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { PERMISSIONS } from '$lib/authorization/permissions';
+import { PERMISSIONS } from '#lib/authorization/permissions.ts';
 
 export const ROLE_NAME_MAX_LENGTH = 50;
 export const ROLE_DESCRIPTION_MAX_LENGTH = 200;

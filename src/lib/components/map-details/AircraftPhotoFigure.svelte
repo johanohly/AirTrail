@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { cn } from '$lib/utils';
-  import type { AircraftPhoto } from '$lib/zod/aircraft-photo';
+  import { cn } from '#lib/utils/index.ts';
+  import type { AircraftPhoto } from '#lib/zod/aircraft-photo.ts';
 
   let {
     reg,

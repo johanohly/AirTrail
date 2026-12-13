@@ -1,8 +1,8 @@
 <script lang="ts">
   import { type DateValue } from '@internationalized/date';
 
-  import { Calendar as CalendarPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Calendar as CalendarPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),
@@ -34,13 +34,15 @@
       <button
         onclick={() => (mode = mode !== 'month' ? 'month' : 'normal')}
         class={cn('hover:underline', { underline: mode === 'month' })}
-        >{monthLabel}</button
       >
+        {monthLabel}
+      </button>
       <button
         onclick={() => (mode = mode !== 'year' ? 'year' : 'normal')}
         class={cn('hover:underline', { underline: mode === 'year' })}
-        >{placeholder?.year}</button
       >
+        {placeholder?.year}
+      </button>
     </div>
   {/snippet}
 </CalendarPrimitive.Heading>

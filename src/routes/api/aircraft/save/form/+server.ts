@@ -3,10 +3,10 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { validateAndSaveAircraft } from '$lib/server/utils/aircraft';
-import { handleErrorActionResult } from '$lib/utils/forms';
-import { aircraftSchema } from '$lib/zod/aircraft';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { validateAndSaveAircraft } from '#lib/server/utils/aircraft.ts';
+import { handleErrorActionResult } from '#lib/utils/forms.ts';
+import { aircraftSchema } from '#lib/zod/aircraft.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const formData = await request.formData();

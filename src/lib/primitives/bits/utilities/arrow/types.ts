@@ -1,5 +1,5 @@
-import type { WithChild } from "$lib/primitives/internal/types.js";
-import type { BitsPrimitiveSpanAttributes } from "$lib/primitives/shared/attributes.js";
+import type { WithChild } from "#lib/primitives/internal/types.js";
+import type { BitsPrimitiveSpanAttributes } from "#lib/primitives/shared/attributes.js";
 
 export type ArrowPropsWithoutHTML = WithChild<{
 	/**

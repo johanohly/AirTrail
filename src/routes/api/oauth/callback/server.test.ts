@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { oauthLinkBinding } from '$lib/server/utils/oauth';
+import { oauthLinkBinding } from '#lib/server/utils/oauth.ts';
 
 const mocks = vi.hoisted(() => ({
   getOAuthProfile: vi.fn(),
@@ -8,22 +8,22 @@ const mocks = vi.hoisted(() => ({
   createSession: vi.fn(),
 }));
 
-vi.mock('$lib/db', () => ({ db: {} }));
-vi.mock('$lib/server/auth', () => ({ lucia: {} }));
-vi.mock('$lib/server/oauth/resume', () => ({ postLoginTarget: () => '/' }));
-vi.mock('$lib/server/utils/auth', () => ({
+vi.mock('#lib/db/index.ts', () => ({ db: {} }));
+vi.mock('#lib/server/auth.ts', () => ({ lucia: {} }));
+vi.mock('#lib/server/oauth/resume.ts', () => ({ postLoginTarget: () => '/' }));
+vi.mock('#lib/server/utils/auth.ts', () => ({
   createSession: mocks.createSession,
   getUserWithOAuthId: vi.fn(),
 }));
-vi.mock('$lib/server/utils/avatar', () => ({ syncOAuthPicture: vi.fn() }));
-vi.mock('$lib/server/utils/config', () => ({
+vi.mock('#lib/server/utils/avatar.ts', () => ({ syncOAuthPicture: vi.fn() }));
+vi.mock('#lib/server/utils/config.ts', () => ({
   appConfig: { get: async () => ({ oauth: { autoRegister: false } }) },
 }));
-vi.mock('$lib/server/utils/oauth', async (importOriginal) => ({
+vi.mock('#lib/server/utils/oauth.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getOAuthProfile: mocks.getOAuthProfile,
 }));
-vi.mock('$lib/server/utils/oauth-link-token', () => ({
+vi.mock('#lib/server/utils/oauth-link-token.ts', () => ({
   createOAuthLinkToken: vi.fn(),
   linkOAuthAccount: mocks.linkOAuthAccount,
 }));

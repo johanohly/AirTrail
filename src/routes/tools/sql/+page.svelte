@@ -1,11 +1,11 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { Button } from '$lib/components/ui/button';
-  import { Textarea } from '$lib/components/ui/input';
-  import * as Table from '$lib/components/ui/table';
-  import { api } from '$lib/trpc';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Textarea } from '#lib/components/ui/input/index.ts';
+  import * as Table from '#lib/components/ui/table/index.ts';
+  import { api } from '#lib/trpc/index.ts';
 
   $effect(() => {
     if (!hasClientPermission(page.data.authorization, 'tools.sql.execute')) {

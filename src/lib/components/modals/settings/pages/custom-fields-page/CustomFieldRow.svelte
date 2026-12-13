@@ -4,8 +4,8 @@
 
   import { FIELD_TYPE_LABELS, type DefinitionItem } from './types';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
 
   let {
     item,

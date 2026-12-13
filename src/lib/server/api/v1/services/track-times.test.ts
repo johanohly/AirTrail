@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiPrincipal } from '../principal';
-import type { FlightTrackInput } from '$lib/track/schema';
+import type { FlightTrackInput } from '#lib/track/schema.ts';
 
 const mocks = vi.hoisted(() => ({
   steps: [] as string[],
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
  * Every query resolves to the same airport row, and a transaction runs on a
  * marked connection so the tests can tell which writes share it.
  */
-vi.mock('$lib/db', () => {
+vi.mock('#lib/db/index.ts', () => {
   const transaction = () => ({
     execute: (run: (trx: object) => unknown) => run({ trx: true }),
   });
@@ -34,15 +34,15 @@ vi.mock('../access', async (importOriginal) => ({
   requireFlightScope: async () => 'own',
 }));
 
-vi.mock('$lib/db/queries', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/db/queries')>()),
+vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
   upsertFlightTrackPrimitiveWithConnection: async (connection: object) => {
     mocks.steps.push(`upsert ${'trx' in connection}`);
   },
 }));
 
-vi.mock('$lib/server/utils/flight', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/flight')>()),
+vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/server/utils/flight.ts')>()),
   saveFlightAggregate: mocks.saveFlightAggregate,
   fillFlightTimesFromTrackWithConnection: async (connection: object) => {
     mocks.steps.push(`fill ${'trx' in connection}`);

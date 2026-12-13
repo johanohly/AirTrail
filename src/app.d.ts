@@ -6,14 +6,16 @@ declare global {
       user: import('lucia').User | null;
       session: import('lucia').Session | null;
       authorization:
-        import('$lib/server/authorization/context').AuthorizationContext | null;
+        | import('#lib/server/authorization/context.ts').AuthorizationContext
+        | null;
     }
 
     interface PageData {
-      user: import('$lib/db/types').PageUser | null;
-      users: import('$lib/db/types').DirectoryUser[];
+      user: import('#lib/db/types.ts').PageUser | null;
+      users: import('#lib/db/types.ts').DirectoryUser[];
       authorization:
-        import('$lib/server/authorization/context').ClientAuthorization | null;
+        | import('#lib/server/authorization/context.ts').ClientAuthorization
+        | null;
     }
 
     namespace Superforms {

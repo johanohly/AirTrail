@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type {
   DisplayNode,
   NodeDef,
-} from '$lib/primitives/bits/menu-data/types.js';
+} from '#lib/primitives/bits/menu-data/types.js';
 import {
   filterNodes,
   matchesWordPrefix,
-} from '$lib/primitives/bits/menu-data/utils.js';
+} from '#lib/primitives/bits/menu-data/utils.js';
 
 const option = (label: string, keywords: string[] = []): NodeDef => ({
   kind: 'checkbox-item',

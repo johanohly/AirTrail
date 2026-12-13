@@ -3,8 +3,8 @@
 
   import { getModalContext } from './Modal.svelte';
 
-  import { cn } from '$lib/utils';
-  import { isMediumScreen } from '$lib/utils/size';
+  import { cn } from '#lib/utils/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
 
   let { class: className, children }: { class?: string; children: Snippet } =
     $props();

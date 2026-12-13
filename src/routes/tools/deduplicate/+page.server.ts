@@ -2,9 +2,9 @@ import { error, redirect } from '@sveltejs/kit';
 
 import type { PageServerLoad } from './$types';
 
-import { canDeduplicateOwnFlights } from '$lib/authorization/permissions';
-import type { Flight } from '$lib/db/types';
-import { listFlights } from '$lib/server/utils/flight';
+import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
+import type { Flight } from '#lib/db/types.ts';
+import { listFlights } from '#lib/server/utils/flight.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
   const user = locals.user;

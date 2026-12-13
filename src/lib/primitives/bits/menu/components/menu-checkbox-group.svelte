@@ -2,8 +2,8 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { MenuCheckboxGroupProps } from "../types.js";
 	import { MenuCheckboxGroupState } from "../menu.svelte.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
 
 	const uid = $props.id();
 

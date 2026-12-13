@@ -1,13 +1,13 @@
 import { sql } from 'kysely';
 
-import { db } from '$lib/db';
-import type { ResolvedFlightScope } from '$lib/flight-scope';
+import { db } from '#lib/db/index.ts';
+import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
 import {
   flightRank,
   moveBucket,
   planMove,
   type MoveDirection,
-} from '$lib/utils/data/flight-order';
+} from '#lib/utils/data/flight-order.ts';
 
 const ORDER_COLUMNS = [
   'id',

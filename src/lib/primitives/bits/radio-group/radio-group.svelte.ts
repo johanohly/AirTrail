@@ -6,16 +6,16 @@ import type {
 	BitsMouseEvent,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import {
 	createBitsAttrs,
 	getAriaChecked,
 	boolToEmptyStrOrUndef,
 	boolToStr,
-} from "$lib/primitives/internal/attrs.js";
-import type { Orientation } from "$lib/primitives/shared/index.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import { RovingFocusGroup } from "$lib/primitives/internal/roving-focus-group.js";
+} from "#lib/primitives/internal/attrs.js";
+import type { Orientation } from "#lib/primitives/shared/index.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import { RovingFocusGroup } from "#lib/primitives/internal/roving-focus-group.js";
 
 const radioGroupAttrs = createBitsAttrs({
 	component: "radio-group",

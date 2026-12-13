@@ -1,9 +1,9 @@
-import { roleInputSchema } from '$lib/zod/role';
-import { parseJsonBody } from '$lib/server/api/v1/body';
-import { ApiOperationError } from '$lib/server/api/v1/errors';
-import { apiRoute } from '$lib/server/api/v1/route';
-import { apiV1Data } from '$lib/server/api/v1/response';
-import { deleteRole, updateRole } from '$lib/server/authorization/roles';
+import { roleInputSchema } from '#lib/zod/role.ts';
+import { parseJsonBody } from '#lib/server/api/v1/body.ts';
+import { ApiOperationError } from '#lib/server/api/v1/errors.ts';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { apiV1Data } from '#lib/server/api/v1/response.ts';
+import { deleteRole, updateRole } from '#lib/server/authorization/roles.ts';
 
 export const PUT = apiRoute(
   'api-v1-update-role',

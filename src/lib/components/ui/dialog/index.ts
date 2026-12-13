@@ -5,7 +5,7 @@ import Header from './dialog-header.svelte';
 import Overlay from './dialog-overlay.svelte';
 import Title from './dialog-title.svelte';
 
-import { Dialog as DialogPrimitive } from '$lib/primitives';
+import { Dialog as DialogPrimitive } from '#lib/primitives/index.ts';
 
 const Root = DialogPrimitive.Root;
 const Trigger = DialogPrimitive.Trigger;

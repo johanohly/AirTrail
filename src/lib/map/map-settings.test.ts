@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { mapConfigSchema, mapSettingsFormSchema } from '$lib/zod/config';
+import { mapConfigSchema, mapSettingsFormSchema } from '#lib/zod/config.ts';
 
 import {
   hasMapSettingsChanges,

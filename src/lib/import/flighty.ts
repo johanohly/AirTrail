@@ -3,14 +3,17 @@ import { addDays, differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { parseCsv } from '$lib/utils';
-import { getAircraftByName } from '$lib/utils/data/aircraft';
-import { getAirlineByIata, getAirlineByIcao } from '$lib/utils/data/airlines';
-import { getAirportByIata } from '$lib/utils/data/airports/cache';
-import { parseLocalISO, toUtc } from '$lib/utils/datetime';
-import type { BuiltinFlightReason } from '$lib/utils/flight-reasons';
+import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { parseCsv } from '#lib/utils/index.ts';
+import { getAircraftByName } from '#lib/utils/data/aircraft.ts';
+import {
+  getAirlineByIata,
+  getAirlineByIcao,
+} from '#lib/utils/data/airlines.ts';
+import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
 
@@ -220,12 +223,8 @@ export const processFlightyFile = async (
       airlineIcao = row.airline.trim().toUpperCase();
       const mappedAirline = options.airlineMapping?.[airlineIcao];
       airline = mappedAirline || null;
-      if (!airline) {
-        airline = (await getAirlineByIcao(airlineIcao)) ?? null;
-      }
-      if (!airline) {
-        airline = (await getAirlineByIata(airlineIcao)) ?? null;
-      }
+      airline ??= (await getAirlineByIcao(airlineIcao)) ?? null;
+      airline ??= (await getAirlineByIata(airlineIcao)) ?? null;
     }
 
     const aircraftName = row.aircraft_type_name?.trim() || null;
@@ -244,19 +243,19 @@ export const processFlightyFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[row.from]) unknownAirports[row.from] = [];
+      unknownAirports[row.from] ??= [];
       unknownAirports[row.from]!.push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[row.to]) unknownAirports[row.to] = [];
+      unknownAirports[row.to] ??= [];
       unknownAirports[row.to]!.push(flightIndex);
     }
     if (!airline && airlineIcao) {
-      if (!unknownAirlines[airlineIcao]) unknownAirlines[airlineIcao] = [];
+      unknownAirlines[airlineIcao] ??= [];
       unknownAirlines[airlineIcao]!.push(flightIndex);
     }
     if (!aircraft && aircraftName) {
-      if (!unknownAircraft[aircraftName]) unknownAircraft[aircraftName] = [];
+      unknownAircraft[aircraftName] ??= [];
       unknownAircraft[aircraftName]!.push(flightIndex);
     }
 

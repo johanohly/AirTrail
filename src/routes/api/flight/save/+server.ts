@@ -1,19 +1,22 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 
-import { getAircraftByIcao } from '$lib/server/utils/aircraft';
-import { getAirlineByIcao } from '$lib/server/utils/airline';
-import { getAirportByIata, getAirportByIcao } from '$lib/server/utils/airport';
-import { apiFlightWriter } from '$lib/server/api/v1/access';
-import { apiError, legacyApiRoute } from '$lib/server/utils/api';
+import { getAircraftByIcao } from '#lib/server/utils/aircraft.ts';
+import { getAirlineByIcao } from '#lib/server/utils/airline.ts';
+import {
+  getAirportByIata,
+  getAirportByIcao,
+} from '#lib/server/utils/airport.ts';
+import { apiFlightWriter } from '#lib/server/api/v1/access.ts';
+import { apiError, legacyApiRoute } from '#lib/server/utils/api.ts';
 import {
   flightValuesFromForm,
   saveFlightAggregate,
   withTrackEventTimes,
-} from '$lib/server/utils/flight';
-import { aircraftSchema } from '$lib/zod/aircraft';
-import { airlineSchema } from '$lib/zod/airline';
-import { flightSchema, validateFlightDepartureDate } from '$lib/zod/flight';
+} from '#lib/server/utils/flight.ts';
+import { aircraftSchema } from '#lib/zod/aircraft.ts';
+import { airlineSchema } from '#lib/zod/airline.ts';
+import { flightSchema, validateFlightDepartureDate } from '#lib/zod/flight.ts';
 
 const defaultFlight = {
   // from, to and departure are required

@@ -7,16 +7,19 @@
   import DrillDownSheet from '../DrillDownSheet.svelte';
 
   import { page } from '$app/state';
-  import { Input } from '$lib/components/ui/input';
-  import * as Tabs from '$lib/components/ui/tabs';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import {
     FLIGHT_CHARTS,
     flightMatchesChartBucket,
     toBreakdown,
     type FlightChartKey,
-  } from '$lib/stats/aggregations';
-  import { pluralize, type FlightData } from '$lib/utils';
-  import { formatDistance, getPreferences } from '$lib/utils/preferences';
+  } from '#lib/stats/aggregations.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
+  import {
+    formatDistance,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   const SEARCH_THRESHOLD = 8;
 

@@ -3,12 +3,12 @@
 
   import Command from './command.svelte';
 
-  import * as Dialog from '$lib/components/ui/dialog';
+  import * as Dialog from '#lib/components/ui/dialog/index.ts';
   import type {
     Command as CommandPrimitive,
     Dialog as DialogPrimitive,
     WithoutChildrenOrChild,
-  } from '$lib/primitives';
+  } from '#lib/primitives/index.ts';
 
   let {
     open = $bindable(false),

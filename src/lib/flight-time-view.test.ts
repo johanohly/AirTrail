@@ -7,7 +7,7 @@ import {
   writeFlightTimeView,
 } from './flight-time-view';
 
-import type { Airport, Flight } from '$lib/db/types';
+import type { Airport, Flight } from '#lib/db/types.ts';
 
 const airport = (id: number): Airport =>
   ({ id, tz: 'Europe/London', lat: 51.47, lon: -0.45 }) as Airport;

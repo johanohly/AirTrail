@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import type { aircraftSchema } from '$lib/zod/aircraft';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import type { aircraftSchema } from '#lib/zod/aircraft.ts';
 
   const { form }: { form: SuperForm<Infer<typeof aircraftSchema>> } = $props();
 

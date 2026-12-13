@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { sql } from 'kysely';
 
-import { db } from '$lib/db';
-import type { Airline } from '$lib/db/types';
-import { uploadManager } from '$lib/server/utils/uploads';
-import type { ErrorActionResult } from '$lib/utils/forms';
-import type { airlineSchema } from '$lib/zod/airline';
+import { db } from '#lib/db/index.ts';
+import type { Airline } from '#lib/db/types.ts';
+import { uploadManager } from '#lib/server/utils/uploads.ts';
+import type { ErrorActionResult } from '#lib/utils/forms.ts';
+import type { airlineSchema } from '#lib/zod/airline.ts';
 
 export const getAirline = async (id: number): Promise<Airline | null> => {
   return (

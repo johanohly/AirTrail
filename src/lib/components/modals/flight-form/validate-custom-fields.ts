@@ -1,7 +1,7 @@
 import {
   type CustomFieldDefinition,
   validateCustomFieldValue,
-} from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
 
 type FieldDef = Pick<
   CustomFieldDefinition,

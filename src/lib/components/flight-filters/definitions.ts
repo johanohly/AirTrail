@@ -25,35 +25,35 @@ import {
 import { Airlines } from '@o7/icon/material';
 import type { Component } from 'svelte';
 
-import { COUNTRIES } from '$lib/data/countries';
-import { MONTHS, SHORT_MONTHS } from '$lib/data/datetime';
+import { COUNTRIES } from '#lib/data/countries.ts';
+import { MONTHS, SHORT_MONTHS } from '#lib/data/datetime.ts';
 import type {
   Airport,
   FlightCustomFieldValue,
   FlightPassenger,
-} from '$lib/db/types';
+} from '#lib/db/types.ts';
 import {
   ContinentMap,
   SeatClasses,
   SeatTypeLabels,
   SeatTypes,
-} from '$lib/db/types';
+} from '#lib/db/types.ts';
 import {
   normalizeSeatNumber,
   routeLabelForFlight,
-} from '$lib/stats/aggregations';
+} from '#lib/stats/aggregations.ts';
 import {
   getFlightPassengerLabel,
   getFlightPassengerToken,
   toTitleCase,
   type FlightData,
-} from '$lib/utils';
+} from '#lib/utils/index.ts';
 import {
   CUSTOM_FIELD_KEY_PATTERN,
   CUSTOM_FIELD_TYPES,
   type FieldType,
-} from '$lib/utils/custom-fields';
-import { flightReasonLabel } from '$lib/utils/flight-reasons';
+} from '#lib/utils/custom-fields.ts';
+import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
 
 /*
  * Every flight filter is one entry in `FILTER_DEFINITIONS`. The entry says

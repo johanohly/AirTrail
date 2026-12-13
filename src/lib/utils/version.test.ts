@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { versionState } from '$lib/state.svelte';
-import { checkForNewVersions } from '$lib/utils/version';
+import { versionState } from '#lib/state.svelte.ts';
+import { checkForNewVersions } from '#lib/utils/version.ts';
 
-vi.mock('$app/environment', () => ({ version: '3.14.0' }));
+vi.mock('$app/env', () => ({ version: '3.14.0' }));
 
 describe('checkForNewVersions', () => {
   beforeEach(() => {

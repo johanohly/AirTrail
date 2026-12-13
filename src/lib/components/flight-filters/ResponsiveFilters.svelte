@@ -7,11 +7,11 @@
   import type {
     FlightFilters,
     TempFilters,
-  } from '$lib/components/flight-filters/types';
-  import { hasFlightFilters } from '$lib/components/flight-filters/model';
-  import { Button } from '$lib/components/ui/button';
-  import { isMediumScreen } from '$lib/utils/size';
-  import type { FlightData } from '$lib/utils';
+  } from '#lib/components/flight-filters/types.ts';
+  import { hasFlightFilters } from '#lib/components/flight-filters/model.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   let {
     flights,

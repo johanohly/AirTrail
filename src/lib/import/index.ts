@@ -1,17 +1,17 @@
-import { processAirTrailFile } from '$lib/import/airtrail';
-import { processAITAFile } from '$lib/import/aita';
-import { processByAirFile } from '$lib/import/byair';
-import { processFlightyFile } from '$lib/import/flighty';
-import { processFR24File } from '$lib/import/fr24';
-import { processJetLogFile } from '$lib/import/jetlog';
-import { processJetLoversFile } from '$lib/import/jetlovers';
-import { processLogMyTripFile } from '$lib/import/logmytrip';
-import type { PlatformOptions, ProcessResult } from '$lib/import/model';
-import { processMilesAndMoreFile } from '$lib/import/milesandmore';
-import { processOpenFlightsFile } from '$lib/import/openflights';
-import { type PlatformValue } from '$lib/import/platforms';
-import { processTripItFile } from '$lib/import/tripit';
-import { readFile } from '$lib/utils';
+import { processAirTrailFile } from '#lib/import/airtrail.ts';
+import { processAITAFile } from '#lib/import/aita.ts';
+import { processByAirFile } from '#lib/import/byair.ts';
+import { processFlightyFile } from '#lib/import/flighty.ts';
+import { processFR24File } from '#lib/import/fr24.ts';
+import { processJetLogFile } from '#lib/import/jetlog.ts';
+import { processJetLoversFile } from '#lib/import/jetlovers.ts';
+import { processLogMyTripFile } from '#lib/import/logmytrip.ts';
+import type { PlatformOptions, ProcessResult } from '#lib/import/model.ts';
+import { processMilesAndMoreFile } from '#lib/import/milesandmore.ts';
+import { processOpenFlightsFile } from '#lib/import/openflights.ts';
+import { type PlatformValue } from '#lib/import/platforms.ts';
+import { processTripItFile } from '#lib/import/tripit.ts';
+import { readFile } from '#lib/utils/index.ts';
 
 type Processor = (
   content: string,
@@ -32,7 +32,7 @@ const processors: Record<PlatformValue, Processor> = {
   logmytrip: processLogMyTripFile,
 };
 
-export type { PlatformValue } from '$lib/import/platforms';
+export type { PlatformValue } from '#lib/import/platforms.ts';
 
 export const processFile = async (
   file: File,

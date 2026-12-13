@@ -9,16 +9,16 @@
   import { zoneLabel } from './zone-label';
 
   import { page } from '$app/state';
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
-  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
-  import type { TimingSummary } from '$lib/utils/flight-timing';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
+  import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import type { TimingSummary } from '#lib/utils/flight-timing.ts';
   import {
     formatCompactDate,
     formatDate,
     formatTime,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   type Variant = 'time' | 'date' | 'datetime';
   type DateStyle = 'preference' | 'compact';

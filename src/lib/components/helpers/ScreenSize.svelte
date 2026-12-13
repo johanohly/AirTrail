@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { screenSizeStore } from '$lib/utils/size';
+  import { screenSizeStore } from '#lib/utils/size.ts';
 
   let width = $state<number | undefined>();
   let height = $state<number | undefined>();

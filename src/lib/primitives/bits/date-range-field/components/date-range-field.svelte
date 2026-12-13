@@ -4,11 +4,11 @@
 	import type { DateValue } from "@internationalized/date";
 	import { DateRangeFieldRootState } from "../date-range-field.svelte.js";
 	import type { DateRangeFieldRootProps } from "../types.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import type { DateRange } from "$lib/primitives/shared/index.js";
-	import { getDefaultDate } from "$lib/primitives/internal/date-time/utils.js";
-	import { resolveLocaleProp } from "$lib/primitives/bits/utilities/config/prop-resolvers.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import type { DateRange } from "#lib/primitives/shared/index.js";
+	import { getDefaultDate } from "#lib/primitives/internal/date-time/utils.js";
+	import { resolveLocaleProp } from "#lib/primitives/bits/utilities/config/prop-resolvers.js";
 
 	const uid = $props.id();
 

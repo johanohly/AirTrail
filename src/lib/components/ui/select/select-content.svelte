@@ -2,12 +2,12 @@
   import SelectScrollDownButton from './select-scroll-down-button.svelte';
   import SelectScrollUpButton from './select-scroll-up-button.svelte';
 
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
   import {
     Select as SelectPrimitive,
     type WithoutChild,
-  } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

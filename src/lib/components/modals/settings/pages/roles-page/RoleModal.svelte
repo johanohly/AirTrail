@@ -2,32 +2,32 @@
   import { ShieldCheck } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import {
     hasClientPermission,
     impliedPermission,
     type Permission,
     type PermissionGroup,
-  } from '$lib/authorization/permissions';
-  import { groupAccessItems } from '$lib/authorization/access-presentation';
-  import { createAccessSelection } from '$lib/authorization/access-selection';
-  import AccessMatrix from '$lib/components/access/AccessMatrix.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Input } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
+  } from '#lib/authorization/permissions.ts';
+  import { groupAccessItems } from '#lib/authorization/access-presentation.ts';
+  import { createAccessSelection } from '#lib/authorization/access-selection.ts';
+  import AccessMatrix from '#lib/components/access/AccessMatrix.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import { api } from '$lib/trpc';
-  import { getErrorText } from '$lib/utils/error';
-  import { openModalsState } from '$lib/state.svelte';
+  } from '#lib/components/ui/modal/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
   import {
     ROLE_DESCRIPTION_MAX_LENGTH,
     ROLE_NAME_MAX_LENGTH,
-  } from '$lib/zod/role';
+  } from '#lib/zod/role.ts';
 
   export type EditableRole = {
     id?: string;
@@ -105,7 +105,7 @@
     }
 
     try {
-      await invalidateAll();
+      await refreshAll();
       if (
         hasClientPermission(page.data.authorization, 'roles.manage') ||
         hasClientPermission(page.data.authorization, 'users.roles.assign')

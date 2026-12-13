@@ -1,7 +1,7 @@
 import { attachRef, type ReadableBoxedValues } from "svelte-toolbelt";
-import { createBitsAttrs, boolToStrTrueOrUndef } from "$lib/primitives/internal/attrs.js";
-import type { RefAttachment, WithRefOpts } from "$lib/primitives/internal/types.js";
-import type { Orientation } from "$lib/primitives/shared/index.js";
+import { createBitsAttrs, boolToStrTrueOrUndef } from "#lib/primitives/internal/attrs.js";
+import type { RefAttachment, WithRefOpts } from "#lib/primitives/internal/types.js";
+import type { Orientation } from "#lib/primitives/shared/index.js";
 
 const separatorAttrs = createBitsAttrs({
 	component: "separator",

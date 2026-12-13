@@ -1,9 +1,12 @@
-import { shareInputSchema } from '$lib/api/v1/schemas';
-import { parseJsonBody } from '$lib/server/api/v1/body';
-import { parsePositiveId } from '$lib/server/api/v1/params';
-import { apiRoute } from '$lib/server/api/v1/route';
-import { apiV1Data } from '$lib/server/api/v1/response';
-import { deleteShare, updateShare } from '$lib/server/api/v1/services/personal';
+import { shareInputSchema } from '#lib/api/v1/schemas.ts';
+import { parseJsonBody } from '#lib/server/api/v1/body.ts';
+import { parsePositiveId } from '#lib/server/api/v1/params.ts';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { apiV1Data } from '#lib/server/api/v1/response.ts';
+import {
+  deleteShare,
+  updateShare,
+} from '#lib/server/api/v1/services/personal.ts';
 
 export const PUT = apiRoute(
   'api-v1-update-share',

@@ -2,9 +2,9 @@
   import { Copy } from '@o7/icon/lucide';
   import type { HTMLInputAttributes } from 'svelte/elements';
 
-  import { Button } from '$lib/components/ui/button';
-  import type { WithElementRef } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import type { WithElementRef } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

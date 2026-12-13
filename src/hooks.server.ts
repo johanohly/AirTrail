@@ -1,29 +1,29 @@
-import { text, type Handle, type ServerInit } from '@sveltejs/kit';
-import { sequence } from '@sveltejs/kit/hooks';
+import { text } from '@sveltejs/kit';
+import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
 import type { Cookie } from 'lucia';
 
-import '$lib/zod/setup';
+import '#lib/zod/setup.ts';
 import {
   corsPreflight,
   isCorsPath,
   withCorsHeaders,
-} from '$lib/server/security/cors';
-import { isCrossSiteFormPost } from '$lib/server/security/csrf';
-import { lucia } from '$lib/server/auth';
-import { loadAuthorizationContext } from '$lib/server/authorization/context';
-import { applyOAuthRoleMappingEnv } from '$lib/server/authorization/oauth-role-mapping-env';
-import { demoMode, isPublicDemo } from '$lib/server/demo/mode';
-import { seedDemo } from '$lib/server/demo/seed';
-import { validateAirlineIcons } from '$lib/server/utils/airline';
-import { isSetup } from '$lib/server/utils/auth';
-import { backfillTrackDistances } from '$lib/server/utils/track-distance';
-import { appConfig } from '$lib/server/utils/config';
+} from '#lib/server/security/cors.ts';
+import { isCrossSiteFormPost } from '#lib/server/security/csrf.ts';
+import { lucia } from '#lib/server/auth.ts';
+import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
+import { applyOAuthRoleMappingEnv } from '#lib/server/authorization/oauth-role-mapping-env.ts';
+import { demoMode, isPublicDemo } from '#lib/server/demo/mode.ts';
+import { seedDemo } from '#lib/server/demo/seed.ts';
+import { validateAirlineIcons } from '#lib/server/utils/airline.ts';
+import { isSetup } from '#lib/server/utils/auth.ts';
+import { backfillTrackDistances } from '#lib/server/utils/track-distance.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
 import {
   ensureInitialDataSync,
   syncAirlineIcons,
-} from '$lib/server/utils/sync';
-import { uploadManager } from '$lib/server/utils/uploads';
-import { ensureAirports } from '$lib/utils/data/airports/source';
+} from '#lib/server/utils/sync.ts';
+import { uploadManager } from '#lib/server/utils/uploads.ts';
+import { ensureAirports } from '#lib/utils/data/airports/source.ts';
 
 async function loadConfig() {
   await appConfig.get();

@@ -1,22 +1,22 @@
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '$lib/db/types';
-import { getAirlineMappingKey } from '$lib/import/airline-mapping';
-import type { PlatformOptions, ProcessResult } from '$lib/import/model';
-import { parseCsv } from '$lib/utils';
-import { getAircraftByName } from '$lib/utils/data/aircraft';
+import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
+import type { PlatformOptions, ProcessResult } from '#lib/import/model.ts';
+import { parseCsv } from '#lib/utils/index.ts';
+import { getAircraftByName } from '#lib/utils/data/aircraft.ts';
 import {
   getAirlineByCodes,
   getAirlineByIata,
   getAirlineByName,
-} from '$lib/utils/data/airlines';
+} from '#lib/utils/data/airlines.ts';
 import {
   getAirportByIata,
   getAirportByIcao,
-} from '$lib/utils/data/airports/cache';
-import { parseLocalISO, toUtc } from '$lib/utils/datetime';
-import type { BuiltinFlightReason } from '$lib/utils/flight-reasons';
+} from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
 
 const MAX_NOTE_LENGTH = 1000;
 

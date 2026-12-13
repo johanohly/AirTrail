@@ -1,15 +1,15 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 
-import { API_SCOPES } from '$lib/api/v1/scopes';
+import { API_SCOPES } from '#lib/api/v1/scopes.ts';
 import {
   protectedResourceUrl,
   type ProtectedResourceKey,
-} from '$lib/api/v1/resources';
+} from '#lib/api/v1/resources.ts';
 import {
   checkRateLimit,
   type RateLimitRule,
-} from '$lib/server/security/rate-limit';
-import { mediaType } from '$lib/server/utils/http';
+} from '#lib/server/security/rate-limit.ts';
+import { mediaType } from '#lib/server/utils/http.ts';
 
 export const oauthError = (
   error: string,

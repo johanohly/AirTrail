@@ -6,7 +6,7 @@
   import DrillDownFlights from './DrillDownFlights.svelte';
   import DrillDownSheet from './DrillDownSheet.svelte';
 
-  import * as Tabs from '$lib/components/ui/tabs';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import {
     arrivalDelayMinutes,
     byAverageDelay,
@@ -16,8 +16,8 @@
     punctualityReport,
     type PunctualityEntry,
     type PunctualityGroupKey,
-  } from '$lib/stats/punctuality';
-  import { pluralize, type FlightData } from '$lib/utils';
+  } from '#lib/stats/punctuality.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
 
   let {
     group,

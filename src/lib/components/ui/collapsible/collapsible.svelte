@@ -3,8 +3,8 @@
   import type { ClassValue } from 'clsx';
   import { slide } from 'svelte/transition';
 
-  import { Collapsible, type WithoutChild } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Collapsible, type WithoutChild } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   type Props = WithoutChild<Collapsible.RootProps> & {
     title: string;

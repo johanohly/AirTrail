@@ -2,19 +2,19 @@
   import { KeyRound, LoaderCircle } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import ScopePicker from '$lib/components/access/ScopePicker.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { CopyInput, Input } from '$lib/components/ui/input';
-  import { Label } from '$lib/components/ui/label';
+  import ScopePicker from '#lib/components/access/ScopePicker.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { CopyInput, Input } from '#lib/components/ui/input/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
     ModalFooter,
-  } from '$lib/components/ui/modal';
-  import type { ApiKey } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { grantableScopes, type ApiScope } from '$lib/api/v1/scopes';
+  } from '#lib/components/ui/modal/index.ts';
+  import type { ApiKey } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { grantableScopes, type ApiScope } from '#lib/api/v1/scopes.ts';
   import { page } from '$app/state';
 
   let { keys = $bindable() }: { keys: ApiKey[] } = $props();

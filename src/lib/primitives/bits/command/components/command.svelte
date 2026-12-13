@@ -3,8 +3,8 @@
 	import { CommandRootState } from "../command.svelte.js";
 	import type { CommandRootProps } from "../types.js";
 	import CommandLabel from "./_command-label.svelte";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
 	import { computeCommandScore } from "../index.js";
 
 	const uid = $props.id();

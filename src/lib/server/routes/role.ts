@@ -1,18 +1,18 @@
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
-import { PERMISSION_GROUPS } from '$lib/authorization/permissions';
+import { PERMISSION_GROUPS } from '#lib/authorization/permissions.ts';
 import {
   AuthorizationError,
   hasPermission,
-} from '$lib/server/authorization/authorize';
+} from '#lib/server/authorization/authorize.ts';
 import {
   getOAuthManagedUserCount,
   getOAuthRoleSettings,
   replaceOAuthRoleSettings,
   testOAuthRoleMappings,
-} from '$lib/server/authorization/oauth-role-mapping';
-import { oauthRoleMappingEnvConfigured } from '$lib/server/authorization/oauth-role-mapping-env';
+} from '#lib/server/authorization/oauth-role-mapping.ts';
+import { oauthRoleMappingEnvConfigured } from '#lib/server/authorization/oauth-role-mapping-env.ts';
 import {
   createRole,
   deleteRole,
@@ -22,13 +22,17 @@ import {
   RoleOperationError,
   setDefaultRole,
   updateRole,
-} from '$lib/server/authorization/roles';
-import { authedProcedure, permissionProcedure, router } from '$lib/server/trpc';
+} from '#lib/server/authorization/roles.ts';
+import {
+  authedProcedure,
+  permissionProcedure,
+  router,
+} from '#lib/server/trpc.ts';
 import {
   oauthRoleMappingSettingsSchema,
   oauthRoleMappingTestSchema,
-} from '$lib/zod/oauth-role-mapping';
-import { roleInputSchema, roleUpdateSchema } from '$lib/zod/role';
+} from '#lib/zod/oauth-role-mapping.ts';
+import { roleInputSchema, roleUpdateSchema } from '#lib/zod/role.ts';
 
 const roleErrorCodes = {
   conflict: 'CONFLICT',

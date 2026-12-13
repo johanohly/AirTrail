@@ -2,12 +2,12 @@ import type { Cookies } from '@sveltejs/kit';
 import { sql } from 'kysely';
 import type { Lucia } from 'lucia';
 
-import { db } from '$lib/db';
-import { publicUserFields, type DatabaseConnection } from '$lib/db/types';
-import { hashSha256 } from '$lib/server/utils/hash';
-import { generateString } from '$lib/server/utils/random';
-import type { Preferences } from '$lib/zod/user';
-import type { ApiScope } from '$lib/api/v1/scopes';
+import { db } from '#lib/db/index.ts';
+import { publicUserFields, type DatabaseConnection } from '#lib/db/types.ts';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
+import { generateString } from '#lib/server/utils/random.ts';
+import type { Preferences } from '#lib/zod/user.ts';
+import type { ApiScope } from '#lib/api/v1/scopes.ts';
 
 const usernameEquals = (username: string) =>
   sql<boolean>`lower("username") = lower(${username})` as any;

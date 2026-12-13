@@ -1,7 +1,7 @@
 <script lang="ts">
   import NumberFlow from '@number-flow/svelte';
 
-  import { pluralize, type prepareVisitedAirports } from '$lib/utils';
+  import { pluralize, type prepareVisitedAirports } from '#lib/utils/index.ts';
 
   import PopupFlightList from './PopupFlightList.svelte';
 

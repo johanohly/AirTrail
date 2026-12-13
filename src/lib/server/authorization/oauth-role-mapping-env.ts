@@ -1,12 +1,16 @@
-import { env } from '$env/dynamic/private';
-import { db } from '$lib/db';
+import {
+  OAUTH_ROLE_MAPPING_MODE,
+  OAUTH_ROLE_CLAIM,
+  OAUTH_ROLE_MAPPINGS,
+} from '$app/env/private';
+import { db } from '#lib/db/index.ts';
 import { writeOAuthRoleSettings } from './oauth-role-mapping';
 import { listRoleOptions } from './roles';
 import {
   oauthRoleMappingModeSchema,
   type OAuthRoleMappingInput,
   type OAuthRoleMappingMode,
-} from '$lib/zod/oauth-role-mapping';
+} from '#lib/zod/oauth-role-mapping.ts';
 
 type RoleOption = { id: string; name: string };
 
@@ -88,9 +92,9 @@ export const oauthRoleMappingEnvConfigured = () => envConfigured;
 export const applyOAuthRoleMappingEnv = async () => {
   const settings = parseOAuthRoleMappingEnv(
     {
-      mode: env.OAUTH_ROLE_MAPPING_MODE,
-      claim: env.OAUTH_ROLE_CLAIM,
-      mappings: env.OAUTH_ROLE_MAPPINGS,
+      mode: OAUTH_ROLE_MAPPING_MODE,
+      claim: OAUTH_ROLE_CLAIM,
+      mappings: OAUTH_ROLE_MAPPINGS,
     },
     await listRoleOptions(),
   );

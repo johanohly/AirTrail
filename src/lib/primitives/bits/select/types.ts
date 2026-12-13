@@ -6,15 +6,15 @@ import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveSpanAttributes,
-} from "$lib/primitives/shared/attributes.js";
+} from "#lib/primitives/shared/attributes.js";
 import type {
 	OnChangeFn,
 	WithChild,
 	WithChildNoChildrenSnippetProps,
 	WithChildren,
 	Without,
-} from "$lib/primitives/internal/types.js";
-import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "$lib/primitives/shared/types.js";
+} from "#lib/primitives/internal/types.js";
+import type { FloatingContentSnippetProps, StaticContentSnippetProps } from "#lib/primitives/shared/types.js";
 import type { HTMLInputAttributes } from "svelte/elements";
 
 export type SelectBaseRootPropsWithoutHTML = WithChildren<{

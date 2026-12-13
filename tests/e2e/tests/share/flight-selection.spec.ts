@@ -6,7 +6,7 @@ import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
 import { db, expect, test } from '@test/index';
 
-import { hashSha256 } from '$lib/server/utils/hash';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
 
 const createUserWithFlights = async () => {
   const { user } = await usersFactory.create();

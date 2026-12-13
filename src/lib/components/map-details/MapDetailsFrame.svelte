@@ -3,10 +3,10 @@
   import { cubicOut } from 'svelte/easing';
   import { fly } from 'svelte/transition';
 
-  import { Modal } from '$lib/components/ui/modal';
-  import { peekModalHistory } from '$lib/components/ui/modal/modal-history';
-  import { Separator } from '$lib/components/ui/separator';
-  import { isMediumScreen } from '$lib/utils/size';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { peekModalHistory } from '#lib/components/ui/modal/modal-history.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { isMediumScreen } from '#lib/utils/size.ts';
 
   let {
     open,

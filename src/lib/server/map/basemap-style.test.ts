@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { mapConfigSchema, type MapConfig } from '$lib/zod/config';
+import { mapConfigSchema, type MapConfig } from '#lib/zod/config.ts';
 
 import {
   getMapProviderConfigurationIssue,

@@ -7,14 +7,14 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
-  import * as Form from '$lib/components/ui/form';
-  import type { Aircraft } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import type { flightSchema } from '$lib/zod/flight';
-  import CreateAircraft from '$lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
-  import { aircraftSearchCache } from '$lib/utils/data/aircraft';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import type { Aircraft } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
+  import CreateAircraft from '#lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
+  import { aircraftSearchCache } from '#lib/utils/data/aircraft.ts';
 
   let {
     form,

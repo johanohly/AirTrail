@@ -2,7 +2,7 @@
 	import { boxWith } from "svelte-toolbelt";
 	import { FloatingAnchorState } from "../use-floating-layer.svelte.js";
 	import type { AnchorProps } from "./index.js";
-	import type { Measurable } from "$lib/primitives/internal/floating-svelte/types.js";
+	import type { Measurable } from "#lib/primitives/internal/floating-svelte/types.js";
 
 	let { id, children, virtualEl, ref, tooltip = false }: AnchorProps = $props();
 

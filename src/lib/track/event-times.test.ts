@@ -9,7 +9,7 @@ import {
   type StoredEventFlight,
 } from './event-times';
 import type { FlightTrackInput } from './schema';
-import type { FlightFormData } from '$lib/zod/flight';
+import type { FlightFormData } from '#lib/zod/flight.ts';
 
 const track = (
   altitudes: (number | undefined)[],

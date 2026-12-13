@@ -1,19 +1,19 @@
 import type { z } from 'zod';
 
-import { toFlightDto } from '$lib/api/v1/dto';
-import type { flightInputSchema } from '$lib/api/v1/schemas';
-import { flightScope, flightScopeOwnership } from '$lib/api/v1/scopes';
-import { db } from '$lib/db';
-import type { CreateFlight, DatabaseConnection } from '$lib/db/types';
-import { resolveFlightScope, type FlightScope } from '$lib/flight-scope';
-import { generateBackup } from '$lib/server/utils/backup';
+import { toFlightDto } from '#lib/api/v1/dto.ts';
+import type { flightInputSchema } from '#lib/api/v1/schemas.ts';
+import { flightScope, flightScopeOwnership } from '#lib/api/v1/scopes.ts';
+import { db } from '#lib/db/index.ts';
+import type { CreateFlight, DatabaseConnection } from '#lib/db/types.ts';
+import { resolveFlightScope, type FlightScope } from '#lib/flight-scope.ts';
+import { generateBackup } from '#lib/server/utils/backup.ts';
 import {
   getFlight as loadFlight,
   listFlightsInScope,
   saveFlightAggregate,
   withTrackEventTimes,
-} from '$lib/server/utils/flight';
-import { computeCompletedFlightStatsSummary } from '$lib/stats/summary';
+} from '#lib/server/utils/flight.ts';
+import { computeCompletedFlightStatsSummary } from '#lib/stats/summary.ts';
 import {
   apiFlightWriter,
   requireApiScope,

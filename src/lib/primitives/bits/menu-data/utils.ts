@@ -1,4 +1,4 @@
-import { computeCommandScore } from "$lib/primitives/bits/command/compute-command-score.js";
+import { computeCommandScore } from "#lib/primitives/bits/command/compute-command-score.js";
 import type {
 	CheckboxItemDef,
 	DisplayGroupNode,

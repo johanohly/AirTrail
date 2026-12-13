@@ -7,7 +7,7 @@
 		resolveDeepSearchConfig,
 		setDataMenuSurfaceContext,
 	} from "../menu-data.svelte.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
 
 	let {
 		content,

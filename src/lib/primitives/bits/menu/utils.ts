@@ -1,5 +1,5 @@
-import { kbd } from "$lib/primitives/internal/kbd.js";
-import type { Direction } from "$lib/primitives/shared/index.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
+import type { Direction } from "#lib/primitives/shared/index.js";
 
 export type CheckedState = boolean | "indeterminate";
 

@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Locate } from '@o7/icon/lucide';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Tooltip from '$lib/components/ui/tooltip';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
 
   let {
     label,

@@ -1,14 +1,14 @@
 <script lang="ts">
   import { ChevronRight } from '@o7/icon/lucide';
 
-  import { openAirportDetails } from '$lib/state.svelte';
-  import type { FlightData } from '$lib/utils';
+  import { openAirportDetails } from '#lib/state.svelte.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
   import {
     distanceUnitLabel,
     formatCompactDateWithWeekday,
     formatTime,
-  } from '$lib/utils/preferences';
-  import type { Preferences } from '$lib/zod/user';
+  } from '#lib/utils/preferences/index.ts';
+  import type { Preferences } from '#lib/zod/user.ts';
 
   type RouteAirport = NonNullable<FlightData['from']>;
 

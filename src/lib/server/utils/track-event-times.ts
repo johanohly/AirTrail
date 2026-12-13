@@ -1,18 +1,18 @@
-import { db } from '$lib/db';
-import { listFlightBaseQuery } from '$lib/db/queries';
-import type { Flight } from '$lib/db/types';
+import { db } from '#lib/db/index.ts';
+import { listFlightBaseQuery } from '#lib/db/queries.ts';
+import type { Flight } from '#lib/db/types.ts';
 import {
   fillFlightTimesFromTrackWithConnection,
   trackTimesToFill,
-} from '$lib/server/utils/flight';
+} from '#lib/server/utils/flight.ts';
 import {
   resolveStoredTrackEventTimes,
   type TrackEventSkipReason,
-} from '$lib/track/event-times';
+} from '#lib/track/event-times.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackPayload,
-} from '$lib/track/schema';
+} from '#lib/track/schema.ts';
 
 /** Tracks loaded at once; each can hold up to 100,000 points. */
 const TRACK_BATCH_SIZE = 10;

@@ -3,13 +3,16 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { lucia } from '$lib/server/auth';
-import { postLoginTarget } from '$lib/server/oauth/resume';
-import { checkRateLimit, RATE_LIMITS } from '$lib/server/security/rate-limit';
-import { createSession, getUserWithPassword } from '$lib/server/utils/auth';
-import { DUMMY_ARGON2_HASH, verifyArgon2 } from '$lib/server/utils/hash';
-import { linkOAuthAccountWithToken } from '$lib/server/utils/oauth-link-token';
-import { signInSchema } from '$lib/zod/auth';
+import { lucia } from '#lib/server/auth.ts';
+import { postLoginTarget } from '#lib/server/oauth/resume.ts';
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+} from '#lib/server/security/rate-limit.ts';
+import { createSession, getUserWithPassword } from '#lib/server/utils/auth.ts';
+import { DUMMY_ARGON2_HASH, verifyArgon2 } from '#lib/server/utils/hash.ts';
+import { linkOAuthAccountWithToken } from '#lib/server/utils/oauth-link-token.ts';
+import { signInSchema } from '#lib/zod/auth.ts';
 
 export const POST: RequestHandler = async (event) => {
   const { cookies, request } = event;

@@ -1,6 +1,6 @@
-import { db } from '$lib/db';
-import { hashSha256 } from '$lib/server/utils/hash';
-import { generateString } from '$lib/server/utils/random';
+import { db } from '#lib/db/index.ts';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
+import { generateString } from '#lib/server/utils/random.ts';
 
 const OAUTH_LINK_TOKEN_TTL_MS = 10 * 60 * 1000;
 

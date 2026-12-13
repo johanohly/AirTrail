@@ -2,8 +2,8 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import { SelectTriggerState } from "../select.svelte.js";
 	import type { SelectTriggerProps } from "../types.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { FloatingLayer } from "$lib/primitives/bits/utilities/floating-layer/index.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { FloatingLayer } from "#lib/primitives/bits/utilities/floating-layer/index.js";
 
 	const uid = $props.id();
 

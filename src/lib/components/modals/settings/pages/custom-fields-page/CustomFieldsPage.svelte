@@ -19,11 +19,11 @@
     type EntityType,
   } from './types';
 
-  import { confirmation } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import * as Tabs from '$lib/components/ui/tabs';
-  import { api, trpc } from '$lib/trpc';
+  import { confirmation } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
 
   const flightDefinitionsQuery = trpc.customField.listDefinitions.query({
     entityType: 'flight',

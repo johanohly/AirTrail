@@ -5,12 +5,12 @@
 	import type { DateValue } from "@internationalized/date";
 	import { DatePickerRootState } from "../date-picker.svelte.js";
 	import type { DatePickerRootProps } from "../types.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { PopoverRootState } from "$lib/primitives/bits/popover/popover.svelte.js";
-	import { DateFieldRootState } from "$lib/primitives/bits/date-field/date-field.svelte.js";
-	import { FloatingLayer } from "$lib/primitives/bits/utilities/floating-layer/index.js";
-	import { getDefaultDate } from "$lib/primitives/internal/date-time/utils.js";
-	import { resolveLocaleProp } from "$lib/primitives/bits/utilities/config/prop-resolvers.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { PopoverRootState } from "#lib/primitives/bits/popover/popover.svelte.js";
+	import { DateFieldRootState } from "#lib/primitives/bits/date-field/date-field.svelte.js";
+	import { FloatingLayer } from "#lib/primitives/bits/utilities/floating-layer/index.js";
+	import { getDefaultDate } from "#lib/primitives/internal/date-time/utils.js";
+	import { resolveLocaleProp } from "#lib/primitives/bits/utilities/config/prop-resolvers.js";
 
 	let {
 		open = $bindable(false),

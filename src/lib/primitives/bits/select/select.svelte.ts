@@ -11,7 +11,7 @@ import {
 	boxWith,
 } from "svelte-toolbelt";
 import { on } from "svelte/events";
-import { backward, forward, next, prev } from "$lib/primitives/internal/arrays.js";
+import { backward, forward, next, prev } from "#lib/primitives/internal/arrays.js";
 import {
 	boolToStr,
 	boolToStrTrueOrUndef,
@@ -19,8 +19,8 @@ import {
 	getDataOpenClosed,
 	boolToTrueOrUndef,
 	getDataTransitionAttrs,
-} from "$lib/primitives/internal/attrs.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+} from "#lib/primitives/internal/attrs.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 import type {
 	BitsEvent,
 	BitsFocusEvent,
@@ -30,14 +30,14 @@ import type {
 	OnChangeFn,
 	WithRefOpts,
 	RefAttachment,
-} from "$lib/primitives/internal/types.js";
-import { noop } from "$lib/primitives/internal/noop.js";
-import { isIOS } from "$lib/primitives/internal/is.js";
-import { createBitsAttrs } from "$lib/primitives/internal/attrs.js";
-import { getFloatingContentCSSVars } from "$lib/primitives/internal/floating-svelte/floating-utils.svelte.js";
-import { DataTypeahead } from "$lib/primitives/internal/data-typeahead.svelte.js";
-import { DOMTypeahead } from "$lib/primitives/internal/dom-typeahead.svelte.js";
-import { PresenceManager } from "$lib/primitives/internal/presence-manager.svelte.js";
+} from "#lib/primitives/internal/types.js";
+import { noop } from "#lib/primitives/internal/noop.js";
+import { isIOS } from "#lib/primitives/internal/is.js";
+import { createBitsAttrs } from "#lib/primitives/internal/attrs.js";
+import { getFloatingContentCSSVars } from "#lib/primitives/internal/floating-svelte/floating-utils.svelte.js";
+import { DataTypeahead } from "#lib/primitives/internal/data-typeahead.svelte.js";
+import { DOMTypeahead } from "#lib/primitives/internal/dom-typeahead.svelte.js";
+import { PresenceManager } from "#lib/primitives/internal/presence-manager.svelte.js";
 import { DEV } from "esm-env";
 import type { SelectValueSnippetProps } from "./types.js";
 

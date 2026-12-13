@@ -4,27 +4,27 @@ import {
   toCustomFieldDto,
   toShareDto,
   toVisitedCountryDto,
-} from '$lib/api/v1/dto';
+} from '#lib/api/v1/dto.ts';
 import type {
   shareInputSchema,
   visitedCountryInputSchema,
-} from '$lib/api/v1/schemas';
-import { db } from '$lib/db';
+} from '#lib/api/v1/schemas.ts';
+import { db } from '#lib/db/index.ts';
 import {
   deleteShare as deleteUserShare,
   insertShare,
   listUserShares,
   patchShare,
   ShareSlugTakenError,
-} from '$lib/server/utils/share';
-import { updateUserPreferences } from '$lib/server/utils/user';
-import { isKnownCountryCode } from '$lib/utils/data/countries';
+} from '#lib/server/utils/share.ts';
+import { updateUserPreferences } from '#lib/server/utils/user.ts';
+import { isKnownCountryCode } from '#lib/utils/data/countries.ts';
 import {
   listVisitedCountries as listUserVisitedCountries,
   removeVisitedCountry as removeUserVisitedCountry,
   setVisitedCountry as setUserVisitedCountry,
-} from '$lib/server/utils/visited-countries';
-import type { updatePreferencesSchema } from '$lib/zod/user';
+} from '#lib/server/utils/visited-countries.ts';
+import type { updatePreferencesSchema } from '#lib/zod/user.ts';
 import { ApiOperationError } from '../errors';
 import type { ApiPrincipal } from '../principal';
 

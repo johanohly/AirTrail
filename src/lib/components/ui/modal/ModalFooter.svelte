@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   import { getModalContext } from './Modal.svelte';
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     children,

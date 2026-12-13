@@ -7,23 +7,23 @@
   import PassengerCustomFields from './PassengerCustomFields.svelte';
   import PassengerPicker from './PassengerPicker.svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import * as Select from '$lib/components/ui/select';
-  import { Separator } from '$lib/components/ui/separator';
-  import { TextTooltip } from '$lib/components/ui/tooltip/index.js';
-  import { SeatClasses, SeatTypeLabels, SeatTypes } from '$lib/db/types';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
+  import { SeatClasses, SeatTypeLabels, SeatTypes } from '#lib/db/types.ts';
   import { page } from '$app/state';
-  import { trpc } from '$lib/trpc';
+  import { trpc } from '#lib/trpc/index.ts';
   import {
     flightReasonOptions,
     flightReasonLabel,
-  } from '$lib/utils/flight-reasons';
-  import { cn, toTitleCase } from '$lib/utils';
-  import type { CustomFieldDefinition } from '$lib/utils/custom-fields';
-  import type { flightSchema } from '$lib/zod/flight';
+  } from '#lib/utils/flight-reasons.ts';
+  import { cn, toTitleCase } from '#lib/utils/index.ts';
+  import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   const reasonsQuery = trpc.user.flightReasons.query();
   // Your own reasons are offered on your row only; other rows keep theirs.

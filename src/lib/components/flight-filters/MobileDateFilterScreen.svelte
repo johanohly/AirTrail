@@ -11,14 +11,14 @@
     todayCalendarDate,
     toggleDatePreset,
     type DatePresetId,
-  } from '$lib/components/flight-filters/model';
-  import type { FlightFilters } from '$lib/components/flight-filters/types';
-  import AnimatedSizeContainer from '$lib/components/ui/animated-size-container.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import * as CalendarParts from '$lib/components/ui/calendar';
-  import { DateRangePicker } from '$lib/primitives';
-  import { cn } from '$lib/utils';
-  import { getPreferences } from '$lib/utils/preferences';
+  } from '#lib/components/flight-filters/model.ts';
+  import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
+  import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as CalendarParts from '#lib/components/ui/calendar/index.ts';
+  import { DateRangePicker } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { getPreferences } from '#lib/utils/preferences/index.ts';
 
   let {
     filters = $bindable(),

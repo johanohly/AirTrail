@@ -1,9 +1,9 @@
 <script lang="ts">
   import { LoaderCircle } from '@o7/icon/lucide';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Checkbox } from '$lib/components/ui/checkbox';
-  import { Label } from '$lib/components/ui/label';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
 
   let {
     showAirlineFromFlightNumber = false,
@@ -57,9 +57,9 @@
           bind:checked={ownerOnly}
           aria-labelledby="owner-only-label"
         />
-        <Label id="owner-only-label" for="owner-only"
-          >Only import your flights</Label
-        >
+        <Label id="owner-only-label" for="owner-only">
+          Only import your flights
+        </Label>
       </div>
     {/if}
     {#if showRestoreMode}

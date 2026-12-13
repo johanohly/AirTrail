@@ -1,14 +1,14 @@
 import { json } from '@sveltejs/kit';
 
 import type { RequestHandler } from './$types';
-import { db } from '$lib/db';
-import { hasPermission } from '$lib/server/authorization/authorize';
+import { db } from '#lib/db/index.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
 import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_TYPES,
   MAX_FILE_SIZE,
   uploadManager,
-} from '$lib/server/utils/uploads';
+} from '#lib/server/utils/uploads.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   if (!locals.authorization) {

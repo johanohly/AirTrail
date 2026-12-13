@@ -2,8 +2,8 @@
   import { Plane } from '@o7/icon/lucide';
   import { Airlines } from '@o7/icon/material/solid';
 
-  import * as Avatar from '$lib/components/ui/avatar';
-  import type { Airline } from '$lib/db/types';
+  import * as Avatar from '#lib/components/ui/avatar/index.ts';
+  import type { Airline } from '#lib/db/types.ts';
 
   let {
     airline,

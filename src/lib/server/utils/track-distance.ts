@@ -1,6 +1,6 @@
-import { db } from '$lib/db';
-import { measureTrackDistance } from '$lib/track/distance';
-import { flightTrackPayloadSchema } from '$lib/track/schema';
+import { db } from '#lib/db/index.ts';
+import { measureTrackDistance } from '#lib/track/distance.ts';
+import { flightTrackPayloadSchema } from '#lib/track/schema.ts';
 
 /*
  * Measures tracks saved before track distances were stored. It runs in the

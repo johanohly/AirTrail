@@ -1,4 +1,4 @@
-import { toUserDto } from '$lib/api/v1/dto';
+import { toUserDto } from '#lib/api/v1/dto.ts';
 import { effectiveApiPermissions } from '../access';
 import type { ApiPrincipal } from '../principal';
 

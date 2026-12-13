@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { FlightReasons } from '$lib/db/types';
-import { toTitleCase } from '$lib/utils/string';
+import { FlightReasons } from '#lib/db/types.ts';
+import { toTitleCase } from '#lib/utils/string.ts';
 
 export type BuiltinFlightReason = (typeof FlightReasons)[number];
 

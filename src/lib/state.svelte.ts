@@ -2,19 +2,22 @@ import {
   normalizeRoute,
   routeMatchesEndpoints,
   type Route,
-} from '$lib/components/flight-filters/types';
-import type { ClientAppConfig, FullAppConfig } from '$lib/server/utils/config';
-import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '$lib/flight-scope';
+} from '#lib/components/flight-filters/types.ts';
+import type {
+  ClientAppConfig,
+  FullAppConfig,
+} from '#lib/server/utils/config.ts';
+import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight-scope.ts';
 import {
   readFlightTimeView,
   writeFlightTimeView,
   type FlightTimeView,
-} from '$lib/flight-time-view';
+} from '#lib/flight-time-view.ts';
 import {
   mapPreferences,
   type RouteDisplayMode,
-} from '$lib/map/map-preferences.svelte';
-import type { DeepBoolean } from '$lib/utils';
+} from '#lib/map/map-preferences.svelte.ts';
+import type { DeepBoolean } from '#lib/utils/index.ts';
 
 export const flightAddedState = $state({
   added: false,

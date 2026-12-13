@@ -1,11 +1,14 @@
-import type { DatabaseConnection } from '$lib/db/types';
+import type { DatabaseConnection } from '#lib/db/types.ts';
 import type { Transaction } from 'kysely';
 
-import { db } from '$lib/db';
-import type { DB } from '$lib/db/schema';
-import type { Permission } from '$lib/authorization/permissions';
-import { isPermission } from '$lib/authorization/permissions';
-import { DEMO_DENIED_PERMISSIONS, isPublicDemo } from '$lib/server/demo/mode';
+import { db } from '#lib/db/index.ts';
+import type { DB } from '#lib/db/schema';
+import type { Permission } from '#lib/authorization/permissions.ts';
+import { isPermission } from '#lib/authorization/permissions.ts';
+import {
+  DEMO_DENIED_PERMISSIONS,
+  isPublicDemo,
+} from '#lib/server/demo/mode.ts';
 
 export type AuthorizationContext = {
   userId: string;

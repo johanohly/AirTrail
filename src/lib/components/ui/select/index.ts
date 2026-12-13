@@ -6,7 +6,7 @@ import ScrollUpButton from './select-scroll-up-button.svelte';
 import Separator from './select-separator.svelte';
 import Trigger from './select-trigger.svelte';
 
-import { Select as SelectPrimitive } from '$lib/primitives';
+import { Select as SelectPrimitive } from '#lib/primitives/index.ts';
 
 const Root = SelectPrimitive.Root;
 const Group = SelectPrimitive.Group;

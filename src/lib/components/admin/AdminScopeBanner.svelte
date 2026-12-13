@@ -2,13 +2,13 @@
   import { Info } from '@o7/icon/lucide';
   import { page } from '$app/state';
 
-  import { Button } from '$lib/components/ui/button';
-  import { Label } from '$lib/components/ui/label';
-  import * as Popover from '$lib/components/ui/popover';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
-  import * as Select from '$lib/components/ui/select';
-  import type { FlightScope } from '$lib/flight-scope';
-  import { flightScopeState, setFlightScope } from '$lib/state.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import type { FlightScope } from '#lib/flight-scope.ts';
+  import { flightScopeState, setFlightScope } from '#lib/state.svelte.ts';
 
   const users = $derived(page.data.users);
   const selectedUserId = $derived(

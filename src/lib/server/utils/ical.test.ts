@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import type { Airline, Airport, Aircraft, Flight } from '$lib/db/types';
+import type { Airline, Airport, Aircraft, Flight } from '#lib/db/types.ts';
 
 import {
   airportLabel,

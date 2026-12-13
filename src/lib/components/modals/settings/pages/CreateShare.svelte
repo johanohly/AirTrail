@@ -6,16 +6,16 @@
 
   import ShareFormFields from './ShareFormFields.svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import { shareSchema } from '$lib/zod/share';
-  import { trpc } from '$lib/trpc';
-  import { generateRandomString } from '$lib/utils/string';
+  } from '#lib/components/ui/modal/index.ts';
+  import { shareSchema } from '#lib/zod/share.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { generateRandomString } from '#lib/utils/string.ts';
 
   let open = $state(false);
 

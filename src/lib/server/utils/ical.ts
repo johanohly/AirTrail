@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { TZDate } from '@date-fns/tz';
 
-import type { Flight } from '$lib/db/types';
+import type { Flight } from '#lib/db/types.ts';
 
 /**
  * Options controlling the generated feed.

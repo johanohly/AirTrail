@@ -15,11 +15,11 @@
   import UpdateFromSource from './UpdateFromSource.svelte';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { Card } from '$lib/components/ui/card';
-  import { CardContent } from '$lib/components/ui/card/index.js';
-  import type { Airport } from '$lib/db/types';
-  import { api, trpc } from '$lib/trpc';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { CardContent } from '#lib/components/ui/card/index.js';
+  import type { Airport } from '#lib/db/types.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
 
   let numAirports: number | null = $state(null);
   let customAirports: Airport[] = $state([]);

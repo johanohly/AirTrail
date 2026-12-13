@@ -1,18 +1,15 @@
 import { Callout } from "fumadocs-ui/components/callout";
 import defaultMdxComponents from "fumadocs-ui/mdx";
-import { type Jsx, toJsxRuntime } from "hast-util-to-jsx-runtime";
+import type { Jsx } from "hast-util-to-jsx-runtime";
+import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import { ExternalLink, ShieldAlert, Tag } from "lucide-react";
 import type { CSSProperties, JSX, ReactNode } from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { remark } from "remark";
 import remarkRehype from "remark-rehype";
 import { z } from "zod";
-
-import {
-  type GitHubAlertType,
-  processReleaseBody,
-  remarkGitHubAlerts,
-} from "@/lib/changelog";
+import type { GitHubAlertType } from "@/lib/changelog";
+import { processReleaseBody, remarkGitHubAlerts } from "@/lib/changelog";
 
 const REPO = "johanohly/AirTrail";
 

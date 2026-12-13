@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { closeMapDetails, mapDetailsState } from '$lib/state.svelte';
+  import { closeMapDetails, mapDetailsState } from '#lib/state.svelte.ts';
 
   import MapDetailsFrame from './MapDetailsFrame.svelte';
   import RouteDetailsActions from './RouteDetailsActions.svelte';

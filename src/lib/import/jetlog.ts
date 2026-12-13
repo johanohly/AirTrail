@@ -3,18 +3,21 @@ import { addDays, differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { distanceBetween, parseCsv } from '$lib/utils';
-import { getAircraftByIcao } from '$lib/utils/data/aircraft';
-import { getAirlineByIata, getAirlineByIcao } from '$lib/utils/data/airlines';
-import { getAirportByIcao } from '$lib/utils/data/airports/cache';
+import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { distanceBetween, parseCsv } from '#lib/utils/index.ts';
+import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
+import {
+  getAirlineByIata,
+  getAirlineByIcao,
+} from '#lib/utils/data/airlines.ts';
+import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
 import {
   estimateFlightDuration,
   parseLocalISO,
   toUtc,
-} from '$lib/utils/datetime';
-import type { BuiltinFlightReason } from '$lib/utils/flight-reasons';
+} from '#lib/utils/datetime/index.ts';
+import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -149,16 +152,15 @@ export const processJetLogFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      if (!unknownAirports[row.origin]) unknownAirports[row.origin] = [];
+      unknownAirports[row.origin] ??= [];
       unknownAirports[row.origin]!.push(flightIndex);
     }
     if (!to) {
-      if (!unknownAirports[row.destination])
-        unknownAirports[row.destination] = [];
+      unknownAirports[row.destination] ??= [];
       unknownAirports[row.destination]!.push(flightIndex);
     }
     if (!airline && airlineCode) {
-      if (!unknownAirlines[airlineCode]) unknownAirlines[airlineCode] = [];
+      unknownAirlines[airlineCode] ??= [];
       unknownAirlines[airlineCode]!.push(flightIndex);
     }
 

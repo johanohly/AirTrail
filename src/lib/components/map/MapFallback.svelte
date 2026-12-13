@@ -2,8 +2,8 @@
   import { HeartCrack } from '@o7/icon/lucide';
   import { onMount } from 'svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import type { FlightData } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
 
   let {
     flights,
@@ -67,10 +67,11 @@
           class="size-12 fill-destructive"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 640 640"
-          ><!--!Font Awesome Pro v7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2026 Fonticons, Inc.--><path
-            d="M352 384L224 272L304 192L240.7 103.3C226.8 98.5 212.1 96 197.1 96C123.6 96 64 155.6 64 229.1C64 365.9 217.5 489.3 320 560C422.5 489.3 576 365.9 576 229.1C576 155.6 516.4 96 442.9 96C414.1 96 386.6 105.3 364 121.9L384 192L288 272L352 384z"
-          /></svg
         >
+          <!--!Font Awesome Pro v7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2026 Fonticons, Inc.--><path
+            d="M352 384L224 272L304 192L240.7 103.3C226.8 98.5 212.1 96 197.1 96C123.6 96 64 155.6 64 229.1C64 365.9 217.5 489.3 320 560C422.5 489.3 576 365.9 576 229.1C576 155.6 516.4 96 442.9 96C414.1 96 386.6 105.3 364 121.9L384 192L288 272L352 384z"
+          />
+        </svg>
         <h2>We couldn't show the map</h2>
       </div>
       <p>

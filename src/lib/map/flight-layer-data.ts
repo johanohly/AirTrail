@@ -1,13 +1,13 @@
 import {
   routeMatchesEndpoints,
   type Route,
-} from '$lib/components/flight-filters/types';
+} from '#lib/components/flight-filters/types.ts';
 import {
   toFlightTrackSamples,
   type FlightTrackRow,
   type FlightTrackSample,
-} from '$lib/track/schema';
-import type { prepareFlightArcData, FlightData } from '$lib/utils';
+} from '#lib/track/schema.ts';
+import type { prepareFlightArcData, FlightData } from '#lib/utils/index.ts';
 
 import type { FitShape } from './fit-geometry';
 

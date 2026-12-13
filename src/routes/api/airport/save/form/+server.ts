@@ -3,10 +3,10 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { validateAndSaveAirport } from '$lib/server/utils/airport';
-import { handleErrorActionResult } from '$lib/utils/forms';
-import { airportFormDefaults, airportSchema } from '$lib/zod/airport';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { validateAndSaveAirport } from '#lib/server/utils/airport.ts';
+import { handleErrorActionResult } from '#lib/utils/forms.ts';
+import { airportFormDefaults, airportSchema } from '#lib/zod/airport.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const formData = await request.formData();

@@ -1,9 +1,9 @@
 import type { Snippet } from "svelte";
 import type { ReadableBox } from "svelte-toolbelt";
 import type { Align, Boundary, Side } from "./use-floating-layer.svelte.js";
-import type { Arrayable } from "$lib/primitives/internal/types.js";
-import type { Direction, StyleProperties } from "$lib/primitives/shared/index.js";
-import type { Measurable } from "$lib/primitives/internal/floating-svelte/types.js";
+import type { Arrayable } from "#lib/primitives/internal/types.js";
+import type { Direction, StyleProperties } from "#lib/primitives/shared/index.js";
+import type { Measurable } from "#lib/primitives/internal/floating-svelte/types.js";
 
 export type FloatingLayerContentProps = {
 	/**

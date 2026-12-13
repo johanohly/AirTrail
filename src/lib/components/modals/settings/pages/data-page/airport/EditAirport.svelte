@@ -4,18 +4,18 @@
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
-  import AirportFormFields from '$lib/components/modals/settings/pages/data-page/airport/AirportFormFields.svelte';
-  import { Button } from '$lib/components/ui/button';
+  import AirportFormFields from '#lib/components/modals/settings/pages/data-page/airport/AirportFormFields.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
     ModalFooter,
-  } from '$lib/components/ui/modal';
-  import * as Form from '$lib/components/ui/form';
-  import type { Airport } from '$lib/db/types';
-  import { trpc } from '$lib/trpc';
-  import { airportFormDefaults, airportSchema } from '$lib/zod/airport';
+  } from '#lib/components/ui/modal/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import type { Airport } from '#lib/db/types.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { airportFormDefaults, airportSchema } from '#lib/zod/airport.ts';
 
   let {
     airport,

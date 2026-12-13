@@ -1,7 +1,7 @@
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 
-import { API_OPERATIONS, type ApiOperationId } from '$lib/api/v1/operations';
-import { protectedResourceUrl } from '$lib/api/v1/resources';
+import { API_OPERATIONS, type ApiOperationId } from '#lib/api/v1/operations.ts';
+import { protectedResourceUrl } from '#lib/api/v1/resources.ts';
 import { requireOperation } from './access';
 import { apiV1Unauthorized } from './errors';
 import { authenticateApiPrincipal, type ApiPrincipal } from './principal';

@@ -3,23 +3,26 @@ import { addSeconds } from 'date-fns';
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '$lib/db/types';
-import { getAirlineMappingKey } from '$lib/import/airline-mapping';
-import type { PlatformOptions } from '$lib/import/model';
-import { parseCsv } from '$lib/utils';
-import { parseCsvLine } from '$lib/utils/csv';
-import { getAircraftByIcao, getAircraftByName } from '$lib/utils/data/aircraft';
+import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { parseCsv } from '#lib/utils/index.ts';
+import { parseCsvLine } from '#lib/utils/csv.ts';
+import {
+  getAircraftByIcao,
+  getAircraftByName,
+} from '#lib/utils/data/aircraft.ts';
 import {
   getAirlineByCodes,
   getAirlineByIata,
   getAirlineByName,
-} from '$lib/utils/data/airlines';
+} from '#lib/utils/data/airlines.ts';
 import {
   getAirportByIata,
   getAirportByIcao,
-} from '$lib/utils/data/airports/cache';
-import { parseLocalISO, toUtc } from '$lib/utils/datetime';
-import type { BuiltinFlightReason } from '$lib/utils/flight-reasons';
+} from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
 
 const OPENFLIGHTS_RAW_BASE_URL =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data';

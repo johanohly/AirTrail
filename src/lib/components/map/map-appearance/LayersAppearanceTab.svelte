@@ -4,16 +4,16 @@
   import AppearanceTile from '../AppearanceTile.svelte';
   import { OPENAIP_GROUP_OPTIONS } from '../map-appearance-options';
 
-  import aptSymbol from '$lib/assets/openaip/symbols/apt-medium.svg';
-  import navaidRoseSymbol from '$lib/assets/openaip/symbols/navaid_rose-medium.svg';
-  import reportingPointSymbol from '$lib/assets/openaip/symbols/reporting_point_compulsory-medium.svg';
-  import { Button } from '$lib/components/ui/button';
-  import { Switch } from '$lib/components/ui/switch';
+  import aptSymbol from '#lib/assets/openaip/symbols/apt-medium.svg';
+  import navaidRoseSymbol from '#lib/assets/openaip/symbols/navaid_rose-medium.svg';
+  import reportingPointSymbol from '#lib/assets/openaip/symbols/reporting_point_compulsory-medium.svg';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
   import {
     mapPreferences,
     toggleOpenAipGroup,
-  } from '$lib/map/map-preferences.svelte';
-  import { cn } from '$lib/utils';
+  } from '#lib/map/map-preferences.svelte.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     openAipConfigured = false,
@@ -129,8 +129,10 @@
                     text-anchor="middle"
                     font-size="9"
                     font-weight="700"
-                    fill="#6d28d9">CTR</text
+                    fill="#6d28d9"
                   >
+                    CTR
+                  </text>
                 </svg>
               {:else if option.value === 'airports'}
                 <img

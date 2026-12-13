@@ -6,10 +6,10 @@
   import { PageHeader } from '.';
   import BasemapSettingsForm from './appearance-page/BasemapSettingsForm.svelte';
 
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { Label } from '$lib/components/ui/label';
-  import * as RadioGroup from '$lib/components/ui/radio-group';
-  import { Separator } from '$lib/components/ui/separator';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
 
   type ColorThemeMode = 'system' | 'light' | 'dark';
 

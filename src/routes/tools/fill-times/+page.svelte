@@ -5,23 +5,23 @@
 
   import type { PageProps } from './$types';
 
-  import { invalidateAll } from '$app/navigation';
-  import { TimeDisplay } from '$lib/components/display';
-  import { Button } from '$lib/components/ui/button';
-  import { Checkbox } from '$lib/components/ui/checkbox';
-  import * as Table from '$lib/components/ui/table';
+  import { refreshAll } from '$app/navigation';
+  import { TimeDisplay } from '#lib/components/display/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+  import * as Table from '#lib/components/ui/table/index.ts';
   import type {
     TrackTimeFill,
     TrackTimeFillSide,
-  } from '$lib/server/utils/track-event-times';
-  import { api } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
-  import { prepareFlightData } from '$lib/utils';
+  } from '#lib/server/utils/track-event-times.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { prepareFlightData } from '#lib/utils/index.ts';
   import {
     formatFlightDate,
     formatTime,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   let { data }: PageProps = $props();
   const prefs = $derived(getPreferences(data.user));
@@ -112,7 +112,7 @@
       toast.error("Couldn't fill times");
     } finally {
       selected.clear();
-      await Promise.all([invalidateAll(), invalidateFlightData()]);
+      await Promise.all([refreshAll(), invalidateFlightData()]);
       filling = false;
     }
   };

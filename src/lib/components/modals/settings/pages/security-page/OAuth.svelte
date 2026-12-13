@@ -2,13 +2,13 @@
   import { LoaderCircle } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import { invalidateAll } from '$app/navigation';
-  import { Confirm } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import type { PageUser } from '$lib/db/types';
-  import { appConfig } from '$lib/state.svelte';
-  import { api } from '$lib/trpc';
-  import { getErrorText } from '$lib/utils/error';
+  import { refreshAll } from '$app/navigation';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import type { PageUser } from '#lib/db/types.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
 
   let { user }: { user: PageUser | null } = $props();
 
@@ -32,7 +32,7 @@
     loading = true;
     try {
       await api.oauth.unlink.mutate();
-      await invalidateAll();
+      await refreshAll();
       toast.info('OAuth unlinked successfully.');
     } catch (err) {
       toast.error(getErrorText(err));

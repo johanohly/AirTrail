@@ -24,7 +24,7 @@ const { airlines } = vi.hoisted(() => ({
   airlines: [] as ReturnType<typeof airline>[],
 }));
 
-vi.mock('$lib/trpc', () => ({
+vi.mock('#lib/trpc/index.ts', () => ({
   api: {
     airline: {
       getByIcao: {

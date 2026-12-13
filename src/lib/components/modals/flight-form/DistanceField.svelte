@@ -2,17 +2,17 @@
   import type { SuperForm } from 'sveltekit-superforms';
 
   import { page } from '$app/state';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { measureTrackDistance } from '$lib/track/distance';
-  import { resolveFlightDistance } from '$lib/utils/flight-distance';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { measureTrackDistance } from '#lib/track/distance.ts';
+  import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
   import {
     convertDistance,
     distanceToKm,
     distanceUnitLabel,
     getPreferences,
-  } from '$lib/utils/preferences';
-  import type { FlightFormData } from '$lib/zod/flight';
+  } from '#lib/utils/preferences/index.ts';
+  import type { FlightFormData } from '#lib/zod/flight.ts';
 
   let {
     form,

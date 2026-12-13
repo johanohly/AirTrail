@@ -1,9 +1,13 @@
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import { authedProcedure, permissionProcedure, router } from '$lib/server/trpc';
-import { getAirport } from '$lib/server/utils/airport';
-import { updateAirports } from '$lib/utils/data/airports/source';
+import { db } from '#lib/db/index.ts';
+import {
+  authedProcedure,
+  permissionProcedure,
+  router,
+} from '#lib/server/trpc.ts';
+import { getAirport } from '#lib/server/utils/airport.ts';
+import { updateAirports } from '#lib/utils/data/airports/source.ts';
 
 export const airportRouter = router({
   get: authedProcedure.input(z.number()).query(async ({ input }) => {

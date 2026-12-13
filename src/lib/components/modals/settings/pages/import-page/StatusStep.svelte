@@ -6,25 +6,25 @@
   import type { ImportFailure } from './';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import AircraftPicker from '$lib/components/form-fields/AircraftPicker.svelte';
-  import AirlinePicker from '$lib/components/form-fields/AirlinePicker.svelte';
-  import AirportPicker from '$lib/components/form-fields/AirportPicker.svelte';
-  import CreateAircraft from '$lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
-  import CreateAirline from '$lib/components/modals/settings/pages/data-page/airline/CreateAirline.svelte';
-  import CreateAirport from '$lib/components/modals/settings/pages/data-page/airport/CreateAirport.svelte';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { ScrollArea } from '$lib/components/ui/scroll-area';
-  import { Separator } from '$lib/components/ui/separator';
-  import type { Airline, Airport, Aircraft } from '$lib/db/types';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import AircraftPicker from '#lib/components/form-fields/AircraftPicker.svelte';
+  import AirlinePicker from '#lib/components/form-fields/AirlinePicker.svelte';
+  import AirportPicker from '#lib/components/form-fields/AirportPicker.svelte';
+  import CreateAircraft from '#lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
+  import CreateAirline from '#lib/components/modals/settings/pages/data-page/airline/CreateAirline.svelte';
+  import CreateAirport from '#lib/components/modals/settings/pages/data-page/airport/CreateAirport.svelte';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import type { Airline, Airport, Aircraft } from '#lib/db/types.ts';
   import {
     createEmptyImportMappings,
     createEmptyImportUnknowns,
     type ImportMappings,
     type ImportUnknowns,
-  } from '$lib/import/model';
-  import { pluralize } from '$lib/utils';
+  } from '#lib/import/model.ts';
+  import { pluralize } from '#lib/utils/index.ts';
 
   let {
     importedCount = 0,

@@ -10,12 +10,12 @@ import type {
 	WithChildNoChildrenSnippetProps,
 	WithChildren,
 	Without,
-} from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveButtonAttributes,
 	BitsPrimitiveDivAttributes,
-} from "$lib/primitives/shared/attributes.js";
-import type { PortalProps } from "$lib/primitives/bits/utilities/portal/index.js";
+} from "#lib/primitives/shared/attributes.js";
+import type { PortalProps } from "#lib/primitives/bits/utilities/portal/index.js";
 
 export type DialogRootPropsWithoutHTML = WithChildren<{
 	/**

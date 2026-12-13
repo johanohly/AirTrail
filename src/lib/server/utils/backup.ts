@@ -1,14 +1,14 @@
-import { BACKUP_SCHEMA_VERSION } from '$lib/backup';
-import { db } from '$lib/db';
-import type { Flight } from '$lib/db/types';
+import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
+import { db } from '#lib/db/index.ts';
+import type { Flight } from '#lib/db/types.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackInput,
-} from '$lib/track/schema';
-import { omit } from '$lib/utils/other';
-import { listFlightsInScope } from '$lib/server/utils/flight';
-import { orderNewestFirst } from '$lib/utils/data/flight-order';
-import type { ResolvedFlightScope } from '$lib/flight-scope';
+} from '#lib/track/schema.ts';
+import { omit } from '#lib/utils/other.ts';
+import { listFlightsInScope } from '#lib/server/utils/flight.ts';
+import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
+import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
 
 type CfValueRow = {
   entityId: string;

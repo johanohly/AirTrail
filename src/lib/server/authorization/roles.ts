@@ -1,4 +1,4 @@
-import type { DatabaseConnection } from '$lib/db/types';
+import type { DatabaseConnection } from '#lib/db/types.ts';
 import { generateId } from 'lucia';
 import { sql, type Transaction } from 'kysely';
 
@@ -6,9 +6,9 @@ import {
   isPermission,
   normalizePermissions,
   type Permission,
-} from '$lib/authorization/permissions';
-import { db } from '$lib/db';
-import type { DB } from '$lib/db/schema';
+} from '#lib/authorization/permissions.ts';
+import { db } from '#lib/db/index.ts';
+import type { DB } from '#lib/db/schema';
 import type { AuthorizationContext } from './context';
 import {
   AuthorizationError,
@@ -16,7 +16,7 @@ import {
   permissionsAreSubset,
   requireLockedPermissions,
 } from './authorize';
-import type { RoleInput } from '$lib/zod/role';
+import type { RoleInput } from '#lib/zod/role.ts';
 
 type RoleOperationErrorKind = 'conflict' | 'invalid' | 'not_found';
 

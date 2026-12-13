@@ -9,12 +9,12 @@
     FLIGHT_TRACK_ALTITUDE_COLOR_STOPS,
     FLIGHT_TRACK_MAX_ALTITUDE_FEET,
     getFlightTrackColor,
-  } from '$lib/map/flight-track-style';
+  } from '#lib/map/flight-track-style.ts';
   import {
     altitudeUnitLabel,
     convertAltitude,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   const mobile = new MediaQuery('(max-width: 767px)');
   const labelAltitudes = [0, 10_000, 20_000, 30_000, 40_000, 51_000];
@@ -65,9 +65,9 @@
           style:background={gradient}
           aria-hidden="true"
         ></span>
-        <span class="text-[10px] font-semibold uppercase tracking-wide"
-          >Altitude</span
-        >
+        <span class="text-[10px] font-semibold uppercase tracking-wide">
+          Altitude
+        </span>
         <ChevronDown
           size={13}
           class="text-muted-foreground transition-transform duration-150 group-open:rotate-180"
@@ -101,8 +101,9 @@
                   ? '-translate-x-full'
                   : '-translate-x-1/2'}"
               style:left={`${(labelAltitudes[index]! / FLIGHT_TRACK_MAX_ALTITUDE_FEET) * 100}%`}
-              >{label}</span
             >
+              {label}
+            </span>
           {/each}
         </div>
         <div

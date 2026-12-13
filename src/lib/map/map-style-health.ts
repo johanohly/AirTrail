@@ -1,5 +1,5 @@
-import { maplibregl } from '$lib/map/maplibre';
-import { registerPmtilesProtocol } from '$lib/map/pmtiles';
+import { maplibregl } from '#lib/map/maplibre.ts';
+import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
 
 const HEALTH_CHECK_TIMEOUT_MS = 15_000;
 

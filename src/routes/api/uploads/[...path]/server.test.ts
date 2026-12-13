@@ -8,9 +8,13 @@ const { env } = vi.hoisted(() => ({
   env: {} as Record<string, string | undefined>,
 }));
 
-vi.mock('$env/dynamic/private', () => ({ env }));
+vi.mock('$app/env/private', () => ({
+  get UPLOAD_LOCATION() {
+    return env.UPLOAD_LOCATION;
+  },
+}));
 
-import { uploadManager } from '$lib/server/utils/uploads';
+import { uploadManager } from '#lib/server/utils/uploads.ts';
 
 const { GET } = await import('./+server');
 

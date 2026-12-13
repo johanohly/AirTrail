@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getLookupDate } from './lookup-date';
 
-import { decomposeToLocal } from '$lib/utils/datetime/parse';
+import { decomposeToLocal } from '#lib/utils/datetime/parse.ts';
 
 const nov14 = '2026-11-14T00:00:00.000Z';
 const nov15 = '2026-11-15T00:00:00.000Z';

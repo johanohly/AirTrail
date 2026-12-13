@@ -6,7 +6,7 @@ import Overlay from './drawer-overlay.svelte';
 import Title from './drawer-title.svelte';
 import Root from './drawer.svelte';
 
-import { Dialog as DialogPrimitive } from '$lib/primitives';
+import { Dialog as DialogPrimitive } from '#lib/primitives/index.ts';
 
 const Trigger = DialogPrimitive.Trigger;
 const Portal = DialogPrimitive.Portal;

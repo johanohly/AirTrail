@@ -2,8 +2,8 @@ import { error, redirect } from '@sveltejs/kit';
 
 import type { RequestHandler } from './$types';
 
-import { lucia } from '$lib/server/auth';
-import { deleteSession } from '$lib/server/utils/auth';
+import { lucia } from '#lib/server/auth.ts';
+import { deleteSession } from '#lib/server/utils/auth.ts';
 
 export const POST: RequestHandler = async (event) => {
   if (!event.locals.session) {

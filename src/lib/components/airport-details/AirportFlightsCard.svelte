@@ -2,12 +2,15 @@
   import { PlaneLanding, PlaneTakeoff } from '@o7/icon/lucide';
 
   import { page } from '$app/state';
-  import { AirlineIcon } from '$lib/components/display';
-  import { sortByDepartureDesc } from '$lib/components/modals/list-flights/flight-list-groups';
-  import { Button } from '$lib/components/ui/button';
-  import { mapDetailsState } from '$lib/state.svelte';
-  import type { FlightData } from '$lib/utils';
-  import { formatFlightDate, getPreferences } from '$lib/utils/preferences';
+  import { AirlineIcon } from '#lib/components/display/index.ts';
+  import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { mapDetailsState } from '#lib/state.svelte.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
+  import {
+    formatFlightDate,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     flights,
@@ -145,8 +148,9 @@
           Show all {items.length}
         </Button>
       {:else}
-        <span class="ml-auto text-xs text-muted-foreground">{items.length}</span
-        >
+        <span class="ml-auto text-xs text-muted-foreground">
+          {items.length}
+        </span>
       {/if}
     </div>
     {#if items.length === 0}

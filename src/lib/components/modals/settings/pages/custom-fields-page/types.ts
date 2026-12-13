@@ -2,8 +2,8 @@ export type {
   EntityType,
   FieldType,
   CustomFieldDefinition as DefinitionItem,
-} from '$lib/utils/custom-fields';
-export { FIELD_TYPE_LABELS } from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
+export { FIELD_TYPE_LABELS } from '#lib/utils/custom-fields.ts';
 
 export type Validation = {
   regex?: string;
@@ -18,7 +18,7 @@ export type EditingState = {
   key: string;
   label: string;
   description: string;
-  fieldType: import('$lib/utils/custom-fields').FieldType;
+  fieldType: import('#lib/utils/custom-fields.ts').FieldType;
   required: boolean;
   active: boolean;
   order: number;

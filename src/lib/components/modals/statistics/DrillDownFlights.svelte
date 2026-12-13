@@ -3,7 +3,7 @@
 
   import FlightCard from '../list-flights/FlightCard.svelte';
 
-  import { pluralize, type FlightData } from '$lib/utils';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
 
   const PREVIEW_LIMIT = 5;
 

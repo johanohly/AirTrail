@@ -1,4 +1,5 @@
-import type { Handle, RequestEvent } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
+import type { RequestEvent } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
 
 // The real `sequence` needs SvelteKit's request store, which only exists
@@ -13,18 +14,18 @@ vi.mock('@sveltejs/kit/hooks', () => ({
       )(event),
 }));
 
-vi.mock('$lib/server/auth', () => ({ lucia: { sessionCookieName: 's' } }));
-vi.mock('$lib/server/authorization/context', () => ({}));
-vi.mock('$lib/server/authorization/oauth-role-mapping-env', () => ({}));
-vi.mock('$lib/server/demo/mode', () => ({ isPublicDemo: () => false }));
-vi.mock('$lib/server/demo/seed', () => ({}));
-vi.mock('$lib/server/utils/airline', () => ({}));
-vi.mock('$lib/server/utils/auth', () => ({}));
-vi.mock('$lib/server/utils/track-distance', () => ({}));
-vi.mock('$lib/server/utils/config', () => ({}));
-vi.mock('$lib/server/utils/sync', () => ({}));
-vi.mock('$lib/server/utils/uploads', () => ({}));
-vi.mock('$lib/utils/data/airports/source', () => ({}));
+vi.mock('#lib/server/auth.ts', () => ({ lucia: { sessionCookieName: 's' } }));
+vi.mock('#lib/server/authorization/context.ts', () => ({}));
+vi.mock('#lib/server/authorization/oauth-role-mapping-env.ts', () => ({}));
+vi.mock('#lib/server/demo/mode.ts', () => ({ isPublicDemo: () => false }));
+vi.mock('#lib/server/demo/seed.ts', () => ({}));
+vi.mock('#lib/server/utils/airline.ts', () => ({}));
+vi.mock('#lib/server/utils/auth.ts', () => ({}));
+vi.mock('#lib/server/utils/track-distance.ts', () => ({}));
+vi.mock('#lib/server/utils/config.ts', () => ({}));
+vi.mock('#lib/server/utils/sync.ts', () => ({}));
+vi.mock('#lib/server/utils/uploads.ts', () => ({}));
+vi.mock('#lib/utils/data/airports/source.ts', () => ({}));
 
 const { handle } = await import('./hooks.server');
 

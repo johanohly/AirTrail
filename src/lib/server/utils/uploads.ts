@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { UPLOAD_LOCATION } from '$app/env/private';
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -33,7 +33,7 @@ class UploadManager {
   #isReady: boolean = false;
 
   async init(): Promise<void> {
-    this.#uploadLocation = env.UPLOAD_LOCATION || null;
+    this.#uploadLocation = UPLOAD_LOCATION || null;
 
     if (!this.#uploadLocation) {
       console.warn('UPLOAD_LOCATION not set. File uploads will be disabled.');

@@ -5,18 +5,18 @@ import { z } from 'zod';
 
 import type { RequestHandler } from './$types';
 
-import { db } from '$lib/db';
-import type { User } from '$lib/db/types';
-import { lucia } from '$lib/server/auth';
-import { postLoginTarget } from '$lib/server/oauth/resume';
-import { usernameFromProfile } from '$lib/server/oauth/username';
+import { db } from '#lib/db/index.ts';
+import type { User } from '#lib/db/types.ts';
+import { lucia } from '#lib/server/auth.ts';
+import { postLoginTarget } from '#lib/server/oauth/resume.ts';
+import { usernameFromProfile } from '#lib/server/oauth/username.ts';
 import {
   resolveOAuthRole,
   updateOAuthManagedUserRole,
-} from '$lib/server/authorization/oauth-role-mapping';
-import { createSession, getUserWithOAuthId } from '$lib/server/utils/auth';
-import { syncOAuthPicture } from '$lib/server/utils/avatar';
-import { appConfig } from '$lib/server/utils/config';
+} from '#lib/server/authorization/oauth-role-mapping.ts';
+import { createSession, getUserWithOAuthId } from '#lib/server/utils/auth.ts';
+import { syncOAuthPicture } from '#lib/server/utils/avatar.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
 import {
   getOAuthProfile,
   OAUTH_CODE_VERIFIER_COOKIE,
@@ -24,12 +24,12 @@ import {
   OAUTH_STATE_COOKIE,
   oauthCookieName,
   oauthLinkBinding,
-} from '$lib/server/utils/oauth';
+} from '#lib/server/utils/oauth.ts';
 import {
   createOAuthLinkToken,
   linkOAuthAccount,
-} from '$lib/server/utils/oauth-link-token';
-import { usernameSchema } from '$lib/zod/user';
+} from '#lib/server/utils/oauth-link-token.ts';
+import { usernameSchema } from '#lib/zod/user.ts';
 
 const CallbackSchema = z.object({
   url: z.string().url(),
@@ -122,13 +122,11 @@ export const POST: RequestHandler = async ({
   }
 
   // Case 2: User is not logged in (user is logging in via OAuth)
-  if (!user) {
-    user = await db
-      .selectFrom('user')
-      .selectAll()
-      .where('oauthId', '=', profile.sub)
-      .executeTakeFirst();
-  }
+  user ??= await db
+    .selectFrom('user')
+    .selectAll()
+    .where('oauthId', '=', profile.sub)
+    .executeTakeFirst();
 
   // Re-evaluate OAuth-managed users on every login when configured. A manual
   // role assignment changes the source to local and is never overwritten.

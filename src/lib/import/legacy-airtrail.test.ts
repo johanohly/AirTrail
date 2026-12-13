@@ -6,15 +6,15 @@ vi.mock('$app/state', () => ({
   page: { data: { user: { id: 'local-user', username: 'john' } } },
 }));
 
-vi.mock('$lib/utils/data/airports/cache', () => ({
+vi.mock('#lib/utils/data/airports/cache.ts', () => ({
   getAirportByIcao: vi.fn(async (icao: string) => ({ id: 1, icao })),
 }));
 
-vi.mock('$lib/utils/data/airlines', () => ({
+vi.mock('#lib/utils/data/airlines.ts', () => ({
   getAirlineByIcao: vi.fn(async (icao: string) => ({ id: 2, icao })),
 }));
 
-vi.mock('$lib/utils/data/aircraft', () => ({
+vi.mock('#lib/utils/data/aircraft.ts', () => ({
   getAircraftByIcao: vi.fn(async (icao: string) => ({ id: 3, icao })),
 }));
 

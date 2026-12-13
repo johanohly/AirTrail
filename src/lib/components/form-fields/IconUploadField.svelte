@@ -2,7 +2,7 @@
   import { ImageUp, LoaderCircle, Trash2 } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import { Button } from '$lib/components/ui/button';
+  import { Button } from '#lib/components/ui/button/index.ts';
 
   const ALLOWED_TYPES = [
     'image/png',

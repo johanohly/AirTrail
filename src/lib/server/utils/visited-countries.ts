@@ -1,6 +1,6 @@
-import { db } from '$lib/db';
-import type { VisitedCountryStatus } from '$lib/db/types';
-import { isKnownCountryCode } from '$lib/utils/data/countries';
+import { db } from '#lib/db/index.ts';
+import type { VisitedCountryStatus } from '#lib/db/types.ts';
+import { isKnownCountryCode } from '#lib/utils/data/countries.ts';
 
 type Status = (typeof VisitedCountryStatus)[number];
 

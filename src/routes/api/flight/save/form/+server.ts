@@ -6,9 +6,9 @@ import type { RequestHandler } from './$types';
 import {
   sessionFlightWriter,
   validateAndSaveFlight,
-} from '$lib/server/utils/flight';
-import { handleErrorActionResult } from '$lib/utils/forms';
-import { flightFormSchema } from '$lib/zod/flight';
+} from '#lib/server/utils/flight.ts';
+import { handleErrorActionResult } from '#lib/utils/forms.ts';
+import { flightFormSchema } from '#lib/zod/flight.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const formData = await request.formData();

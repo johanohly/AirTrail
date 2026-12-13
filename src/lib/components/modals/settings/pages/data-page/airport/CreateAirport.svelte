@@ -6,19 +6,19 @@
 
   import AirportFormFields from './AirportFormFields.svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
     ModalFooter,
-  } from '$lib/components/ui/modal';
+  } from '#lib/components/ui/modal/index.ts';
   import {
     airportSearchCache,
     clearAirportLookupCaches,
-  } from '$lib/utils/data/airports/cache';
-  import { airportFormDefaults, airportSchema } from '$lib/zod/airport';
+  } from '#lib/utils/data/airports/cache.ts';
+  import { airportFormDefaults, airportSchema } from '#lib/zod/airport.ts';
 
   let {
     open = $bindable(false),

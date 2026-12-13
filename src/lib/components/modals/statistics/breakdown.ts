@@ -1,4 +1,4 @@
-import type { Airline, Airport } from '$lib/db/types';
+import type { Airline, Airport } from '#lib/db/types.ts';
 import {
   codeForAirport,
   countryCodesOf,
@@ -7,9 +7,9 @@ import {
   scopedPassengers,
   type FlightChartKey,
   type StatsContext,
-} from '$lib/stats/aggregations';
-import { toTitleCase, type FlightData } from '$lib/utils';
-import { countryFromAlpha2 } from '$lib/utils/data/countries';
+} from '#lib/stats/aggregations.ts';
+import { toTitleCase, type FlightData } from '#lib/utils/index.ts';
+import { countryFromAlpha2 } from '#lib/utils/data/countries.ts';
 
 export type BreakdownDetails = {
   airline?: Airline;

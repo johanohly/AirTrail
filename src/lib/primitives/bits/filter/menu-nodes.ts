@@ -4,7 +4,7 @@ import type {
 	NodeDef,
 	RadioGroupDef,
 	SubmenuDef,
-} from "$lib/primitives/bits/menu-data/types.js";
+} from "#lib/primitives/bits/menu-data/types.js";
 import {
 	booleanFilterOperators,
 	dateFilterOperators,

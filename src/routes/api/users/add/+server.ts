@@ -4,13 +4,16 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { db } from '$lib/db';
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { loadLockedAuthorizationContext } from '$lib/server/authorization/context';
-import { actorCanAssignRole, lockRoles } from '$lib/server/authorization/roles';
-import { createUser, usernameExists } from '$lib/server/utils/auth';
-import { hashArgon2 } from '$lib/server/utils/hash';
-import { addUserSchema } from '$lib/zod/user';
+import { db } from '#lib/db/index.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { loadLockedAuthorizationContext } from '#lib/server/authorization/context.ts';
+import {
+  actorCanAssignRole,
+  lockRoles,
+} from '#lib/server/authorization/roles.ts';
+import { createUser, usernameExists } from '#lib/server/utils/auth.ts';
+import { hashArgon2 } from '#lib/server/utils/hash.ts';
+import { addUserSchema } from '#lib/zod/user.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const form = await superValidate(request, zod(addUserSchema));

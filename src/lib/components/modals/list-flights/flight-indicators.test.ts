@@ -7,8 +7,8 @@ import type {
   Flight,
   FlightCustomFieldValue,
   FlightPassenger,
-} from '$lib/db/types';
-import { prepareFlightData } from '$lib/utils';
+} from '#lib/db/types.ts';
+import { prepareFlightData } from '#lib/utils/index.ts';
 
 const airport = (id: number): Airport =>
   ({ id, tz: 'UTC', lon: 0, lat: 0 }) as Airport;

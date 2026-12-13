@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-import { db } from '$lib/db';
-import { isPublicDemo } from '$lib/server/demo/mode';
-import { authedProcedure, router } from '$lib/server/trpc';
-import { getParsedMetar } from '$lib/server/utils/metar';
+import { db } from '#lib/db/index.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import { authedProcedure, router } from '#lib/server/trpc.ts';
+import { getParsedMetar } from '#lib/server/utils/metar.ts';
 
 export const weatherRouter = router({
   getMetar: authedProcedure

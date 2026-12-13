@@ -9,8 +9,8 @@ import {
 import { watch } from "runed";
 import { on } from "svelte/events";
 import type { PointerHandler, TextSelectionLayerImplProps } from "./types.js";
-import { noop } from "$lib/primitives/internal/noop.js";
-import { isHTMLElement } from "$lib/primitives/internal/is.js";
+import { noop } from "#lib/primitives/internal/noop.js";
+import { isHTMLElement } from "#lib/primitives/internal/is.js";
 
 const noopPointer: PointerHandler = () => {};
 

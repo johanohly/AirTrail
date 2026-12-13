@@ -15,8 +15,8 @@ import {
   type GlobeFitViewport,
 } from './globe-fit';
 
-import type { Airport } from '$lib/db/types';
-import { toUnitVector } from '$lib/track/great-circle';
+import type { Airport } from '#lib/db/types.ts';
+import { toUnitVector } from '#lib/track/great-circle.ts';
 
 const AIRPORTS = {
   CPH: [12.6561, 55.6179],

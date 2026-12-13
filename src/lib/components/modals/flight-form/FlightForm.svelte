@@ -8,12 +8,15 @@
   import FlightTimetable from './FlightTimetable.svelte';
   import PassengerInformation from './PassengerInformation.svelte';
 
-  import { confirmation } from '$lib/components/helpers/confirm';
-  import { AirportField, DateTimeField } from '$lib/components/form-fields';
-  import { mergeTimeWithDate } from '$lib/utils/datetime';
-  import { isSameAirportRoute } from '$lib/utils/flight-distance';
-  import type { FlightFormData } from '$lib/zod/flight';
-  import type { CustomFieldDefinition } from '$lib/utils/custom-fields';
+  import { confirmation } from '#lib/components/helpers/confirm/index.ts';
+  import {
+    AirportField,
+    DateTimeField,
+  } from '#lib/components/form-fields/index.ts';
+  import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
+  import { isSameAirportRoute } from '#lib/utils/flight-distance.ts';
+  import type { FlightFormData } from '#lib/zod/flight.ts';
+  import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
   let {
     form,

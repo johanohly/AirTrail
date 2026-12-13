@@ -1,4 +1,4 @@
-import { MAP_PREFERENCE_DEFINITIONS } from '$lib/map/map-preferences.svelte';
+import { MAP_PREFERENCE_DEFINITIONS } from '#lib/map/map-preferences.svelte.ts';
 
 export const AIRPORT_CIRCLE_OPTIONS =
   MAP_PREFERENCE_DEFINITIONS.airportCircles.options;

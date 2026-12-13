@@ -6,9 +6,9 @@
   import { fly } from 'svelte/transition';
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
-  import * as Form from '$lib/components/ui/form';
-  import { HelpTooltip } from '$lib/components/ui/tooltip/index.js';
-  import type { airportSchema } from '$lib/zod/airport';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.js';
+  import type { airportSchema } from '#lib/zod/airport.ts';
 
   const { form }: { form: SuperForm<Infer<typeof airportSchema>> } = $props();
 

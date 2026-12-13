@@ -19,7 +19,7 @@
 
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import AdminScopeBanner from '$lib/components/admin/AdminScopeBanner.svelte';
+  import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
   import {
     createDefaultFilters,
     hasFlightFilters,
@@ -27,47 +27,47 @@
     perYearFilters,
     selectedFilterYears,
     toggleFilterYear,
-  } from '$lib/components/flight-filters/model';
-  import { Button } from '$lib/components/ui/button';
-  import { Switch } from '$lib/components/ui/switch';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  } from '#lib/components/flight-filters/model.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '$lib/flight-time-view';
+  } from '#lib/flight-time-view.ts';
   import {
     flightScopeState,
     openModalsState,
     setFlightTimeView,
-  } from '$lib/state.svelte';
-  import { Modal } from '$lib/components/ui/modal';
-  import type { ModalHistoryHandle } from '$lib/components/ui/modal/modal-history';
-  import ResponsiveFilters from '$lib/components/flight-filters/ResponsiveFilters.svelte';
-  import TimeViewTabs from '$lib/components/flight-filters/TimeViewTabs.svelte';
-  import type { FlightFilters } from '$lib/components/flight-filters/types';
-  import { type VisitedCountry, wasVisited } from '$lib/db/types';
+  } from '#lib/state.svelte.ts';
+  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import type { ModalHistoryHandle } from '#lib/components/ui/modal/modal-history.ts';
+  import ResponsiveFilters from '#lib/components/flight-filters/ResponsiveFilters.svelte';
+  import TimeViewTabs from '#lib/components/flight-filters/TimeViewTabs.svelte';
+  import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
+  import { type VisitedCountry, wasVisited } from '#lib/db/types.ts';
   import {
     COUNTRY_BAR_CHARTS,
     COUNTRY_CHARTS,
     countriesByContinentDetails,
     type FlightChartKey,
-  } from '$lib/stats/aggregations';
-  import type { PunctualityGroupKey } from '$lib/stats/punctuality';
+  } from '#lib/stats/aggregations.ts';
+  import type { PunctualityGroupKey } from '#lib/stats/punctuality.ts';
   import {
     readIncludeUpcoming,
     writeIncludeUpcoming,
-  } from '$lib/stats/upcoming-storage';
-  import { pluralize, type FlightData } from '$lib/utils';
-  import { isCompletedFlight } from '$lib/utils/data/flight-timeline';
-  import { Duration } from '$lib/utils/datetime';
-  import { round } from '$lib/utils/number';
+  } from '#lib/stats/upcoming-storage.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
+  import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
+  import { round } from '#lib/utils/number.ts';
   import {
     convertDistance,
     distanceUnitLabel,
     getPreferences,
-  } from '$lib/utils/preferences';
-  import { urlForView } from '$lib/view-paths';
+  } from '#lib/utils/preferences/index.ts';
+  import { urlForView } from '#lib/view-paths.ts';
 
   let {
     open = $bindable<boolean>(),
@@ -394,11 +394,7 @@
       <p class="text-sm text-muted-foreground">
         Tracked separately from flights.
       </p>
-      <Button
-        href={resolve('/visited-countries')}
-        variant="secondary"
-        size="sm"
-      >
+      <Button href={resolve('visited-countries')} variant="secondary" size="sm">
         <Plus size={16} />
         Add
       </Button>
@@ -557,7 +553,7 @@
   <NumberFlow value={countriesCount} />
   {#if countriesCount === 0}
     <Button
-      href={resolve('/visited-countries')}
+      href={resolve('visited-countries')}
       variant="secondary"
       size="sm"
       class="ml-1 h-6 px-2 font-medium tracking-normal"

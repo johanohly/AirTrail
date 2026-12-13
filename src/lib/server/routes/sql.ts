@@ -2,9 +2,9 @@ import { z } from 'zod';
 
 import { TRPCError } from '@trpc/server';
 
-import { pool } from '$lib/db';
-import { isPublicDemo } from '$lib/server/demo/mode';
-import { permissionProcedure, router } from '$lib/server/trpc';
+import { pool } from '#lib/db/index.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
+import { permissionProcedure, router } from '#lib/server/trpc.ts';
 
 export const sqlRouter = router({
   execute: permissionProcedure('tools.sql.execute')

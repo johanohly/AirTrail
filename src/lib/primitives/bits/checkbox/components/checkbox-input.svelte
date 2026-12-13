@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { CheckboxInputState } from "../checkbox.svelte.js";
-	import HiddenInput from "$lib/primitives/bits/utilities/hidden-input.svelte";
+	import HiddenInput from "#lib/primitives/bits/utilities/hidden-input.svelte";
 
 	const inputState = CheckboxInputState.create();
 </script>

@@ -1,4 +1,4 @@
-import type { Direction } from "$lib/primitives/shared/index.js";
+import type { Direction } from "#lib/primitives/shared/index.js";
 
 type ArrowKeyOptions = "horizontal" | "vertical" | "both";
 

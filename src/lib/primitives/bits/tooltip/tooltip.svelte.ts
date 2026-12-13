@@ -9,17 +9,17 @@ import {
 } from "svelte-toolbelt";
 import { on } from "svelte/events";
 import { Context, watch } from "runed";
-import { isElement, isFocusVisible } from "$lib/primitives/internal/is.js";
+import { isElement, isFocusVisible } from "#lib/primitives/internal/is.js";
 import {
 	createBitsAttrs,
 	boolToEmptyStrOrUndef,
 	getDataTransitionAttrs,
-} from "$lib/primitives/internal/attrs.js";
-import type { OnChangeFn, RefAttachment, WithRefOpts } from "$lib/primitives/internal/types.js";
+} from "#lib/primitives/internal/attrs.js";
+import type { OnChangeFn, RefAttachment, WithRefOpts } from "#lib/primitives/internal/types.js";
 import type { FocusEventHandler, MouseEventHandler, PointerEventHandler } from "svelte/elements";
-import { TimeoutFn } from "$lib/primitives/internal/timeout-fn.js";
-import { SafePolygon } from "$lib/primitives/internal/safe-polygon.svelte.js";
-import { PresenceManager } from "$lib/primitives/internal/presence-manager.svelte.js";
+import { TimeoutFn } from "#lib/primitives/internal/timeout-fn.js";
+import { SafePolygon } from "#lib/primitives/internal/safe-polygon.svelte.js";
+import { PresenceManager } from "#lib/primitives/internal/presence-manager.svelte.js";
 
 export const tooltipAttrs = createBitsAttrs({
 	component: "tooltip",

@@ -2,7 +2,7 @@
   /* eslint svelte/no-at-html-tags: 0 */
   import type { Snippet } from 'svelte';
 
-  import { Separator } from '$lib/components/ui/separator';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
 
   let {
     title,

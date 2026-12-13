@@ -2,7 +2,7 @@ import { TZDate } from '@date-fns/tz';
 import { describe, expect, it } from 'vitest';
 
 import { isCompletedFlight } from './flight-timeline';
-import type { Airport, Flight } from '$lib/db/types';
+import type { Airport, Flight } from '#lib/db/types.ts';
 
 const airport = (tz: string) => ({ tz }) as Airport;
 

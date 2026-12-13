@@ -1,4 +1,4 @@
-import { Duration } from '$lib/utils/datetime';
+import { Duration } from '#lib/utils/datetime/index.ts';
 
 const formatter = new Intl.NumberFormat();
 

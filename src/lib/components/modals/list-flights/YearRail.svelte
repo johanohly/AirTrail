@@ -2,9 +2,9 @@
   import { describeListYear, formatListYear } from './flight-list-groups';
   import type { YearMark } from './flight-list-years.svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Tooltip from '$lib/components/ui/tooltip';
-  import { cn } from '$lib/utils';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     years,

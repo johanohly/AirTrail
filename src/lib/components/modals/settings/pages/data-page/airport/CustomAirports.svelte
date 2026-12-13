@@ -6,14 +6,14 @@
   import CreateAirport from './CreateAirport.svelte';
   import EditAirport from './EditAirport.svelte';
 
-  import { Confirm } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Collapsible } from '$lib/components/ui/collapsible';
-  import type { Airport } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { Input } from '$lib/components/ui/input';
-  import CreateAircraft from '$lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Collapsible } from '#lib/components/ui/collapsible/index.ts';
+  import type { Airport } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import CreateAircraft from '#lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
 
   const {
     airports = $bindable([]),

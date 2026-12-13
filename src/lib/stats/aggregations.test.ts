@@ -15,8 +15,8 @@ import {
   toBreakdown,
 } from './aggregations';
 
-import { COUNTRIES } from '$lib/data/countries';
-import type { FlightData } from '$lib/utils';
+import { COUNTRIES } from '#lib/data/countries.ts';
+import type { FlightData } from '#lib/utils/index.ts';
 
 describe('country statistics', () => {
   const visitedKosovo = [

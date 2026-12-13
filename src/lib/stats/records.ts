@@ -1,5 +1,5 @@
-import type { Airport } from '$lib/db/types';
-import type { FlightData } from '$lib/utils';
+import type { Airport } from '#lib/db/types.ts';
+import type { FlightData } from '#lib/utils/index.ts';
 
 type RecordHolder = {
   flight: FlightData;

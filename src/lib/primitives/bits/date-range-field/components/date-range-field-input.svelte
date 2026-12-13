@@ -2,8 +2,8 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { DateRangeFieldInputProps } from "../types.js";
 	import { DateRangeFieldInputState } from "../date-range-field.svelte.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import DateFieldHiddenInput from "$lib/primitives/bits/date-field/components/date-field-hidden-input.svelte";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import DateFieldHiddenInput from "#lib/primitives/bits/date-field/components/date-field-hidden-input.svelte";
 
 	const uid = $props.id();
 

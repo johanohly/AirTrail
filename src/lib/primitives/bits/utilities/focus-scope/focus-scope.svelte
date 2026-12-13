@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { boxWith } from "svelte-toolbelt";
 	import type { FocusScopeImplProps } from "./types.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
 	import { FocusScope } from "./focus-scope.svelte.js";
 
 	let {

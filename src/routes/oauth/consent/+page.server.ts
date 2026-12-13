@@ -1,15 +1,15 @@
 import { error, redirect, type Cookies } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { db } from '$lib/db';
-import { protectedResourceKey } from '$lib/api/v1/resources';
+import { db } from '#lib/db/index.ts';
+import { protectedResourceKey } from '#lib/api/v1/resources.ts';
 import {
   grantableScopes,
   grantableSubset,
   parseScopes,
-} from '$lib/api/v1/scopes';
-import { oauthRedirectError } from '$lib/server/oauth/http';
-import { OAUTH_REQUEST_COOKIE } from '$lib/server/oauth/resume';
-import { issueAuthorizationCode } from '$lib/server/oauth/server';
+} from '#lib/api/v1/scopes.ts';
+import { oauthRedirectError } from '#lib/server/oauth/http.ts';
+import { OAUTH_REQUEST_COOKIE } from '#lib/server/oauth/resume.ts';
+import { issueAuthorizationCode } from '#lib/server/oauth/server.ts';
 
 const EXPIRED =
   'This authorization request has expired. Return to the app and try again.';
@@ -103,6 +103,7 @@ export const actions: Actions = {
           description,
           authRequest.state,
         ),
+        { external: true },
       );
 
     if (decision !== 'approve')
@@ -126,6 +127,6 @@ export const actions: Actions = {
     const target = new URL(authRequest.redirectUri);
     target.searchParams.set('code', code);
     if (authRequest.state) target.searchParams.set('state', authRequest.state);
-    throw redirect(303, target.href);
+    throw redirect(303, target.href, { external: true });
   },
 };

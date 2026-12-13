@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 
-import { PassengerResolutionError } from '$lib/db/queries';
-import { AuthorizationError } from '$lib/server/authorization/authorize';
-import { RoleOperationError } from '$lib/server/authorization/roles';
-import { CustomFieldValidationError } from '$lib/server/utils/custom-fields';
+import { PassengerResolutionError } from '#lib/db/queries.ts';
+import { AuthorizationError } from '#lib/server/authorization/authorize.ts';
+import { RoleOperationError } from '#lib/server/authorization/roles.ts';
+import { CustomFieldValidationError } from '#lib/server/utils/custom-fields.ts';
 import {
   ApiOperationError,
   apiV1Error,

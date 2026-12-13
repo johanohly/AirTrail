@@ -1,5 +1,5 @@
 <script lang="ts">
-	import HiddenInput from "$lib/primitives/bits/utilities/hidden-input.svelte";
+	import HiddenInput from "#lib/primitives/bits/utilities/hidden-input.svelte";
 	import { SwitchInputState } from "../switch.svelte.js";
 
 	const inputState = SwitchInputState.create();

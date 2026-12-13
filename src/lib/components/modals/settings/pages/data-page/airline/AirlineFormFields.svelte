@@ -2,11 +2,11 @@
   import { Info } from '@o7/icon/lucide';
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
-  import * as Alert from '$lib/components/ui/alert';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import type { airlineSchema } from '$lib/zod/airline';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import type { airlineSchema } from '#lib/zod/airline.ts';
 
   const { form }: { form: SuperForm<Infer<typeof airlineSchema>> } = $props();
 

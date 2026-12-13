@@ -1,6 +1,6 @@
 import type { FlightTrackPayload } from './schema';
 
-import { distanceBetween } from '$lib/utils/distance';
+import { distanceBetween } from '#lib/utils/distance.ts';
 
 /*
  * The length of a flight track, in km, for the flight's distance.

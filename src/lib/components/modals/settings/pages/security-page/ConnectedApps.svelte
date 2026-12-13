@@ -1,12 +1,12 @@
 <script lang="ts">
   import { X } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
-  import { api } from '$lib/trpc';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { Collapsible } from '$lib/components/ui/collapsible';
-  import { Confirm } from '$lib/components/helpers';
-  import { accessSummary } from '$lib/authorization/access-presentation';
+  import { api } from '#lib/trpc/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { Collapsible } from '#lib/components/ui/collapsible/index.ts';
+  import { Confirm } from '#lib/components/helpers/index.ts';
+  import { accessSummary } from '#lib/authorization/access-presentation.ts';
 
   type ConnectedApp = Awaited<
     ReturnType<typeof api.user.listConnectedApps.query>
@@ -55,8 +55,10 @@
             variant="outline"
             size="icon"
             {...props}
-            title="Revoke access"><X size={16} /></Button
-          >{/snippet}
+            title="Revoke access"
+          >
+            <X size={16} />
+          </Button>{/snippet}
       </Confirm>
     </Card>
   {:else}

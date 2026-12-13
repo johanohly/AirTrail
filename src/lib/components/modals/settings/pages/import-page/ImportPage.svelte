@@ -13,11 +13,11 @@
   import type { ImportFailure } from './';
 
   import { page } from '$app/state';
-  import { canRestoreAllFlights } from '$lib/authorization/permissions';
-  import * as Alert from '$lib/components/ui/alert';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { processFile } from '$lib/import';
+  import { canRestoreAllFlights } from '#lib/authorization/permissions.ts';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { processFile } from '#lib/import/index.ts';
   import {
     createEmptyImportMappings,
     createEmptyImportUnknowns,
@@ -27,13 +27,13 @@
     type ImportMappings,
     type ImportUnknowns,
     type IndexedFlight,
-  } from '$lib/import/model';
-  import { platforms, type Platform } from '$lib/import/platforms';
-  import { flightAddedState } from '$lib/state.svelte';
-  import { trpc } from '$lib/trpc';
-  import { invalidateFlightData } from '$lib/trpc/invalidation';
-  import { cn, pluralize } from '$lib/utils';
-  import { getErrorText } from '$lib/utils/error';
+  } from '#lib/import/model.ts';
+  import { platforms, type Platform } from '#lib/import/platforms.ts';
+  import { flightAddedState } from '#lib/state.svelte.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { cn, pluralize } from '#lib/utils/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
 
@@ -379,8 +379,10 @@
       Import your data from another platform. Learn more about the platforms <a
         href="https://airtrail.johan.ohly.dk/docs/features/import"
         target="_blank"
-        class="text-blue-500 underline">in the documentation</a
-      >.
+        class="text-blue-500 underline"
+      >
+        in the documentation
+      </a>.
     </p>
   {/snippet}
 
@@ -440,9 +442,10 @@
         <Alert.Description>
           While logged in to your Miles & More account in your browser, open <span
             class="font-mono text-xs break-all"
-            >https://api.travelid.lufthansa.com/flightstats/v3/me/segmentList?departureDateRange=10000%20months&size=10000&page=0</span
-          > and save the response as a JSON file. Fare class and aircraft type are
-          matched on a best-effort basis and should be double-checked after import.
+          >
+            https://api.travelid.lufthansa.com/flightstats/v3/me/segmentList?departureDateRange=10000%20months&size=10000&page=0
+          </span> and save the response as a JSON file. Fare class and aircraft type
+          are matched on a best-effort basis and should be double-checked after import.
         </Alert.Description>
       </Alert.Root>
     {/if}

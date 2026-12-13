@@ -2,8 +2,8 @@
 	import { boxWith } from "svelte-toolbelt";
 	import type { PopoverRootProps } from "../types.js";
 	import { PopoverRootState } from "../popover.svelte.js";
-	import FloatingLayer from "$lib/primitives/bits/utilities/floating-layer/components/floating-layer.svelte";
-	import { noop } from "$lib/primitives/internal/noop.js";
+	import FloatingLayer from "#lib/primitives/bits/utilities/floating-layer/components/floating-layer.svelte";
+	import { noop } from "#lib/primitives/internal/noop.js";
 
 	let {
 		open = $bindable(false),

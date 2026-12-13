@@ -1,12 +1,12 @@
 import { layers, namedFlavor } from '@protomaps/basemaps';
 import { z } from 'zod';
 
-import type { MapProvider, MapTheme } from '$lib/map/basemap';
+import type { MapProvider, MapTheme } from '#lib/map/basemap.ts';
 import type {
   AirportStyleFonts,
   AirportStyleProvider,
-} from '$lib/map/airport-style';
-import type { MapConfig } from '$lib/zod/config';
+} from '#lib/map/airport-style.ts';
+import type { MapConfig } from '#lib/zod/config.ts';
 
 const OPENFREEMAP_STYLE_URLS = {
   light: 'https://tiles.openfreemap.org/styles/positron',

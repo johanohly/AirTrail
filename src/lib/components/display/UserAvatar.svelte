@@ -3,8 +3,8 @@
   import type { HTMLCanvasAttributes } from 'svelte/elements';
 
   import { page } from '$app/state';
-  import { cn } from '$lib/utils';
-  import { avatarUrl } from '$lib/utils/avatar';
+  import { cn } from '#lib/utils/index.ts';
+  import { avatarUrl } from '#lib/utils/avatar.ts';
 
   type UserAvatarProps = Omit<HTMLCanvasAttributes, 'height' | 'width'> & {
     username?: string | null;

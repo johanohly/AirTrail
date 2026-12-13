@@ -11,8 +11,8 @@ import {
   updateShare,
   deleteShare,
   getPublicShareData,
-} from '$lib/server/utils/share';
-import { canShareOwnFlights } from '$lib/server/authorization/flight';
+} from '#lib/server/utils/share.ts';
+import { canShareOwnFlights } from '#lib/server/authorization/flight.ts';
 
 const requireSharePermission = (
   authorization: Parameters<typeof canShareOwnFlights>[0],

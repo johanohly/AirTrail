@@ -4,9 +4,9 @@ import type { RequestHandler } from './$types';
 import {
   cleanupExpiredOAuthRecords,
   createClient,
-} from '$lib/server/oauth/server';
-import { oauthError, oauthRateLimit } from '$lib/server/oauth/http';
-import { RATE_LIMITS } from '$lib/server/security/rate-limit';
+} from '#lib/server/oauth/server.ts';
+import { oauthError, oauthRateLimit } from '#lib/server/oauth/http.ts';
+import { RATE_LIMITS } from '#lib/server/security/rate-limit.ts';
 
 const registrationSchema = z.object({
   client_name: z.string().trim().min(1).max(100),

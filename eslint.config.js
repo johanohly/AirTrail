@@ -88,7 +88,7 @@ export default ts.config(
           paths: [
             {
               name: 'bits-ui',
-              message: "Import the vendored copy from '$lib/primitives'.",
+              message: "Import the vendored copy from '#lib/primitives/index.ts'.",
             },
           ],
         },

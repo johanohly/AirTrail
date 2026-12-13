@@ -3,8 +3,8 @@
   import type { Snippet } from 'svelte';
   import { Motion } from 'svelte-motion';
 
-  import * as Tooltip from '$lib/components/ui/tooltip';
-  import { cn } from '$lib/utils';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     items,

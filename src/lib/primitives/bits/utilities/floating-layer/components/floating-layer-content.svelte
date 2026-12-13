@@ -2,7 +2,7 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import { FloatingContentState } from "../use-floating-layer.svelte.js";
 	import type { ContentImplProps } from "./index.js";
-	import { useId } from "$lib/primitives/internal/use-id.js";
+	import { useId } from "#lib/primitives/internal/use-id.js";
 
 	let {
 		content,

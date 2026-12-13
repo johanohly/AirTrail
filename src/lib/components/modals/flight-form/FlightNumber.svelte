@@ -12,18 +12,18 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
-  import { Input } from '$lib/components/ui/input';
-  import { HelpTooltip } from '$lib/components/ui/tooltip';
-  import { appConfig } from '$lib/state.svelte';
-  import { api } from '$lib/trpc';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import { Input } from '#lib/components/ui/input/index.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { appConfig } from '#lib/state.svelte.ts';
+  import { api } from '#lib/trpc/index.ts';
   import {
     formatDate,
     formatTime,
     getPreferences,
-  } from '$lib/utils/preferences';
-  import type { flightSchema } from '$lib/zod/flight';
+  } from '#lib/utils/preferences/index.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
@@ -313,8 +313,10 @@
             {#snippet content()}
               For more detailed results, configure the <a
                 href="https://airtrail.johan.ohly.dk/docs/integrations/aerodatabox"
-                target="_blank">AeroDataBox integration.</a
+                target="_blank"
               >
+                AeroDataBox integration.
+              </a>
             {/snippet}
           </HelpTooltip>
         {/if}
@@ -335,7 +337,8 @@
           disabled={!$formData.flightNumber || isSearching || isApplying}
           variant="secondary"
           class="h-full"
-          >{isSearching ? 'Searching...' : 'Search'}
+        >
+          {isSearching ? 'Searching...' : 'Search'}
         </Button>
       </div>
     {/snippet}
@@ -353,8 +356,10 @@
         variant="ghost"
         size="sm"
         onclick={clearResults}
-        disabled={isApplying}>Clear</Button
+        disabled={isApplying}
       >
+        Clear
+      </Button>
     </div>
 
     <div class="space-y-1.5">

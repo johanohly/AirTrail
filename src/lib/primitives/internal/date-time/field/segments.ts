@@ -1,6 +1,6 @@
 import { isAnySegmentPart } from "./helpers.js";
-import { isHTMLElement } from "$lib/primitives/internal/is.js";
-import { kbd } from "$lib/primitives/internal/kbd.js";
+import { isHTMLElement } from "#lib/primitives/internal/is.js";
+import { kbd } from "#lib/primitives/internal/kbd.js";
 
 /**
  * Handles segment navigation based on the provided keyboard event and field ID.

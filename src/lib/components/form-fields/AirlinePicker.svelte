@@ -5,11 +5,11 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
-  import { AirlineIcon } from '$lib/components/display';
-  import type { Airline } from '$lib/db/types';
-  import { api } from '$lib/trpc';
-  import { cn, toTitleCase } from '$lib/utils';
-  import { airlineSearchCache } from '$lib/utils/data/airlines';
+  import { AirlineIcon } from '#lib/components/display/index.ts';
+  import type { Airline } from '#lib/db/types.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { cn, toTitleCase } from '#lib/utils/index.ts';
+  import { airlineSearchCache } from '#lib/utils/data/airlines.ts';
 
   let {
     value = $bindable(null),
@@ -176,9 +176,11 @@
             <div class="flex items-center gap-2 overflow-hidden">
               <AirlineIcon {airline} size={compact ? 20 : 36} />
               <div class="flex flex-col overflow-hidden">
-                <span class={cn('truncate', { 'text-sm font-medium': compact })}
-                  >{toTitleCase(airline.name)}</span
+                <span
+                  class={cn('truncate', { 'text-sm font-medium': compact })}
                 >
+                  {toTitleCase(airline.name)}
+                </span>
                 <p
                   class={cn('text-sm text-muted-foreground', {
                     'text-xs': compact,

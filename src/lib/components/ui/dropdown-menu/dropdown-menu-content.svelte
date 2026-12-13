@@ -1,10 +1,10 @@
 <script lang="ts">
   // The filter menu's sheet styles every dropdown, so all menus look alike.
-  import '$lib/components/flight-filters/filter.css';
+  import '#lib/components/flight-filters/filter.css';
 
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
-  import { DropdownMenu as DropdownMenuPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
+  import { DropdownMenu as DropdownMenuPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

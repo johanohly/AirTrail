@@ -34,15 +34,15 @@ vi.mock('$app/state', () => ({
   },
 }));
 
-vi.mock('$lib/utils/data/airports/cache', () => ({
+vi.mock('#lib/utils/data/airports/cache.ts', () => ({
   getAirportByIcao,
 }));
 
-vi.mock('$lib/utils/data/airlines', () => ({
+vi.mock('#lib/utils/data/airlines.ts', () => ({
   getAirlineByCodes,
 }));
 
-vi.mock('$lib/utils/data/aircraft', () => ({
+vi.mock('#lib/utils/data/aircraft.ts', () => ({
   getAircraftByIcao,
 }));
 

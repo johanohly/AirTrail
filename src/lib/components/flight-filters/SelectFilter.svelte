@@ -10,12 +10,12 @@
   import { Calendar } from '@o7/icon/lucide';
   import { Airlines } from '@o7/icon/material';
 
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import * as Command from '$lib/components/ui/command';
-  import * as Popover from '$lib/components/ui/popover';
-  import { Separator } from '$lib/components/ui/separator';
-  import { cn } from '$lib/utils';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Command from '#lib/components/ui/command/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
+  import { cn } from '#lib/utils/index.ts';
   import type { Snippet, SvelteComponent } from 'svelte';
 
   let {

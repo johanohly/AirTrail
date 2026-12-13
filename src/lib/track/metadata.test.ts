@@ -5,7 +5,7 @@ import { findTrackMismatches, type TrackMetadata } from './metadata';
 import { parseTrackCandidates } from './parser';
 import { flightTrackInputSchema } from './schema';
 
-import type { FlightFormData } from '$lib/zod/flight';
+import type { FlightFormData } from '#lib/zod/flight.ts';
 
 beforeAll(() => {
   Object.defineProperty(globalThis, 'DOMParser', { value: DOMParser });

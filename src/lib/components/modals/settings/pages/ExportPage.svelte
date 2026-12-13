@@ -6,21 +6,21 @@
   import { PageHeader } from '.';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import { confirmation } from '$lib/components/helpers';
-  import { Button } from '$lib/components/ui/button';
-  import { Card } from '$lib/components/ui/card';
-  import { CopyInput } from '$lib/components/ui/input';
-  import * as Select from '$lib/components/ui/select';
-  import { Switch } from '$lib/components/ui/switch';
-  import { api, trpc } from '$lib/trpc';
-  import { cn } from '$lib/utils';
-  import { getErrorText } from '$lib/utils/error';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import { confirmation } from '#lib/components/helpers/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Card } from '#lib/components/ui/card/index.ts';
+  import { CopyInput } from '#lib/components/ui/input/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
+  import { Switch } from '#lib/components/ui/switch/index.ts';
+  import { api, trpc } from '#lib/trpc/index.ts';
+  import { cn } from '#lib/utils/index.ts';
+  import { getErrorText } from '#lib/utils/error.ts';
   import {
     REMINDER_OFFSETS,
     type CalendarUpdateInput,
     type ReminderOffset,
-  } from '$lib/zod/calendar';
+  } from '#lib/zod/calendar.ts';
 
   const canExport = $derived(
     hasClientPermission(page.data.authorization, 'flight.export.own'),
@@ -189,8 +189,10 @@
       Export your data. Learn more about the data formats <a
         href="https://airtrail.johan.ohly.dk/docs/features/export#export-formats"
         target="_blank"
-        class="text-blue-500 underline">in the documentation</a
-      >.
+        class="text-blue-500 underline"
+      >
+        in the documentation
+      </a>.
     </p>
   {/snippet}
   <div class="space-y-6">

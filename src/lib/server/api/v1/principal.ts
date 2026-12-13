@@ -1,11 +1,15 @@
-import { db } from '$lib/db';
-import { parseScopes, scopeSetCovers, type ApiScope } from '$lib/api/v1/scopes';
-import { publicUserFields, type User } from '$lib/db/types';
+import { db } from '#lib/db/index.ts';
+import {
+  parseScopes,
+  scopeSetCovers,
+  type ApiScope,
+} from '#lib/api/v1/scopes.ts';
+import { publicUserFields, type User } from '#lib/db/types.ts';
 import {
   loadAuthorizationContext,
   type AuthorizationContext,
-} from '$lib/server/authorization/context';
-import { hashSha256 } from '$lib/server/utils/hash';
+} from '#lib/server/authorization/context.ts';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
 
 export type ApiCredential =
   | {

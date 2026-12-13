@@ -9,9 +9,9 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { appConfig } from '$lib/server/utils/config';
-import { oauthConfigSchema } from '$lib/zod/config';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { oauthConfigSchema } from '#lib/zod/config.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const form = await superValidate(request, zod(oauthConfigSchema));
@@ -74,10 +74,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     ) {
       if (!appConfig.envConfigured?.oauth?.[key as keyof typeof currentConfig])
         continue;
-      return error(500, {
-        message:
-          'This config field is controlled by the .env file and cannot be changed here.',
-      });
+      return error(
+        500,
+        'This config field is controlled by the .env file and cannot be changed here.',
+      );
     }
   }
 

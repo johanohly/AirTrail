@@ -7,7 +7,7 @@ import {
   formatSignedDelay,
   punctualityReport,
 } from './punctuality';
-import type { FlightData } from '$lib/utils';
+import type { FlightData } from '#lib/utils/index.ts';
 
 let nextId = 1;
 

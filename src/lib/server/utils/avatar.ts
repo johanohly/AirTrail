@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import type { Transaction } from 'kysely';
 
-import { env } from '$env/dynamic/private';
-import { db } from '$lib/db';
-import type { DB } from '$lib/db/schema';
-import type { User } from '$lib/db/types';
-import { MAX_FILE_SIZE } from '$lib/server/utils/uploads';
+import { OAUTH_ALLOW_INSECURE_HTTP } from '$app/env/private';
+import { db } from '#lib/db/index.ts';
+import type { DB } from '#lib/db/schema';
+import type { User } from '#lib/db/types.ts';
+import { MAX_FILE_SIZE } from '#lib/server/utils/uploads.ts';
 
 export const AVATAR_SIZE = 256;
 
@@ -126,7 +126,7 @@ const readLimited = async (response: Response, limit: number) => {
 };
 
 const checkPictureUrl = (url: URL) => {
-  const allowHttp = env.OAUTH_ALLOW_INSECURE_HTTP === 'true';
+  const allowHttp = OAUTH_ALLOW_INSECURE_HTTP === 'true';
   if (url.protocol !== 'https:' && !(allowHttp && url.protocol === 'http:')) {
     throw new AvatarError(`Picture URL scheme ${url.protocol} is not allowed`);
   }

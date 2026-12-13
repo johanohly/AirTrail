@@ -21,9 +21,9 @@ vi.mock('$app/state', () => ({
   page: { data: { user: { id: 'user-1' } } },
 }));
 
-vi.mock('$lib/utils/data/airports/cache', () => ({ getAirportByIata }));
+vi.mock('#lib/utils/data/airports/cache.ts', () => ({ getAirportByIata }));
 
-vi.mock('$lib/utils/data/airlines', () => ({
+vi.mock('#lib/utils/data/airlines.ts', () => ({
   getAirlineByIata: vi.fn(),
   getAirlineByIcao: vi.fn(),
 }));

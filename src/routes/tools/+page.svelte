@@ -7,7 +7,7 @@
     canDeduplicateOwnFlights,
     canFillOwnFlightTimes,
     hasClientPermission,
-  } from '$lib/authorization/permissions';
+  } from '#lib/authorization/permissions.ts';
 </script>
 
 <div class="container h-full flex flex-col items-center justify-center gap-2">
@@ -15,7 +15,7 @@
   <div class="flex flex-col md:flex-row gap-2">
     {#if hasClientPermission(page.data.authorization, 'tools.sql.execute')}
       <a
-        href={resolve('/tools/sql')}
+        href={resolve('tools/sql')}
         class="flex items-center space-x-4 rounded-md border p-4 transition-colors hover:bg-card-hover"
       >
         <Database />
@@ -29,7 +29,7 @@
     {/if}
     {#if canDeduplicateOwnFlights(page.data.authorization)}
       <a
-        href={resolve('/tools/deduplicate')}
+        href={resolve('tools/deduplicate')}
         class="flex items-center space-x-4 rounded-md border p-4 transition-colors hover:bg-card-hover"
       >
         <CopyMinus />
@@ -43,7 +43,7 @@
     {/if}
     {#if canFillOwnFlightTimes(page.data.authorization)}
       <a
-        href={resolve('/tools/fill-times')}
+        href={resolve('tools/fill-times')}
         class="flex items-center space-x-4 rounded-md border p-4 transition-colors hover:bg-card-hover"
       >
         <PlaneTakeoff class="shrink-0" />

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Airport, Flight, PublicShare } from '$lib/db/types';
+import type { Airport, Flight, PublicShare } from '#lib/db/types.ts';
 
 const rows = vi.hoisted(() => ({
   share: undefined as unknown,
@@ -17,19 +17,19 @@ const chain = (result: () => unknown) => {
   return builder;
 };
 
-vi.mock('$lib/db', () => ({
+vi.mock('#lib/db/index.ts', () => ({
   db: {
     selectFrom: (table: string) =>
       chain(() => (table === 'publicShare' ? rows.share : rows.tracks)),
   },
 }));
-vi.mock('$lib/db/queries', () => ({
+vi.mock('#lib/db/queries.ts', () => ({
   listFlightBaseQuery: () => chain(() => rows.flights),
 }));
-vi.mock('$lib/server/authorization/context', () => ({
+vi.mock('#lib/server/authorization/context.ts', () => ({
   loadAuthorizationContext: async () => ({}),
 }));
-vi.mock('$lib/server/authorization/flight', () => ({
+vi.mock('#lib/server/authorization/flight.ts', () => ({
   canShareOwnFlights: () => true,
 }));
 

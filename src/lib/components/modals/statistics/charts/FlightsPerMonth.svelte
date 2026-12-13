@@ -1,9 +1,9 @@
 <script lang="ts">
   import ColumnChart from './ColumnChart.svelte';
 
-  import { MONTHS, SHORT_MONTHS } from '$lib/data/datetime';
-  import type { FlightData } from '$lib/utils';
-  import { supportsMonthBreakdown } from '$lib/utils/datetime';
+  import { MONTHS, SHORT_MONTHS } from '#lib/data/datetime.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
+  import { supportsMonthBreakdown } from '#lib/utils/datetime/index.ts';
 
   let {
     flights,

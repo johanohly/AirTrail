@@ -6,17 +6,17 @@
 
   import ShareFormFields from './ShareFormFields.svelte';
 
-  import { Button } from '$lib/components/ui/button';
-  import * as Form from '$lib/components/ui/form';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBody,
     ModalBreadcrumbHeader,
-  } from '$lib/components/ui/modal';
-  import type { ShareFlightSelection } from '$lib/db/types';
-  import { trpc } from '$lib/trpc';
-  import { shareSchema } from '$lib/zod/share';
-  import { TextTooltip } from '$lib/components/ui/tooltip/index.js';
+  } from '#lib/components/ui/modal/index.ts';
+  import type { ShareFlightSelection } from '#lib/db/types.ts';
+  import { trpc } from '#lib/trpc/index.ts';
+  import { shareSchema } from '#lib/zod/share.ts';
+  import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
   import { CalendarDate } from '@internationalized/date';
 
   interface Share {

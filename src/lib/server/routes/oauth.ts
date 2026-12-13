@@ -8,8 +8,8 @@ import {
   router,
 } from '../trpc';
 
-import { db } from '$lib/db';
-import { appConfig } from '$lib/server/utils/config';
+import { db } from '#lib/db/index.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
 import {
   discoverOAuthClient,
   getAuthorizeUrl,
@@ -19,8 +19,8 @@ import {
   OAUTH_STATE_COOKIE,
   oauthCookieName,
   oauthLinkBinding,
-} from '$lib/server/utils/oauth';
-import { oauthConfigSchema } from '$lib/zod/config';
+} from '#lib/server/utils/oauth.ts';
+import { oauthConfigSchema } from '#lib/zod/config.ts';
 
 export const oauthRouter = router({
   testConfiguration: permissionProcedure('instance.oauth.manage')

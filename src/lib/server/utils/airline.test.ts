@@ -4,8 +4,8 @@ const { inserted } = vi.hoisted(() => ({
   inserted: [] as Record<string, unknown>[],
 }));
 
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
-vi.mock('$lib/db', () => ({
+vi.mock('$app/env/private', () => ({}));
+vi.mock('#lib/db/index.ts', () => ({
   db: {
     insertInto: () => ({
       values: (data: Record<string, unknown>) => {

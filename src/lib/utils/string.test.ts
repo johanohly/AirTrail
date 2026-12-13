@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { generateRandomString as generateServerRandomString } from '$lib/server/utils/random';
+import { generateRandomString as generateServerRandomString } from '#lib/server/utils/random.ts';
 
 import { generateRandomString } from './string';
 

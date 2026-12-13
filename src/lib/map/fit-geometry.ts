@@ -1,5 +1,5 @@
-import type { Airport } from '$lib/db/types';
-import { createGreatCircleArc, toUnitVector } from '$lib/track/great-circle';
+import type { Airport } from '#lib/db/types.ts';
+import { createGreatCircleArc, toUnitVector } from '#lib/track/great-circle.ts';
 
 export type Vec3 = readonly [number, number, number];
 

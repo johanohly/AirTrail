@@ -1,8 +1,8 @@
-import { backupDownload, parseBackupFormat } from '$lib/server/utils/backup';
-import { ApiOperationError } from '$lib/server/api/v1/errors';
-import { parseFlightScope } from '$lib/server/api/v1/query';
-import { apiRoute } from '$lib/server/api/v1/route';
-import { exportFlights } from '$lib/server/api/v1/services/flights';
+import { backupDownload, parseBackupFormat } from '#lib/server/utils/backup.ts';
+import { ApiOperationError } from '#lib/server/api/v1/errors.ts';
+import { parseFlightScope } from '#lib/server/api/v1/query.ts';
+import { apiRoute } from '#lib/server/api/v1/route.ts';
+import { exportFlights } from '#lib/server/api/v1/services/flights.ts';
 
 export const GET = apiRoute(
   'api-v1-export-flights',

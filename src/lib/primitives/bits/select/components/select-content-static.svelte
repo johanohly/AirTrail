@@ -2,10 +2,10 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { SelectContentStaticProps } from "../types.js";
 	import { SelectContentState } from "../select.svelte.js";
-	import PopperLayer from "$lib/primitives/bits/utilities/popper-layer/popper-layer.svelte";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import PopperLayerForceMount from "$lib/primitives/bits/utilities/popper-layer/popper-layer-force-mount.svelte";
+	import PopperLayer from "#lib/primitives/bits/utilities/popper-layer/popper-layer.svelte";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import PopperLayerForceMount from "#lib/primitives/bits/utilities/popper-layer/popper-layer-force-mount.svelte";
 
 	const uid = $props.id();
 

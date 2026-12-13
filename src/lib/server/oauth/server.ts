@@ -1,8 +1,12 @@
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
-import { db } from '$lib/db';
-import { hashArgon2, hashSha256, verifyArgon2 } from '$lib/server/utils/hash';
-import { parseScopes, type ApiScope } from '$lib/api/v1/scopes';
-import type { DatabaseConnection } from '$lib/db/types';
+import { db } from '#lib/db/index.ts';
+import {
+  hashArgon2,
+  hashSha256,
+  verifyArgon2,
+} from '#lib/server/utils/hash.ts';
+import { parseScopes, type ApiScope } from '#lib/api/v1/scopes.ts';
+import type { DatabaseConnection } from '#lib/db/types.ts';
 
 const ACCESS_TOKEN_TTL_MS = 3_600_000;
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 3_600_000;

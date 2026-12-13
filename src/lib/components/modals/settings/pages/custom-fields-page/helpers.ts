@@ -2,7 +2,7 @@ export {
   isEntityType,
   isTextLike,
   normalizeOptions,
-} from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
 import type {
   DefinitionItem,
   EditingState,
@@ -14,7 +14,7 @@ import {
   isEntityType,
   isTextLike,
   normalizeOptions,
-} from '$lib/utils/custom-fields';
+} from '#lib/utils/custom-fields.ts';
 
 export const parseValidation = (value: unknown): Validation => {
   if (!value || typeof value !== 'object') return {};

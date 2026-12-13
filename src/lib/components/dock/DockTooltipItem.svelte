@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { DockItem } from '$lib/components/dock';
-  import * as Tooltip from '$lib/components/ui/tooltip';
+  import { DockItem } from '#lib/components/dock/index.ts';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
 
   export let item: {
     label: string;

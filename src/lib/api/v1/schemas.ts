@@ -5,11 +5,11 @@ import {
   SeatTypes,
   ShareFlightSelections,
   VisitedCountryStatus,
-} from '$lib/db/types';
-import { flightTrackInputSchema } from '$lib/track/schema';
-import { isKnownCountryCode } from '$lib/utils/data/countries';
-import { MAX_MANUAL_DISTANCE_KM } from '$lib/utils/flight-distance';
-import { flightReasonSchema } from '$lib/utils/flight-reasons';
+} from '#lib/db/types.ts';
+import { flightTrackInputSchema } from '#lib/track/schema.ts';
+import { isKnownCountryCode } from '#lib/utils/data/countries.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
+import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
 
 const nullableText = z.string().max(500).nullable().optional().default(null);
 const nullableDateTime = z

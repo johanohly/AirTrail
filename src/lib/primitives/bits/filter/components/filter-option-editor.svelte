@@ -1,8 +1,8 @@
 <script lang="ts" generics="TData = unknown, TContext = any">
-	import DataSurface from "$lib/primitives/bits/menu-data/components/data-surface.svelte";
-	import DataInput from "$lib/primitives/bits/menu-data/components/data-input.svelte";
-	import DataList from "$lib/primitives/bits/menu-data/components/data-list.svelte";
-	import DataEmpty from "$lib/primitives/bits/menu-data/components/data-empty.svelte";
+	import DataSurface from "#lib/primitives/bits/menu-data/components/data-surface.svelte";
+	import DataInput from "#lib/primitives/bits/menu-data/components/data-input.svelte";
+	import DataList from "#lib/primitives/bits/menu-data/components/data-list.svelte";
+	import DataEmpty from "#lib/primitives/bits/menu-data/components/data-empty.svelte";
 	import type {
 		Column,
 		DataTableFilterActions,

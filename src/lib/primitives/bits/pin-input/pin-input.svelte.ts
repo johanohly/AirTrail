@@ -17,8 +17,8 @@ import type {
 	BitsMouseEvent,
 	RefAttachment,
 	WithRefOpts,
-} from "$lib/primitives/internal/types.js";
-import { createBitsAttrs, boolToTrueOrUndef } from "$lib/primitives/internal/attrs.js";
+} from "#lib/primitives/internal/types.js";
+import { createBitsAttrs, boolToTrueOrUndef } from "#lib/primitives/internal/attrs.js";
 import { on } from "svelte/events";
 
 export const REGEXP_ONLY_DIGITS = "^\\d+$";

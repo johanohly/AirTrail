@@ -1,8 +1,8 @@
-import { FLIGHT_CHARTS, type FlightChartKey } from '$lib/stats/aggregations';
+import { FLIGHT_CHARTS, type FlightChartKey } from '#lib/stats/aggregations.ts';
 import {
   isPunctualityGroupKey,
   type PunctualityGroupKey,
-} from '$lib/stats/punctuality';
+} from '#lib/stats/punctuality.ts';
 
 /** The sheet open over the statistics. Only one is open at a time. */
 export type DrillDown =

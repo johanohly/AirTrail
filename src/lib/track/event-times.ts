@@ -2,9 +2,9 @@ import { TZDate } from '@date-fns/tz';
 
 import type { FlightTrackInput } from './schema';
 
-import type { CreateFlight } from '$lib/db/types';
-import { mergeTimeWithDate } from '$lib/utils/datetime';
-import type { FlightFormData } from '$lib/zod/flight';
+import type { CreateFlight } from '#lib/db/types.ts';
+import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
+import type { FlightFormData } from '#lib/zod/flight.ts';
 
 const MAX_TRANSITION_GAP_SECONDS = 60;
 

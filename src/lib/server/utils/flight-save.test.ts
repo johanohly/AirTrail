@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ApiScope } from '$lib/api/v1/scopes';
-import type { Permission } from '$lib/authorization/permissions';
-import type { CreateFlight } from '$lib/db/types';
-import { AuthorizationError } from '$lib/server/authorization/authorize';
-import type { AuthorizationContext } from '$lib/server/authorization/context';
-import type { FlightTrackInput } from '$lib/track/schema';
+import type { ApiScope } from '#lib/api/v1/scopes.ts';
+import type { Permission } from '#lib/authorization/permissions.ts';
+import type { CreateFlight } from '#lib/db/types.ts';
+import { AuthorizationError } from '#lib/server/authorization/authorize.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
+import type { FlightTrackInput } from '#lib/track/schema.ts';
 
 const mocks = vi.hoisted(() => ({
   getFlightPrimitive: vi.fn(),
@@ -36,7 +36,7 @@ const recordingTrx = () => {
   return { updateTable: () => query, selectFrom: () => lock };
 };
 
-vi.mock('$lib/db', () => ({
+vi.mock('#lib/db/index.ts', () => ({
   db: {
     transaction: () => ({
       execute: (run: (trx: object) => unknown) => run(recordingTrx()),
@@ -44,8 +44,8 @@ vi.mock('$lib/db', () => ({
   },
 }));
 
-vi.mock('$lib/db/queries', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/db/queries')>()),
+vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
   getFlightPrimitive: mocks.getFlightPrimitive,
   createFlightPrimitiveWithConnection:
     mocks.createFlightPrimitiveWithConnection,
@@ -63,15 +63,17 @@ vi.mock('$lib/db/queries', async (importOriginal) => ({
   },
 }));
 
-vi.mock('$lib/server/authorization/flight', async (importOriginal) => ({
+vi.mock('#lib/server/authorization/flight.ts', async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import('$lib/server/authorization/flight')
+    typeof import('#lib/server/authorization/flight.ts')
   >()),
   flightOwnership: mocks.flightOwnership,
 }));
 
-vi.mock('$lib/server/utils/custom-fields', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/server/utils/custom-fields')>()),
+vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('#lib/server/utils/custom-fields.ts')
+  >()),
   prepareEntityCustomFieldPlan: async () => ({
     entityType: 'flight',
     definitions: [],

@@ -1,20 +1,20 @@
 import { page } from '$app/state';
-import { sortByDepartureDesc } from '$lib/components/modals/list-flights/flight-list-groups';
+import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
 import {
   normalizeRoute,
   routeMatchesEndpoints,
   type FlightFilters,
   type Route,
-} from '$lib/components/flight-filters/types';
-import type { NavigateFlights } from '$lib/flight-navigation';
-import { mapDetailsState, openFlightDetails } from '$lib/state.svelte';
-import { type FlightData } from '$lib/utils';
-import { greatCircleDistance } from '$lib/utils/flight-distance';
+} from '#lib/components/flight-filters/types.ts';
+import type { NavigateFlights } from '#lib/flight-navigation.ts';
+import { mapDetailsState, openFlightDetails } from '#lib/state.svelte.ts';
+import { type FlightData } from '#lib/utils/index.ts';
+import { greatCircleDistance } from '#lib/utils/flight-distance.ts';
 import {
   convertDistance,
   formatCompactFlightDate,
   getPreferences,
-} from '$lib/utils/preferences';
+} from '#lib/utils/preferences/index.ts';
 
 export function useRouteDetails(
   flights: () => FlightData[],
@@ -115,7 +115,7 @@ export function useRouteDetails(
 
   const showAllFlights = () => {
     if (!selectedRoute) return;
-    onNavigate({
+    void onNavigate({
       destination: 'list',
       focus: { type: 'route', route: selectedRoute },
     });

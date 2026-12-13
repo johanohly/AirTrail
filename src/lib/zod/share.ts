@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ShareFlightSelections } from '$lib/db/types';
+import { ShareFlightSelections } from '#lib/db/types.ts';
 
 export const baseShareSchema = z.object({
   showMap: z.boolean().default(true),

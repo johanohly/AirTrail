@@ -2,8 +2,8 @@ import { json } from '@sveltejs/kit';
 
 import type { RequestHandler } from './$types';
 
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { appConfig } from '$lib/server/utils/config';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (

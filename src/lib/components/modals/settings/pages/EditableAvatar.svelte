@@ -2,9 +2,9 @@
   import { Camera, Loader, Trash2, Upload } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
 
-  import { invalidateAll } from '$app/navigation';
-  import { UserAvatar } from '$lib/components/display';
-  import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+  import { refreshAll } from '$app/navigation';
+  import { UserAvatar } from '#lib/components/display/index.ts';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 
   const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif';
 
@@ -38,7 +38,7 @@
         toast.error(typeof body?.error === 'string' ? body.error : failure);
         return;
       }
-      await invalidateAll();
+      await refreshAll();
       toast.success(success);
     } catch {
       toast.error(failure);

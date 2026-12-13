@@ -1,9 +1,9 @@
 <script lang="ts">
-  import AirportFlightsCard from '$lib/components/airport-details/AirportFlightsCard.svelte';
-  import AirportStatsCard from '$lib/components/airport-details/AirportStatsCard.svelte';
-  import AirportTimeCard from '$lib/components/airport-details/AirportTimeCard.svelte';
-  import AirportWeatherCard from '$lib/components/airport-details/AirportWeatherCard.svelte';
-  import type { FlightData, prepareVisitedAirports } from '$lib/utils';
+  import AirportFlightsCard from '#lib/components/airport-details/AirportFlightsCard.svelte';
+  import AirportStatsCard from '#lib/components/airport-details/AirportStatsCard.svelte';
+  import AirportTimeCard from '#lib/components/airport-details/AirportTimeCard.svelte';
+  import AirportWeatherCard from '#lib/components/airport-details/AirportWeatherCard.svelte';
+  import type { FlightData, prepareVisitedAirports } from '#lib/utils/index.ts';
 
   type VisitedAirport = ReturnType<typeof prepareVisitedAirports>[number];
 

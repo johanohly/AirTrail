@@ -6,6 +6,6 @@
   export let to: string;
 
   onMount(() => {
-    goto(to, { replaceState: true });
+    goto(to, { replace: true });
   });
 </script>

@@ -6,12 +6,12 @@ import {
   FlightReasons,
   SeatClasses,
   SeatTypes,
-} from '$lib/db/types';
-import type { PlatformOptions } from '$lib/import/model';
-import { getAircraftByIcao } from '$lib/utils/data/aircraft';
-import { getAirlineByIcao } from '$lib/utils/data/airlines';
-import { getAirportByIcao } from '$lib/utils/data/airports/cache';
-import { usernameSchema } from '$lib/zod/user';
+} from '#lib/db/types.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
+import { getAirlineByIcao } from '#lib/utils/data/airlines.ts';
+import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
+import { usernameSchema } from '#lib/zod/user.ts';
 
 const AirTrailFile = z.object({
   flights: z

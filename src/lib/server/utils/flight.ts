@@ -4,7 +4,7 @@ import { type Insertable, sql } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
-import { db } from '$lib/db';
+import { db } from '#lib/db/index.ts';
 import {
   createFlightPrimitive,
   createFlightPrimitiveWithConnection,
@@ -19,46 +19,50 @@ import {
   updateFlightPrimitive,
   updateFlightPrimitiveWithConnection,
   upsertFlightTrackPrimitiveWithConnection,
-} from '$lib/db/queries';
-import type { DB } from '$lib/db/schema';
-import type { CreateFlight, DatabaseConnection, Flight } from '$lib/db/types';
-import type { ResolvedFlightScope } from '$lib/flight-scope';
-import type { FlightTrackPayload } from '$lib/track/schema';
+} from '#lib/db/queries.ts';
+import type { DB } from '#lib/db/schema';
+import type {
+  CreateFlight,
+  DatabaseConnection,
+  Flight,
+} from '#lib/db/types.ts';
+import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
+import type { FlightTrackPayload } from '#lib/track/schema.ts';
 import {
   resolveStoredTrackEventTimes,
   type StoredEventFlight,
-} from '$lib/track/event-times';
-import { AuthorizationError } from '$lib/server/authorization/authorize';
-import type { AuthorizationContext } from '$lib/server/authorization/context';
+} from '#lib/track/event-times.ts';
+import { AuthorizationError } from '#lib/server/authorization/authorize.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import {
   canAccessResolvedOwnership,
   canCreateFlight,
   flightOwnership,
-} from '$lib/server/authorization/flight';
-import { flightScope, type ApiScope } from '$lib/api/v1/scopes';
+} from '#lib/server/authorization/flight.ts';
+import { flightScope, type ApiScope } from '#lib/api/v1/scopes.ts';
 import {
   CustomFieldValidationError,
   persistEntityCustomFieldPlan,
   prepareEntityCustomFieldPlan,
   validateEntityCustomFieldPlan,
   type EntityCustomFieldPlan,
-} from '$lib/server/utils/custom-fields';
+} from '#lib/server/utils/custom-fields.ts';
 import {
   getMissingFlightReferenceUpdate,
   getMissingImportPassengers,
   type MissingFlightReferenceUpdate,
   type FlightImportMode,
-} from '$lib/server/utils/flight-import';
-import { distanceBetween } from '$lib/utils';
+} from '#lib/server/utils/flight-import.ts';
+import { distanceBetween } from '#lib/utils/index.ts';
 import {
   estimateFlightDuration,
   isBeforeEpoch,
   mergeTimeWithDate,
   parseLocalISO,
   toUtc,
-} from '$lib/utils/datetime';
-import type { ErrorActionResult } from '$lib/utils/forms';
-import type { flightSchema } from '$lib/zod/flight';
+} from '#lib/utils/datetime/index.ts';
+import type { ErrorActionResult } from '#lib/utils/forms.ts';
+import type { flightSchema } from '#lib/zod/flight.ts';
 
 const assertDateOrder = (
   start: Date | null | undefined,
@@ -83,7 +87,7 @@ type ExistingPassengerRecord = PassengerRecord & { id: number };
 const canonicalPassengerRecords = (passengers: readonly PassengerRecord[]) =>
   passengers
     .map((passenger) => [
-      passenger.id === undefined ? null : passenger.id,
+      passenger.id ?? null,
       passenger.userId,
       passenger.guestName,
       passenger.seat,

@@ -5,8 +5,8 @@ import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
 import { db, expect, test } from '@test/index';
 
-import type { ApiScope } from '$lib/api/v1/scopes';
-import { hashSha256 } from '$lib/server/utils/hash';
+import type { ApiScope } from '#lib/api/v1/scopes.ts';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
 
 const createApiKey = async (userId: string, scopes: ApiScope[]) => {
   const key = `key_${randomUUID()}`;

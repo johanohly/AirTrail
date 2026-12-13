@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import * as Tooltip from '$lib/components/ui/tooltip';
-  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+  import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
 
   let {
     content,

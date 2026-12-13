@@ -10,11 +10,11 @@ import type {
   flight_passenger,
   user,
   visited_country,
-} from '$lib/db/schema';
-import type { FlightTrackInput } from '$lib/track/schema';
+  DB,
+} from '#lib/db/schema';
+import type { FlightTrackInput } from '#lib/track/schema.ts';
 import type { Insertable, Kysely, Selectable, Transaction } from 'kysely';
-import type { DB } from '$lib/db/schema';
-import type { FieldType } from '$lib/utils/custom-fields';
+import type { FieldType } from '#lib/utils/custom-fields.ts';
 
 /** Either a pooled connection or an open transaction. */
 export type DatabaseConnection = Kysely<DB> | Transaction<DB>;

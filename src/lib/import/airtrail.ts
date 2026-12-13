@@ -6,26 +6,32 @@ import {
   type Airline,
   type Airport,
   type CreateFlight,
-} from '$lib/db/types';
-import { BACKUP_SCHEMA_VERSION } from '$lib/backup';
+} from '#lib/db/types.ts';
+import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
 import {
   isLegacyAirTrailFile,
   processLegacyAirTrailData,
-} from '$lib/import/legacy-airtrail';
-import type { PlatformOptions } from '$lib/import/model';
-import { flightTrackInputSchema } from '$lib/track/schema';
-import { api } from '$lib/trpc';
-import { getAircraftByIcao, getAircraftByName } from '$lib/utils/data/aircraft';
-import { getAirlineByIcao, getAirlineByName } from '$lib/utils/data/airlines';
-import { getAirportByIcao } from '$lib/utils/data/airports/cache';
-import { aircraftSchema } from '$lib/zod/aircraft';
-import { airlineSchema } from '$lib/zod/airline';
-import { flightAirportSchema } from '$lib/zod/airport';
+} from '#lib/import/legacy-airtrail.ts';
+import type { PlatformOptions } from '#lib/import/model.ts';
+import { flightTrackInputSchema } from '#lib/track/schema.ts';
+import { api } from '#lib/trpc/index.ts';
+import {
+  getAircraftByIcao,
+  getAircraftByName,
+} from '#lib/utils/data/aircraft.ts';
+import {
+  getAirlineByIcao,
+  getAirlineByName,
+} from '#lib/utils/data/airlines.ts';
+import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
+import { aircraftSchema } from '#lib/zod/aircraft.ts';
+import { airlineSchema } from '#lib/zod/airline.ts';
+import { flightAirportSchema } from '#lib/zod/airport.ts';
 import {
   flightOptionalInformationSchema,
   flightPassengerInformationSchema,
-} from '$lib/zod/flight';
-import { usernameSchema } from '$lib/zod/user';
+} from '#lib/zod/flight.ts';
+import { usernameSchema } from '#lib/zod/user.ts';
 
 const dateTimePrimitive = z
   .string()

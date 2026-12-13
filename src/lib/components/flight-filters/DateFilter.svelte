@@ -2,11 +2,11 @@
   import type { CalendarDate } from '@internationalized/date';
   import { CalendarArrowUp, CalendarArrowDown } from '@o7/icon/lucide';
 
-  import { Badge } from '$lib/components/ui/badge';
-  import { Button } from '$lib/components/ui/button';
-  import { Calendar } from '$lib/components/ui/calendar';
-  import * as Popover from '$lib/components/ui/popover';
-  import { Separator } from '$lib/components/ui/separator';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { Calendar } from '#lib/components/ui/calendar/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import { Separator } from '#lib/components/ui/separator/index.ts';
 
   let {
     date = $bindable(),

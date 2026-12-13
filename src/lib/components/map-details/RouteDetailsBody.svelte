@@ -2,12 +2,15 @@
   import NumberFlow from '@number-flow/svelte';
   import { List, Route } from '@o7/icon/lucide';
 
-  import { AirlineIcon, RouteArrow } from '$lib/components/display';
-  import { Button } from '$lib/components/ui/button';
-  import { mapDetailsState } from '$lib/state.svelte';
-  import { type FlightData } from '$lib/utils';
-  import { distanceUnitLabel, formatFlightDate } from '$lib/utils/preferences';
-  import type { Preferences } from '$lib/zod/user';
+  import { AirlineIcon, RouteArrow } from '#lib/components/display/index.ts';
+  import { Button } from '#lib/components/ui/button/index.ts';
+  import { mapDetailsState } from '#lib/state.svelte.ts';
+  import { type FlightData } from '#lib/utils/index.ts';
+  import {
+    distanceUnitLabel,
+    formatFlightDate,
+  } from '#lib/utils/preferences/index.ts';
+  import type { Preferences } from '#lib/zod/user.ts';
 
   let {
     routeFlights,
@@ -150,9 +153,9 @@
       <span aria-hidden="true">·</span>
     {/if}
     {#if lastFlownLabel}
-      <span
-        >last flown <span class="text-foreground">{lastFlownLabel}</span></span
-      >
+      <span>
+        last flown <span class="text-foreground">{lastFlownLabel}</span>
+      </span>
     {/if}
   </div>
 </section>

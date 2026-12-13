@@ -4,11 +4,14 @@ import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
 import type { RequestHandler } from './$types';
 
-import { mergeMapSettings, toMapSettingsFormData } from '$lib/map/map-settings';
-import { getMapProviderConfigurationIssue } from '$lib/server/map/basemap-style';
-import { hasPermission } from '$lib/server/authorization/authorize';
-import { appConfig } from '$lib/server/utils/config';
-import { mapSettingsFormSchema } from '$lib/zod/config';
+import {
+  mergeMapSettings,
+  toMapSettingsFormData,
+} from '#lib/map/map-settings.ts';
+import { getMapProviderConfigurationIssue } from '#lib/server/map/basemap-style.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { mapSettingsFormSchema } from '#lib/zod/config.ts';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   const form = await superValidate(request, zod(mapSettingsFormSchema));
@@ -40,10 +43,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       nextConfig[key] !== currentConfig[key] &&
       appConfig.envConfigured?.map?.[key]
     ) {
-      return error(403, {
-        message:
-          'This config field is controlled by the .env file and cannot be changed here.',
-      });
+      return error(
+        403,
+        'This config field is controlled by the .env file and cannot be changed here.',
+      );
     }
   }
 

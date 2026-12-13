@@ -1,20 +1,20 @@
 import {
   effectivePermissions,
   PERMISSIONS,
-} from '$lib/authorization/permissions';
-import { API_OPERATIONS, type ApiOperationId } from '$lib/api/v1/operations';
+} from '#lib/authorization/permissions.ts';
+import { API_OPERATIONS, type ApiOperationId } from '#lib/api/v1/operations.ts';
 import {
   authorizationAllowsScope,
   flightScope,
   type ApiScope,
   type FlightScopeOwnership,
-} from '$lib/api/v1/scopes';
-import type { DatabaseConnection } from '$lib/db/types';
+} from '#lib/api/v1/scopes.ts';
+import type { DatabaseConnection } from '#lib/db/types.ts';
 import {
   canAccessResolvedOwnership,
   flightOwnership,
-} from '$lib/server/authorization/flight';
-import type { FlightWriter } from '$lib/server/utils/flight';
+} from '#lib/server/authorization/flight.ts';
+import type { FlightWriter } from '#lib/server/utils/flight.ts';
 import { ApiOperationError } from './errors';
 import { principalHasScope, type ApiPrincipal } from './principal';
 

@@ -2,8 +2,8 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { SelectScrollUpButtonProps } from "../types.js";
 	import { SelectScrollUpButtonState } from "../select.svelte.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import { Mounted } from "$lib/primitives/bits/utilities/index.js";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import { Mounted } from "#lib/primitives/bits/utilities/index.js";
 
 	const uid = $props.id();
 

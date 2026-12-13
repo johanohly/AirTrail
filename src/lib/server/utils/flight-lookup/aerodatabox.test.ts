@@ -26,25 +26,25 @@ const {
   checkRequest: vi.fn(),
 }));
 
-vi.mock('$lib/server/utils/aircraft', () => ({
+vi.mock('#lib/server/utils/aircraft.ts', () => ({
   getAircraftByIcao,
   getAircraftByLooseName,
 }));
 
-vi.mock('$lib/server/utils/airport', () => ({
+vi.mock('#lib/server/utils/airport.ts', () => ({
   getAirportByIcao,
 }));
 
-vi.mock('$lib/server/utils/airline', () => ({
+vi.mock('#lib/server/utils/airline.ts', () => ({
   getAirlineByIcao,
   getAirlineByIata,
 }));
 
-vi.mock('$lib/server/utils/config', () => ({
+vi.mock('#lib/server/utils/config.ts', () => ({
   appConfig: { get: getConfig },
 }));
 
-vi.mock('$lib/utils/ratelimiter', () => ({
+vi.mock('#lib/utils/ratelimiter.ts', () => ({
   RequestRateLimiter: class {
     checkRequest = checkRequest;
   },

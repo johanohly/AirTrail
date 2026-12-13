@@ -1,19 +1,19 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { CustomImageSpec } from 'svelte-maplibre';
 
-import diagonalLinesBlue2Svg from '$lib/assets/openaip/patterns/diagonal_lines_blue-2.svg?raw';
-import diagonalLinesBlue3Svg from '$lib/assets/openaip/patterns/diagonal_lines_blue-3.svg?raw';
-import diagonalLinesBlue6Svg from '$lib/assets/openaip/patterns/diagonal_lines_blue-6.svg?raw';
-import diagonalLinesGray2Svg from '$lib/assets/openaip/patterns/diagonal_lines_gray-2.svg?raw';
-import diagonalLinesGray3Svg from '$lib/assets/openaip/patterns/diagonal_lines_gray-3.svg?raw';
-import diagonalLinesGray6Svg from '$lib/assets/openaip/patterns/diagonal_lines_gray-6.svg?raw';
-import diagonalLinesGreen2Svg from '$lib/assets/openaip/patterns/diagonal_lines_green-2.svg?raw';
-import diagonalLinesGreen3Svg from '$lib/assets/openaip/patterns/diagonal_lines_green-3.svg?raw';
-import diagonalLinesGreen6Svg from '$lib/assets/openaip/patterns/diagonal_lines_green-6.svg?raw';
-import diagonalLinesRed2Svg from '$lib/assets/openaip/patterns/diagonal_lines_red-2.svg?raw';
-import diagonalLinesRed3Svg from '$lib/assets/openaip/patterns/diagonal_lines_red-3.svg?raw';
-import diagonalLinesRed6Svg from '$lib/assets/openaip/patterns/diagonal_lines_red-6.svg?raw';
-import verticalLinePurpleSvg from '$lib/assets/openaip/patterns/vertical_line_purple.svg?raw';
+import diagonalLinesBlue2Svg from '#lib/assets/openaip/patterns/diagonal_lines_blue-2.svg?raw';
+import diagonalLinesBlue3Svg from '#lib/assets/openaip/patterns/diagonal_lines_blue-3.svg?raw';
+import diagonalLinesBlue6Svg from '#lib/assets/openaip/patterns/diagonal_lines_blue-6.svg?raw';
+import diagonalLinesGray2Svg from '#lib/assets/openaip/patterns/diagonal_lines_gray-2.svg?raw';
+import diagonalLinesGray3Svg from '#lib/assets/openaip/patterns/diagonal_lines_gray-3.svg?raw';
+import diagonalLinesGray6Svg from '#lib/assets/openaip/patterns/diagonal_lines_gray-6.svg?raw';
+import diagonalLinesGreen2Svg from '#lib/assets/openaip/patterns/diagonal_lines_green-2.svg?raw';
+import diagonalLinesGreen3Svg from '#lib/assets/openaip/patterns/diagonal_lines_green-3.svg?raw';
+import diagonalLinesGreen6Svg from '#lib/assets/openaip/patterns/diagonal_lines_green-6.svg?raw';
+import diagonalLinesRed2Svg from '#lib/assets/openaip/patterns/diagonal_lines_red-2.svg?raw';
+import diagonalLinesRed3Svg from '#lib/assets/openaip/patterns/diagonal_lines_red-3.svg?raw';
+import diagonalLinesRed6Svg from '#lib/assets/openaip/patterns/diagonal_lines_red-6.svg?raw';
+import verticalLinePurpleSvg from '#lib/assets/openaip/patterns/vertical_line_purple.svg?raw';
 
 const OPENAIP_SYMBOL_SVGS = import.meta.glob(
   '../assets/openaip/symbols/*.svg',

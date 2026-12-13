@@ -2,14 +2,14 @@ import type { RequestHandler } from './$types';
 import {
   authenticateClient,
   revokeIssuedToken,
-} from '$lib/server/oauth/server';
+} from '#lib/server/oauth/server.ts';
 import {
   formValue,
   oauthError,
   oauthRateLimit,
   readForm,
-} from '$lib/server/oauth/http';
-import { RATE_LIMITS } from '$lib/server/security/rate-limit';
+} from '#lib/server/oauth/http.ts';
+import { RATE_LIMITS } from '#lib/server/security/rate-limit.ts';
 
 export const POST: RequestHandler = async (event) => {
   const limited = oauthRateLimit(event, RATE_LIMITS.oauthRevoke);

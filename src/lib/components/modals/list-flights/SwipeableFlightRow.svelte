@@ -8,7 +8,7 @@
     Trash2,
   } from '@o7/icon/lucide';
 
-  import { cn } from '$lib/utils';
+  import { cn } from '#lib/utils/index.ts';
 
   type SwipeZone = 'neutral' | 'edit' | 'delete' | 'revealed';
 

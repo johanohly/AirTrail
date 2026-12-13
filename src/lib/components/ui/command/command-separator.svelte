@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Command as CommandPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  import { Command as CommandPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     ref = $bindable(null),

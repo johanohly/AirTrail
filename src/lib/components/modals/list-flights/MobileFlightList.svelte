@@ -8,12 +8,12 @@
   import PastFlightsDivider from './PastFlightsDivider.svelte';
   import SwipeableFlightRow from './SwipeableFlightRow.svelte';
 
-  import type { FlightData } from '$lib/utils';
+  import type { FlightData } from '#lib/utils/index.ts';
   import type {
     MoveDirection,
     MoveOptions,
-  } from '$lib/utils/data/flight-order';
-  import { cn } from '$lib/utils';
+  } from '#lib/utils/data/flight-order.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let {
     listWindow,

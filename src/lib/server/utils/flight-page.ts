@@ -1,8 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 
-import { DEFAULT_FLIGHT_SCOPE } from '$lib/flight-scope';
-import { canListFlights } from '$lib/server/authorization/flight';
-import { trpcServer } from '$lib/server/server';
+import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight-scope.ts';
+import { canListFlights } from '#lib/server/authorization/flight.ts';
+import { trpcServer } from '#lib/server/server.ts';
 
 /**
  * Prefetches the flight list and flight tracks for the map page and its

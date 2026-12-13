@@ -4,10 +4,10 @@
   import {
     PopoverTooltipArrow,
     popoverTooltipClass,
-  } from '$lib/components/display';
-  import { getModalContext } from '$lib/components/ui/modal/Modal.svelte';
-  import { Tooltip as TooltipPrimitive } from '$lib/primitives';
-  import { cn } from '$lib/utils';
+  } from '#lib/components/display/index.ts';
+  import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
+  import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let { reg }: { reg: string } = $props();
 
@@ -33,8 +33,9 @@
         target="_blank"
         rel="noopener"
         class="underline decoration-dotted underline-offset-2 hover:text-foreground"
-        >{reg}</a
       >
+        {reg}
+      </a>
     {/snippet}
   </TooltipPrimitive.Trigger><TooltipPrimitive.Portal>
     <TooltipPrimitive.Content sideOffset={8} side="top">

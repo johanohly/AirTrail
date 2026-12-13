@@ -1,18 +1,18 @@
 import type { RequestHandler } from './$types';
 import { json } from '@sveltejs/kit';
-import { createMcpDiscovery } from '$lib/api/v1/discovery';
+import { createMcpDiscovery } from '#lib/api/v1/discovery.ts';
 import {
   PROTECTED_RESOURCES,
   protectedResourceUrl,
-} from '$lib/api/v1/resources';
-import { authenticateApiPrincipal } from '$lib/server/api/v1/principal';
-import { apiV1Unauthorized } from '$lib/server/api/v1/errors';
-import { handleMcpRequest } from '$lib/server/mcp/server';
+} from '#lib/api/v1/resources.ts';
+import { authenticateApiPrincipal } from '#lib/server/api/v1/principal.ts';
+import { apiV1Unauthorized } from '#lib/server/api/v1/errors.ts';
+import { handleMcpRequest } from '#lib/server/mcp/server.ts';
 
 /*
  * Authority comes from the `Authorization` header alone -- this route never
  * reads cookies or `locals` -- so it has no same-origin check, and CORS is
- * open (see `$lib/server/security/cors`).
+ * open (see `#lib/server/security/cors.ts`).
  */
 const authenticateMcpRequest = async (request: Request, origin: string) => {
   const principal = await authenticateApiPrincipal(

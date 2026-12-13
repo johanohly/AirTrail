@@ -1,18 +1,18 @@
 import type { DateValue } from "@internationalized/date";
-import type { OnChangeFn, WithChild, Without } from "$lib/primitives/internal/types.js";
+import type { OnChangeFn, WithChild, Without } from "#lib/primitives/internal/types.js";
 import type {
 	BitsPrimitiveDivAttributes,
 	BitsPrimitiveSpanAttributes,
-} from "$lib/primitives/shared/attributes.js";
+} from "#lib/primitives/shared/attributes.js";
 import type {
 	DateOnInvalid,
 	DateRange,
 	DateRangeValidator,
 	EditableSegmentPart,
 	SegmentPart,
-} from "$lib/primitives/shared/index.js";
-import type { DateFieldSegmentProps, DateFieldSegmentPropsWithoutHTML } from "$lib/primitives/types.js";
-import type { Granularity } from "$lib/primitives/shared/date/types.js";
+} from "#lib/primitives/shared/index.js";
+import type { DateFieldSegmentProps, DateFieldSegmentPropsWithoutHTML } from "#lib/primitives/types.js";
+import type { Granularity } from "#lib/primitives/shared/date/types.js";
 
 export type DateRangeFieldRootPropsWithoutHTML = WithChild<{
 	/**

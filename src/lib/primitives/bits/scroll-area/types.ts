@@ -1,5 +1,5 @@
-import type { BitsPrimitiveDivAttributes } from "$lib/primitives/shared/attributes.js";
-import type { Direction, Orientation, WithChild, Without } from "$lib/primitives/shared/index.js";
+import type { BitsPrimitiveDivAttributes } from "#lib/primitives/shared/attributes.js";
+import type { Direction, Orientation, WithChild, Without } from "#lib/primitives/shared/index.js";
 
 export type ScrollAreaType = "hover" | "scroll" | "auto" | "always";
 

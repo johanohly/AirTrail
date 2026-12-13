@@ -4,10 +4,10 @@
 
   import EditUserForm from './EditUserForm.svelte';
 
-  import { page } from '$app/stores';
-  import { Button } from '$lib/components/ui/form';
+  import { page } from '$app/state';
+  import { Button } from '#lib/components/ui/form/index.ts';
 
-  const user = $derived($page.data.user);
+  const user = $derived(page.data.user);
 </script>
 
 <PageHeader
@@ -19,7 +19,7 @@
       <div class="flex min-w-0 items-center gap-3">
         <EditableAvatar
           {user}
-          canUpload={!user.avatarLocked && !$page.data.demo}
+          canUpload={!user.avatarLocked && !page.data.demo}
           lockedTitle={user.avatarLocked
             ? 'Picture managed by your identity provider'
             : undefined}

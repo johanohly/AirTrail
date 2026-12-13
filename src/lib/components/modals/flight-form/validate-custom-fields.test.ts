@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CustomFieldDefinition } from '$lib/utils/custom-fields';
+import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
 import { validateCustomFields } from './validate-custom-fields';
 

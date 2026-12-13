@@ -3,14 +3,14 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
   import AirlinePicker from './AirlinePicker.svelte';
 
-  import CreateAirline from '$lib/components/modals/settings/pages/data-page/airline/CreateAirline.svelte';
-  import * as Form from '$lib/components/ui/form';
-  import type { Airline } from '$lib/db/types';
-  import type { flightSchema } from '$lib/zod/flight';
+  import CreateAirline from '#lib/components/modals/settings/pages/data-page/airline/CreateAirline.svelte';
+  import * as Form from '#lib/components/ui/form/index.ts';
+  import type { Airline } from '#lib/db/types.ts';
+  import type { flightSchema } from '#lib/zod/flight.ts';
 
   let {
     form,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Permission } from '$lib/authorization/permissions';
-import type { CreateFlight } from '$lib/db/types';
-import type { AuthorizationContext } from '$lib/server/authorization/context';
+import type { Permission } from '#lib/authorization/permissions.ts';
+import type { CreateFlight } from '#lib/db/types.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 
 import {
   getMissingFlightReferenceUpdate,

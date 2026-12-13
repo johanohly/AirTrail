@@ -28,11 +28,11 @@ import {
   type TempFilters,
 } from './types';
 
-import type { FilterModel, FiltersState } from '$lib/primitives';
-import type { FlightData } from '$lib/utils';
-import { parseLocalISO } from '$lib/utils/datetime';
-import { formatDate } from '$lib/utils/preferences';
-import type { Preferences } from '$lib/zod/user';
+import type { FilterModel, FiltersState } from '#lib/primitives/index.ts';
+import type { FlightData } from '#lib/utils/index.ts';
+import { parseLocalISO } from '#lib/utils/datetime/index.ts';
+import { formatDate } from '#lib/utils/preferences/index.ts';
+import type { Preferences } from '#lib/zod/user.ts';
 
 export type OperatorChoice<TOperator extends string> = {
   value: TOperator;

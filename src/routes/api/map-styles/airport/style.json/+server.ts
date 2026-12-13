@@ -4,13 +4,13 @@ import {
   getArcgisWorldImageryStyle,
   normalizeMapBasemap,
   normalizeMapTheme,
-} from '$lib/map/basemap';
-import { buildAirportStyle } from '$lib/map/airport-style';
+} from '#lib/map/basemap.ts';
+import { buildAirportStyle } from '#lib/map/airport-style.ts';
 import {
   getLocalFallbackStyle,
   loadProviderStyle,
-} from '$lib/server/map/basemap-style';
-import { appConfig } from '$lib/server/utils/config';
+} from '#lib/server/map/basemap-style.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
 
 export const GET: RequestHandler = async ({ fetch, url }) => {
   const theme = normalizeMapTheme(url.searchParams.get('theme'));

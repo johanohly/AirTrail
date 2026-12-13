@@ -4,14 +4,14 @@
 	import type { DateValue } from "@internationalized/date";
 	import { DateRangePickerRootState } from "../date-range-picker.svelte.js";
 	import type { DateRangePickerRootProps } from "../types.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { PopoverRootState } from "$lib/primitives/bits/popover/popover.svelte.js";
-	import { DateRangeFieldRootState } from "$lib/primitives/bits/date-range-field/date-range-field.svelte.js";
-	import FloatingLayer from "$lib/primitives/bits/utilities/floating-layer/components/floating-layer.svelte";
-	import { useId } from "$lib/primitives/internal/use-id.js";
-	import type { DateRange } from "$lib/primitives/shared/index.js";
-	import { getDefaultDate } from "$lib/primitives/internal/date-time/utils.js";
-	import { resolveLocaleProp } from "$lib/primitives/bits/utilities/config/prop-resolvers.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { PopoverRootState } from "#lib/primitives/bits/popover/popover.svelte.js";
+	import { DateRangeFieldRootState } from "#lib/primitives/bits/date-range-field/date-range-field.svelte.js";
+	import FloatingLayer from "#lib/primitives/bits/utilities/floating-layer/components/floating-layer.svelte";
+	import { useId } from "#lib/primitives/internal/use-id.js";
+	import type { DateRange } from "#lib/primitives/shared/index.js";
+	import { getDefaultDate } from "#lib/primitives/internal/date-time/utils.js";
+	import { resolveLocaleProp } from "#lib/primitives/bits/utilities/config/prop-resolvers.js";
 
 	let {
 		open = $bindable(false),

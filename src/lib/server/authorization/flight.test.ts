@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Permission } from '$lib/authorization/permissions';
+import type { Permission } from '#lib/authorization/permissions.ts';
 import type { AuthorizationContext } from './context';
 import {
   canCreateFlight,

@@ -2,8 +2,8 @@
 	import { mergeProps } from "svelte-toolbelt";
 	import type { DataInputProps } from "../types.js";
 	import { dataMenuAttrs, useDataMenuSurfaceContext } from "../menu-data.svelte.js";
-	import { noop } from "$lib/primitives/internal/noop.js";
-	import { kbd } from "$lib/primitives/internal/kbd.js";
+	import { noop } from "#lib/primitives/internal/noop.js";
+	import { kbd } from "#lib/primitives/internal/kbd.js";
 
 	let {
 		value,

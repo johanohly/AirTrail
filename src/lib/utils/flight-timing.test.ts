@@ -8,7 +8,7 @@ import {
   resolveTimingStatus,
 } from './flight-timing';
 
-import type { Flight } from '$lib/db/types';
+import type { Flight } from '#lib/db/types.ts';
 
 type Fields = Partial<Omit<FlightData, 'raw'>> & { raw?: Partial<Flight> };
 

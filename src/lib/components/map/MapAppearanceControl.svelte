@@ -6,12 +6,12 @@
   import MapAppearanceTab from './map-appearance/MapAppearanceTab.svelte';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '$lib/authorization/permissions';
-  import AnimatedSizeContainer from '$lib/components/ui/animated-size-container.svelte';
-  import * as Popover from '$lib/components/ui/popover';
-  import * as Tabs from '$lib/components/ui/tabs';
-  import { resetMapPreferences } from '$lib/map/map-preferences.svelte';
-  import { openModalsState } from '$lib/state.svelte';
+  import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { resetMapPreferences } from '#lib/map/map-preferences.svelte.ts';
+  import { openModalsState } from '#lib/state.svelte.ts';
 
   let {
     openAipConfigured = false,

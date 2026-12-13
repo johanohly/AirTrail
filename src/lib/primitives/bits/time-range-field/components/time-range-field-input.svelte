@@ -2,8 +2,8 @@
 	import { boxWith, mergeProps } from "svelte-toolbelt";
 	import type { TimeRangeFieldInputProps } from "../types.js";
 	import { TimeRangeFieldInputState } from "../time-range-field.svelte.js";
-	import { createId } from "$lib/primitives/internal/create-id.js";
-	import TimeFieldHiddenInput from "$lib/primitives/bits/time-field/components/time-field-hidden-input.svelte";
+	import { createId } from "#lib/primitives/internal/create-id.js";
+	import TimeFieldHiddenInput from "#lib/primitives/bits/time-field/components/time-field-hidden-input.svelte";
 
 	const uid = $props.id();
 

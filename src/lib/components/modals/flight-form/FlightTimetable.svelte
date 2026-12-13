@@ -5,10 +5,10 @@
 
   import TimetableDateTimeCell from './TimetableDateTimeCell.svelte';
 
-  import { Label } from '$lib/components/ui/label';
-  import * as Tabs from '$lib/components/ui/tabs';
-  import { Duration, mergeTimeWithDate } from '$lib/utils/datetime';
-  import type { FlightFormData } from '$lib/zod/flight';
+  import { Label } from '#lib/components/ui/label/index.ts';
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { Duration, mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
+  import type { FlightFormData } from '#lib/zod/flight.ts';
 
   let {
     form,

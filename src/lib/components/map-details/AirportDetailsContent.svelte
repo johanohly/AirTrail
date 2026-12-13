@@ -5,7 +5,7 @@
   import MapDetailsFrame from './MapDetailsFrame.svelte';
   import type { useAirportDetails } from './useAirportDetails.svelte';
 
-  import { closeMapDetails, mapDetailsState } from '$lib/state.svelte';
+  import { closeMapDetails, mapDetailsState } from '#lib/state.svelte.ts';
 
   let {
     details,

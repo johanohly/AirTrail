@@ -1,7 +1,7 @@
 import { format, isValid } from 'date-fns';
 
-import type { Flight } from '$lib/db/types';
-import { resolveFlightTimeline } from '$lib/utils/data/flight-timeline';
+import type { Flight } from '#lib/db/types.ts';
+import { resolveFlightTimeline } from '#lib/utils/data/flight-timeline.ts';
 
 export type MoveDirection = 'earlier' | 'later';
 

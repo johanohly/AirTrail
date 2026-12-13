@@ -6,7 +6,7 @@
     formatCompactDateWithWeekday,
     formatTime,
     getPreferences,
-  } from '$lib/utils/preferences';
+  } from '#lib/utils/preferences/index.ts';
 
   let { tz, now }: { tz?: string | null; now: Date } = $props();
 

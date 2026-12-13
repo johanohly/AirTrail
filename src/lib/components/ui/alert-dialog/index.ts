@@ -7,7 +7,7 @@ import Header from './alert-dialog-header.svelte';
 import Overlay from './alert-dialog-overlay.svelte';
 import Title from './alert-dialog-title.svelte';
 
-import { AlertDialog as AlertDialogPrimitive } from '$lib/primitives';
+import { AlertDialog as AlertDialogPrimitive } from '#lib/primitives/index.ts';
 
 const Root = AlertDialogPrimitive.Root;
 const Trigger = AlertDialogPrimitive.Trigger;

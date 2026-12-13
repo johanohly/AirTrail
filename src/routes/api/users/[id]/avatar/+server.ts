@@ -2,21 +2,21 @@ import { json } from '@sveltejs/kit';
 
 import type { RequestHandler } from './$types';
 
-import { db } from '$lib/db';
-import { loadLockedAuthorizationContext } from '$lib/server/authorization/context';
+import { db } from '#lib/db/index.ts';
+import { loadLockedAuthorizationContext } from '#lib/server/authorization/context.ts';
 import {
   canActOnUser,
   hasUserChangePermissions,
-} from '$lib/server/authorization/users';
-import { isPublicDemo } from '$lib/server/demo/mode';
+} from '#lib/server/authorization/users.ts';
+import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import {
   AvatarError,
   avatarHash,
   processAvatar,
   writeAvatar,
-} from '$lib/server/utils/avatar';
-import { appConfig } from '$lib/server/utils/config';
-import { isAvatarManagedByOAuth } from '$lib/utils/avatar';
+} from '#lib/server/utils/avatar.ts';
+import { appConfig } from '#lib/server/utils/config.ts';
+import { isAvatarManagedByOAuth } from '#lib/utils/avatar.ts';
 
 type Outcome = 'ok' | 'forbidden' | 'not_found' | 'managed';
 
