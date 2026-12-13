@@ -2,7 +2,9 @@ import { TZDate } from '@date-fns/tz';
 import { describe, expect, it } from 'vitest';
 
 import { isCompletedFlight } from './flight-timeline';
-import type { Flight } from '$lib/db/types';
+import type { Airport, Flight } from '$lib/db/types';
+
+const airport = (tz: string) => ({ tz }) as Airport;
 
 describe('completed flights', () => {
   const now = new TZDate(2026, 5, 15, 12, 0, 'UTC');
@@ -44,6 +46,43 @@ describe('completed flights', () => {
     expect(isCompletedFlight(tonight, now)).toBe(false);
   });
 
+  it('counts a flight without times as upcoming for the whole of its day', () => {
+    const lateEvening = new TZDate(2026, 5, 15, 23, 59, 'UTC');
+
+    expect(isCompletedFlight(flight({}), now)).toBe(false);
+    expect(isCompletedFlight(flight({}), lateEvening)).toBe(false);
+  });
+
+  it('counts a flight without times from yesterday as completed', () => {
+    expect(isCompletedFlight(flight({ date: '2026-06-14' }), now)).toBe(true);
+  });
+
+  it('ends the day of a flight without times at midnight where it departs', () => {
+    // Auckland is UTC+12 and Honolulu UTC-10, so 15 June ends at 12:00 UTC
+    // that day in Auckland and at 10:00 UTC the next day in Honolulu.
+    const fromAuckland = flight({
+      from: airport('Pacific/Auckland'),
+      to: airport('Pacific/Honolulu'),
+    });
+    const fromHonolulu = flight({
+      from: airport('Pacific/Honolulu'),
+      to: airport('Pacific/Auckland'),
+    });
+
+    expect(
+      isCompletedFlight(fromAuckland, new TZDate(2026, 5, 15, 11, 59, 'UTC')),
+    ).toBe(false);
+    expect(
+      isCompletedFlight(fromAuckland, new TZDate(2026, 5, 15, 12, 0, 'UTC')),
+    ).toBe(true);
+    expect(
+      isCompletedFlight(fromHonolulu, new TZDate(2026, 5, 16, 9, 59, 'UTC')),
+    ).toBe(false);
+    expect(
+      isCompletedFlight(fromHonolulu, new TZDate(2026, 5, 16, 10, 0, 'UTC')),
+    ).toBe(true);
+  });
+
   it('waits for the end of the month for a month-only flight', () => {
     const june = flight({ date: '2026-06-01', datePrecision: 'month' });
 
@@ -56,5 +95,9 @@ describe('completed flights', () => {
 
     expect(isCompletedFlight(thisYear, now)).toBe(false);
     expect(isCompletedFlight(lastYear, now)).toBe(true);
+  });
+
+  it('counts a flight without a date as completed', () => {
+    expect(isCompletedFlight(flight({ date: '' }), now)).toBe(true);
   });
 });

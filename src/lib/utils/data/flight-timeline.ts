@@ -73,12 +73,12 @@ export const isCompletedFlight = (
   now: Date = new Date(),
 ): boolean => {
   const timeline = resolveFlightTimeline(flight);
-  const fallbackDate =
-    timeline.precision === 'day'
-      ? timeline.dateStart
-      : (timeline.dateEnd ?? timeline.dateStart);
+  // Without times, a flight stays upcoming until its day, month or year has
+  // ended at the departure airport.
   const comparisonDate =
-    timeline.effectiveArrival ?? timeline.effectiveDeparture ?? fallbackDate;
+    timeline.effectiveArrival ??
+    timeline.effectiveDeparture ??
+    timeline.dateEnd;
 
   return comparisonDate ? isBefore(comparisonDate, now) : true;
 };
