@@ -85,3 +85,50 @@ describe('frame protection', () => {
     expect(response.headers.has('X-Frame-Options')).toBe(false);
   });
 });
+
+describe('origin check', () => {
+  const post = (headers: Record<string, string>) => {
+    const url = new URL('http://airtrail.example:3001/api/users/setup');
+    const event = {
+      url,
+      request: new Request(url, {
+        method: 'POST',
+        headers,
+        body: new URLSearchParams({ username: 'owner' }),
+      }),
+      cookies: { get: () => undefined },
+      locals: {},
+    } as unknown as RequestEvent;
+    return handle({ event, resolve: async () => new Response('ok') });
+  };
+
+  it('tells an enhanced form which ORIGIN it expected', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const response = await post({
+      origin: 'http://192.168.1.20:3001',
+      accept: 'application/json',
+    });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      message:
+        "This address doesn't match AirTrail's ORIGIN (http://airtrail.example:3001)",
+    });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('set ORIGIN to it'),
+    );
+    warn.mockRestore();
+  });
+
+  it('answers a plain form with text', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const response = await post({ origin: 'http://192.168.1.20:3001' });
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain("doesn't match AirTrail's ORIGIN");
+    warn.mockRestore();
+  });
+
+  it('lets a same-origin form through', async () => {
+    const response = await post({ origin: 'http://airtrail.example:3001' });
+    expect(await response.text()).toBe('ok');
+  });
+});

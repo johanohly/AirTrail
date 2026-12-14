@@ -4,6 +4,8 @@ import {
   type SuperValidated,
 } from 'sveltekit-superforms';
 
+import { getErrorText } from '#lib/utils/error.ts';
+
 export type ErrorActionResult = {
   success: boolean;
 } & (
@@ -37,4 +39,18 @@ export const handleErrorActionResult = (
   }
 
   return actionResult('error', 'Unknown error');
+};
+
+/*
+ * The message of an error a form submission hit before any action answered,
+ * such as a request the origin check blocked. Superforms wraps SvelteKit's
+ * status-less error result in one of its own, so the message can sit a level
+ * further down.
+ */
+export const formErrorMessage = (error: unknown) => {
+  const inner =
+    error && typeof error === 'object' && 'error' in error
+      ? error.error
+      : error;
+  return getErrorText(inner) || 'Unknown error';
 };

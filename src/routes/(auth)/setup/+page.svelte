@@ -15,6 +15,7 @@
   import { Globe } from '#lib/components/ui/globe/index.ts';
   import { Input, PasswordInput } from '#lib/components/ui/input/index.ts';
   import { cn } from '#lib/utils/index.ts';
+  import { formErrorMessage } from '#lib/utils/forms.ts';
   import { presets } from '#lib/utils/preferences/index.ts';
   import { signUpSchema } from '#lib/zod/auth.ts';
 
@@ -34,6 +35,9 @@
       if (form.message) {
         toast.error(form.message.text);
       }
+    },
+    onError({ result }) {
+      toast.error(formErrorMessage(result.error));
     },
   });
   const { form: formData, enhance, submitting } = form;
