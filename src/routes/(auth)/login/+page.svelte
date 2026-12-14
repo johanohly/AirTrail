@@ -17,6 +17,7 @@
   import { AcrobaticLoader } from '#lib/components/ui/loader/index.ts';
   import { api } from '#lib/trpc/index.ts';
   import { isOAuthCallback } from '#lib/utils/index.ts';
+  import { formErrorMessage } from '#lib/utils/forms.ts';
   import { signInSchema } from '#lib/zod/auth.ts';
 
   const { data }: PageProps = $props();
@@ -107,6 +108,9 @@
       if (form.message) {
         toast.error(form.message.text);
       }
+    },
+    onError({ result }) {
+      toast.error(formErrorMessage(result.error));
     },
   });
   const { form: formData, enhance, submitting } = form;

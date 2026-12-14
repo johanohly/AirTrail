@@ -1,4 +1,4 @@
-import { text } from '@sveltejs/kit';
+import { json, text } from '@sveltejs/kit';
 import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
 import type { Cookie } from 'lucia';
 
@@ -70,20 +70,32 @@ const corsHandle: Handle = async ({ event, resolve }) => {
 
 const csrfHandle: Handle = async ({ event, resolve }) => {
   const { request, url } = event;
+  const origin = request.headers.get('origin');
   if (
-    isCrossSiteFormPost({
+    !isCrossSiteFormPost({
       method: request.method,
       pathname: url.pathname,
       contentType: request.headers.get('content-type'),
-      origin: request.headers.get('origin'),
+      origin,
       expectedOrigin: url.origin,
     })
   ) {
-    return text(`Cross-site ${request.method} form submissions are forbidden`, {
-      status: 403,
-    });
+    return resolve(event);
   }
-  return resolve(event);
+
+  // The usual reason a real user lands here is an ORIGIN that doesn't match
+  // the address they open AirTrail at, so the log says how to fix that.
+  console.warn(
+    origin
+      ? `Blocked a ${request.method} to ${url.pathname} from ${origin}, but AirTrail expects ${url.origin}. If you open AirTrail at ${origin}, set ORIGIN to it.`
+      : `Blocked a ${request.method} to ${url.pathname} without an Origin header.`,
+  );
+  const message = `This address doesn't match AirTrail's ORIGIN (${url.origin})`;
+  // `use:enhance` asks for JSON and shows the message; a plain form gets text.
+  if (request.headers.get('accept') === 'application/json') {
+    return json({ message }, { status: 403 });
+  }
+  return text(message, { status: 403 });
 };
 
 const authHandle: Handle = async ({ event, resolve }) => {
