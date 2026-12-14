@@ -49,6 +49,31 @@ test.describe('Share flight selection', () => {
     });
   }
 
+  test('counts the upcoming flights of an upcoming share in its statistics', async ({
+    page,
+  }) => {
+    const user = await createUserWithFlights();
+    const slug = `e2e-${randomUUID()}`;
+    await db
+      .insertInto('publicShare')
+      .values({
+        userId: user.id,
+        slug,
+        showStats: true,
+        flightSelection: 'upcoming',
+      })
+      .execute();
+
+    await page.goto(`/share/${slug}`);
+    await page.getByRole('button', { name: 'Statistics' }).click();
+
+    const statistics = page.getByRole('dialog');
+    await expect(
+      statistics.getByText('Flights', { exact: true }).locator('..'),
+    ).toMatchAriaSnapshot('- text: /Flights 1 since 2099/');
+    await expect(statistics.getByRole('switch')).toHaveCount(0);
+  });
+
   test('keeps the date range of an API client that omits the selection', async ({
     request,
   }) => {

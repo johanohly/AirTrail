@@ -84,21 +84,18 @@ test.describe('Upcoming and past flights', () => {
     await expect(
       statistics.getByRole('tab', { name: 'Upcoming' }),
     ).toHaveAttribute('aria-selected', 'true');
-    // Every flight in Upcoming is upcoming, so none is left out of the totals.
-    await expect(statistics.getByText('Distance')).toBeVisible();
-    await expect(statistics.getByRole('switch')).toHaveCount(0);
-    await expect(statistics.getByText('No completed flights yet')).toHaveCount(
-      0,
-    );
+    const flightsTotal = statistics
+      .getByText('Flights', { exact: true })
+      .locator('..');
+    await expect(flightsTotal).toMatchAriaSnapshot('- text: /Flights 2 since/');
 
+    // All counts upcoming flights too, so there is nothing for a switch to add.
     await statistics.getByRole('tab', { name: 'All' }).click();
-    await expect(
-      statistics.getByText('Excluding 2 upcoming flights'),
-    ).toBeVisible();
+    await expect(flightsTotal).toMatchAriaSnapshot('- text: /Flights 3 since/');
+    await expect(statistics.getByRole('switch')).toHaveCount(0);
 
     await statistics.getByRole('tab', { name: 'Past' }).click();
-    await expect(statistics.getByText('Distance')).toBeVisible();
-    await expect(statistics.getByRole('switch')).toHaveCount(0);
+    await expect(flightsTotal).toMatchAriaSnapshot('- text: /Flights 1 since/');
   });
 
   test('offers a way back to all flights when the view is empty', async ({
