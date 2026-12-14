@@ -29,7 +29,6 @@
     toggleFilterYear,
   } from '#lib/components/flight-filters/model.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
-  import { Switch } from '#lib/components/ui/switch/index.ts';
   import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import {
@@ -54,10 +53,6 @@
     type FlightChartKey,
   } from '#lib/stats/aggregations.ts';
   import type { PunctualityGroupKey } from '#lib/stats/punctuality.ts';
-  import {
-    readIncludeUpcoming,
-    writeIncludeUpcoming,
-  } from '#lib/stats/upcoming-storage.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
   import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
@@ -104,21 +99,9 @@
 
   const showScopeBanner = $derived(flightScopeState.current.scope !== 'mine');
 
-  let includeUpcoming = $state(readIncludeUpcoming());
-  // Upcoming is all future flights, so leaving them out would leave nothing.
-  const countsUpcoming = $derived(timeView === 'upcoming' || includeUpcoming);
-  // Same rule as the flight list, so both agree on what is upcoming
+  // Only flights that have landed have a punctuality to report.
   const completedFlights = $derived(
     filteredFlights.filter((f) => isCompletedFlight(f.raw)),
-  );
-  const upcomingCount = $derived(
-    filteredFlights.length - completedFlights.length,
-  );
-  const countedFlights = $derived(
-    countsUpcoming ? filteredFlights : completedFlights,
-  );
-  const showUpcomingSwitch = $derived(
-    timeView !== 'upcoming' && upcomingCount > 0,
   );
   const showTimeView = $derived(timeView !== undefined && flights.length > 0);
   const flightsInTimeView = $derived(
@@ -131,15 +114,11 @@
     canPickYear ? selectedFilterYears(filters).map(Number) : [],
   );
   const flightsPerYearSource = $derived.by(() => {
-    if (!canPickYear) return countedFlights;
+    if (!canPickYear) return filteredFlights;
     const matchesYearFilters = flightMatcher(perYearFilters(filters), {
       seatUserId,
     });
-    return flightsInTimeView.filter(
-      (flight) =>
-        matchesYearFilters(flight) &&
-        (countsUpcoming || isCompletedFlight(flight.raw)),
-    );
+    return flightsInTimeView.filter(matchesYearFilters);
   });
 
   const prefs = $derived(getPreferences(page.data.user));
@@ -150,12 +129,12 @@
 
   let totalDuration = $derived.by(() =>
     Duration.fromSeconds(
-      countedFlights.reduce((acc, curr) => (acc += curr.duration ?? 0), 0),
+      filteredFlights.reduce((acc, curr) => (acc += curr.duration ?? 0), 0),
     ),
   );
-  let flightCount = $derived(countedFlights.length);
+  let flightCount = $derived(filteredFlights.length);
   let totalDistance = $derived(
-    countedFlights.reduce((acc, curr) => (acc += curr.distance ?? 0), 0),
+    filteredFlights.reduce((acc, curr) => (acc += curr.distance ?? 0), 0),
   );
   let totalDurationParts = $derived({
     days: totalDuration.days,
@@ -164,7 +143,7 @@
   });
   let airports = $derived(
     new Set(
-      countedFlights
+      filteredFlights
         .filter((f) => f.from && f.to)
         .flatMap((f) => [f.from!.name, f.to!.name]),
     ).size,
@@ -197,21 +176,21 @@
   );
 
   const firstYear = $derived(
-    countedFlights.reduce<number | null>((first, flight) => {
+    filteredFlights.reduce<number | null>((first, flight) => {
       const year = flight.date?.getFullYear();
       if (year == null || Number.isNaN(year)) return first;
       return first === null || year < first ? year : first;
     }, null),
   );
   const averageDuration = $derived.by(() => {
-    const timed = countedFlights.filter((flight) => flight.duration);
+    const timed = filteredFlights.filter((flight) => flight.duration);
     if (!timed.length) return null;
     const total = timed.reduce((sum, f) => sum + (f.duration ?? 0), 0);
     return Duration.fromSeconds(Math.round(total / timed.length));
   });
   const airportCountries = $derived(
     new Set(
-      countedFlights
+      filteredFlights
         .flatMap((f) => [f.from?.country, f.to?.country])
         .filter(Boolean),
     ).size,
@@ -277,14 +256,14 @@
 
     if (open) {
       setTimeout(() => {
-        flightCount = countedFlights.length;
-        totalDistance = countedFlights.reduce(
+        flightCount = filteredFlights.length;
+        totalDistance = filteredFlights.reduce(
           (acc, curr) => (acc += curr.distance ?? 0),
           0,
         );
         earthCircumnavigations = totalDistance / EARTH_CIRCUMFERENCE_KM;
         const duration = Duration.fromSeconds(
-          countedFlights.reduce((acc, curr) => (acc += curr.duration ?? 0), 0),
+          filteredFlights.reduce((acc, curr) => (acc += curr.duration ?? 0), 0),
         );
         totalDurationParts = {
           days: duration.days,
@@ -292,7 +271,7 @@
           minutes: duration.minutes,
         };
         airports = new Set(
-          countedFlights
+          filteredFlights
             .filter((f) => f.from && f.to)
             .flatMap((f) => [f.from!.name, f.to!.name]),
         ).size;
@@ -353,7 +332,7 @@
     {#each keys as chartKey (chartKey)}
       <RankedList
         {chartKey}
-        flights={countedFlights}
+        flights={filteredFlights}
         {seatUserId}
         onOpen={openChart}
       />
@@ -379,11 +358,11 @@
     </div>
     <div class="min-w-0">
       <h4 class="mb-1 text-[13px] font-semibold">Per month</h4>
-      <FlightsPerMonth flights={countedFlights} {compact} />
+      <FlightsPerMonth flights={filteredFlights} {compact} />
     </div>
     <div class="min-w-0">
       <h4 class="mb-1 text-[13px] font-semibold">Per weekday</h4>
-      <FlightsPerWeekday flights={countedFlights} {compact} />
+      <FlightsPerWeekday flights={filteredFlights} {compact} />
     </div>
   </div>
 {/snippet}
@@ -468,7 +447,7 @@
       >
         Show all flights
       </Button>
-    {:else if hasFlightFilters(filters)}
+    {:else}
       <h3 class="text-xl font-bold tracking-tight">No flights match</h3>
       <p class="mt-1 text-sm text-muted-foreground">
         None of your {flightsInTimeView.length}
@@ -484,34 +463,8 @@
       >
         Clear filters
       </Button>
-    {:else}
-      <h3 class="text-xl font-bold tracking-tight">No completed flights yet</h3>
-      <p class="mt-1 text-sm text-muted-foreground">
-        Turn on the switch above to include your upcoming flights.
-      </p>
     {/if}
   </div>
-{/snippet}
-
-{#snippet upcomingSwitch()}
-  <!-- Switch after the text, so a right thumb tapping it doesn't cover the
-       label that says what it does -->
-  <label class="flex items-center gap-2 text-sm text-muted-foreground">
-    <!-- Trimmed to the capital letters, so centering lines the switch up
-         with the letters in whatever font the device falls back to. Browsers
-         without text-box center on the line box instead -->
-    <span class="[text-box:trim-both_cap_alphabetic]">
-      {includeUpcoming ? 'Including' : 'Excluding'}
-      {upcomingCount} upcoming {pluralize(upcomingCount, 'flight')}
-    </span>
-    <Switch
-      checked={includeUpcoming}
-      onCheckedChange={(value) => {
-        includeUpcoming = value;
-        writeIncludeUpcoming(value);
-      }}
-    />
-  </label>
 {/snippet}
 
 {#snippet flightsValue()}<NumberFlow value={flightCount} />{/snippet}
@@ -590,28 +543,19 @@
       {#if showTimeView}
         <TimeViewTabs class="sm:hidden" />
       {/if}
-      {#if showFilters || showUpcomingSwitch}
+      {#if showFilters}
         <div class="flex items-start gap-3">
           {#if showTimeView}
             <TimeViewTabs class="hidden flex-none sm:flex" />
           {/if}
-          {#if showFilters}
-            <div class="flex-1">
-              <ResponsiveFilters {flights} bind:filters />
-            </div>
-          {/if}
-          {#if showUpcomingSwitch}
-            <!-- As tall as the Filter button, so the switch stays level with
-                 it when added filters wrap onto more lines -->
-            <div class="ml-auto flex h-8 min-w-0 items-center">
-              {@render upcomingSwitch()}
-            </div>
-          {/if}
+          <div class="flex-1">
+            <ResponsiveFilters {flights} bind:filters />
+          </div>
         </div>
       {/if}
     </div>
 
-    {#if countedFlights.length === 0}
+    {#if filteredFlights.length === 0}
       {@render emptyState()}
     {:else}
       <div
@@ -683,7 +627,7 @@
             'lg:grid-cols-1 lg:content-start lg:self-start',
           )}
           <SeatMap
-            flights={countedFlights}
+            flights={filteredFlights}
             {seatUserId}
             onOpen={(seat) => openChart('seat-numbers', seat)}
           />
@@ -704,7 +648,7 @@
       {/snippet}
       {#snippet records()}
         <RecordsSection
-          flights={countedFlights}
+          flights={filteredFlights}
           {onOpenFlight}
           {onOpenAirport}
         />
@@ -727,7 +671,7 @@
     <ChartDrillDown
       chartKey={drillDown.chart}
       initialEntry={drillDown.entry}
-      flights={countedFlights}
+      flights={filteredFlights}
       onBack={() => modalHistory?.back()}
       {onOpenFlight}
       {seatUserId}
