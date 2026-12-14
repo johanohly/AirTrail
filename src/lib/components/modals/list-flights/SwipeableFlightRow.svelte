@@ -366,7 +366,7 @@
      the neutral state need no marker: the drawer's axis arbitration yields
      horizontal-dominant gestures on its own. -->
 <div
-  class="relative overflow-hidden"
+  class="relative overflow-clip"
   data-swipe-ignore={actionsRevealed ? '' : undefined}
   bind:this={rowElement}
 >
