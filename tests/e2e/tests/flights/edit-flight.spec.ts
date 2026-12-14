@@ -138,32 +138,19 @@ test.describe('Edit Flight', () => {
         .getByRole('dialog')
         .filter({ hasText: 'Edit flight' });
 
-      // A long press reveals the row's action buttons.
+      const editButton = row.getByRole('button', { name: 'Edit' });
+
+      // A long press reveals the row's action buttons. Hold until they are
+      // shown, since releasing early cancels the press.
       const openEditor = async () => {
-        // Wait for the drawer to finish sliding in before pressing.
-        await expect(row).toBeInViewport();
         await row.click({ trial: true });
         const box = await row.boundingBox();
         if (!box) throw new Error('Flight row is not laid out');
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
-        await page.waitForTimeout(600);
-        await page.mouse.up();
-        // Tap the button where it lands instead of locator.click(): its
-        // scroll-into-view scrolls the row's overflow-hidden wrapper while the
-        // buttons slide in, which moves the button out from under the click.
-        const editButton = row.getByRole('button', { name: 'Edit' });
         await expect(editButton).toBeInViewport({ ratio: 1 });
-        await expect
-          .poll(async () => (await editButton.boundingBox())?.x)
-          .toBeGreaterThanOrEqual(box.x);
-        await page.waitForTimeout(300);
-        const target = await editButton.boundingBox();
-        if (!target) throw new Error('Edit button is not laid out');
-        await page.mouse.click(
-          target.x + target.width / 2,
-          target.y + target.height / 2,
-        );
+        await page.mouse.up();
+        await editButton.click();
         await expect(editModal).toBeVisible();
       };
 
@@ -175,6 +162,7 @@ test.describe('Edit Flight', () => {
       await editModal.getByRole('button', { name: 'Save' }).click();
       await expect(page.getByText('Flight updated successfully')).toBeVisible();
       await expect(editModal).not.toBeVisible();
+      await expect(editButton).not.toBeInViewport();
 
       await openEditor();
       await expect(
