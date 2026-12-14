@@ -756,7 +756,7 @@
 
   <!-- Mobile Edit Modal -->
   {#if mobileEditFlight}
-    {#key mobileEditFlight.id}
+    {#key mobileEditFlight}
       <EditFlightModal
         flight={mobileEditFlight}
         bind:open={mobileEditOpen}

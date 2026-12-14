@@ -1,6 +1,7 @@
 import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
+import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { expect, test } from '@test/index';
 
@@ -111,5 +112,65 @@ test.describe('Edit Flight', () => {
     await expect(
       editModal.getByRole('textbox', { name: 'Flight Number' }),
     ).toHaveValue('AT693');
+  });
+
+  test.describe('on mobile', () => {
+    test.use({ viewport: { width: 360, height: 800 } });
+
+    test('shows saved values when reopened without reloading', async ({
+      page,
+    }) => {
+      const { user } = await usersFactory.create();
+      const { airport: from } = await airportsFactory.getOrCreate(JFK);
+      const { airport: to } = await airportsFactory.getOrCreate(LHR);
+      const { flight } = await flightsFactory.create({
+        userId: user.id,
+        date: '2025-06-15',
+        fromId: from.id,
+        toId: to.id,
+      });
+      await login(page, user);
+      await page.goto('/flights');
+
+      const row = page.locator(`#flight-list-row-${flight.id}`);
+      await expect(row).toBeVisible();
+      const editModal = page
+        .getByRole('dialog')
+        .filter({ hasText: 'Edit flight' });
+
+      const editButton = row.getByRole('button', { name: 'Edit' });
+
+      // A long press reveals the row's action buttons. Hold until they are
+      // shown, since releasing early cancels the press.
+      const openEditor = async () => {
+        await row.click({ trial: true });
+        const box = await row.boundingBox();
+        if (!box) throw new Error('Flight row is not laid out');
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await expect(editButton).toBeInViewport({ ratio: 1 });
+        await page.mouse.up();
+        await editButton.click();
+        await expect(editModal).toBeVisible();
+      };
+
+      await openEditor();
+      await editModal
+        .getByRole('textbox', { name: 'Registration' })
+        .fill('N12345');
+      await editModal.getByRole('textbox', { name: 'Notes' }).fill('Window');
+      await editModal.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText('Flight updated successfully')).toBeVisible();
+      await expect(editModal).not.toBeVisible();
+      await expect(editButton).not.toBeInViewport();
+
+      await openEditor();
+      await expect(
+        editModal.getByRole('textbox', { name: 'Registration' }),
+      ).toHaveValue('N12345');
+      await expect(
+        editModal.getByRole('textbox', { name: 'Notes' }),
+      ).toHaveValue('Window');
+    });
   });
 });

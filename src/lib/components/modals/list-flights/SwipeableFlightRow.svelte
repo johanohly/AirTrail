@@ -364,9 +364,11 @@
 <!-- While actions are revealed the row owns every gesture (including vertical
      drag-back), so the drawer must not arbitrate for them. Horizontal swipes in
      the neutral state need no marker: the drawer's axis arbitration yields
-     horizontal-dominant gestures on its own. -->
+     horizontal-dominant gestures on its own. `overflow-clip` rather than
+     `overflow-hidden` so focus returning to a hidden action button can't scroll
+     the row sideways and strand it. -->
 <div
-  class="relative overflow-hidden"
+  class="relative overflow-clip"
   data-swipe-ignore={actionsRevealed ? '' : undefined}
   bind:this={rowElement}
 >
