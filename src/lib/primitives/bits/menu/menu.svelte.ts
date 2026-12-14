@@ -1518,6 +1518,13 @@ export class MenuSubTriggerState {
 		if (!isHTMLElement(e.currentTarget)) return;
 		if (!this.content.virtualFocus) {
 			e.currentTarget.focus();
+		} else if (this.content.highlightedId !== this.item.opts.id.current) {
+			// A tap fires no mouse `pointermove`, so the highlight would stay on
+			// another item and close this submenu as soon as it opened.
+			this.content.setVirtualHighlightedId(this.item.opts.id.current, {
+				modality: "pointer",
+				scroll: false,
+			});
 		}
 		const openModality = this.submenu.root.isUsingKeyboard.current ? "keyboard" : "preview";
 		this.submenu.pendingOpenModality = openModality;

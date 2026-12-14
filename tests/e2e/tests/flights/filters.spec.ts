@@ -156,6 +156,24 @@ test.describe('Flight filters', () => {
     await expectFlights(page, ['AF200']);
   });
 
+  test.describe('on a touch tablet', () => {
+    test.use({ viewport: { width: 1366, height: 1024 }, hasTouch: true });
+
+    test('opens any filter submenu with a tap', async ({ page }) => {
+      await seedFlights(page);
+      await page.getByRole('button', { name: 'Filter', exact: true }).tap();
+      const menu = page.locator('[data-filter-menu-content]');
+      await menu.getByRole('option', { name: 'Route' }).tap();
+      await expect(page.getByPlaceholder('Search route...')).toBeVisible();
+
+      await menu.getByRole('option', { name: 'Departure country' }).tap();
+      await expect(page.getByPlaceholder('Search route...')).toHaveCount(0);
+      await page.getByRole('menuitemcheckbox', { name: /^France/ }).tap();
+
+      await expectFlights(page, ['AF300']);
+    });
+  });
+
   test.describe('on mobile', () => {
     test.use({ viewport: { width: 360, height: 800 } });
 

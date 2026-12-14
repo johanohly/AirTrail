@@ -68,6 +68,11 @@ One bullet per change: what changed and why.
   root, which made opening the 24-row filter menu about 25% slower.
 - `createColumns` is exported from the package root. AirTrail builds the
   filter columns from its own option counts so they follow the flights.
+- Menu: clicking a submenu trigger in a virtual-focus menu (the filter menu,
+  whose search input keeps focus) moves the highlight to that trigger. Only a
+  mouse `pointermove` moved it, and a trigger closes its submenu while it
+  isn't highlighted, so on a touch screen every submenu but the highlighted
+  first one closed as soon as it opened (#904).
 
 ## House rules
 
