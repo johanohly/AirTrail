@@ -249,10 +249,12 @@
           cancel();
         }
       },
-      onUpdate({ form }) {
+      async onUpdate({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            void invalidateFlightData();
+            // Wait for the list to refetch before closing, so reopening the
+            // editor right away builds the form from the saved flight.
+            await invalidateFlightData();
             toast.success(form.message.text);
             open = false;
             customFieldsDirty = false;
