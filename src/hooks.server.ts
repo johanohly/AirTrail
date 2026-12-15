@@ -98,8 +98,29 @@ const csrfHandle: Handle = async ({ event, resolve }) => {
   return text(message, { status: 403 });
 };
 
+/*
+ * GET routes that never read the session. The lookup costs five queries,
+ * which each airline icon, avatar and map style request would otherwise pay.
+ * A route added here must not read `locals`.
+ */
+const SESSIONLESS_GET_PATHS = [
+  /^\/api\/ping$/,
+  /^\/api\/uploads\//,
+  /^\/api\/users\/[^/]+\/avatar\/[^/]+$/,
+  /^\/api\/map-styles\/airport\/style\.json$/,
+];
+
+export const isSessionlessRequest = (method: string, pathname: string) =>
+  method === 'GET' &&
+  SESSIONLESS_GET_PATHS.some((pattern) => pattern.test(pathname));
+
 const authHandle: Handle = async ({ event, resolve }) => {
-  const sessionId = event.cookies.get(lucia.sessionCookieName);
+  const sessionId = isSessionlessRequest(
+    event.request.method,
+    event.url.pathname,
+  )
+    ? undefined
+    : event.cookies.get(lucia.sessionCookieName);
   if (!sessionId) {
     event.locals.user = null;
     event.locals.session = null;
