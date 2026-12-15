@@ -16,13 +16,9 @@ export const hydratePrefetched = (event: RequestEvent) => ({
 
 /**
  * Prefetches the flight list for the map page and its `/flights` and
- * `/statistics` aliases, so the initial render has the flights ready.
- *
- * Tracks are left to the client. They are most of the bytes (every track,
- * thinned for the map), and the pages are client-rendered, so this load runs
- * on every navigation to them, not only the first: prefetching tracks held
- * each return to the map until all of them had downloaded again, even with
- * the client's cache already holding them.
+ * `/statistics` aliases, so the initial render has the flights ready. Tracks
+ * load on the client: this load runs on every navigation to these pages, and
+ * tracks are most of the bytes.
  */
 export const prefetchFlightPageData = async (event: RequestEvent) => {
   if (

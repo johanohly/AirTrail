@@ -317,6 +317,17 @@
     }
   });
 
+  // Tracks load after the flights, so the first fit only knows the arcs. Fit
+  // again once the first tracks arrive.
+  let fittedToTracks = false;
+  $effect(() => {
+    if (fittedToTracks || !flightTracks.length) return;
+    fittedToTracks = true;
+    untrack(() => {
+      if (filteredFlights.length && !hasTempFilters) requestAutomaticFit();
+    });
+  });
+
   $effect(() => {
     if (!map) {
       return;
