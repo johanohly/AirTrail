@@ -1,3 +1,4 @@
+import { db } from '@test/db';
 import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
@@ -112,6 +113,66 @@ test.describe('Edit Flight', () => {
     await expect(
       editModal.getByRole('textbox', { name: 'Flight Number' }),
     ).toHaveValue('AT693');
+  });
+
+  test('keeps unsaved edits when the flight list refetches', async ({
+    page,
+  }) => {
+    // Lets the test age the cached list past its stale time.
+    await page.clock.install();
+    const { user } = await usersFactory.create();
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      date: '2025-06-15',
+      fromId: from.id,
+      toId: to.id,
+      flightNumber: 'AT100',
+    });
+    const { flight: other } = await flightsFactory.create({
+      userId: user.id,
+      date: '2025-06-16',
+      fromId: to.id,
+      toId: from.id,
+    });
+    await login(page, user);
+    await page.goto('/');
+    await page.getByTestId('list-flights-button').click();
+
+    await page
+      .locator(`#flight-list-row-${flight.id}`)
+      .getByRole('button', { name: 'Edit flight' })
+      .click();
+    const editModal = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Edit flight' });
+    const flightNumber = editModal.getByRole('textbox', {
+      name: 'Flight Number',
+    });
+    await expect(flightNumber).toHaveValue('AT100');
+    await flightNumber.fill('AT200');
+
+    // Another flight changes elsewhere, and the user comes back to the tab
+    // after the list has gone stale, so it refetches.
+    await db
+      .updateTable('flight')
+      .set({ flightNumber: 'AT300' })
+      .where('id', '=', other.id)
+      .execute();
+    await page.clock.fastForward('10:00');
+    const refetch = page.waitForResponse((response) =>
+      response.url().includes('flight.list'),
+    );
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+    );
+    await refetch;
+
+    await expect(
+      page.locator(`#flight-list-row-${other.id}`).getByText('AT300'),
+    ).toBeVisible();
+    await expect(flightNumber).toHaveValue('AT200');
   });
 
   test.describe('on mobile', () => {
