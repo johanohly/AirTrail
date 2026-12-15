@@ -171,6 +171,37 @@ const toCamera = (center: Vec3, radius: number) => {
   return { center: [lng, lat] as [number, number], zoom };
 };
 
+const viewportGeometry = ({ width, height, padding }: GlobeFitViewport) => {
+  // Degenerate viewports (padding exceeding the screen) still deserve a
+  // sensible view rather than a dead control.
+  const halfWidth = Math.max(width - padding.left - padding.right, 80) / 2;
+  const halfHeight = Math.max(height - padding.top - padding.bottom, 80) / 2;
+  const focal = (0.5 * height) / FOV_TAN_HALF;
+
+  // Globe radius at which the whole disc, rim included, fits the padded
+  // viewport. Any view showing every point that is zoomed out past this
+  // would only shrink the planet.
+  const halfExtent = Math.min(halfWidth, halfHeight);
+  const wholeDiscRadius =
+    (halfExtent * halfExtent + halfExtent * Math.hypot(halfExtent, focal)) /
+    focal;
+  return { halfWidth, halfHeight, focal, wholeDiscRadius };
+};
+
+/** Camera showing the whole near side of the globe around `center`. */
+export const wholeGlobeCamera = (
+  center: [number, number],
+  viewport: GlobeFitViewport,
+) => {
+  const [lng, lat] = center;
+  const point: Vec3 = [
+    Math.cos(lat * DEGREES) * Math.cos(lng * DEGREES),
+    Math.cos(lat * DEGREES) * Math.sin(lng * DEGREES),
+    Math.sin(lat * DEGREES),
+  ];
+  return toCamera(point, viewportGeometry(viewport).wholeDiscRadius);
+};
+
 /**
  * Camera (center + zoom) that shows every drawn airport, arc and track on
  * the MapLibre globe, as large as the padded viewport allows. It starts from
@@ -197,21 +228,9 @@ export const globeCameraForShape = (
   const points = sampleFitShape(shape);
   if (!points.length) return undefined;
 
-  const { width, height, padding } = viewport;
-  if (!(width > 0) || !(height > 0)) return undefined;
-  // Degenerate viewports (padding exceeding the screen) still deserve a
-  // sensible view rather than a dead control.
-  const halfWidth = Math.max(width - padding.left - padding.right, 80) / 2;
-  const halfHeight = Math.max(height - padding.top - padding.bottom, 80) / 2;
-  const focal = (0.5 * height) / FOV_TAN_HALF;
-
-  // Globe radius at which the whole disc, rim included, fits the padded
-  // viewport. Any view showing every point that is zoomed out past this
-  // would only shrink the planet.
-  const halfExtent = Math.min(halfWidth, halfHeight);
-  const wholeDiscRadius =
-    (halfExtent * halfExtent + halfExtent * Math.hypot(halfExtent, focal)) /
-    focal;
+  if (!(viewport.width > 0) || !(viewport.height > 0)) return undefined;
+  const { halfWidth, halfHeight, focal, wholeDiscRadius } =
+    viewportGeometry(viewport);
 
   const cap = smallestEnclosingCap(points);
   if (cap) {
