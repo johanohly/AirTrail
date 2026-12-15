@@ -153,4 +153,31 @@ describe('sessionless requests', () => {
   ])('looks up the session for %s %s', (method, pathname) => {
     expect(isSessionlessRequest(method, pathname)).toBe(false);
   });
+
+  it.each([
+    ['GET', '/api/v1/me'],
+    ['POST', '/api/v1/flights'],
+    ['DELETE', '/api/mcp'],
+    ['POST', '/oauth/token'],
+  ])('skips the session lookup for CORS path %s %s', (method, pathname) => {
+    expect(isSessionlessRequest(method, pathname)).toBe(true);
+  });
+
+  it('looks up the session for OAuth pages that need it', () => {
+    expect(isSessionlessRequest('GET', '/oauth/authorize')).toBe(false);
+    expect(isSessionlessRequest('POST', '/oauth/consent')).toBe(false);
+  });
+
+  it('gives a CORS path no user even with a session cookie', async () => {
+    const url = new URL('http://localhost/api/v1/me');
+    const event = {
+      url,
+      request: new Request(url, { headers: { Cookie: 's=session' } }),
+      cookies: { get: () => 'session' },
+      locals: {},
+    } as unknown as RequestEvent;
+    await handle({ event, resolve: async () => new Response('ok') });
+    expect(event.locals.user).toBeNull();
+    expect(event.locals.session).toBeNull();
+  });
 });
