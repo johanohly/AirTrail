@@ -18,6 +18,18 @@
 
   const airportCode = (airport: typeof data.from) =>
     airport.iata ?? airport.icao;
+
+  // Hovering a track shows the one flight a click opens, not the whole route.
+  const flightId = $derived(
+    'flightId' in data && typeof data.flightId === 'number'
+      ? data.flightId
+      : null,
+  );
+  const flights = $derived(
+    flightId === null
+      ? data.flights
+      : data.flights.filter((flight) => flight.id === flightId),
+  );
 </script>
 
 {#snippet routeStop(airport: typeof data.from)}
@@ -38,7 +50,9 @@
 
 <div class="w-80 max-w-[calc(100vw-2rem)]">
   <div class="px-4 pt-3 pb-2.5">
-    <h3 class="text-xs font-medium text-muted-foreground">Route</h3>
+    <h3 class="text-xs font-medium text-muted-foreground">
+      {flightId === null ? 'Route' : 'Flight'}
+    </h3>
     <div class="mt-2">
       {@render routeStop(data.from)}
 
@@ -53,16 +67,18 @@
             />
             {distanceUnitLabel(prefs)}
           </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            <NumberFlow value={data.flights.length} />
-            {pluralize(data.flights.length, 'trip')}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            <NumberFlow value={data.airlines.length} />
-            {pluralize(data.airlines.length, 'airline')}
-          </span>
+          {#if flightId === null}
+            <span aria-hidden="true">·</span>
+            <span>
+              <NumberFlow value={data.flights.length} />
+              {pluralize(data.flights.length, 'trip')}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              <NumberFlow value={data.airlines.length} />
+              {pluralize(data.airlines.length, 'airline')}
+            </span>
+          {/if}
         </div>
         <div class="h-px bg-border/60"></div>
       </div>
@@ -71,14 +87,14 @@
     </div>
   </div>
 
-  <PopupFlightList flights={data.flights} />
+  <PopupFlightList {flights} />
 
   {#if clickable}
     <div class="border-t border-border/50 px-4 py-2">
       <p class="text-center text-xs text-muted-foreground">
-        {'flightId' in data
-          ? 'Click for flight details'
-          : 'Click for route details'}
+        {flightId === null
+          ? 'Click for route details'
+          : 'Click for flight details'}
       </p>
     </div>
   {/if}
