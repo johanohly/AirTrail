@@ -15,6 +15,8 @@ interface SyncResult {
   added: number;
   updated: number;
   errors: string[];
+  /** The source data could not be downloaded, so nothing was synced. */
+  unavailable?: boolean;
 }
 
 interface IconSyncResult {
@@ -103,7 +105,7 @@ export const syncAirlines = async (options?: {
     airlinesDataSchema,
     result.errors,
   );
-  if (!airlines) return result;
+  if (!airlines) return { ...result, unavailable: true };
 
   const filtered = options?.includeDefunct
     ? airlines
@@ -171,7 +173,7 @@ export const syncAircraft = async (options?: {
     aircraftListDataSchema,
     result.errors,
   );
-  if (!aircraft) return result;
+  if (!aircraft) return { ...result, unavailable: true };
 
   const existing = await db
     .selectFrom('aircraft')
@@ -399,6 +401,14 @@ export const ensureInitialDataSync = async () => {
     );
   }
 
-  await markDataSynced();
   console.timeEnd('Initial data sync');
+  // Without the source data nothing was added; leave the sync to the next
+  // start rather than recording it as done and never retrying.
+  if (airlinesResult.unavailable || aircraftResult.unavailable) {
+    console.warn(
+      'Initial sync could not download airline or aircraft data; it will run again on the next start.',
+    );
+    return;
+  }
+  await markDataSynced();
 };
