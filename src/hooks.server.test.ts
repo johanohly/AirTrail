@@ -27,7 +27,7 @@ vi.mock('#lib/server/utils/sync.ts', () => ({}));
 vi.mock('#lib/server/utils/uploads.ts', () => ({}));
 vi.mock('#lib/utils/data/airports/source.ts', () => ({}));
 
-const { handle } = await import('./hooks.server');
+const { handle, isSessionlessRequest } = await import('./hooks.server');
 
 const run = async (response: Response, pathname = '/oauth/consent') => {
   const url = new URL(`http://localhost${pathname}`);
@@ -130,5 +130,27 @@ describe('origin check', () => {
   it('lets a same-origin form through', async () => {
     const response = await post({ origin: 'http://airtrail.example:3001' });
     expect(await response.text()).toBe('ok');
+  });
+});
+
+describe('sessionless requests', () => {
+  it.each([
+    '/api/ping',
+    '/api/uploads/airlines/1.svg',
+    '/api/users/abc/avatar/123',
+    '/api/map-styles/airport/style.json',
+  ])('skips the session lookup for GET %s', (pathname) => {
+    expect(isSessionlessRequest('GET', pathname)).toBe(true);
+  });
+
+  it.each([
+    ['POST', '/api/users/abc/avatar'],
+    ['DELETE', '/api/users/abc/avatar'],
+    ['GET', '/api/users/abc/avatar'],
+    ['GET', '/api/map-styles/openaip/tiles/1/2/3'],
+    ['GET', '/api/trpc/flight.list'],
+    ['POST', '/api/uploads/airlines/1.svg'],
+  ])('looks up the session for %s %s', (method, pathname) => {
+    expect(isSessionlessRequest(method, pathname)).toBe(false);
   });
 });

@@ -54,26 +54,69 @@ const loadContext = async (
       .execute();
   }
 
-  return {
-    userId: user.id,
-    isOwner: user.isOwner,
-    roleId: user.roleId,
-    roleName,
-    roleAssignmentSource: user.roleAssignmentSource,
-    permissions: new Set(
-      grants
-        .map(({ permission }) => permission)
-        .filter(isPermission)
-        .filter(
-          (permission) =>
-            !isPublicDemo() || !DEMO_DENIED_PERMISSIONS.includes(permission),
-        ),
-    ),
-  };
+  return toContext({ ...user, roleName }, grants);
 };
 
-export const loadAuthorizationContext = async (userId: string) =>
-  loadContext(userId, db, false);
+const toContext = (
+  user: {
+    id: string;
+    isOwner: boolean;
+    roleId: string | null;
+    roleName: string | null;
+    roleAssignmentSource: AuthorizationContext['roleAssignmentSource'];
+  },
+  grants: Array<{ permission: string }>,
+): AuthorizationContext => ({
+  userId: user.id,
+  isOwner: user.isOwner,
+  roleId: user.roleId,
+  roleName: user.roleName,
+  roleAssignmentSource: user.roleAssignmentSource,
+  permissions: new Set(
+    grants
+      .map(({ permission }) => permission)
+      .filter(isPermission)
+      .filter(
+        (permission) =>
+          !isPublicDemo() || !DEMO_DENIED_PERMISSIONS.includes(permission),
+      ),
+  ),
+});
+
+/*
+ * The per-request load: the user, role and grants in one query. Without the
+ * row locks `loadContext` takes, three round trips buy nothing over one.
+ */
+export const loadAuthorizationContext = async (
+  userId: string,
+): Promise<AuthorizationContext | null> => {
+  const rows = await db
+    .selectFrom('user')
+    .leftJoin('accessRole', 'accessRole.id', 'user.roleId')
+    .leftJoin(
+      'accessRolePermission',
+      'accessRolePermission.roleId',
+      'accessRole.id',
+    )
+    .select([
+      'user.id',
+      'user.isOwner',
+      'user.roleId',
+      'user.roleAssignmentSource',
+      'accessRole.name as roleName',
+      'accessRolePermission.permission',
+    ])
+    .where('user.id', '=', userId)
+    .execute();
+  const user = rows[0];
+  if (!user) return null;
+  // A role that no longer exists grants nothing, as in `loadContext`.
+  if (user.roleId && user.roleName === null) return null;
+  return toContext(
+    user,
+    rows.flatMap(({ permission }) => (permission ? [{ permission }] : [])),
+  );
+};
 
 export const loadLockedAuthorizationContext = async (
   userId: string,
