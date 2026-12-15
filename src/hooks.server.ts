@@ -122,9 +122,15 @@ const SESSIONLESS_GET_PATHS = [
   /^\/api\/map-styles\/airport\/style\.json$/,
 ];
 
+/*
+ * CORS paths never get the session either. Any origin may call them and they
+ * skip the CSRF check, so a route there that read `locals` would act with the
+ * user's cookie on behalf of any website. Without a session it fails closed.
+ */
 export const isSessionlessRequest = (method: string, pathname: string) =>
-  method === 'GET' &&
-  SESSIONLESS_GET_PATHS.some((pattern) => pattern.test(pathname));
+  isCorsPath(pathname) ||
+  (method === 'GET' &&
+    SESSIONLESS_GET_PATHS.some((pattern) => pattern.test(pathname)));
 
 const authHandle: Handle = async ({ event, resolve }) => {
   const sessionId = isSessionlessRequest(
