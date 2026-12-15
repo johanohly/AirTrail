@@ -116,9 +116,14 @@ beforeEach(() => {
 describe('lookupFlightDetails', () => {
   it('writes the filled fields and returns them with the flight', async () => {
     const response = await lookupFlightDetails(principal, 7);
-    expect(response).toEqual({
-      flight: { id: 7 },
-      changed: ['departureGate', 'departure', 'arrival', 'duration'],
+    expect(response).toMatchObject({
+      data: {
+        flight: { id: 7 },
+        changed: ['departureGate', 'departure', 'arrival', 'duration'],
+      },
+      fill: {
+        departureGate: { current: null, proposed: 'C33', action: 'filled' },
+      },
     });
     expect(mocks.writes).toEqual([
       {
@@ -137,8 +142,25 @@ describe('lookupFlightDetails', () => {
       departureGate: 'C30',
     });
     const response = await lookupFlightDetails(principal, 7);
-    expect(response.changed).toEqual([]);
+    expect(response.data.changed).toEqual([]);
     expect(mocks.writes).toEqual([]);
+    expect(response.fill.departureGate).toEqual({
+      current: 'C30',
+      proposed: 'C33',
+      action: 'kept',
+    });
+  });
+
+  it('overwrites the fields it is asked to', async () => {
+    mocks.flight = flight({ departureGate: 'C30' });
+    const response = await lookupFlightDetails(principal, 7, {
+      overwrite: ['departureGate'],
+    });
+    expect(response.data.changed).toContain('departureGate');
+    expect(response.fill.departureGate?.action).toBe('overwritten');
+    expect(mocks.writes).toEqual([
+      expect.objectContaining({ departureGate: 'C33' }),
+    ]);
   });
 
   it('answers 409 and writes nothing when several flights match', async () => {

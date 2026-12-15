@@ -1,7 +1,14 @@
 import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  buildMergePlan,
+  FORM_DATE_FORMAT,
+  isConflict,
+} from '#lib/components/modals/flight-form/merge-fields.ts';
 import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
+import { getFetchedSources } from '#lib/flight-lookup/fetched-times.ts';
 
 const mocks = vi.hoisted(() => ({
   getFlightRoute: vi.fn(),
@@ -198,10 +205,10 @@ describe('planFlightCompletion', () => {
       airline: sas,
       aircraft: a330,
     });
-    expect(planFlightCompletion(filled, result(), NOW)).toEqual({
-      values: {},
-      changed: [],
-    });
+    const again = planFlightCompletion(filled, result(), NOW);
+    expect(again).toMatchObject({ values: {}, changed: [] });
+    for (const entry of Object.values(again.report))
+      expect(entry?.action).toBe('unchanged');
   });
 
   it('gives a future flight scheduled times but no actual times', () => {
@@ -257,6 +264,139 @@ describe('planFlightCompletion', () => {
     );
     expect(values).not.toHaveProperty('arrival');
     expect(values).not.toHaveProperty('duration');
+  });
+});
+
+describe('planFlightCompletion report', () => {
+  it('reports filled fields with the value written', () => {
+    const { report } = planFlightCompletion(stored(), result(), NOW);
+    expect(report.departureGate).toEqual({
+      current: null,
+      proposed: 'C33',
+      action: 'filled',
+    });
+    expect(report.aircraft).toEqual({
+      current: null,
+      proposed: 'Airbus A330-300',
+      action: 'filled',
+    });
+    expect(report.takeoffActual).toEqual({
+      current: null,
+      proposed: '2026-06-01T11:35:00.000Z',
+      action: 'filled',
+    });
+  });
+
+  it('keeps and reports a stored value that differs', () => {
+    const { values, changed, report } = planFlightCompletion(
+      stored({
+        departureGate: 'C35',
+        landingActual: '2026-06-01T19:30:00.000Z',
+      }),
+      result(),
+      NOW,
+    );
+    expect(values).not.toHaveProperty('departureGate');
+    expect(values).not.toHaveProperty('landingActual');
+    expect(changed).not.toContain('departureGate');
+    expect(report.departureGate).toEqual({
+      current: 'C35',
+      proposed: 'C33',
+      action: 'kept',
+    });
+    expect(report.landingActual).toEqual({
+      current: '2026-06-01T19:30:00.000Z',
+      proposed: '2026-06-01T19:44:00.000Z',
+      action: 'kept',
+    });
+  });
+
+  it('treats the same minute and surrounding spaces as unchanged', () => {
+    const { report } = planFlightCompletion(
+      stored({
+        takeoffActual: '2026-06-01T11:35:30.000Z',
+        departureGate: ' C33 ',
+      }),
+      result(),
+      NOW,
+    );
+    expect(report.takeoffActual?.action).toBe('unchanged');
+    expect(report.departureGate?.action).toBe('unchanged');
+  });
+
+  it('overwrites only the listed fields that differ', () => {
+    const { values, changed, report } = planFlightCompletion(
+      stored({
+        departureGate: 'C35',
+        arrivalGate: '9',
+        aircraft: { ...a330, id: 21, name: 'Airbus A330-200' },
+      }),
+      result(),
+      NOW,
+      ['departureGate', 'aircraft', 'arrivalTerminal'],
+    );
+    expect(values.departureGate).toBe('C33');
+    expect(values.aircraftId).toBe(a330.id);
+    expect(values).not.toHaveProperty('arrivalGate');
+    expect(changed).toEqual(
+      expect.arrayContaining(['departureGate', 'aircraft']),
+    );
+    expect(report.departureGate?.action).toBe('overwritten');
+    expect(report.aircraft).toEqual({
+      current: 'Airbus A330-200',
+      proposed: 'Airbus A330-300',
+      action: 'overwritten',
+    });
+    expect(report.arrivalGate?.action).toBe('kept');
+    // Listed but empty: filled, as without `overwrite`.
+    expect(report.arrivalTerminal?.action).toBe('filled');
+  });
+
+  it('moves the date and recomputes the duration for an overwritten departure', () => {
+    const { values, changed } = planFlightCompletion(
+      stored({
+        date: '2026-05-31',
+        departure: '2026-05-31T11:21:00.000Z',
+        arrival: '2026-06-01T19:52:00.000Z',
+      }),
+      result(),
+      NOW,
+      ['departure'],
+    );
+    expect(values.departure).toBe('2026-06-01T11:21:00.000Z');
+    expect(values.date).toBe('2026-06-01');
+    expect(values.duration).toBe(8 * 3600 + 31 * 60);
+    expect(changed).toEqual(
+      expect.arrayContaining(['departure', 'date', 'duration']),
+    );
+  });
+
+  it('skips a time that would come before the stored departure', () => {
+    const { report } = planFlightCompletion(
+      stored({ departure: '2026-06-01T21:00:00.000Z' }),
+      result(),
+      NOW,
+    );
+    expect(report.departure?.action).toBe('kept');
+    expect(report.arrival).toMatchObject({
+      action: 'skipped',
+      reason: 'order',
+      proposed: '2026-06-01T19:52:00.000Z',
+    });
+  });
+
+  it('reports a different stored airline as kept, and never replaces it', () => {
+    const { values, report } = planFlightCompletion(
+      stored({ airline: norse }),
+      result(),
+      NOW,
+    );
+    expect(values).not.toHaveProperty('airlineId');
+    expect(report.airline).toEqual({
+      current: 'Norse',
+      proposed: 'SAS',
+      action: 'kept',
+    });
   });
 });
 
@@ -328,5 +468,80 @@ describe('findStoredFlightMatch', () => {
     mocks.getFlightRoute.mockResolvedValue([result({ aircraft: null })]);
     await findStoredFlightMatch(stored());
     expect(mocks.getAircraftFromReg).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('planFlightCompletion and the flight form', () => {
+  const TIME_KEYS = [
+    'departure',
+    'arrival',
+    'departureScheduled',
+    'arrivalScheduled',
+    'takeoffActual',
+    'landingActual',
+  ] as const;
+
+  // The stored flight as the edit form shows it: local dates and times.
+  const toForm = (flight: LookupTarget) => {
+    const form: Record<string, unknown> = { ...flight };
+    for (const key of TIME_KEYS) {
+      const tz = (
+        key.startsWith('dep') || key === 'takeoffActual'
+          ? flight.from
+          : flight.to
+      ).tz;
+      const value = flight[key];
+      const local = value ? new TZDate(value, tz) : null;
+      form[key] = local && format(local, FORM_DATE_FORMAT);
+      form[`${key}Time`] = local && format(local, 'HH:mm');
+    }
+    return form as unknown as Parameters<typeof buildMergePlan>[0]['current'];
+  };
+
+  it('finds the same conflicts, matches and out-of-order times', () => {
+    const flight = stored({
+      airline: norse,
+      aircraft: { ...a330, id: 21, name: 'Airbus A330-200' },
+      departureGate: 'C30',
+      arrivalGate: ' 7 ',
+      departure: '2026-06-01T21:00:00.000Z',
+      takeoffActual: '2026-06-01T11:35:00.000Z',
+    });
+    const lookup = result({
+      takeoffActual: new TZDate('2026-06-01T11:35:40Z', cph.tz),
+    });
+
+    const { report } = planFlightCompletion(flight, lookup, NOW);
+    const { states } = buildMergePlan({
+      current: toForm(flight),
+      result: lookup as never,
+      aircraft: lookup.aircraft as never,
+      sources: getFetchedSources(lookup, false),
+      formatTime: (date) => format(date, 'HH:mm'),
+    });
+
+    const formAction = (key: string) => {
+      const state = states.find((s) => s.key === key)!;
+      if (!state.fetchedPresent) return 'none';
+      if (isConflict(state)) return 'kept';
+      return state.equal ? 'unchanged' : 'filled';
+    };
+    const serverAction = (key: string) => {
+      const action = report[key as keyof typeof report]?.action;
+      return !action || action === 'skipped' ? 'none' : action;
+    };
+    const keys = Object.keys(report);
+    expect(keys.map(formAction)).toEqual(keys.map(serverAction));
+    // The cases above are all covered.
+    expect(report.departure?.action).toBe('kept');
+    expect(report.arrival).toMatchObject({
+      action: 'skipped',
+      reason: 'order',
+    });
+    expect(report.takeoffActual?.action).toBe('unchanged');
+    expect(report.arrivalGate?.action).toBe('unchanged');
+    expect(report.airline?.action).toBe('kept');
+    expect(report.aircraft?.action).toBe('kept');
+    expect(report.departureTerminal?.action).toBe('filled');
   });
 });

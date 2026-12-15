@@ -253,6 +253,8 @@
     for (const state of [...added, ...conflicts]) {
       if (isConflict(state) && choices[state.key] !== 'fetched') continue;
       const key = state.key as 'takeoffActual' | 'landingActual';
+      // Left out when it would put the landing before the takeoff.
+      if (!(key in patch)) continue;
       filled[key] = patch[key];
       filled[`${key}Time`] = patch[`${key}Time`];
     }

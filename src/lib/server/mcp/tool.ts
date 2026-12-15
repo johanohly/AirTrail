@@ -23,6 +23,18 @@ export const toolResult = (value: unknown) => ({
   structuredContent: isRecord(value) ? value : { value },
 });
 
+/*
+ * MCP results have no `data` envelope: a tool returns what REST puts in
+ * `data`. A fill report is added to it as `fill`, so the result keeps the
+ * shape it had before the report.
+ */
+export const withFill = async <T extends object | null, R>(
+  result: Promise<{ data: T; fill: R }>,
+) => {
+  const { data, fill } = await result;
+  return { ...data, fill };
+};
+
 export const toolError = (message: string) => ({
   isError: true,
   content: [{ type: 'text' as const, text: message }],

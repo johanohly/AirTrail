@@ -25,7 +25,8 @@ import { effectiveApiPermissions } from '#lib/server/api/v1/access.ts';
 import { createMcpServer } from '#lib/server/mcp/server.ts';
 import { principalHasScope, type ApiPrincipal } from './principal';
 import { encodeCursor } from './services/flight-page';
-import { parsePage } from './query';
+import { parseOverwrite, parsePage } from './query';
+import { apiV1Filled } from './response';
 import {
   accessPresentation,
   accessSummary,
@@ -361,6 +362,34 @@ describe('pagination', () => {
     expect(parsePage('100', null)).toEqual({ limit: 100, cursor: null });
     for (const bad of ['0', '101', 'abc'])
       expect(() => parsePage(bad, null)).toThrow();
+  });
+});
+
+describe('fill report responses', () => {
+  it('puts the report next to data, leaving data as it was', async () => {
+    const fill = {
+      landingActual: { current: null, proposed: null, action: 'skipped' },
+    };
+    const response = apiV1Filled({ data: { flightId: 1 }, fill });
+    expect(await response.json()).toEqual({ data: { flightId: 1 }, fill });
+  });
+});
+
+describe('overwrite query parameter', () => {
+  const allowed = ['takeoffActual', 'landingActual'] as const;
+  const parse = (query: string) =>
+    parseOverwrite(new URLSearchParams(query), allowed);
+
+  it('reads a comma list and repeated parameters, without duplicates', () => {
+    expect(parse('')).toEqual([]);
+    expect(parse('overwrite=landingActual')).toEqual(['landingActual']);
+    expect(
+      parse('overwrite=takeoffActual,%20landingActual&overwrite=landingActual'),
+    ).toEqual(['takeoffActual', 'landingActual']);
+  });
+
+  it('rejects a field the write cannot replace', () => {
+    expect(() => parse('overwrite=airline')).toThrow(/airline/);
   });
 });
 

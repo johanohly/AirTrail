@@ -31,7 +31,14 @@ import type { FlightTrackPayload } from '#lib/track/schema.ts';
 import {
   resolveStoredTrackEventTimes,
   type StoredEventFlight,
+  type TrackEventSkipReason,
 } from '#lib/track/event-times.ts';
+import { planFill } from '#lib/merge/fill-plan.ts';
+import {
+  TRACK_FILL_FIELDS,
+  type FillReport,
+  type TrackFillField,
+} from '#lib/api/v1/fill-report.ts';
 import { AuthorizationError } from '#lib/server/authorization/authorize.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import {
@@ -193,6 +200,47 @@ type RunwayTimes = Pick<
   'takeoffActual' | 'landingActual'
 >;
 
+/** Why a track gave no value for a side. */
+export type TrackTimeSkipReason =
+  | TrackEventSkipReason
+  /** Writing it would put the landing before the takeoff. */
+  | 'order';
+
+export type TrackTimesPlan = {
+  /** The times to write, as UTC ISO strings. */
+  values: RunwayTimes;
+  report: FillReport<TrackFillField>;
+};
+
+/*
+ * What a track does to a flight's takeoff and landing times. Empty ones are
+ * filled, and stored ones are replaced only when listed in `overwrite`.
+ * Nothing is written when it would put the landing before the takeoff.
+ */
+export const planTrackTimes = (
+  track: FlightTrackPayload,
+  flight: StoredEventFlight,
+  overwrite: readonly TrackFillField[] = [],
+): TrackTimesPlan => {
+  const detected = resolveStoredTrackEventTimes(track, flight);
+  const { report, writes } = planFill(
+    TRACK_FILL_FIELDS.map((field) => {
+      const event = detected[field];
+      return {
+        field,
+        kind: 'time' as const,
+        current: flight[field],
+        proposed: event.at && new Date(event.at).toISOString(),
+        skipReason: event.reason ?? undefined,
+      };
+    }),
+    { overwrite, ordered: [['takeoffActual', 'landingActual']] },
+  );
+  const values: RunwayTimes = {};
+  for (const field of writes) values[field] = report[field]!.proposed!;
+  return { values, report };
+};
+
 /*
  * The takeoff and landing times a track fills on a flight: only the empty
  * ones, as UTC ISO strings, and neither when it would put the landing before
@@ -201,23 +249,7 @@ type RunwayTimes = Pick<
 export const trackTimesToFill = (
   track: FlightTrackPayload,
   flight: StoredEventFlight,
-): RunwayTimes => {
-  const detected = resolveStoredTrackEventTimes(track, flight);
-  const fill = {
-    ...(!flight.takeoffActual &&
-      detected.takeoffActual.at && {
-        takeoffActual: new Date(detected.takeoffActual.at).toISOString(),
-      }),
-    ...(!flight.landingActual &&
-      detected.landingActual.at && {
-        landingActual: new Date(detected.landingActual.at).toISOString(),
-      }),
-  };
-  const takeoff = fill.takeoffActual ?? flight.takeoffActual;
-  const landing = fill.landingActual ?? flight.landingActual;
-  if (takeoff && landing && parseISO(landing) < parseISO(takeoff)) return {};
-  return fill;
-};
+): RunwayTimes => planTrackTimes(track, flight).values;
 
 /*
  * Fills empty takeoff and landing times from the track being written, as the
@@ -231,36 +263,43 @@ export const withTrackEventTimes = (values: CreateFlight): CreateFlight =>
 
 /**
  * Fills an existing flight's empty takeoff and landing times from a track,
- * leaving a side alone when `sent` has a time for it. Returns whether it
- * filled any.
+ * leaving a side alone when `sent` has a time for it, and replaces the stored
+ * times listed in `overwrite`. Returns what it did with each side.
  */
 export const fillFlightTimesFromTrackWithConnection = async (
   trx: DatabaseConnection,
   flightId: number,
   track: FlightTrackPayload,
   sent: RunwayTimes = {},
-) => {
+  overwrite: readonly TrackFillField[] = [],
+): Promise<FillReport<TrackFillField>> => {
   const flight = await getFlightPrimitive(trx, flightId);
-  if (!flight) return false;
-  const fill = trackTimesToFill(track, {
-    ...flight,
-    takeoffActual: flight.takeoffActual ?? sent.takeoffActual ?? null,
-    landingActual: flight.landingActual ?? sent.landingActual ?? null,
-  });
-  let filled = false;
-  for (const column of ['takeoffActual', 'landingActual'] as const) {
-    const value = fill[column];
-    if (!value) continue;
-    // The null check keeps a value written after the flight was read.
-    const result = await trx
+  if (!flight) return {};
+  const { values, report } = planTrackTimes(
+    track,
+    {
+      ...flight,
+      takeoffActual: flight.takeoffActual ?? sent.takeoffActual ?? null,
+      landingActual: flight.landingActual ?? sent.landingActual ?? null,
+    },
+    overwrite,
+  );
+  for (const column of TRACK_FILL_FIELDS) {
+    const value = values[column];
+    const entry = report[column];
+    if (!value || !entry) continue;
+    let query = trx
       .updateTable('flight')
       .set({ [column]: value })
-      .where('id', '=', flightId)
-      .where(column, 'is', null)
-      .executeTakeFirst();
-    if (result.numUpdatedRows > 0n) filled = true;
+      .where('id', '=', flightId);
+    // The null check keeps a value written after the flight was read.
+    if (entry.action === 'filled') query = query.where(column, 'is', null);
+    const result = await query.executeTakeFirst();
+    if (result.numUpdatedRows === 0n) {
+      report[column] = { ...entry, action: 'kept' };
+    }
   }
-  return filled;
+  return report;
 };
 
 type FlightAggregatePlan = {

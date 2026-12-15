@@ -15,6 +15,15 @@ import {
 } from '#lib/flight-lookup/fetched-times.ts';
 import { getStoredFlightLookupDate } from '#lib/flight-lookup/lookup-date.ts';
 import { flightDuration } from '#lib/server/utils/flight.ts';
+import {
+  ORDERED_TIME_FIELDS,
+  planFill,
+  toMinute,
+} from '#lib/merge/fill-plan.ts';
+import {
+  type FillReport,
+  type LookupOverwriteField,
+} from '#lib/api/v1/fill-report.ts';
 
 /** A stored flight with what a lookup needs to identify it. */
 export type LookupTarget = Omit<Flight, 'flightNumber' | 'from' | 'to'> & {
@@ -74,12 +83,6 @@ const TEXT_FIELDS = [
   'arrivalGate',
 ] as const;
 
-const ORDERED_TIMES = [
-  ['departure', 'arrival'],
-  ['departureScheduled', 'arrivalScheduled'],
-  ['takeoffActual', 'landingActual'],
-] as const;
-
 type TimeField = (typeof TIME_FIELDS)[number];
 type TextField = (typeof TEXT_FIELDS)[number];
 
@@ -96,65 +99,83 @@ export type FlightCompletionValues = Partial<
   }
 >;
 
+/** The fields a lookup reports on: what it can fill, the airline included. */
+export type FlightCompletionReportField = 'airline' | LookupOverwriteField;
+
 export type FlightCompletion = {
   values: FlightCompletionValues;
   changed: FlightCompletionField[];
+  report: FillReport<FlightCompletionReportField>;
 };
-
-const isBlank = (value: string | null | undefined) => !value?.trim();
-
-// The form keeps times to the minute, so a completed flight stores the same.
-const toStoredTime = (date: Date) =>
-  new Date(Math.floor(date.getTime() / 60_000) * 60_000).toISOString();
 
 const parseStored = (value: string | null | undefined) =>
   value ? parseISO(value) : null;
 
 /*
- * What a lookup result adds to a stored flight: only fields that are empty,
- * with the flight form's rules for which times a result provides. The route,
- * airline (once set) and flight number identify the flight and never change.
- * A time that would put an arrival or landing before its departure or takeoff
- * is left out, as the form would refuse to save it.
+ * What a lookup result does to a stored flight. Empty fields are filled, with
+ * the flight form's rules for which times a result provides, and stored ones
+ * are replaced only when listed in `overwrite`. The route, airline (once set)
+ * and flight number identify the flight and never change. Times that would put
+ * an arrival or landing before its departure or takeoff are left out, as the
+ * form would refuse to save them. `report` says what happened to every field
+ * the result offered.
  */
 export const planFlightCompletion = (
   flight: LookupTarget,
   result: FlightLookupResultItem,
   now = Date.now(),
+  overwrite: readonly LookupOverwriteField[] = [],
 ): FlightCompletion => {
   const sources = getFetchedSources(result, isFutureLookupResult(result, now));
-
+  const { report, writes } = planFill<FlightCompletionReportField>(
+    [
+      {
+        field: 'airline',
+        kind: 'entity',
+        current: flight.airline,
+        proposed: result.airline,
+      },
+      {
+        field: 'aircraft',
+        kind: 'entity',
+        current: flight.aircraft,
+        proposed: result.aircraft,
+      },
+      ...TEXT_FIELDS.map((field) => ({
+        field,
+        kind: 'text' as const,
+        current: flight[field],
+        proposed: result[field],
+      })),
+      ...TIME_FIELDS.map((field) => ({
+        field,
+        kind: 'time' as const,
+        current: flight[field],
+        proposed: sources[field] && toMinute(sources[field]),
+      })),
+    ],
+    { overwrite, ordered: ORDERED_TIME_FIELDS },
+  );
+  const written = new Set(writes);
   const times: Partial<Record<TimeField, string>> = {};
-  for (const field of TIME_FIELDS) {
-    const source = sources[field];
-    if (!flight[field] && source) times[field] = toStoredTime(source);
-  }
-  for (const [start, end] of ORDERED_TIMES) {
-    const startAt = parseStored(times[start] ?? flight[start]);
-    const endAt = parseStored(times[end] ?? flight[end]);
-    if (startAt && endAt && endAt < startAt) {
-      delete times[start];
-      delete times[end];
-    }
-  }
+  for (const field of TIME_FIELDS)
+    if (written.has(field)) times[field] = report[field]!.proposed!;
 
   const values: FlightCompletionValues = {};
   const changed: FlightCompletionField[] = [];
 
-  if (!flight.airline && result.airline) {
+  if (result.airline && written.has('airline')) {
     values.airlineId = result.airline.id;
     changed.push('airline');
   }
-  if (!flight.aircraft && result.aircraft) {
+  if (result.aircraft && written.has('aircraft')) {
     values.aircraftId = result.aircraft.id;
     changed.push('aircraft');
   }
   for (const field of TEXT_FIELDS) {
-    const fetched = result[field];
-    if (isBlank(flight[field]) && fetched && !isBlank(fetched)) {
-      values[field] = fetched;
-      changed.push(field);
-    }
+    if (!written.has(field)) continue;
+    values[field] = report[field]!.proposed!;
+    changed.push(field);
   }
   for (const field of TIME_FIELDS) {
     const value = times[field];
@@ -187,5 +208,5 @@ export const planFlightCompletion = (
     }
   }
 
-  return { values, changed };
+  return { values, changed, report };
 };

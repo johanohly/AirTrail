@@ -5,6 +5,7 @@ import type { FlightTrackInput } from '#lib/track/schema.ts';
 
 const mocks = vi.hoisted(() => ({
   steps: [] as string[],
+  fillArgs: [] as unknown[],
   saveFlightAggregate: vi.fn(),
   airport: { id: 1, tz: 'UTC' },
 }));
@@ -44,8 +45,13 @@ vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
 vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/server/utils/flight.ts')>()),
   saveFlightAggregate: mocks.saveFlightAggregate,
-  fillFlightTimesFromTrackWithConnection: async (connection: object) => {
+  fillFlightTimesFromTrackWithConnection: async (
+    connection: object,
+    ...args: unknown[]
+  ) => {
     mocks.steps.push(`fill ${'trx' in connection}`);
+    mocks.fillArgs = args;
+    return {};
   },
   getFlight: async () => null,
 }));
@@ -114,6 +120,13 @@ describe('track times on API and MCP writes', () => {
     // Reading the stored track back fails on the stub row; the writes are done.
     await setFlightTrack(principal, 1, track).catch(() => {});
     expect(mocks.steps).toEqual(['upsert true', 'fill true']);
+  });
+
+  it('passes the fields to overwrite to the fill', async () => {
+    await setFlightTrack(principal, 1, track, {
+      overwrite: ['landingActual'],
+    }).catch(() => {});
+    expect(mocks.fillArgs).toEqual([1, track, {}, ['landingActual']]);
   });
 
   it('fills empty times when a flight is created with a track', async () => {

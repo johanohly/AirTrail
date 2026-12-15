@@ -1,3 +1,4 @@
+import type { LookupOverwriteField } from '#lib/api/v1/fill-report.ts';
 import { db } from '#lib/db/index.ts';
 import { getFlightPrimitive } from '#lib/db/queries.ts';
 import type { Flight } from '#lib/db/types.ts';
@@ -62,12 +63,16 @@ const findMatch = async (target: LookupTarget) => {
 
 /*
  * Fills a stored flight's empty fields from a lookup of its own flight number,
- * date and route. The lookup runs outside the transaction; the write re-reads
- * the locked row, so a value saved in the meantime is never overwritten.
+ * date and route, and replaces the stored ones listed in `overwrite`. Returns
+ * the flight and the fields written as `data` and, beside it, `fill`: what
+ * happened to every field the lookup offered. The lookup runs
+ * outside the transaction; the write re-reads the locked row, so a value saved
+ * in the meantime is only replaced when `overwrite` lists it.
  */
 export const lookupFlightDetails = async (
   principal: ApiPrincipal,
   id: number,
+  { overwrite = [] }: { overwrite?: readonly LookupOverwriteField[] } = {},
 ) => {
   await requireFlightScope(principal, 'update', id);
   if (isPublicDemo())
@@ -80,7 +85,7 @@ export const lookupFlightDetails = async (
   const target = lookupTarget(flight);
   const result = await findMatch(target);
 
-  const changed = await db.transaction().execute(async (trx) => {
+  const { changed, report } = await db.transaction().execute(async (trx) => {
     await trx
       .selectFrom('flight')
       .select('id')
@@ -96,15 +101,20 @@ export const lookupFlightDetails = async (
         'conflict',
         'The flight changed during the lookup',
       );
-    const plan = planFlightCompletion(currentTarget, result);
+    const plan = planFlightCompletion(
+      currentTarget,
+      result,
+      Date.now(),
+      overwrite,
+    );
     if (plan.changed.length > 0)
       await trx
         .updateTable('flight')
         .set(plan.values)
         .where('id', '=', id)
         .execute();
-    return plan.changed;
+    return plan;
   });
 
-  return { flight: await flightDto(id), changed };
+  return { data: { flight: await flightDto(id), changed }, fill: report };
 };

@@ -37,3 +37,25 @@ export const parsePage = (
   if (!cursor) throw new ApiOperationError('bad_request', 'Invalid cursor');
   return { limit, cursor };
 };
+
+/**
+ * Reads an `overwrite` query parameter: a comma-separated list of the fields
+ * a write may replace. Each must be one of `allowed`.
+ */
+export const parseOverwrite = <const F extends string>(
+  searchParams: URLSearchParams,
+  allowed: readonly F[],
+): F[] => {
+  const fields = searchParams
+    .getAll('overwrite')
+    .flatMap((value) => value.split(','))
+    .map((field) => field.trim())
+    .filter(Boolean);
+  const unknown = fields.filter((field) => !allowed.includes(field as F));
+  if (unknown.length)
+    throw new ApiOperationError(
+      'bad_request',
+      `Cannot overwrite ${unknown.join(', ')}. Allowed: ${allowed.join(', ')}`,
+    );
+  return [...new Set(fields as F[])];
+};

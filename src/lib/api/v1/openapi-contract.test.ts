@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 
 import { API_SCOPES } from '#lib/api/v1/scopes.ts';
+import {
+  FILL_ACTIONS,
+  LOOKUP_OVERWRITE_FIELDS,
+  TRACK_FILL_FIELDS,
+} from '#lib/api/v1/fill-report.ts';
 import { API_V1_ERROR_CODES } from '#lib/server/api/v1/errors.ts';
 import {
   flightInputSchema,
@@ -181,6 +186,7 @@ describe('enum vocabularies', () => {
       'flightTimeDisplay',
       options(flightTimeDisplaySchema),
     ],
+    ['FillReportEntry.action', 'FillReportEntry', 'action', FILL_ACTIONS],
   ])(
     '%s matches its source of truth',
     (_label, schemaName, field, expected) => {
@@ -200,6 +206,17 @@ describe('enum vocabularies', () => {
       schema('Discovery').properties.scopes.items.properties.name.enum;
     // The discovery document enumerates the catalog, so both must agree.
     expect([...documented].sort()).toEqual([...API_SCOPES].sort());
+  });
+});
+
+describe('overwrite parameters', () => {
+  it.each([
+    ['TrackOverwrite', TRACK_FILL_FIELDS],
+    ['LookupOverwrite', LOOKUP_OVERWRITE_FIELDS],
+  ])('%s lists the fields the server accepts', (name, fields) => {
+    const parameter = spec.components.parameters[name];
+    expect(parameter, `components.parameters.${name} is missing`).toBeDefined();
+    expect([...parameter.schema.items.enum].sort()).toEqual([...fields].sort());
   });
 });
 

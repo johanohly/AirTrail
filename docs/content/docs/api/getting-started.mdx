@@ -120,6 +120,36 @@ Cursors are opaque. Do not decode or build them.
 
 The airport, airline, and aircraft search endpoints return a bounded list of best matches with `page.nextCursor` always `null`. Narrow the query to find other results.
 
+## Values from a track or lookup
+
+Two endpoints fill a flight from a source: `PUT /api/v1/flights/{id}/track` fills takeoff and landing times from the track, and `POST /api/v1/flights/{id}/lookup` fills details from a flight number lookup. Both fill only empty fields. Next to `data`, which has the same shape as without the report, their response has a `fill` object that says what happened to each field the source offered:
+
+```json
+{
+  "data": { "...": "..." },
+  "fill": {
+    "takeoffActual": {
+      "current": null,
+      "proposed": "2026-11-02T17:31:00.000Z",
+      "action": "filled"
+    },
+    "landingActual": {
+      "current": "2026-11-02T18:05:00.000Z",
+      "proposed": "2026-11-02T18:42:00.000Z",
+      "action": "kept"
+    }
+  }
+}
+```
+
+- `filled`: the field was empty and now has the source's value.
+- `kept`: the stored value differs from the source's and was not changed.
+- `unchanged`: the values already match. Times match to the minute.
+- `overwritten`: the stored value was replaced, as `overwrite` asked.
+- `skipped`: the source had no usable value. `reason` says why, for example `order` when the value would put a landing before its takeoff, or `mismatch` when a track is more than 24 hours from the flight.
+
+To replace a `kept` value, call the endpoint again with the field in `overwrite`, for example `?overwrite=landingActual`. List several fields separated by commas. Fields that aren't `kept` are left as they are, and a field the endpoint can't write is rejected with `bad_request`. A lookup never replaces the airline, route or flight number.
+
 ## Errors
 
 Errors use one JSON shape:

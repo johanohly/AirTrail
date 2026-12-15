@@ -8,6 +8,10 @@ import {
   visitedCountryInputSchema,
 } from '#lib/api/v1/schemas.ts';
 import { updatePreferencesSchema } from '#lib/zod/user.ts';
+import {
+  LOOKUP_OVERWRITE_FIELDS,
+  TRACK_FILL_FIELDS,
+} from '#lib/api/v1/fill-report.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
 import { requireOperation } from '#lib/server/api/v1/access.ts';
 import type { ApiPrincipal } from '#lib/server/api/v1/principal.ts';
@@ -47,7 +51,7 @@ import {
   searchAirlines,
   searchAirports,
 } from '#lib/server/api/v1/services/reference.ts';
-import { operationTools } from './tool';
+import { operationTools, withFill } from './tool';
 
 const idInput = { id: z.number().int().positive() };
 const queryInput = { query: z.string().min(1) };
@@ -58,6 +62,16 @@ const flightScopeInput = {
   userId: z.string().min(1).optional(),
 };
 const destructive = { annotations: { destructiveHint: true } } as const;
+/** The `overwrite` argument of a tool that fills fields from a source. */
+const overwriteInput = <const F extends string>(fields: readonly [F, ...F[]]) =>
+  z
+    .array(z.enum(fields))
+    .optional()
+    .describe(
+      'Fields whose stored value to replace with the source value. Only list a field after the user has confirmed it.',
+    );
+const FILL_REPORT_HINT =
+  " The result's `fill` lists every field the source offered: `filled`, `unchanged`, `kept` (a stored value differs from `proposed` and was not replaced), `overwritten`, or `skipped` with a `reason`. When a field is `kept`, show the user both values and ask which is right before calling again with that field in `overwrite`.";
 
 const toFlightScope = ({ scope, userId }: { scope: string; userId?: string }) =>
   parseFlightScope(
@@ -142,11 +156,16 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-lookup-flight-details',
     {
       description:
-        "Fill a flight's empty details (aircraft, registration, times, terminals and gates) by looking up its flight number, date and route",
-      inputSchema: idInput,
+        "Fill a flight's empty details (aircraft, registration, times, terminals and gates) by looking up its flight number, date and route." +
+        FILL_REPORT_HINT,
+      inputSchema: {
+        ...idInput,
+        overwrite: overwriteInput(LOOKUP_OVERWRITE_FIELDS),
+      },
     },
     'Unable to look up flight',
-    ({ id }) => lookupFlightDetails(principal, id),
+    ({ id, overwrite }) =>
+      withFill(lookupFlightDetails(principal, id, { overwrite })),
   );
 
   tool(
@@ -170,11 +189,16 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-set-flight-track',
     {
       description:
-        'Replace a flight track and fill empty takeoff and landing times from it',
-      inputSchema: flightTrackInputSchema.extend(idInput),
+        'Replace a flight track and fill empty takeoff and landing times from it.' +
+        FILL_REPORT_HINT,
+      inputSchema: flightTrackInputSchema.extend({
+        ...idInput,
+        overwrite: overwriteInput(TRACK_FILL_FIELDS),
+      }),
     },
     'Unable to save track',
-    ({ id, ...track }) => setFlightTrack(principal, id, track),
+    ({ id, overwrite, ...track }) =>
+      withFill(setFlightTrack(principal, id, track, { overwrite })),
   );
 
   tool(

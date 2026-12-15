@@ -86,6 +86,7 @@ vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
 const {
   createManyFlights,
   fillFlightTimesFromTrackWithConnection,
+  planTrackTimes,
   saveFlightAggregate,
   validateAndSaveFlight,
   withTrackEventTimes,
@@ -334,6 +335,92 @@ describe('takeoff and landing times from a written track', () => {
         ['takeoffActual', 'is', null],
       ],
     ]);
+  });
+
+  it('reports what it filled and what it kept', async () => {
+    mocks.getFlightPrimitive.mockResolvedValue(
+      flight({ landingActual: '1970-01-01T09:01:00.000Z' }),
+    );
+    const trx = recordingTrx() as unknown as Parameters<
+      typeof fillFlightTimesFromTrackWithConnection
+    >[0];
+    expect(await fillFlightTimesFromTrackWithConnection(trx, 1, track)).toEqual(
+      {
+        takeoffActual: {
+          current: null,
+          proposed: '1970-01-01T07:00:00.000Z',
+          action: 'filled',
+        },
+        landingActual: {
+          current: '1970-01-01T09:01:00.000Z',
+          proposed: '1970-01-01T08:59:00.000Z',
+          action: 'kept',
+        },
+      },
+    );
+  });
+
+  it('replaces a stored time listed in overwrite, without the empty check', async () => {
+    mocks.getFlightPrimitive.mockResolvedValue(
+      flight({
+        takeoffActual: '1970-01-01T07:00:00.000Z',
+        landingActual: '1970-01-01T09:01:00.000Z',
+      }),
+    );
+    const trx = recordingTrx() as unknown as Parameters<
+      typeof fillFlightTimesFromTrackWithConnection
+    >[0];
+    const report = await fillFlightTimesFromTrackWithConnection(
+      trx,
+      1,
+      track,
+      {},
+      ['takeoffActual', 'landingActual'],
+    );
+    expect(mocks.updates).toEqual([
+      [{ landingActual: '1970-01-01T08:59:00.000Z' }, ['id', '=', 1]],
+    ]);
+    expect(report.takeoffActual?.action).toBe('unchanged');
+    expect(report.landingActual?.action).toBe('overwritten');
+  });
+
+  it('reports a side the track could not give a time for', () => {
+    const { values, report } = planTrackTimes(
+      { ...track, times: undefined },
+      flight(),
+    );
+    expect(values).toEqual({});
+    expect(report.takeoffActual).toEqual({
+      current: null,
+      proposed: null,
+      action: 'skipped',
+      reason: 'no-times',
+    });
+  });
+
+  it('reports a track far from the flight as a mismatch', () => {
+    const { report } = planTrackTimes(
+      track,
+      flight({ departureScheduled: '1970-01-03T07:00:00.000Z' }),
+    );
+    expect(report.landingActual).toMatchObject({
+      action: 'skipped',
+      reason: 'mismatch',
+    });
+  });
+
+  it('skips an overwrite that would put the landing before the takeoff', () => {
+    const { values, report } = planTrackTimes(
+      track,
+      flight({ takeoffActual: '1970-01-01T09:30:00.000Z' }),
+      ['landingActual'],
+    );
+    expect(values).toEqual({});
+    expect(report.takeoffActual?.action).toBe('kept');
+    expect(report.landingActual).toMatchObject({
+      action: 'skipped',
+      reason: 'order',
+    });
   });
 
   it('fills nothing that would put the landing before the takeoff', () => {
