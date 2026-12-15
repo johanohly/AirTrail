@@ -23,6 +23,24 @@ export const isSameLocalDay = (date1: TZDate, date2: TZDate) => {
   );
 };
 
+const localDay = (date: Date, timeZone: string) => {
+  const local = new TZDate(date, timeZone);
+  return Date.UTC(local.getFullYear(), local.getMonth(), local.getDate());
+};
+
+/** Calendar days from `from`'s date in `fromTz` to `to`'s date in `toTz`. */
+export const calendarDayOffset = (
+  from: Date,
+  fromTz: string,
+  to: Date,
+  toTz: string,
+) => {
+  const days = Math.round(
+    (localDay(to, toTz) - localDay(from, fromTz)) / 86_400_000,
+  );
+  return Number.isFinite(days) ? days : 0;
+};
+
 export const isUsingAmPm = (timeFormat: TimeFormat = 'auto') => {
   if (timeFormat === '12h') return true;
   if (timeFormat === '24h') return false;

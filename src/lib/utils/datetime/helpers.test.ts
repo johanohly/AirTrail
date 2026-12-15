@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  calendarDayOffset,
   getFlightDateRange,
   supportsMonthBreakdown,
   supportsWeekdayBreakdown,
@@ -52,5 +53,33 @@ describe('date precision helpers', () => {
     expect(supportsWeekdayBreakdown('day')).toBe(true);
     expect(supportsWeekdayBreakdown('month')).toBe(false);
     expect(supportsWeekdayBreakdown('year')).toBe(false);
+  });
+});
+
+describe('calendarDayOffset', () => {
+  // JX25: leaves PHX 22:55 on 24 Jan, lands TPE 04:55 on 26 Jan local time.
+  const departure = new Date('2027-01-25T05:55:00Z');
+  const arrival = new Date('2027-01-25T20:55:00Z');
+
+  it('counts days between the local dates in each zone', () => {
+    expect(
+      calendarDayOffset(departure, 'America/Phoenix', arrival, 'Asia/Taipei'),
+    ).toBe(2);
+  });
+
+  it('counts both in one zone when they share it', () => {
+    expect(calendarDayOffset(departure, 'UTC', arrival, 'UTC')).toBe(0);
+  });
+
+  it('goes negative when the local date is earlier', () => {
+    // Leaves TPE 01:00 on 26 Jan, lands LAX 21:00 on 25 Jan.
+    expect(
+      calendarDayOffset(
+        new Date('2027-01-25T17:00:00Z'),
+        'Asia/Taipei',
+        new Date('2027-01-26T05:00:00Z'),
+        'America/Los_Angeles',
+      ),
+    ).toBe(-1);
   });
 });
