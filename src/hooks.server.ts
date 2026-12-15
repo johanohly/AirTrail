@@ -44,6 +44,9 @@ export const init: ServerInit = async () => {
   try {
     await ensureAirports();
   } catch (err) {
+    // The demo seed needs airports, and a half-seeded demo is never seeded
+    // again, so a demo instance still refuses to start.
+    if (demoMode() !== 'off') throw err;
     console.error(
       'Error loading airports. If none were saved, the next start tries again; otherwise use Settings, Data, Airport Source, Check for updates.',
       err,
