@@ -17,12 +17,14 @@ const ICAO_RE = /^[A-Z]{4}$/;
 const IATA_RE = /^[A-Z]{3}$/;
 
 export const ensureAirports = async () => {
-  const airports = await db
+  const anyAirport = await db
     .selectFrom('airport')
+    .select('id')
     .where('custom', '=', false)
-    .execute();
+    .limit(1)
+    .executeTakeFirst();
 
-  if (airports.length === 0) {
+  if (!anyAirport) {
     // No airports at all - do initial population
     console.log('Populating initial airport database...');
     console.time('Populate initial airport database');
