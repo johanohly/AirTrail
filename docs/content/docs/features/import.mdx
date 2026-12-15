@@ -134,13 +134,12 @@ Notes and limitations:
 
 ## Miles & More
 
-Miles & More (Lufthansa Group's frequent-flyer program) doesn't offer a self-service export button,
-but it exposes your own flight history as JSON through an authenticated API endpoint you can open
-directly in your browser while logged in.
+Lufthansa doesn't offer an export button, but your trip history is available as JSON from an
+address you can open in your browser while logged in.
 
-1. Log in to your account at [miles-and-more.com](https://www.miles-and-more.com).
+1. Log in to your account at [lufthansa.com](https://www.lufthansa.com).
 2. In the same browser, open
-   `https://api.travelid.lufthansa.com/flightstats/v3/me/segmentList?departureDateRange=10000%20months&size=10000&page=0`.
+   `https://api.travelid.lufthansa.com/flights/v3/me/past-trips?numberOfDays=730`.
 3. Save the JSON response shown in your browser as a `.json` file (for example with "Save Page As" or your
    browser's developer tools).
 
@@ -148,13 +147,14 @@ Import the file with the **Miles & More** source.
 
 Notes and limitations:
 
-- Fare and booking class letters (for example `F`, `C`, `M`) are mapped to AirTrail's seat class on a
-  best-effort basis and may not be accurate for every operating carrier. Double-check imported
-  seat classes.
-- Aircraft types are matched from Miles & More's IATA type codes against a built-in lookup table.
-  Uncommon types may not be recognized. They are left blank unless you map them in the import status step.
-- The PNR and Miles & More loyalty numbers (award and status miles, status, GUP, and HON points) have no
-  equivalent field in AirTrail and are appended to the flight's note instead.
+- The trip history covers flights booked with Lufthansa from the last two years, the same as **Profile** >
+  **My flights** on lufthansa.com.
+- Times are the airports' local times. Trips with stops only list their first departure and last arrival,
+  so they are skipped. Cancelled trips are skipped too.
+- The trip history has no aircraft type. The booking code is added to the flight's note.
+- Files saved from the older Miles & More segment list (`flightstats/v3/me/segmentList`) still import.
+  For those, fare class letters are mapped to a seat class on a best-effort basis, aircraft types are
+  matched from IATA type codes, and award and status miles are added to the note.
 
 ## AirTrail JSON files
 

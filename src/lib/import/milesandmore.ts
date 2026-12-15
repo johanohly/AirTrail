@@ -7,6 +7,7 @@ import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
+import { parseLocalISO } from '#lib/utils/datetime/index.ts';
 
 // Miles & More's API returns fixed-width fields padded with trailing spaces
 // (e.g. "LX   ", "320  "), and older records may omit fields entirely, so
@@ -43,6 +44,36 @@ const MilesAndMoreSegment = z.object({
 
 const MilesAndMoreFile = z.object({
   SegmentListResponses: z.unknown().array(),
+});
+
+// Lufthansa's trip history (Profile > My flights on lufthansa.com) gives
+// airport-local dates as dd.MM.yyyy and times as HH:mm.
+const PastTripStop = z.object({
+  airportCode: trimmed,
+  localDate: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/),
+  localTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .nullish(),
+});
+
+const PastTrip = z.object({
+  departure: PastTripStop,
+  arrival: PastTripStop,
+  meta: z.object({
+    flightNumber: trimmed,
+    classLabel: trimmed,
+    marketingBookingClass: trimmed,
+    bookingCode: trimmed,
+    numberOfStops: z.number().int().nullish(),
+    airportCodes: z.string().array().nullish(),
+    currentSegmentStatuses: z.string().array().nullish(),
+    tripDurationInMin: z.number().nullish(),
+  }),
+});
+
+const PastTripsFile = z.object({
+  content: z.unknown().array(),
 });
 
 type MilesAndMoreSegment = z.infer<typeof MilesAndMoreSegment>;
@@ -244,16 +275,16 @@ const resolveUnique = async <T>(
 };
 
 const resolveEntities = async (
-  segments: ImportableSegment[],
+  segments: Segment[],
   options: PlatformOptions,
 ) => {
   const airportCodes = segments.flatMap((segment) => [
-    segment.OriginAirportCode,
-    segment.DestinationAirportCode,
+    segment.origin,
+    segment.destination,
   ]);
-  const airlineCodes = segments.map((segment) => segment.AirlineDesignatorCode);
+  const airlineCodes = segments.map((segment) => segment.airline);
   const aircraftCodes = segments
-    .map((segment) => segment.AircraftCode)
+    .map((segment) => segment.aircraftCode)
     .filter((code): code is string => code !== null);
 
   const [airports, airlines, aircraft] = await Promise.all([
@@ -300,6 +331,145 @@ const buildNote = (segment: MilesAndMoreSegment): string | null => {
   return `Miles & More: ${parts.join(', ')}`;
 };
 
+type Segment = {
+  date: string;
+  origin: string;
+  destination: string;
+  airline: string;
+  flightNumber: string;
+  seatClass: FlightPassenger['seatClass'];
+  aircraftCode: string | null;
+  duration: number | null;
+  departure: string | null;
+  arrival: string | null;
+  // Airport-local times without an offset, rather than absolute instants.
+  localTimes: boolean;
+  note: string | null;
+};
+
+const fromSegmentList = (segment: ImportableSegment): Segment => ({
+  date: segment.DepartureDate,
+  origin: segment.OriginAirportCode,
+  destination: segment.DestinationAirportCode,
+  airline: segment.AirlineDesignatorCode,
+  flightNumber: `${segment.AirlineDesignatorCode}${segment.FlightNumber}`,
+  seatClass: mapCompartmentClass(segment.CompartmentClass),
+  aircraftCode: segment.AircraftCode,
+  duration: segment.TimeOnPlane ?? null,
+  departure: segment.DepartureTime ?? null,
+  arrival: segment.ArrivalTime ?? null,
+  localTimes: false,
+  note: buildNote(segment),
+});
+
+const CABIN_LABELS: Record<string, FlightPassenger['seatClass']> = {
+  ECONOMY: 'economy',
+  PREMIUM_ECONOMY: 'economy+',
+  BUSINESS: 'business',
+  FIRST: 'first',
+};
+
+const toIsoDate = (localDate: string) => {
+  const [day, month, year] = localDate.split('.');
+  return `${year}-${month}-${day}`;
+};
+
+const parsePastTrips = (rawTrips: unknown[]) => {
+  const segments: Segment[] = [];
+  let skippedRows = 0;
+
+  for (const [index, rawTrip] of rawTrips.entries()) {
+    const skip = (reason: string) => {
+      console.warn(`Lufthansa import: skipping trip ${index + 1}, ${reason}`);
+      skippedRows++;
+    };
+
+    const result = PastTrip.safeParse(rawTrip);
+    if (!result.success) {
+      skip(result.error.message);
+      continue;
+    }
+    const { departure, arrival, meta } = result.data;
+
+    if (meta.currentSegmentStatuses?.some((s) => /CANCEL/i.test(s))) {
+      skip('it was cancelled');
+      continue;
+    }
+    // A trip with stops only gives its first departure and last arrival, so
+    // it can't be split into its flights.
+    if ((meta.numberOfStops ?? 0) > 0 || meta.airportCodes?.length) {
+      skip('it has stops');
+      continue;
+    }
+
+    const flightNumber = meta.flightNumber?.replace(/\s+/g, '') ?? '';
+    const airline = /^([A-Z0-9]{2})\d{1,4}[A-Z]?$/.exec(flightNumber)?.[1];
+    const date = toIsoDate(departure.localDate);
+    if (
+      !departure.airportCode ||
+      !arrival.airportCode ||
+      !airline ||
+      !isValidDate(date) ||
+      !isValidDate(toIsoDate(arrival.localDate))
+    ) {
+      skip('missing airport, flight number or date');
+      continue;
+    }
+
+    const localTime = (stop: z.infer<typeof PastTripStop>) =>
+      stop.localTime ? `${toIsoDate(stop.localDate)}T${stop.localTime}` : null;
+
+    segments.push({
+      date,
+      origin: departure.airportCode,
+      destination: arrival.airportCode,
+      airline,
+      flightNumber,
+      seatClass:
+        (meta.classLabel && CABIN_LABELS[meta.classLabel.toUpperCase()]) ||
+        mapCompartmentClass(meta.marketingBookingClass),
+      aircraftCode: null,
+      duration:
+        meta.tripDurationInMin != null ? meta.tripDurationInMin * 60 : null,
+      departure: localTime(departure),
+      arrival: localTime(arrival),
+      localTimes: true,
+      note: meta.bookingCode ? `Lufthansa: PNR ${meta.bookingCode}` : null,
+    });
+  }
+
+  return { segments, skippedRows };
+};
+
+const parseFile = (parsed: unknown) => {
+  const segmentList = MilesAndMoreFile.safeParse(parsed);
+  if (segmentList.success) {
+    const { segments, skippedRows } = parseSegments(
+      segmentList.data.SegmentListResponses,
+    );
+    return { segments: segments.map(fromSegmentList), skippedRows };
+  }
+
+  const pastTrips = PastTripsFile.safeParse(parsed);
+  if (pastTrips.success) return parsePastTrips(pastTrips.data.content);
+
+  throw new Error(
+    "This isn't a Miles & More segment list or a Lufthansa trip history",
+  );
+};
+
+const toInstant = (
+  value: string | null,
+  localTimes: boolean,
+  airportTz: string | undefined,
+) => {
+  if (!value) return null;
+  const instant = localTimes
+    ? new Date(parseLocalISO(value, airportTz ?? 'UTC').getTime())
+    : new Date(value);
+  return isNaN(instant.getTime()) ? null : instant;
+};
+
 export const processMilesAndMoreFile = async (
   input: string,
   options: PlatformOptions,
@@ -316,14 +486,7 @@ export const processMilesAndMoreFile = async (
     throw new Error('Invalid JSON found in Miles & More file');
   }
 
-  const result = MilesAndMoreFile.safeParse(parsed);
-  if (!result.success) {
-    throw new Error(result.error.message);
-  }
-
-  const { segments, skippedRows } = parseSegments(
-    result.data.SegmentListResponses,
-  );
+  const { segments, skippedRows } = parseFile(parsed);
   const resolved = await resolveEntities(segments, options);
 
   const flights: CreateFlight[] = [];
@@ -332,32 +495,25 @@ export const processMilesAndMoreFile = async (
   const unknownAircraft: Record<string, number[]> = {};
 
   for (const segment of segments) {
-    const from = resolved.airports.get(segment.OriginAirportCode) ?? null;
-    const to = resolved.airports.get(segment.DestinationAirportCode) ?? null;
-    const airline =
-      resolved.airlines.get(segment.AirlineDesignatorCode) ?? null;
-    const { aircraft, mappingKey: aircraftKey } = segment.AircraftCode
-      ? (resolved.aircraft.get(segment.AircraftCode) ?? {
+    const from = resolved.airports.get(segment.origin) ?? null;
+    const to = resolved.airports.get(segment.destination) ?? null;
+    const airline = resolved.airlines.get(segment.airline) ?? null;
+    const { aircraft, mappingKey: aircraftKey } = segment.aircraftCode
+      ? (resolved.aircraft.get(segment.aircraftCode) ?? {
           aircraft: null,
-          mappingKey: segment.AircraftCode.toUpperCase(),
+          mappingKey: segment.aircraftCode.toUpperCase(),
         })
       : { aircraft: null, mappingKey: null };
 
-    let departure = segment.DepartureTime
-      ? new Date(segment.DepartureTime)
-      : null;
-    let arrival = segment.ArrivalTime ? new Date(segment.ArrivalTime) : null;
-    if (departure && isNaN(departure.getTime())) departure = null;
-    if (arrival && isNaN(arrival.getTime())) arrival = null;
+    let departure = toInstant(segment.departure, segment.localTimes, from?.tz);
+    let arrival = toInstant(segment.arrival, segment.localTimes, to?.tz);
 
-    // Data inconsistency: an arrival strictly before departure can't be
-    // reconstructed reliably (unlike CSV importers that build times from a
-    // local date + time-of-day, Miles & More already gives absolute UTC
-    // timestamps, so there's no ambiguous day boundary to correct). Drop
-    // the exact times rather than importing a negative-duration flight.
+    // An arrival before its departure can't be repaired: both sources give
+    // full dates, so there's no ambiguous day boundary to correct. Drop the
+    // exact times rather than importing a negative-duration flight.
     if (departure && arrival && arrival < departure) {
       console.warn(
-        `Miles & More import: arrival before departure for ${segment.AirlineDesignatorCode}${segment.FlightNumber} on ${segment.DepartureDate}, dropping exact times`,
+        `Miles & More import: arrival before departure for ${segment.flightNumber} on ${segment.date}, dropping exact times`,
       );
       departure = null;
       arrival = null;
@@ -366,16 +522,16 @@ export const processMilesAndMoreFile = async (
     const flightIndex = flights.length;
 
     if (!from) {
-      unknownAirports[segment.OriginAirportCode] ??= [];
-      unknownAirports[segment.OriginAirportCode]!.push(flightIndex);
+      unknownAirports[segment.origin] ??= [];
+      unknownAirports[segment.origin]!.push(flightIndex);
     }
     if (!to) {
-      unknownAirports[segment.DestinationAirportCode] ??= [];
-      unknownAirports[segment.DestinationAirportCode]!.push(flightIndex);
+      unknownAirports[segment.destination] ??= [];
+      unknownAirports[segment.destination]!.push(flightIndex);
     }
     if (!airline) {
-      unknownAirlines[segment.AirlineDesignatorCode] ??= [];
-      unknownAirlines[segment.AirlineDesignatorCode]!.push(flightIndex);
+      unknownAirlines[segment.airline] ??= [];
+      unknownAirlines[segment.airline]!.push(flightIndex);
     }
     if (!aircraft && aircraftKey) {
       unknownAircraft[aircraftKey] ??= [];
@@ -383,7 +539,7 @@ export const processMilesAndMoreFile = async (
     }
 
     flights.push({
-      date: segment.DepartureDate,
+      date: segment.date,
       from: from || null,
       to: to || null,
       departure: departure ? departure.toISOString() : null,
@@ -399,22 +555,18 @@ export const processMilesAndMoreFile = async (
       departureGate: null,
       arrivalTerminal: null,
       arrivalGate: null,
-      duration: segment.TimeOnPlane ?? null,
-      note: buildNote(segment),
+      duration: segment.duration,
+      note: segment.note,
       aircraft,
       aircraftReg: null,
       airline: airline || null,
-      flightNumber:
-        `${segment.AirlineDesignatorCode}${segment.FlightNumber}`.substring(
-          0,
-          10,
-        ),
+      flightNumber: segment.flightNumber.substring(0, 10),
       passengers: [
         {
           userId,
           seat: null,
           seatNumber: null,
-          seatClass: mapCompartmentClass(segment.CompartmentClass),
+          seatClass: segment.seatClass,
           guestName: null,
           flightReason: null,
         },
