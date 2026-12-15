@@ -11,6 +11,8 @@ type HistoryAdapter = {
   back: () => void;
   listen: (callback: (event: PopStateLike) => void) => () => void;
   listenKeydown?: (callback: (event: KeydownLike) => void) => () => void;
+  /** The state of the browser's current history entry. */
+  currentState?: () => unknown;
 };
 
 type ModalHistoryEntryBase = {
@@ -287,6 +289,21 @@ export const createModalHistoryController = (adapter: HistoryAdapter) => {
     );
     if (!entry) return;
     entry.closeFromHistory = () => {};
+    // A link inside the modal navigates first and unmounts the modal after.
+    // The browser is then on the new page's entry, no modal's, and going back
+    // would undo that navigation, so only forget the entry. An entry of
+    // another open modal (a child closing at the same time) is still ours to
+    // unwind.
+    const current = adapter.currentState?.() as ModalBrowserState | undefined;
+    const onOurEntry = stack.some(
+      (candidate) =>
+        candidate.status !== 'queued' && candidate.id === current?.modal,
+    );
+    if (entry.status === 'active' && adapter.currentState && !onOurEntry) {
+      removeEntry(id);
+      flushQueuedEntries();
+      return;
+    }
     if (entry.status === 'active') close(id);
   };
 
@@ -364,6 +381,7 @@ const getBrowserController = () => {
       window.addEventListener('keydown', callback);
       return () => window.removeEventListener('keydown', callback);
     },
+    currentState: () => history.state,
   });
   return browserController;
 };

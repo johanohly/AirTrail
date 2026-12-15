@@ -14,6 +14,10 @@ const createAdapter = () => {
     | undefined;
   const pushState = vi.fn();
   const back = vi.fn();
+  let current: unknown = null;
+  pushState.mockImplementation((state: unknown) => {
+    current = state;
+  });
   return {
     adapter: {
       pushState,
@@ -30,6 +34,11 @@ const createAdapter = () => {
           keydownListener = undefined;
         };
       },
+      currentState: () => current,
+    },
+    /** Moves the browser to an entry the controller didn't push. */
+    navigate(state: unknown = null) {
+      current = state;
     },
     pushState,
     back,
@@ -373,5 +382,46 @@ describe('modal history controller', () => {
 
     expect(fake.pushState).toHaveBeenCalledTimes(2);
     expect(fake.pushState.mock.lastCall).toHaveLength(2);
+  });
+
+  it('goes back when an open modal is unmounted on its own entry', () => {
+    const fake = createAdapter();
+    const controller = createModalHistoryController(fake.adapter);
+    controller.open('statistics', vi.fn());
+
+    controller.unregister('statistics');
+
+    expect(fake.back).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a navigation that unmounted an open modal', () => {
+    const fake = createAdapter();
+    const controller = createModalHistoryController(fake.adapter);
+    controller.open('statistics', vi.fn());
+
+    // A link in the modal: the router pushes its entry, then the page and the
+    // modal unmount.
+    fake.navigate({ 'sveltekit:history': 2 });
+    controller.unregister('statistics');
+
+    expect(fake.back).not.toHaveBeenCalled();
+    expect(controller.peek()).toBeUndefined();
+  });
+
+  it('unwinds a parent and child unmounted together without a navigation', () => {
+    const fake = createAdapter();
+    const controller = createModalHistoryController(fake.adapter);
+    controller.open('parent', vi.fn());
+    controller.open('child', vi.fn());
+
+    // Children unmount before their parent, before the first back lands.
+    controller.unregister('child');
+    controller.unregister('parent');
+    expect(fake.back).toHaveBeenCalledTimes(1);
+
+    fake.pop({ modal: 'parent' });
+    expect(fake.back).toHaveBeenCalledTimes(2);
+    fake.pop(null);
+    expect(controller.peek()).toBeUndefined();
   });
 });
