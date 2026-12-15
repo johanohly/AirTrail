@@ -79,6 +79,36 @@ describe('cross-site form post detection', () => {
     expect(request({ pathname })).toBe(false);
     expect(request({ pathname, origin: 'https://evil.example' })).toBe(false);
   });
+
+  /*
+   * These take bearer or client credentials only, and CORS lets any origin
+   * call them, so a browser client on another origin has to get through.
+   */
+  it.each([
+    ['DELETE', '/api/v1/flights/1'],
+    ['POST', '/api/v1/flights/1/lookup'],
+    ['POST', '/api/mcp'],
+  ])('allows a bodyless cross-origin %s to %s', (method, pathname) => {
+    expect(
+      request({
+        method,
+        pathname,
+        contentType: null,
+        origin: 'https://other.example',
+      }),
+    ).toBe(false);
+  });
+
+  it('still blocks a bodyless cross-origin post to a cookie endpoint', () => {
+    expect(
+      request({
+        method: 'DELETE',
+        pathname: '/api/flight/delete',
+        contentType: null,
+        origin: 'https://other.example',
+      }),
+    ).toBe(true);
+  });
 });
 
 describe('sveltekit configuration', () => {
