@@ -3,7 +3,10 @@ import { TZDate } from '@date-fns/tz';
 import type { FlightTrackInput } from './schema';
 
 import type { CreateFlight } from '#lib/db/types.ts';
-import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
+import {
+  getFlightDateRange,
+  mergeTimeWithDate,
+} from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 
 const MAX_TRANSITION_GAP_SECONDS = 60;
@@ -70,6 +73,8 @@ type TrackEventFlight = {
   arrivalTz: string | null | undefined;
   /** Missing or null when not set; an invalid date stops the comparison. */
   times: Partial<Record<ComparisonField, Date | null>>;
+  /** Departure date (YYYY-MM-DD), the reference when a side has no time. */
+  date?: string | null;
 };
 
 export type TrackEventSkipReason =
@@ -88,7 +93,7 @@ export type TrackEventTime =
 
 export type TrackEventMismatch = {
   side: FlightSide;
-  reference: 'the original schedule' | 'the entered time';
+  reference: 'the original schedule' | 'the entered time' | 'the flight date';
 };
 
 export type TrackEventTimes = {
@@ -113,12 +118,28 @@ const findComparisonTime = (flight: TrackEventFlight, side: FlightSide) => {
   return null;
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/*
+ * A flight entered with only a date has no time to compare against, so the
+ * track is checked against that day at the departure airport instead, with the
+ * same 24 hours of slack on either side.
+ */
+const isOutsideFlightDate = (flight: TrackEventFlight, at: number) => {
+  const timezone = flight.departureTz ?? flight.arrivalTz;
+  if (!flight.date || !timezone) return false;
+  const { start, end } = getFlightDateRange(flight.date, 'day', timezone);
+  if (!start || !end) return false;
+  return at < start.getTime() - DAY_MS || at > end.getTime() + DAY_MS;
+};
+
 /*
  * The rules the flight form and the server share for runway times from a
  * track, so the two can't drift apart. Takeoff and landing are detected in
  * each airport's timezone and rounded down to the minute, only for flights
  * with an exact date, and neither is filled when either end of the track is
- * more than 24 hours from the flight's times. Existing takeoff and landing
+ * more than 24 hours from the flight's times, or from its date when a side
+ * has no time. Existing takeoff and landing
  * values are not considered here; the caller decides how to merge them.
  */
 const resolveTrackEventTimes = (
@@ -147,13 +168,14 @@ const resolveTrackEventTimes = (
       continue;
     }
     const comparison = findComparisonTime(flight, side);
-    if (
-      time !== undefined &&
-      time !== null &&
-      comparison &&
-      Math.abs(time * 1000 - comparison.at) > 24 * 60 * 60 * 1000
-    ) {
-      mismatches.push({ side, reference: comparison.reference });
+    if (time !== undefined && time !== null) {
+      if (comparison) {
+        if (Math.abs(time * 1000 - comparison.at) > DAY_MS) {
+          mismatches.push({ side, reference: comparison.reference });
+        }
+      } else if (isOutsideFlightDate(flight, time * 1000)) {
+        mismatches.push({ side, reference: 'the flight date' });
+      }
     }
     if (flight.datePrecision !== 'day') {
       reasons[side] = 'inexact-date';
@@ -199,6 +221,7 @@ const storedEventFlight = (flight: StoredEventFlight): TrackEventFlight => {
     departureTz: flight.from?.tz,
     arrivalTz: flight.to?.tz,
     times,
+    date: flight.datePrecision === 'day' ? flight.date : null,
   };
 };
 
@@ -217,11 +240,16 @@ const formEventFlight = (form: FlightFormData): TrackEventFlight => {
       }
     }
   }
+  const departureDate = form.departure ?? form.departureScheduled;
   return {
     datePrecision: form.datePrecision,
     departureTz: form.from?.tz,
     arrivalTz: form.to?.tz,
     times,
+    date:
+      form.datePrecision === 'day' && departureDate
+        ? departureDate.slice(0, 10)
+        : null,
   };
 };
 
@@ -229,7 +257,8 @@ const formEventFlight = (form: FlightFormData): TrackEventFlight => {
 export type StoredEventFlight = Pick<
   CreateFlight,
   'datePrecision' | ComparisonField | 'from' | 'to'
->;
+> &
+  Partial<Pick<CreateFlight, 'date'>>;
 
 /** Detect takeoff and landing for a flight as stored or written through the API. */
 export const resolveStoredTrackEventTimes = (

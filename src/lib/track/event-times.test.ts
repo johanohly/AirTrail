@@ -442,4 +442,63 @@ describe('stored flight track times', () => {
       ),
     ).toEqual({ takeoff: 'no-times', landing: 'no-times' });
   });
+
+  describe('on a flight with only a date', () => {
+    const dateOnly = {
+      ...flight,
+      date: '1970-01-01',
+      departureScheduled: null,
+      arrival: null,
+    } satisfies StoredEventFlight;
+
+    it('detects a track flown on that date', () => {
+      expect(iso(resolveStoredTrackEventTimes(stored, dateOnly))).toEqual({
+        takeoff: '1970-01-01T07:00:00.000Z',
+        landing: '1970-01-01T08:59:00.000Z',
+      });
+    });
+    it('allows the same 24 hours of slack as a flight with times', () => {
+      for (const date of ['1969-12-31', '1970-01-02']) {
+        expect(
+          iso(resolveStoredTrackEventTimes(stored, { ...dateOnly, date }))
+            .takeoff,
+        ).toBe('1970-01-01T07:00:00.000Z');
+      }
+    });
+    it('detects nothing when the track is from another day', () => {
+      const result = resolveStoredTrackEventTimes(stored, {
+        ...dateOnly,
+        date: '1970-03-01',
+      });
+      expect(iso(result)).toEqual({ takeoff: 'mismatch', landing: 'mismatch' });
+      expect(result.mismatches).toEqual([
+        { side: 'departure', reference: 'the flight date' },
+        { side: 'arrival', reference: 'the flight date' },
+      ]);
+    });
+    it('warns in the flight form too', () => {
+      const { detected, warnings } = prepareTrackEventTimes(stored, {
+        ...form,
+        departure: '1970-03-01T00:00:00.000Z',
+        departureTime: null,
+        departureScheduled: null,
+        departureScheduledTime: null,
+      });
+      expect(detected).toEqual({ takeoffActual: null, landingActual: null });
+      expect(warnings[0]).toBe(
+        'Departure track time differs from the flight date by more than 24 hours. Check that this track belongs to this flight.',
+      );
+    });
+    it('uses the date only for a side without a time', () => {
+      // Departure has a matching time; arrival falls back to the wrong date.
+      const result = resolveStoredTrackEventTimes(stored, {
+        ...dateOnly,
+        date: '1970-03-01',
+        departureScheduled: '1970-01-01T07:00:00.000Z',
+      });
+      expect(result.mismatches).toEqual([
+        { side: 'arrival', reference: 'the flight date' },
+      ]);
+    });
+  });
 });
