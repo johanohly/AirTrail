@@ -15,8 +15,10 @@ export const hydratePrefetched = (event: RequestEvent) => ({
 });
 
 /**
- * Prefetches the flight list and flight tracks for the map page and its
- * `/flights` and `/statistics` aliases, so the initial render has data ready.
+ * Prefetches the flight list for the map page and its `/flights` and
+ * `/statistics` aliases, so the initial render has the flights ready. Tracks
+ * load on the client: this load runs on every navigation to these pages, and
+ * tracks are most of the bytes.
  */
 export const prefetchFlightPageData = async (event: RequestEvent) => {
   if (
@@ -24,7 +26,6 @@ export const prefetchFlightPageData = async (event: RequestEvent) => {
     canListFlights(event.locals.authorization, DEFAULT_FLIGHT_SCOPE)
   ) {
     await trpcServer.flight.list.ssr({ scope: 'mine' });
-    await trpcServer.flightTrack.list.ssr({ scope: 'mine' });
   }
   return hydratePrefetched(event);
 };

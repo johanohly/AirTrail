@@ -12,6 +12,15 @@ export const trpc = createTRPCSvelte<AppRouter>({
       transformer,
     }),
   ],
+  queryClientConfig: {
+    defaultOptions: {
+      queries: {
+        // Data sent with the page stays fresh, so it isn't fetched again on
+        // mount or window focus. Mutations invalidate the queries they change.
+        staleTime: 5 * 60 * 1000,
+      },
+    },
+  },
 });
 
 export const api = createTRPCClient<AppRouter>({
