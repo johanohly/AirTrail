@@ -45,6 +45,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@protomaps/basemaps": "^5.7.2",
     "geo-tz": "^8.1.11",
+    "hash-wasm": "^4.12.0",
     "memoize": "^11.0.0",
     "pg": "^8.23.1",
     "pmtiles": "^4.5.0",
