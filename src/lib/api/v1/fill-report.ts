@@ -14,7 +14,7 @@ export const FILL_ACTIONS = [
   'unchanged',
   /** The stored value was replaced, because the caller asked for it. */
   'overwritten',
-  /** The source had no usable value; `reason` says why. */
+  /** The source's value wasn't used; `reason` says why. */
   'skipped',
 ] as const;
 

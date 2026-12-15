@@ -1664,7 +1664,7 @@ components:
             and was not replaced; list the field in `overwrite` to replace it.
             `unchanged`: the values match (times to the minute).
             `overwritten`: replaced, as `overwrite` asked. `skipped`: the
-            source had no usable value; see `reason`.
+            source's value wasn't used; see `reason`.
         reason:
           type: string
           description: >-

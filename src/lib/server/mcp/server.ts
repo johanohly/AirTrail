@@ -71,7 +71,7 @@ const overwriteInput = <const F extends string>(fields: readonly [F, ...F[]]) =>
       'Fields whose stored value to replace with the source value. Only list a field after the user has confirmed it.',
     );
 const FILL_REPORT_HINT =
-  " The result's `fill` lists every field the source offered: `filled`, `unchanged`, `kept` (a stored value differs from `proposed` and was not replaced), `overwritten`, or `skipped` with a `reason`. When a field is `kept`, show the user both values and ask which is right before calling again with that field in `overwrite`.";
+  " The result's `fill` lists every field the source offered: `filled`, `unchanged`, `kept` (a stored value differs from `proposed` and was not replaced), `overwritten`, or `skipped` with a `reason`. When a field is `kept`, show the user both values and ask which is right before calling again with that field in `overwrite`. A kept airline can't be overwritten.";
 
 const toFlightScope = ({ scope, userId }: { scope: string; userId?: string }) =>
   parseFlightScope(

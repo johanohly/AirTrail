@@ -146,7 +146,7 @@ Two endpoints fill a flight from a source: `PUT /api/v1/flights/{id}/track` fill
 - `kept`: the stored value differs from the source's and was not changed.
 - `unchanged`: the values already match. Times match to the minute.
 - `overwritten`: the stored value was replaced, as `overwrite` asked.
-- `skipped`: the source had no usable value. `reason` says why, for example `order` when the value would put a landing before its takeoff, or `mismatch` when a track is more than 24 hours from the flight.
+- `skipped`: the source's value wasn't used. `reason` says why, for example `order` when the value would put a landing before its takeoff, or `mismatch` when a track is more than 24 hours from the flight.
 
 To replace a `kept` value, call the endpoint again with the field in `overwrite`, for example `?overwrite=landingActual`. List several fields separated by commas. Fields that aren't `kept` are left as they are, and a field the endpoint can't write is rejected with `bad_request`. A lookup never replaces the airline, route or flight number.
 
