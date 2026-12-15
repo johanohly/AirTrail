@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SquarePen } from '@o7/icon/lucide';
+  import { untrack } from 'svelte';
 
   import EditFlightModal from '../edit-flight/EditFlightModal.svelte';
 
@@ -15,6 +16,14 @@
   } = $props();
 
   let open = $state(false);
+
+  // The editor builds its form once from the flight it gets. While it's open,
+  // keep that flight, or a refetch of the list would rebuild the form and drop
+  // unsaved edits. Take the latest flight while it's closed.
+  let editorFlight = $state(untrack(() => flight));
+  $effect.pre(() => {
+    if (!open) editorFlight = flight;
+  });
 </script>
 
 <Button
@@ -29,6 +38,6 @@
   <SquarePen size={16} />
 </Button>
 
-{#key flight}
-  <EditFlightModal {flight} bind:open showTrigger={false} />
+{#key editorFlight}
+  <EditFlightModal flight={editorFlight} bind:open showTrigger={false} />
 {/key}
