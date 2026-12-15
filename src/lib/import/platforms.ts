@@ -82,7 +82,7 @@ export const platforms = [
   {
     name: 'Miles & More',
     value: 'milesandmore',
-    description: 'JSON export from Miles & More flight history.',
+    description: 'JSON trip history from lufthansa.com or Miles & More.',
     extensions: ['.json'],
     options: {
       filterOwner: false,

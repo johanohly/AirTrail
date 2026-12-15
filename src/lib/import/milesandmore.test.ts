@@ -395,6 +395,135 @@ describe('processMilesAndMoreFile', () => {
     warnSpy.mockRestore();
   });
 
+  describe('Lufthansa trip history', () => {
+    const trip = (
+      meta: Record<string, unknown> = {},
+      stops: Record<string, unknown> = {},
+    ) => ({
+      departure: {
+        airportCode: 'FRA',
+        cityName: 'Frankfurt',
+        localDate: '19.11.2026',
+        localTime: '12:05',
+      },
+      arrival: {
+        airportCode: 'CPH',
+        cityName: 'Copenhagen',
+        localDate: '19.11.2026',
+        localTime: '13:30',
+      },
+      ...stops,
+      meta: {
+        airportCodes: [],
+        bookingCode: 'ABC123',
+        classLabel: 'ECONOMY',
+        currentSegmentStatuses: ['CONFIRMED'],
+        directFlight: true,
+        flightNumber: 'LH826',
+        identifyingPassenger: { firstName: 'ALEX', lastName: 'EXAMPLE' },
+        marketingBookingClass: 'L',
+        numberOfStops: 0,
+        operatingCarriers: ['LH'],
+        tripDurationInMin: 85,
+        ...meta,
+      },
+    });
+    const tripsFile = (trips: unknown[]) =>
+      JSON.stringify({ content: trips, number: 0, totalElements: 1 });
+
+    beforeEach(() => {
+      const zones: Record<string, string> = {
+        FRA: 'Europe/Berlin',
+        CPH: 'Europe/Copenhagen',
+      };
+      getAirportByIata.mockImplementation(async (iata: string) => ({
+        id: iata,
+        iata,
+        tz: zones[iata] ?? 'UTC',
+      }));
+    });
+
+    it("imports a trip with its local times in each airport's zone", async () => {
+      const result = await processMilesAndMoreFile(
+        tripsFile([trip()]),
+        defaultOptions,
+      );
+
+      expect(result.flights).toHaveLength(1);
+      const flight = result.flights[0]!;
+      expect(flight.date).toBe('2026-11-19');
+      expect(flight.departure).toBe('2026-11-19T11:05:00.000Z');
+      expect(flight.arrival).toBe('2026-11-19T12:30:00.000Z');
+      expect(flight.flightNumber).toBe('LH826');
+      expect(getAirlineByIata).toHaveBeenCalledWith('LH');
+      expect(flight.duration).toBe(5100);
+      expect(flight.aircraft).toBeNull();
+      expect(flight.passengers[0]?.seatClass).toBe('economy');
+      expect(flight.note).toBe('Lufthansa: PNR ABC123');
+      expect(result.skippedRows).toBe(0);
+    });
+
+    it.each([
+      ['BUSINESS', 'Z', 'business'],
+      ['PREMIUM_ECONOMY', 'N', 'economy+'],
+      ['FIRST', 'F', 'first'],
+      ['SOMETHING_NEW', 'C', 'business'],
+    ])('maps cabin %s (class %s) to %s', async (label, letter, expected) => {
+      const result = await processMilesAndMoreFile(
+        tripsFile([trip({ classLabel: label, marketingBookingClass: letter })]),
+        defaultOptions,
+      );
+      expect(result.flights[0]?.passengers[0]?.seatClass).toBe(expected);
+    });
+
+    it('skips cancelled trips and trips with stops', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const result = await processMilesAndMoreFile(
+        tripsFile([
+          trip({ currentSegmentStatuses: ['CANCELLED'] }),
+          trip({ numberOfStops: 1, directFlight: false }),
+          trip({ airportCodes: ['MUC'] }),
+          trip(),
+        ]),
+        defaultOptions,
+      );
+      expect(result.flights).toHaveLength(1);
+      expect(result.skippedRows).toBe(3);
+      warnSpy.mockRestore();
+    });
+
+    it('imports a trip without times as date-only', async () => {
+      const result = await processMilesAndMoreFile(
+        tripsFile([
+          trip(
+            {},
+            {
+              departure: {
+                airportCode: 'FRA',
+                localDate: '19.11.2026',
+                localTime: null,
+              },
+            },
+          ),
+        ]),
+        defaultOptions,
+      );
+      expect(result.flights[0]?.departure).toBeNull();
+      expect(result.flights[0]?.arrival).toBe('2026-11-19T12:30:00.000Z');
+    });
+
+    it('skips a trip with an unreadable flight number', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const result = await processMilesAndMoreFile(
+        tripsFile([trip({ flightNumber: 'TRAIN' })]),
+        defaultOptions,
+      );
+      expect(result.flights).toHaveLength(0);
+      expect(result.skippedRows).toBe(1);
+      warnSpy.mockRestore();
+    });
+  });
+
   it('rejects invalid JSON', async () => {
     await expect(
       processMilesAndMoreFile('not json', defaultOptions),
