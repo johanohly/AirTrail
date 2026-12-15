@@ -76,7 +76,9 @@
   {#if clickable}
     <div class="border-t border-border/50 px-4 py-2">
       <p class="text-center text-xs text-muted-foreground">
-        Click for route details
+        {'flightId' in data
+          ? 'Click for flight details'
+          : 'Click for route details'}
       </p>
     </div>
   {/if}
