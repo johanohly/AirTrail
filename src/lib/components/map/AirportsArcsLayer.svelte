@@ -291,17 +291,11 @@
 
   const handleTrackClick = (e: PickingInfo<FlightTrackPath>) => {
     if (!e.object || !tempFilters) return;
-    // While this route's pane is open, clicking a specific flight's track opens
-    // its Flight Details pane (same as clicking the flight in the route pane) —
-    // which isolates that flight on the map for as long as the pane is open;
-    // otherwise open the route details.
-    if (selectedRoute && routeMatchesArc(e.object, selectedRoute)) {
-      openFlightDetails(e.object.flightId);
-    } else {
-      openRouteDetails(
-        normalizeRoute(e.object.from.id.toString(), e.object.to.id.toString()),
-      );
-    }
+    // A track belongs to one flight, and hovering it already highlights only
+    // that flight, so a click opens its Flight Details pane (same as clicking
+    // the flight in the route pane). The pane's route button, or a click on
+    // the point-to-point line, still opens the whole route.
+    openFlightDetails(e.object.flightId);
   };
 
   const handleMapClick = (e: PickingInfo) => {
