@@ -348,6 +348,40 @@ describe('buildTrackTimesMergePlan', () => {
   const present = (states: MergeFieldState[]) =>
     states.filter((state) => state.fetchedPresent).map((state) => state.key);
 
+  it('does not offer a landing before the stored takeoff', () => {
+    const { states, buildPatch } = plan({
+      takeoffActual: '2026-01-02T00:00:00.000Z',
+      takeoffActualTime: '12:00',
+    });
+    // Stored takeoff 04:00Z the next day is after the detected landing.
+    expect(present(states)).toEqual(['takeoffActual']);
+    expect(buildPatch({ takeoffActual: 'current' })).not.toHaveProperty(
+      'landingActual',
+    );
+    // Taking the track's takeoff as well puts them back in order.
+    expect(buildPatch({ takeoffActual: 'fetched' })).toMatchObject({
+      takeoffActualTime: '22:05',
+      landingActualTime: '02:10',
+    });
+  });
+
+  it('treats a detected time with seconds as the same minute', () => {
+    const { states } = buildTrackTimesMergePlan({
+      current: baseForm({
+        from: hkg,
+        to: lhr,
+        takeoffActual: '2026-01-01T00:00:00.000Z',
+        takeoffActualTime: '22:05',
+      }),
+      detected: {
+        takeoffActual: new TZDate('2026-01-01T14:05:42Z', 'Asia/Hong_Kong'),
+        landingActual: null,
+      },
+      formatTime,
+    });
+    expect(states.find((s) => s.key === 'takeoffActual')?.equal).toBe(true);
+  });
+
   it('only offers takeoff and landing', () => {
     const { states } = plan({ airline: airline(1, 'Cathay') });
     expect(present(states)).toEqual(['takeoffActual', 'landingActual']);

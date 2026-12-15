@@ -7,6 +7,7 @@ import {
   flightTrackPayloadSchema,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
+import type { TrackFillField } from '#lib/api/v1/fill-report.ts';
 import { fillFlightTimesFromTrackWithConnection } from '#lib/server/utils/flight.ts';
 import { requireFlightScope } from '../access';
 import type { ApiPrincipal } from '../principal';
@@ -42,17 +43,29 @@ export const getFlightTrack = async (
   return readTrack(flightId);
 };
 
+/**
+ * Saves the track, fills empty takeoff and landing times from it and replaces
+ * the stored ones listed in `overwrite`. Returns the saved track as `data`
+ * and, beside it, `fill`: what happened to each time.
+ */
 export const setFlightTrack = async (
   principal: ApiPrincipal,
   flightId: number,
   track: FlightTrackInput,
+  { overwrite = [] }: { overwrite?: readonly TrackFillField[] } = {},
 ) => {
   await requireFlightScope(principal, 'update', flightId);
-  await db.transaction().execute(async (trx) => {
+  const fill = await db.transaction().execute(async (trx) => {
     await upsertFlightTrackPrimitiveWithConnection(trx, flightId, track);
-    await fillFlightTimesFromTrackWithConnection(trx, flightId, track);
+    return fillFlightTimesFromTrackWithConnection(
+      trx,
+      flightId,
+      track,
+      {},
+      overwrite,
+    );
   });
-  return readTrack(flightId);
+  return { data: await readTrack(flightId), fill };
 };
 
 export const deleteFlightTrack = async (

@@ -1,14 +1,12 @@
 import { db } from '#lib/db/index.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
 import type { Flight } from '#lib/db/types.ts';
+import { fillWrote } from '#lib/api/v1/fill-report.ts';
 import {
   fillFlightTimesFromTrackWithConnection,
-  trackTimesToFill,
+  planTrackTimes,
+  type TrackTimeSkipReason,
 } from '#lib/server/utils/flight.ts';
-import {
-  resolveStoredTrackEventTimes,
-  type TrackEventSkipReason,
-} from '#lib/track/event-times.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackPayload,
@@ -17,11 +15,7 @@ import {
 /** Tracks loaded at once; each can hold up to 100,000 points. */
 const TRACK_BATCH_SIZE = 10;
 
-export type TrackTimeFillReason =
-  | TrackEventSkipReason
-  | 'invalid-track'
-  /** Filling it would put the landing before the takeoff. */
-  | 'order';
+export type TrackTimeFillReason = TrackTimeSkipReason | 'invalid-track';
 
 export type TrackTimeFillSide = {
   /** The stored value, which is never overwritten. */
@@ -94,26 +88,23 @@ const planFlight = (
   flight: Flight,
   track: FlightTrackPayload | null,
 ): TrackTimeFill => {
-  const events = track && resolveStoredTrackEventTimes(track, flight);
-  const fill = track ? trackTimesToFill(track, flight) : {};
+  const report = track ? planTrackTimes(track, flight).report : null;
   const skipped: TrackTimeFillReason | null =
     flight.datePrecision !== 'day'
       ? 'inexact-date'
       : !canUseTrack(flight)
         ? 'no-airport'
         : null;
-  const side = (key: 'takeoffActual' | 'landingActual') => {
-    const current = flight[key];
-    const event = events?.[key];
-    const fills = fill[key] !== undefined;
-    let reason: TrackTimeFillReason | null = event ? event.reason : null;
-    if (skipped) reason = skipped;
-    else if (!event) reason = 'invalid-track';
-    else if (!reason && !current && !fills) reason = 'order';
+  const side = (key: 'takeoffActual' | 'landingActual'): TrackTimeFillSide => {
+    const entry = report?.[key];
+    let reason: TrackTimeFillReason | null = skipped;
+    if (!reason && !entry) reason = 'invalid-track';
+    else if (!reason && entry?.action === 'skipped')
+      reason = entry.reason as TrackTimeSkipReason;
     return {
-      current,
-      detected: event?.at ? new Date(event.at.getTime()).toISOString() : null,
-      fill: fills,
+      current: flight[key],
+      detected: entry?.proposed ?? null,
+      fill: entry?.action === 'filled',
       reason,
     };
   };
@@ -142,7 +133,9 @@ export const fillTrackTimes = async (userId: string, flightIds: number[]) => {
   await forEachTrackedFlight(userId, flightIds, async (flight, track) => {
     if (
       track &&
-      (await fillFlightTimesFromTrackWithConnection(db, flight.id, track))
+      fillWrote(
+        await fillFlightTimesFromTrackWithConnection(db, flight.id, track),
+      )
     )
       filled++;
   });

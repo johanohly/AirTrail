@@ -26,6 +26,19 @@ export const apiV1Data = <T>(data: T, init?: ResponseInit) =>
     { ...init, headers: { ...responseHeaders, ...init?.headers } },
   );
 
+/**
+ * A write that filled fields from a source: its result as `data` and the fill
+ * report beside it, so clients that read only `data` see the usual shape.
+ */
+export const apiV1Filled = <T, R>(
+  { data, fill }: { data: T; fill: R },
+  init?: ResponseInit,
+) =>
+  json(
+    { data, fill },
+    { ...init, headers: { ...responseHeaders, ...init?.headers } },
+  );
+
 export const apiV1Collection = <T>(
   data: readonly T[],
   page: { nextCursor: string | null },

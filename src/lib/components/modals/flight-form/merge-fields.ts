@@ -3,10 +3,12 @@ import { format } from 'date-fns';
 
 import type { FetchedSources } from '#lib/flight-lookup/fetched-times.ts';
 import {
-  formatTimeValue,
-  mergeTimeWithDate,
-  parseTimeValue,
-} from '#lib/utils/datetime/index.ts';
+  ORDERED_TIME_FIELDS,
+  planFill,
+  toMinute,
+  type FillInput,
+} from '#lib/merge/fill-plan.ts';
+import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 
 /** Formats a timezone-aware datetime's time part for display. */
@@ -96,17 +98,6 @@ const rawDateTimeDisplay = (
   time: string | null,
 ): string => [dateIso?.slice(0, 10), time].filter(Boolean).join(' ');
 
-const normalizedWallDateTime = (
-  dateIso: string | null,
-  time: string | null,
-): string | null => {
-  if (!dateIso || !time) return null;
-  const parsedTime = parseTimeValue(time);
-  return parsedTime
-    ? `${dateIso.slice(0, 10)} ${formatTimeValue(parsedTime)}`
-    : null;
-};
-
 const toDateTime = (
   dateIso: string | null,
   time: string | null,
@@ -123,7 +114,13 @@ const toDateTime = (
 type MergePatch = Partial<FlightFormData>;
 type TargetAirports = Pick<FlightFormData, 'from' | 'to'>;
 
-type MergeDescriptor = MergeFieldState & {
+/*
+ * Display and patches for one field. Whether it is equal, a conflict or out of
+ * order is decided by `planFill` from `input`, the same rules the API uses.
+ */
+type MergeDescriptor = MergeField & {
+  currentPresent: boolean;
+  input: FillInput<MergeFieldKey>;
   fetchedPatch: (targets: TargetAirports) => MergePatch;
   currentPatchForTargets?: (targets: TargetAirports) => MergePatch;
 };
@@ -160,16 +157,6 @@ const dateTimePatch = (
   } as MergePatch;
 };
 
-const publicState = (descriptor: MergeDescriptor): MergeFieldState => ({
-  key: descriptor.key,
-  label: descriptor.label,
-  currentDisplay: descriptor.currentDisplay,
-  fetchedDisplay: descriptor.fetchedDisplay,
-  currentPresent: descriptor.currentPresent,
-  fetchedPresent: descriptor.fetchedPresent,
-  equal: descriptor.equal,
-});
-
 const dateTimeDescriptor = (
   key: DateTimeFieldKey,
   label: string,
@@ -186,13 +173,17 @@ const dateTimeDescriptor = (
     ? dateTimeDisplay(currentDateTime, formatTime)
     : rawDateTimeDisplay(currentDate, currentTime);
   const fetchedDisplay = fetched ? dateTimeDisplay(fetched, formatTime) : '';
-  const currentWallDateTime = normalizedWallDateTime(currentDate, currentTime);
-  const fetchedWallDateTime = fetched
-    ? `${format(fetched, 'yyyy-MM-dd')} ${format(fetched, 'HH:mm')}`
-    : null;
-  const equal = currentDateTime
-    ? !!fetched && currentDateTime.getTime() === fetched.getTime()
-    : !!currentWallDateTime && currentWallDateTime === fetchedWallDateTime;
+  // Without an airport, a typed time is read in the source's timezone, so
+  // the same wall-clock time counts as equal.
+  const currentAt =
+    currentDateTime ??
+    toDateTime(currentDate, currentTime, fetched?.timeZone ?? null);
+
+  // A date without a readable time still counts as set.
+  let currentValue: string | null = null;
+  if (currentAt) currentValue = new Date(currentAt).toISOString();
+  else if (currentDate)
+    currentValue = rawDateTimeDisplay(currentDate, currentTime);
 
   return {
     key,
@@ -200,8 +191,13 @@ const dateTimeDescriptor = (
     currentDisplay,
     fetchedDisplay,
     currentPresent: !!currentDate,
-    fetchedPresent: !!fetched,
-    equal,
+    input: {
+      field: key,
+      kind: 'time',
+      current: currentValue,
+      unreadable: !currentAt,
+      proposed: fetched && toMinute(fetched),
+    },
     fetchedPatch: (targets) =>
       fetched ? dateTimePatch(key, fetched, targets[airportField]?.tz) : {},
     currentPatchForTargets: (targets) => {
@@ -241,43 +237,66 @@ const eventTimeDescriptors = (
       fetched[key],
       formatTime,
     );
+    const currentPresent =
+      descriptor.currentPresent ||
+      isPresent(current[dateTimeFields[key].timeField]);
     return {
       ...descriptor,
-      currentPresent:
-        descriptor.currentPresent ||
-        isPresent(current[dateTimeFields[key].timeField]),
+      currentPresent,
+      input: {
+        ...descriptor.input,
+        current: currentPresent
+          ? (descriptor.input.current ?? current[dateTimeFields[key].timeField])
+          : null,
+      } as FillInput<MergeFieldKey>,
     };
   });
 
 const planFromDescriptors = (
   descriptors: MergeDescriptor[],
   targetsFor: (fetchedKeys: Set<MergeFieldKey>) => TargetAirports,
-): MergePlan => ({
-  states: descriptors.map(publicState),
-  buildPatch: (choices) => {
-    const fetchedKeys = new Set(
-      descriptors
-        .filter(
-          (descriptor) =>
-            descriptor.fetchedPresent &&
-            (!isConflict(descriptor) || choices[descriptor.key] === 'fetched'),
-        )
-        .map((descriptor) => descriptor.key),
-    );
-    const targets = targetsFor(fetchedKeys);
-    const patch: MergePatch = {};
+): MergePlan => {
+  const inputs = descriptors.map((descriptor) => descriptor.input);
+  const plan = (overwrite: MergeFieldKey[]) =>
+    planFill(inputs, { overwrite, ordered: ORDERED_TIME_FIELDS });
+  const { report } = plan([]);
+  const states = descriptors.map(
+    ({ key, label, currentDisplay, fetchedDisplay, currentPresent }) => {
+      const action = report[key]?.action;
+      return {
+        key,
+        label,
+        currentDisplay,
+        fetchedDisplay,
+        currentPresent,
+        // A value that would put an end before its start isn't offered.
+        fetchedPresent: !!action && action !== 'skipped',
+        equal: action === 'unchanged',
+      };
+    },
+  );
+  return {
+    states,
+    buildPatch: (choices) => {
+      const chosen = descriptors
+        .map((descriptor) => descriptor.key)
+        .filter((key) => choices[key] === 'fetched');
+      const fetchedKeys = new Set(plan(chosen).writes);
+      const targets = targetsFor(fetchedKeys);
+      const patch: MergePatch = {};
 
-    for (const descriptor of descriptors) {
-      if (fetchedKeys.has(descriptor.key)) {
-        Object.assign(patch, descriptor.fetchedPatch(targets));
-      } else if (descriptor.currentPatchForTargets) {
-        Object.assign(patch, descriptor.currentPatchForTargets(targets));
+      for (const descriptor of descriptors) {
+        if (fetchedKeys.has(descriptor.key)) {
+          Object.assign(patch, descriptor.fetchedPatch(targets));
+        } else if (descriptor.currentPatchForTargets) {
+          Object.assign(patch, descriptor.currentPatchForTargets(targets));
+        }
       }
-    }
 
-    return patch;
-  },
-});
+      return patch;
+    },
+  };
+};
 
 /**
  * Build conflict state and the matching form patch from one set of descriptors.
@@ -293,40 +312,32 @@ export function buildMergePlan(args: {
 }): MergePlan {
   const { current, result, aircraft, sources, formatTime } = args;
 
-  const make = (
-    state: MergeFieldState,
-    fetchedPatch: MergeDescriptor['fetchedPatch'],
-    currentPatchForTargets?: MergeDescriptor['currentPatchForTargets'],
-  ): MergeDescriptor => ({
-    ...state,
-    fetchedPatch,
-    currentPatchForTargets,
-  });
-
   const entityState = <K extends 'from' | 'to' | 'airline' | 'aircraft'>(
     key: K,
     label: string,
     currentValue: FlightFormData[K],
     fetchedValue: FlightFormData[K],
     display: (value: FlightFormData[K]) => string,
-    equal: (
-      currentValue: NonNullable<FlightFormData[K]>,
-      fetchedValue: NonNullable<FlightFormData[K]>,
-    ) => boolean,
-  ): MergeDescriptor =>
-    make(
-      {
-        key,
-        label,
-        currentDisplay: display(currentValue),
-        fetchedDisplay: display(fetchedValue),
-        currentPresent: !!currentValue,
-        fetchedPresent: !!fetchedValue,
-        equal:
-          !!currentValue && !!fetchedValue && equal(currentValue, fetchedValue),
+  ): MergeDescriptor => ({
+    key,
+    label,
+    currentDisplay: display(currentValue),
+    fetchedDisplay: display(fetchedValue),
+    currentPresent: !!currentValue,
+    input: {
+      field: key,
+      kind: 'entity',
+      current: currentValue && {
+        id: currentValue.id,
+        name: display(currentValue),
       },
-      () => ({ [key]: fetchedValue }) as MergePatch,
-    );
+      proposed: fetchedValue && {
+        id: fetchedValue.id,
+        name: display(fetchedValue),
+      },
+    },
+    fetchedPatch: () => ({ [key]: fetchedValue }) as MergePatch,
+  });
 
   const stringState = (
     key:
@@ -338,19 +349,20 @@ export function buildMergePlan(args: {
     label: string,
     currentValue: string | null | undefined,
     fetchedValue: string | null | undefined,
-  ): MergeDescriptor =>
-    make(
-      {
-        key,
-        label,
-        currentDisplay: currentValue ?? '',
-        fetchedDisplay: fetchedValue ?? '',
-        currentPresent: isPresent(currentValue),
-        fetchedPresent: isPresent(fetchedValue),
-        equal: (currentValue ?? '').trim() === (fetchedValue ?? '').trim(),
-      },
-      () => ({ [key]: fetchedValue ?? null }) as MergePatch,
-    );
+  ): MergeDescriptor => ({
+    key,
+    label,
+    currentDisplay: currentValue ?? '',
+    fetchedDisplay: fetchedValue ?? '',
+    currentPresent: isPresent(currentValue),
+    input: {
+      field: key,
+      kind: 'text',
+      current: currentValue,
+      proposed: fetchedValue,
+    },
+    fetchedPatch: () => ({ [key]: fetchedValue ?? null }) as MergePatch,
+  });
 
   const descriptors: MergeDescriptor[] = [
     entityState(
@@ -359,15 +371,9 @@ export function buildMergePlan(args: {
       current.from,
       result.from,
       (value) => airportDisplay(value),
-      (currentValue, fetchedValue) => currentValue.id === fetchedValue.id,
     ),
-    entityState(
-      'to',
-      'Arrival airport',
-      current.to,
-      result.to,
-      (value) => airportDisplay(value),
-      (currentValue, fetchedValue) => currentValue.id === fetchedValue.id,
+    entityState('to', 'Arrival airport', current.to, result.to, (value) =>
+      airportDisplay(value),
     ),
     entityState(
       'airline',
@@ -375,19 +381,9 @@ export function buildMergePlan(args: {
       current.airline,
       result.airline,
       (value) => airlineDisplay(value),
-      (currentValue, fetchedValue) =>
-        currentValue.id === fetchedValue.id &&
-        currentValue.name === fetchedValue.name,
     ),
-    entityState(
-      'aircraft',
-      'Aircraft',
-      current.aircraft,
-      aircraft,
-      (value) => aircraftDisplay(value),
-      (currentValue, fetchedValue) =>
-        currentValue.id === fetchedValue.id &&
-        currentValue.name === fetchedValue.name,
+    entityState('aircraft', 'Aircraft', current.aircraft, aircraft, (value) =>
+      aircraftDisplay(value),
     ),
     stringState(
       'aircraftReg',

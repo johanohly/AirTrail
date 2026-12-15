@@ -77,6 +77,8 @@ Clients receive the complete tool names, descriptions, input schemas, and destru
 
 Each tool performs the same operation as its REST endpoint, requires the same scopes, and returns the same data. The flight list, export, and statistics tools take the REST `scope` (`mine`, `user`, or `all`) and `userId` arguments. Flight listings use cursor pagination: pass the returned `page.nextCursor` value unchanged as `cursor` on the next call. A `null` cursor means there are no more pages.
 
+`airtrail_set_flight_track` and `airtrail_lookup_flight_details` fill only empty fields. Their result adds `fill`, a report for each field the track or lookup offered, to the usual result. A field reported as `kept` has a stored value that differs from the `proposed` one. The tool descriptions ask the agent to show you both values and, once you choose the new one, call the tool again with that field in its `overwrite` argument. See [values from a track or lookup](/docs/api/getting-started#values-from-a-track-or-lookup).
+
 ## HTTP discovery and transport behavior
 
 The endpoint accepts cross-origin requests, so browser-based MCP clients can connect; it authenticates from the `Authorization` header only and never uses cookies.

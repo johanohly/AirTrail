@@ -198,6 +198,8 @@ paths:
       operationId: api-v1-lookup-flight-details
       security:
         - bearerAuth: [flight.update.own]
+      parameters:
+        - $ref: '#/components/parameters/LookupOverwrite'
       summary: Complete a flight from its flight number
       description: >-
         Looks the flight up by its own flight number, date and route, with the
@@ -209,13 +211,16 @@ paths:
         filled for a flight that hasn't departed yet. When the departure or
         arrival time is filled, the duration is recalculated, and the flight
         date follows the departure's local day. Without an AeroDataBox key,
-        the lookup only provides the airline.
+        the lookup only provides the airline. `fill` reports every field the
+        lookup offered; a stored value that differs is `kept` unless it is
+        listed in `overwrite`.
       x-conditional-scopes: [flight.update.any]
       responses:
         '200':
           description: >-
-            The updated flight and the fields that changed. An empty
-            `changed` list means the lookup had nothing to add.
+            The updated flight, the fields that changed and what the lookup
+            did with each field it offered. An empty `changed` list means the
+            lookup wrote nothing.
           content:
             application/json:
               schema:
@@ -232,6 +237,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           description: >-
             More than one flight matches the flight number, route and date.
@@ -279,8 +286,12 @@ paths:
       summary: Replace a flight track
       description: >-
         Empty takeoff and landing times on the flight are filled from the
-        track, with the same rules as the flight form.
+        track, with the same rules as the flight form. `fill` reports what
+        happened to each; a stored time that differs is `kept` unless it is
+        listed in `overwrite`.
       x-conditional-scopes: [flight.update.any]
+      parameters:
+        - $ref: '#/components/parameters/TrackOverwrite'
       requestBody:
         required: true
         content:
@@ -289,11 +300,13 @@ paths:
               $ref: '#/components/schemas/TrackInput'
       responses:
         '200':
-          description: Saved track.
+          description: Saved track, with what it did to the flight's times.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TrackResponse'
+                $ref: '#/components/schemas/SetTrackResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -823,6 +836,47 @@ components:
       schema:
         type: integer
         minimum: 1
+    TrackOverwrite:
+      name: overwrite
+      in: query
+      description: >-
+        Comma-separated stored times to replace with the track's. Without it,
+        only empty fields are filled. Send it after the user confirmed a value
+        the response reported as `kept`.
+      style: form
+      explode: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: [takeoffActual, landingActual]
+    LookupOverwrite:
+      name: overwrite
+      in: query
+      description: >-
+        Comma-separated stored fields to replace with the lookup's values.
+        Without it, only empty fields are filled. Send it after the user
+        confirmed a value the response reported as `kept`. The airline, route
+        and flight number are never replaced.
+      style: form
+      explode: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - aircraft
+            - aircraftReg
+            - departureTerminal
+            - departureGate
+            - arrivalTerminal
+            - arrivalGate
+            - departure
+            - arrival
+            - departureScheduled
+            - arrivalScheduled
+            - takeoffActual
+            - landingActual
     FlightScope:
       name: scope
       in: query
@@ -1540,7 +1594,7 @@ components:
           $ref: '#/components/schemas/Flight'
     FlightLookupResponse:
       type: object
-      required: [data]
+      required: [data, fill]
       properties:
         data:
           type: object
@@ -1550,7 +1604,9 @@ components:
               $ref: '#/components/schemas/Flight'
             changed:
               type: array
-              description: The flight fields the lookup filled, in a fixed order.
+              description: >-
+                The flight fields the lookup wrote (filled or overwritten), in
+                a fixed order.
               items:
                 type: string
                 enum:
@@ -1569,6 +1625,13 @@ components:
                   - landingActual
                   - date
                   - duration
+        fill:
+          type: object
+          description: >-
+            What the lookup did with each field it offered, keyed by field.
+            The airline is reported but never replaced once set.
+          additionalProperties:
+            $ref: '#/components/schemas/FillReportEntry'
     FlightCollection:
       type: object
       required: [data, page]
@@ -1579,6 +1642,51 @@ components:
             $ref: '#/components/schemas/Flight'
         page:
           $ref: '#/components/schemas/Page'
+    FillReportEntry:
+      type: object
+      required: [current, proposed, action]
+      description: >-
+        What a write did with one field its source (a track or a lookup)
+        offered. Times are UTC ISO strings; the aircraft and airline are
+        named.
+      properties:
+        current:
+          type: [string, 'null']
+          description: The stored value before the write.
+        proposed:
+          type: [string, 'null']
+          description: The source's value, or null when it had none.
+        action:
+          type: string
+          enum: [filled, kept, unchanged, overwritten, skipped]
+          description: >-
+            `filled`: the field was empty. `kept`: the stored value differs
+            and was not replaced; list the field in `overwrite` to replace it.
+            `unchanged`: the values match (times to the minute).
+            `overwritten`: replaced, as `overwrite` asked. `skipped`: the
+            source's value wasn't used; see `reason`.
+        reason:
+          type: string
+          description: >-
+            Why a field was skipped. `order` means writing it would put an
+            arrival or landing before its departure or takeoff. A track can
+            also give `mismatch` (more than 24 hours from the flight),
+            `inexact-date`, `no-airport`, `no-times`, `in-air` or
+            `not-detected`.
+    SetTrackResponse:
+      type: object
+      required: [data, fill]
+      properties:
+        data:
+          $ref: '#/components/schemas/Track'
+        fill:
+          type: object
+          description: What the track did to the flight's takeoff and landing times.
+          properties:
+            takeoffActual:
+              $ref: '#/components/schemas/FillReportEntry'
+            landingActual:
+              $ref: '#/components/schemas/FillReportEntry'
     TrackResponse:
       type: object
       required: [data]

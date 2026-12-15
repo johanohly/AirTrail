@@ -250,9 +250,10 @@
     // Remember only the values the track supplied, so removing or replacing
     // the track clears them but never a value the user kept or typed.
     const filled: Partial<FlightFormData> = {};
-    for (const state of [...added, ...conflicts]) {
-      if (isConflict(state) && choices[state.key] !== 'fetched') continue;
-      const key = state.key as 'takeoffActual' | 'landingActual';
+    // The patch holds only what the track wrote, including a time the plan
+    // held back until the user's choices made its order valid.
+    for (const key of ['takeoffActual', 'landingActual'] as const) {
+      if (!(key in patch)) continue;
       filled[key] = patch[key];
       filled[`${key}Time`] = patch[`${key}Time`];
     }
