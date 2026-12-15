@@ -166,10 +166,9 @@
       left: FIT_PADDING,
       right: FIT_PADDING,
     };
-    map.easeTo({
-      ...wholeGlobeCamera(fit.center, { width, height, padding }),
-      padding,
-    });
+    // The padding is even on every side, so it only shrinks the zoom. Passing
+    // it to easeTo would keep it on the map and double it in later fits.
+    map.easeTo(wholeGlobeCamera(fit.center, { width, height, padding }));
   };
 
   const syncFlights = async () => {
