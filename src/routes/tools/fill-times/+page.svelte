@@ -29,7 +29,7 @@
   type Side = 'takeoff' | 'landing';
 
   const FLIGHT_REASONS: Partial<Record<string, string>> = {
-    mismatch: "Track is over 24 h from the flight's times",
+    mismatch: "Track is over 24 h from the flight's times or date",
     'inexact-date': 'Flight has no exact date',
     'no-times': 'Track has no timestamps',
     'invalid-track': "Track can't be read",
