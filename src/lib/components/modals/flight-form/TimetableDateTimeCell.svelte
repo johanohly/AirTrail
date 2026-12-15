@@ -13,6 +13,7 @@
   import { DateField } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
   import {
+    calendarDayOffset,
     dateValueFromISO,
     mergeTimeWithDate,
   } from '#lib/utils/datetime/index.ts';
@@ -256,21 +257,15 @@
     return null;
   });
 
-  // Calendar-day offset evaluated in editTz so the "+1"/"-1" badge matches
-  // what the user sees in the field.
+  // Days between the date shown in the departure field and the one shown here,
+  // each in its own field's time zone, as airline timetables count them.
   const dayOffset = $derived.by(() => {
     if (!currentDateTime || !baseDateTime) return 0;
-    const fmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: editTz,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-    const ymdToUtc = (d: Date) => Date.parse(`${fmt.format(d)}T00:00:00Z`);
-    const days = Math.round(
-      (ymdToUtc(currentDateTime) - ymdToUtc(baseDateTime)) / 86_400_000,
+    const baseTz = resolveFlightEditTimeZone(
+      prefs,
+      baseDateTime.timeZone ?? airportTz,
     );
-    return Number.isFinite(days) ? days : 0;
+    return calendarDayOffset(baseDateTime, baseTz, currentDateTime, editTz);
   });
 
   const offsetLabel = $derived.by(() => {
