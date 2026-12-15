@@ -167,3 +167,47 @@ export const validateCountryPointAssignments = (countryCollection) => {
     }
   }
 };
+
+const collectCoordinates = (coords, longitudes, latitudes) => {
+  if (!coords) return;
+  if (typeof coords[0] === 'number') {
+    longitudes.push(coords[0]);
+    latitudes.push(coords[1]);
+    return;
+  }
+  for (const coord of coords) collectCoordinates(coord, longitudes, latitudes);
+};
+
+/*
+ * Returns [west, south, east, north]. West and east bound the narrowest arc of
+ * longitude that holds every point, so a country that crosses the
+ * antimeridian, like Fiji or the US with the Aleutians, gets a west greater
+ * than its east instead of a box around the whole world.
+ */
+export const geometryBounds = (geometry) => {
+  const longitudes = [];
+  const latitudes = [];
+  collectCoordinates(geometry?.coordinates, longitudes, latitudes);
+  if (!longitudes.length) return null;
+
+  longitudes.sort((a, b) => a - b);
+  let west = longitudes[0];
+  let east = longitudes[longitudes.length - 1];
+  let largestGap = 360 - (east - west);
+  for (let i = 1; i < longitudes.length; i++) {
+    const gap = longitudes[i] - longitudes[i - 1];
+    if (gap > largestGap) {
+      largestGap = gap;
+      west = longitudes[i];
+      east = longitudes[i - 1];
+    }
+  }
+
+  let south = Infinity;
+  let north = -Infinity;
+  for (const latitude of latitudes) {
+    south = Math.min(south, latitude);
+    north = Math.max(north, latitude);
+  }
+  return [west, south, east, north];
+};

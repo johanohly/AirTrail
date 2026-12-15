@@ -28,6 +28,8 @@
     getAppMapImages,
     getConfiguredAppMapStyleUrl,
   } from '#lib/map/app-style.ts';
+  import { countryFit, type CountryBox } from '#lib/map/country-fit.ts';
+  import { wholeGlobeCamera } from '#lib/map/globe-fit.ts';
   import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
   import { appConfig } from '#lib/state.svelte.ts';
@@ -129,7 +131,8 @@
     }
   };
 
-  type CountryBounds = Record<string, [number, number, number, number]>;
+  const FIT_PADDING = 20;
+  type CountryBounds = Record<string, CountryBox>;
   let countryBounds: CountryBounds | null = null;
   const fitCountries = async () => {
     const codes: string[] = [
@@ -146,31 +149,26 @@
       countryBounds = (await response.json()) as CountryBounds;
     }
 
-    let west = Infinity;
-    let south = Infinity;
-    let east = -Infinity;
-    let north = -Infinity;
+    const boxes = codes
+      .map((code) => countryBounds?.[code])
+      .filter((box) => box !== undefined);
+    const fit = countryFit(boxes);
+    if (!fit) return;
 
-    for (const code of codes) {
-      const bounds = countryBounds[code];
-      if (!bounds) continue;
-      const [minX, minY, maxX, maxY] = bounds;
-      west = Math.min(west, minX);
-      south = Math.min(south, minY);
-      east = Math.max(east, maxX);
-      north = Math.max(north, maxY);
+    if ('bounds' in fit) {
+      map.fitBounds(fit.bounds, { padding: FIT_PADDING, linear: false });
+      return;
     }
-
-    if (!Number.isFinite(west)) return;
-
-    const bounds: [[number, number], [number, number]] = [
-      [west, south],
-      [east, north],
-    ];
-    map.fitBounds(bounds, {
-      padding: 20,
-      linear: false,
-    });
+    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    const padding = {
+      top: FIT_PADDING,
+      bottom: FIT_PADDING,
+      left: FIT_PADDING,
+      right: FIT_PADDING,
+    };
+    // The padding is even on every side, so it only shrinks the zoom. Passing
+    // it to easeTo would keep it on the map and double it in later fits.
+    map.easeTo(wholeGlobeCamera(fit.center, { width, height, padding }));
   };
 
   const syncFlights = async () => {

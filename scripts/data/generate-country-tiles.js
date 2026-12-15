@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 
 import {
   COUNTRY_CODE_PROPERTY,
+  geometryBounds,
   mergeCountryFeatures,
   validateCountryPointAssignments,
 } from './country-geojson.js';
@@ -68,23 +69,6 @@ const runTippecanoe = async () => {
   ]);
 };
 
-const walkCoords = (coords, bounds) => {
-  if (!coords) return;
-
-  if (typeof coords[0] === 'number') {
-    const [x, y] = coords;
-    bounds.minX = Math.min(bounds.minX, x);
-    bounds.minY = Math.min(bounds.minY, y);
-    bounds.maxX = Math.max(bounds.maxX, x);
-    bounds.maxY = Math.max(bounds.maxY, y);
-    return;
-  }
-
-  for (const coord of coords) {
-    walkCoords(coord, bounds);
-  }
-};
-
 const generateBounds = () => {
   const data = JSON.parse(readFileSync(TEMP_GEOJSON, 'utf8'));
   const bounds = {};
@@ -92,22 +76,34 @@ const generateBounds = () => {
   for (const feature of data.features ?? []) {
     const code = feature?.properties?.[COUNTRY_CODE_PROPERTY];
     if (!code) continue;
-    const result = {
-      minX: Infinity,
-      minY: Infinity,
-      maxX: -Infinity,
-      maxY: -Infinity,
-    };
-
-    walkCoords(feature?.geometry?.coordinates, result);
-    if (!Number.isFinite(result.minX)) continue;
-    bounds[code] = [result.minX, result.minY, result.maxX, result.maxY];
+    const result = geometryBounds(feature?.geometry);
+    if (result) bounds[code] = result;
   }
 
   writeFileSync(OUTPUT_BOUNDS, `${JSON.stringify(bounds, null, 2)}\n`);
 };
 
+// --bounds-only regenerates countries-bounds.json without tippecanoe.
+const boundsOnly = process.argv.includes('--bounds-only');
+
 const main = async () => {
+  if (!boundsOnly) await checkTippecanoe();
+
+  console.log('Downloading GeoJSON...');
+  await downloadGeojson();
+
+  if (!boundsOnly) {
+    console.log('Generating PMTiles...');
+    await runTippecanoe();
+  }
+
+  console.log('Generating bounds JSON...');
+  generateBounds();
+
+  console.log('Done.');
+};
+
+const checkTippecanoe = async () => {
   try {
     await execFileAsync('tippecanoe', ['--version']);
   } catch (error) {
@@ -116,17 +112,6 @@ const main = async () => {
     );
     process.exit(1);
   }
-
-  console.log('Downloading GeoJSON...');
-  await downloadGeojson();
-
-  console.log('Generating PMTiles...');
-  await runTippecanoe();
-
-  console.log('Generating bounds JSON...');
-  generateBounds();
-
-  console.log('Done.');
 };
 
 main().catch((error) => {
