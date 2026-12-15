@@ -62,6 +62,10 @@
   let flightForm = $state<ReturnType<typeof FlightForm>>();
   let passengerSavedFieldIds = $state<Record<number, Set<number>>>({});
   let passengerCustomFieldsLoading = $state(false);
+  // The saved track as loaded, serialized, to tell whether it changed. The
+  // form copies its values, so comparing objects would always see a change.
+  let loadedTrackJson = JSON.stringify(null);
+  let trackChanged = true;
 
   const toCustomFieldsPayload = (): Record<string, unknown> => {
     const defs = $customFieldDefinitions.data ?? [];
@@ -132,13 +136,11 @@
         );
         const track = await api.flightTrack.get.query(flight.id);
         if (cancelled) return;
-        formData.update(
-          (current) => ({
-            ...current,
-            track: track ? toFlightTrackInput(track) : undefined,
-          }),
-          { taint: 'untaint' },
-        );
+        const loadedTrack = track ? toFlightTrackInput(track) : undefined;
+        loadedTrackJson = JSON.stringify(loadedTrack ?? null);
+        formData.update((current) => ({ ...current, track: loadedTrack }), {
+          taint: 'untaint',
+        });
       } catch (e) {
         console.error(e);
       } finally {
@@ -239,7 +241,7 @@
       dataType: 'json',
       id: Math.random().toString(36).substring(7),
       validators: zod(flightFormSchema),
-      onSubmit({ cancel }) {
+      onSubmit({ cancel, jsonData }) {
         $formData.id = flight.id;
         $formData.customFields = toCustomFieldsPayload();
         const flightFieldsValid = customFieldsModal?.validate() ?? true;
@@ -247,14 +249,26 @@
           flightForm?.validatePassengerCustomFields() ?? true;
         if (!flightFieldsValid || !passengerFieldsValid) {
           cancel();
+          return;
         }
+        // The saved track is loaded only to show it. Send it back only when
+        // it was replaced or removed: an absent track keeps the stored one, so
+        // fixing a note doesn't upload and rewrite the whole track.
+        trackChanged =
+          JSON.stringify($formData.track ?? null) !== loadedTrackJson;
+        if (!trackChanged) jsonData({ ...$formData, track: undefined });
       },
       async onUpdate({ form }) {
+        // A failed save comes back without the track it didn't send; keep
+        // showing the loaded one.
+        if (!trackChanged && form.data.track == null) {
+          form.data.track = $formData.track;
+        }
         if (form.message) {
           if (form.message.type === 'success') {
             // Wait for the list to refetch before closing, so reopening the
             // editor right away builds the form from the saved flight.
-            await invalidateFlightData();
+            await invalidateFlightData({ tracks: trackChanged });
             toast.success(form.message.text);
             open = false;
             customFieldsDirty = false;
