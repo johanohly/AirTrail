@@ -15,8 +15,14 @@ export const hydratePrefetched = (event: RequestEvent) => ({
 });
 
 /**
- * Prefetches the flight list and flight tracks for the map page and its
- * `/flights` and `/statistics` aliases, so the initial render has data ready.
+ * Prefetches the flight list for the map page and its `/flights` and
+ * `/statistics` aliases, so the initial render has the flights ready.
+ *
+ * Tracks are left to the client. They are most of the bytes (every track,
+ * thinned for the map), and the pages are client-rendered, so this load runs
+ * on every navigation to them, not only the first: prefetching tracks held
+ * each return to the map until all of them had downloaded again, even with
+ * the client's cache already holding them.
  */
 export const prefetchFlightPageData = async (event: RequestEvent) => {
   if (
@@ -24,7 +30,6 @@ export const prefetchFlightPageData = async (event: RequestEvent) => {
     canListFlights(event.locals.authorization, DEFAULT_FLIGHT_SCOPE)
   ) {
     await trpcServer.flight.list.ssr({ scope: 'mine' });
-    await trpcServer.flightTrack.list.ssr({ scope: 'mine' });
   }
   return hydratePrefetched(event);
 };
