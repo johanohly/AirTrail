@@ -440,12 +440,14 @@
       <Alert.Root variant="info" class="mt-2">
         <Info />
         <Alert.Description>
-          While logged in to your Miles & More account in your browser, open <span
-            class="font-mono text-xs break-all"
+          Download your trip history from lufthansa.com with a short snippet in
+          your browser's console. The steps are <a
+            href="https://airtrail.johan.ohly.dk/docs/features/import#miles--more"
+            target="_blank"
+            class="text-blue-500 underline"
           >
-            https://api.travelid.lufthansa.com/flightstats/v3/me/segmentList?departureDateRange=10000%20months&size=10000&page=0
-          </span> and save the response as a JSON file. Fare class and aircraft type
-          are matched on a best-effort basis and should be double-checked after import.
+            in the documentation
+          </a>. Files saved from the older Miles & More segment list also work.
         </Alert.Description>
       </Alert.Root>
     {/if}
