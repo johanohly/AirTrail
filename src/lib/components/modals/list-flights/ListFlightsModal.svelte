@@ -758,6 +758,7 @@
         years={years.marks}
         current={years.current}
         viewportHeight={listWindow.viewEnd - listWindow.viewStart}
+        topInset={headerHeight}
         onJump={years.jump}
       />
     {/if}
