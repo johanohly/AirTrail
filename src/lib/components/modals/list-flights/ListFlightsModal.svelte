@@ -53,7 +53,7 @@
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
   import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
-  import { Modal } from '#lib/components/ui/modal/index.ts';
+  import { Modal, ModalCloseButton } from '#lib/components/ui/modal/index.ts';
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
   import {
     LabelledSeparator,
@@ -222,10 +222,12 @@
 
   /** Height of the year pinned over the top of the list on phones. */
   const PINNED_YEAR_HEIGHT = 56;
+  /** Height of the header pinned over the top of the list on wider screens. */
+  let headerHeight = $state(0);
   const years = new FlightListYears(
     () => flightList,
     listWindow,
-    () => ($isMediumScreen ? 0 : PINNED_YEAR_HEIGHT),
+    () => ($isMediumScreen ? headerHeight : PINNED_YEAR_HEIGHT),
   );
 
   // Room for the most indicators any row has: 16px icons, 6px apart. Rows
@@ -460,6 +462,7 @@
   bind:open
   class="md:max-w-full flex flex-col md:h-full md:rounded-none!"
   drawerNoPadding
+  closeButton={false}
   historyUrl={() => urlForView('flights')}
 >
   <div class="max-md:max-h-[calc(100dvh-200px)] max-md:overflow-auto">
@@ -471,7 +474,14 @@
         onJump={years.jump}
       />
     {/if}
-    <div class="flex flex-col gap-2 max-md:px-4 max-md:py-4">
+    <!-- On wider screens the title, toolbar and close button stay pinned while
+         the flights scroll under them, so they're in reach anywhere in a long
+         list. The negative margins and offset cover the dialog's padding, which
+         a sticky element otherwise keeps clear of. -->
+    <div
+      class="relative flex flex-col gap-2 max-md:px-4 max-md:py-4 md:sticky md:-top-6 md:z-30 md:-mx-6 md:-mt-6 md:bg-background md:px-6 md:pt-6 md:pb-4"
+      bind:clientHeight={headerHeight}
+    >
       {#if hasTempFilters}
         <div class="flex flex-col gap-1">
           {#if tempFilterAirport?.airport}
@@ -544,6 +554,8 @@
               addFlightOpen = true;
             }}
       />
+      <!-- Last, so that opening the list focuses the toolbar, as before. -->
+      <ModalCloseButton class="absolute right-4 top-4 hidden md:block" />
     </div>
     {#if flightList.blocks.length === 0}
       <EmptyFlightsState
