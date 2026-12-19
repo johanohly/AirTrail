@@ -1,6 +1,15 @@
+import {
+  featureFilter,
+  type FilterSpecification,
+} from '@maplibre/maplibre-gl-style-spec';
 import { describe, expect, test } from 'vitest';
 
-import { buildAirportStyle, type AirportStyleProvider } from './airport-style';
+import {
+  buildAirportStyle,
+  type AirportStyleProvider,
+  type AirportStyleTheme,
+} from './airport-style';
+import { MAP_PROVIDERS, MAP_THEMES } from './basemap';
 
 const fonts = {
   regular: ['Noto Sans Regular'],
@@ -12,11 +21,13 @@ const buildStyle = ({
   creditsOpenStreetMap = false,
   layers = [],
   provider = 'local',
+  theme = 'light',
 }: {
   attribution?: string;
   creditsOpenStreetMap?: boolean;
   layers?: Array<Record<string, unknown>>;
   provider?: AirportStyleProvider;
+  theme?: AirportStyleTheme;
 } = {}) =>
   buildAirportStyle(
     {
@@ -29,8 +40,108 @@ const buildStyle = ({
       },
       layers,
     },
-    { fonts, creditsOpenStreetMap, provider },
+    { fonts, creditsOpenStreetMap, provider, theme },
   );
+
+test.each(
+  MAP_THEMES.flatMap((theme) =>
+    [...MAP_PROVIDERS, 'local' as const].map((provider) => ({
+      theme,
+      provider,
+    })),
+  ),
+)(
+  'uses only retained airport tile data: $provider/$theme',
+  ({ provider, theme }) => {
+    const overlay =
+      buildStyle({ provider, theme }).layers?.filter(
+        (layer) => layer.source === 'airport-overlay',
+      ) ?? [];
+    expect(overlay.length).toBeGreaterThan(0);
+
+    const removedProperties = ['osm_id', 'surface', 'length_m'];
+    const checkPropertyReads = (value: unknown) => {
+      if (Array.isArray(value)) {
+        if (value[0] === 'get' || value[0] === 'has') {
+          // Dynamic property names need a new audit of the tile trimming contract.
+          expect(typeof value[1]).toBe('string');
+          expect(removedProperties).not.toContain(value[1]);
+        }
+        if (
+          ['==', '!=', '<', '<=', '>', '>=', 'in', '!in', '!has'].includes(
+            value[0],
+          ) &&
+          typeof value[1] === 'string'
+        ) {
+          // Legacy filters put the property name directly after the operator.
+          expect(removedProperties).not.toContain(value[1]);
+        }
+        value.forEach(checkPropertyReads);
+      } else if (value && typeof value === 'object') {
+        // Legacy data-driven style functions also read a named property.
+        expect(removedProperties).not.toContain(
+          (value as Record<string, unknown>).property,
+        );
+        Object.values(value).forEach(checkPropertyReads);
+      } else if (typeof value === 'string') {
+        // Token strings such as "{ref}" are property reads too.
+        for (const property of removedProperties) {
+          expect(value).not.toContain(`{${property}}`);
+        }
+      }
+    };
+
+    for (const layer of overlay) {
+      expect(layer['source-layer']).not.toBe('aerodrome');
+      checkPropertyReads(layer);
+    }
+
+    const labelLayers = overlay.filter(
+      (layer) => layer['source-layer'] === 'airport_labels',
+    );
+    expect(labelLayers.length).toBeGreaterThan(0);
+    const acceptedTypes = new Set<string>();
+    for (const layer of labelLayers) {
+      const compiled = featureFilter(
+        layer.filter as FilterSpecification,
+        `${layer.id}.filter`,
+      );
+      // Include the discarded runway/taxiway labels and unexpected/missing types.
+      for (const type of [
+        'gate',
+        'terminal',
+        'runway',
+        'taxiway',
+        'aerodrome',
+        'apron',
+        'other',
+        undefined,
+      ]) {
+        for (const geometry of ['Point', 'LineString', 'Polygon'] as const) {
+          for (const zoom of [0, 9, 13, 15, 24]) {
+            const matches = compiled.filter(
+              { zoom },
+              {
+                type: geometry,
+                properties: {
+                  ...(type ? { type, aeroway: type } : {}),
+                  name: 'A1',
+                  'name:en': 'A1',
+                  ref: '09',
+                },
+              },
+            );
+            if (matches) {
+              expect(['gate', 'terminal']).toContain(type);
+              acceptedTypes.add(type!);
+            }
+          }
+        }
+      }
+    }
+    expect(acceptedTypes).toEqual(new Set(['gate', 'terminal']));
+  },
+);
 
 describe('airport style attribution', () => {
   test('does not repeat OpenStreetMap attribution from the basemap', () => {
