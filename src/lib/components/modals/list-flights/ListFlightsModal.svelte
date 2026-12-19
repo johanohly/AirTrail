@@ -224,6 +224,17 @@
   const PINNED_YEAR_HEIGHT = 56;
   /** Height of the header pinned over the top of the list on wider screens. */
   let headerHeight = $state(0);
+  let header = $state<HTMLElement>();
+  // The dialog counts anything inside its scrollport as visible, so keyboard
+  // focus moving onto a row under the pinned header wouldn't scroll it out.
+  $effect(() => {
+    const dialog = header?.closest<HTMLElement>('[role="dialog"]');
+    if (!dialog) return;
+    dialog.style.scrollPaddingTop = $isMediumScreen ? `${headerHeight}px` : '';
+    return () => {
+      dialog.style.scrollPaddingTop = '';
+    };
+  });
   const years = new FlightListYears(
     () => flightList,
     listWindow,
@@ -481,6 +492,7 @@
     <div
       class="relative flex flex-col gap-2 max-md:px-4 max-md:py-4 md:sticky md:-top-6 md:z-30 md:-mx-6 md:-mt-6 md:bg-background md:px-6 md:pt-6 md:pb-4"
       bind:clientHeight={headerHeight}
+      bind:this={header}
     >
       {#if hasTempFilters}
         <div class="flex flex-col gap-1">
