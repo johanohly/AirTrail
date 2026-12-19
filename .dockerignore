@@ -11,3 +11,5 @@
 !/vite.config.ts
 !/tailwind.config.js
 !/postcss.config.mjs
+/static/airport-overlay.pmtiles
+!/scripts/data/trim-airport-overlay.py
