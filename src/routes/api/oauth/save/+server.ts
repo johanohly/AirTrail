@@ -1,4 +1,3 @@
-import { error } from '@sveltejs/kit';
 import {
   actionResult,
   type Infer,
@@ -25,10 +24,25 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   }
 
   const currentConfig = (await appConfig.get())?.oauth;
+  const envConfigured = appConfig.envConfigured?.oauth;
   const data: Partial<Infer<typeof oauthConfigSchema>> = form.data;
 
-  // Don't overwrite clientSecret if it's not provided
-  if (!data.clientSecret && currentConfig) {
+  // Fields set in the environment are locked on the settings page and are
+  // applied again on every start, so they keep their current value whatever
+  // the form posted for them.
+  if (currentConfig) {
+    for (const key of Object.keys(
+      currentConfig,
+    ) as (keyof typeof currentConfig)[]) {
+      if (envConfigured?.[key]) {
+        Object.assign(data, { [key]: currentConfig[key] });
+      }
+    }
+  }
+
+  // An empty secret field keeps the stored secret. A secret from the
+  // environment is never echoed back to the form.
+  if (currentConfig && (!data.clientSecret || envConfigured?.clientSecret)) {
     data.clientSecret = undefined;
   }
 
@@ -55,7 +69,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     data.clientSecret === undefined &&
     currentConfig?.clientSecret &&
     providerChanged &&
-    !appConfig.envConfigured?.oauth?.clientSecret
+    !envConfigured?.clientSecret
   ) {
     setError(
       form,
@@ -63,22 +77,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       'Enter the client secret again after changing the issuer or client ID',
     );
     return actionResult('failure', { form });
-  }
-
-  for (const key in data) {
-    if (
-      currentConfig &&
-      !(!data.clientSecret && key === 'clientSecret') &&
-      data[key as keyof typeof data] !==
-        currentConfig[key as keyof typeof currentConfig]
-    ) {
-      if (!appConfig.envConfigured?.oauth?.[key as keyof typeof currentConfig])
-        continue;
-      return error(
-        500,
-        'This config field is controlled by the .env file and cannot be changed here.',
-      );
-    }
   }
 
   const success = await appConfig.set({ oauth: form.data });

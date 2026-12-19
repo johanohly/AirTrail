@@ -110,6 +110,55 @@ describe('saving the OAuth config', () => {
     expect(result.type).toBe('success');
   });
 
+  it('saves the secret when other fields come from the environment', async () => {
+    mocks.current = {
+      ...mocks.current,
+      clientSecret: null,
+      autoRegister: false,
+      buttonText: 'Company SSO',
+    };
+    mocks.envConfigured = {
+      oauth: {
+        enabled: true,
+        issuerUrl: true,
+        clientId: true,
+        autoRegister: true,
+        buttonText: true,
+      },
+    };
+
+    // The unchecked Auto Register switch is not posted, so the form fills in
+    // its schema default.
+    const result = await save(
+      { clientSecret: 'new-secret' },
+      { isOwner: false },
+    );
+
+    expect(result.type).toBe('success');
+    expect(mocks.set.mock.calls[0]![0].oauth).toMatchObject({
+      issuerUrl: 'https://idp.example',
+      clientId: 'airtrail',
+      clientSecret: 'new-secret',
+      autoRegister: false,
+      buttonText: 'Company SSO',
+    });
+  });
+
+  it('keeps the environment value of a field it posts', async () => {
+    mocks.envConfigured = { oauth: { issuerUrl: true, clientSecret: true } };
+
+    const result = await save(
+      { issuerUrl: 'https://other.example', clientSecret: 'posted' },
+      { isOwner: false },
+    );
+
+    expect(result.type).toBe('success');
+    const saved = mocks.set.mock.calls[0]![0].oauth;
+    expect(saved.issuerUrl).toBe('https://idp.example');
+    expect(saved.clientSecret).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain('stored-secret');
+  });
+
   it.each([
     ['issuer', { issuerUrl: 'https://other.example' }],
     ['client ID', { clientId: 'other' }],
