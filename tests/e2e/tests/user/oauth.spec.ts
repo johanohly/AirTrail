@@ -325,4 +325,44 @@ test.describe('OAuth', () => {
       dialog.getByRole('button', { name: /profile picture/ }),
     ).toHaveCount(0);
   });
+
+  test('keeps Auto Register off after saving the connection', async ({
+    page,
+  }) => {
+    const savedAutoRegister = async () => {
+      const { config } = await db
+        .selectFrom('appConfig')
+        .select('config')
+        .executeTakeFirstOrThrow();
+      return (config as { oauth: { autoRegister: boolean } }).oauth
+        .autoRegister;
+    };
+    const saveConnection = async () => {
+      const saved = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/oauth/save') && response.ok(),
+      );
+      await page.getByRole('button', { name: 'Save connection' }).click();
+      await saved;
+      await expect(
+        page.getByText('Connection settings are saved'),
+      ).toBeVisible();
+    };
+
+    const { user } = await usersFactory.create();
+    await login(page, user);
+    await page.locator('id=settings-button').click();
+    await page.getByRole('button', { name: 'OAuth', exact: true }).click();
+
+    const autoRegister = page.getByRole('switch', { name: 'Auto Register' });
+    await expect(autoRegister).toBeChecked();
+    await autoRegister.click();
+    await saveConnection();
+    expect(await savedAutoRegister()).toBe(false);
+
+    // Other tests in this file sign up through the provider.
+    await autoRegister.click();
+    await saveConnection();
+    expect(await savedAutoRegister()).toBe(true);
+  });
 });

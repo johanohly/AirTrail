@@ -54,6 +54,9 @@
       zod(oauthConfigSchema),
     ),
     {
+      // A switch that is off is left out of a plain form post, and the server
+      // would then fill in its default, turning Auto Register back on.
+      dataType: 'json',
       resetForm: false,
       validators: zod(oauthConfigSchema),
       onUpdated({ form }) {
