@@ -35,10 +35,16 @@ export class FlightListYears<T> {
   marks = $derived.by((): YearMark[] => {
     const { years, blocks } = this.#list();
     const { offsets, viewStart, viewEnd } = this.#window;
+    // A year that is wholly under something pinned isn't on screen.
+    const visibleStart = viewStart + this.#inset();
     return years.map((summary, i) => {
       const top = offsets[summary.firstBlock] ?? 0;
       const bottom = offsets[years[i + 1]?.firstBlock ?? blocks.length] ?? top;
-      return { ...summary, top, inView: bottom > viewStart && top < viewEnd };
+      return {
+        ...summary,
+        top,
+        inView: bottom > visibleStart && top < viewEnd,
+      };
     });
   });
 

@@ -10,11 +10,14 @@
     years,
     current,
     viewportHeight,
+    topInset = 0,
     onJump,
   }: {
     years: YearMark[];
     current: number | undefined;
     viewportHeight: number;
+    /** How much of the top of the viewport something pinned covers. */
+    topInset?: number;
     onJump: (year: number) => void;
   } = $props();
 
@@ -30,7 +33,7 @@
       6,
       Math.min(
         16,
-        (viewportHeight - TOOLBAR_SPACE - 2 * MARGIN) / years.length,
+        (viewportHeight - topInset - TOOLBAR_SPACE - 2 * MARGIN) / years.length,
       ),
     ),
   );
@@ -41,10 +44,11 @@
 
 <!-- Comes last in the list so that it isn't the first thing focused, and
      sticks to the bottom edge, from where it centres itself in the space
-     above the toolbar. -->
+     between anything pinned at the top and the toolbar. -->
 <div
   class="pointer-events-none sticky bottom-0 z-20 h-0"
-  style:--rail-mid="{(viewportHeight + TOOLBAR_SPACE) / 2 - DIALOG_PADDING}px"
+  style:--rail-mid="{(viewportHeight - topInset + TOOLBAR_SPACE) / 2 -
+    DIALOG_PADDING}px"
 >
   <nav
     aria-label="Years"
