@@ -6,11 +6,23 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'docker/**'
+      - 'scripts/data/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.dockerignore'
+      - '.github/workflows/tests.yml'
   pull_request:
     branches:
       - main
     paths:
       - 'src/**'
+      - 'docker/**'
+      - 'scripts/data/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.dockerignore'
+      - '.github/workflows/tests.yml'
   workflow_dispatch:
 
 permissions:
@@ -42,6 +54,9 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Test airport overlay trimming
+        run: python3 -m unittest discover -s scripts/data -p 'test_trim_*.py'
 
       - name: Run tests
         run: bun test:unit
