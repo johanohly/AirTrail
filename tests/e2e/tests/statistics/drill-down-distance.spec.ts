@@ -77,3 +77,43 @@ test('a drill-down counts a distance entered by hand', async ({ page }) => {
   await expect(rows.first()).toContainText('CDG – LHR');
   await expect(rows.first()).toContainText(/9.?000 km/);
 });
+
+test('a short list links to its full page, where distance can rank it', async ({
+  page,
+}) => {
+  const { user } = await usersFactory.create();
+  const { airport: jfk } = await airportsFactory.getOrCreate(JFK);
+  const { airport: lhr } = await airportsFactory.getOrCreate(LHR);
+  const { airport: cdg } = await airportsFactory.getOrCreate(CDG);
+
+  // Three short economy hops and one long business flight: two seat classes,
+  // so every row already shows on the main page.
+  await flightsFactory.create({
+    userId: user.id,
+    date: '2024-03-01',
+    fromId: jfk.id,
+    toId: lhr.id,
+    passenger: { seatClass: 'business' },
+  });
+  for (let day = 2; day <= 4; day++) {
+    await flightsFactory.create({
+      userId: user.id,
+      date: `2024-03-0${day}`,
+      fromId: lhr.id,
+      toId: cdg.id,
+      passenger: { seatClass: 'economy' },
+    });
+  }
+
+  await login(page, user);
+  await page.getByTestId('statistics-button').click();
+  await page.getByRole('button', { name: 'All 2 seat classes' }).click();
+
+  const sheet = page.getByTestId('statistics-drill-down');
+  const rows = sheet.getByRole('button', { name: /Economy|Business/ });
+  await expect(rows.first()).toContainText('Economy');
+
+  await sheet.getByRole('tab', { name: 'Distance' }).click();
+  await expect(rows.first()).toContainText('Business');
+  await expect(rows.first()).toContainText(/\d km/);
+});
