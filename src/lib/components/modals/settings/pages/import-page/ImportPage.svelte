@@ -19,6 +19,7 @@
   import { Card } from '#lib/components/ui/card/index.ts';
   import { processFile } from '#lib/import/index.ts';
   import {
+    batchFlights,
     createEmptyImportMappings,
     createEmptyImportUnknowns,
     getOutstandingUnknowns,
@@ -215,8 +216,7 @@
     let updated = 0;
     let attached = 0;
     const failures: ImportFailure[] = [];
-    for (let i = 0; i < flightsToImport.length; i += BATCH_SIZE) {
-      const batch = flightsToImport.slice(i, i + BATCH_SIZE);
+    for (const batch of batchFlights(flightsToImport, BATCH_SIZE)) {
       const result = await importBatch(batch);
       inserted += result.inserted;
       updated += result.updated;

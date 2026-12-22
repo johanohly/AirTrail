@@ -26,7 +26,7 @@ Which options appear depends on the source.
 - **Match airline from flight number**: Fills in the airline from the flight number prefix. Shown for App in the Air, JetLog, TripIt, byAir, JetLovers, and OpenFlights. On by default.
 - **Only import your flights**: Skips flights that the file marks as belonging to someone else. Shown for App in the Air and byAir. Off by default.
 - **Restore flights for all mapped users**: Instance restore for AirTrail files. See [AirTrail JSON files](#airtrail-json-files).
-- **Deduplicate imported flights**: On by default. A flight that matches one you already have, with the same date, route, flight number, registration, and times, is not imported twice. Instead, AirTrail fills in a missing airline, aircraft, or track on the existing flight from the file.
+- **Deduplicate imported flights**: On by default. A flight that matches one you already have, with the same date, route, flight number, registration, and times, is not imported twice. Instead, AirTrail fills in a missing airline, aircraft, or track on the existing flight from the file. Flights that look alike within the file, such as two trips known only by their year, are all imported unless a flight number or departure time shows they are the same flight.
 
 ### Import status
 

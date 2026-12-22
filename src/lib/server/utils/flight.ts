@@ -57,6 +57,8 @@ import {
 import {
   getMissingFlightReferenceUpdate,
   getMissingImportPassengers,
+  dropRepeatedFlights,
+  matchImportedFlights,
   type MissingFlightReferenceUpdate,
   type FlightImportMode,
 } from '#lib/server/utils/flight-import.ts';
@@ -828,27 +830,12 @@ export const updateFlight = async (id: number, data: CreateFlight) => {
   return await updateFlightPrimitive(db, id, data);
 };
 
-const signature = (f: CreateFlight) => {
-  const from = f.from?.id ?? null;
-  const to = f.to?.id ?? null;
-  return [
-    f.date ?? '',
-    f.datePrecision ?? 'day',
-    from ?? '',
-    to ?? '',
-    f.flightNumber ?? '',
-    f.aircraftReg ?? '',
-    f.departure ?? '',
-    f.arrival ?? '',
-  ].join('|');
-};
-
 /**
  * Save flights produced by an importer. AirTrail backup custom fields are
  * export-only metadata and are intentionally not restored here.
  */
 export const createManyFlights = async (
-  data: CreateFlight[],
+  incoming: CreateFlight[],
   authorization: AuthorizationContext,
   dedupe = true,
   mode: FlightImportMode = 'personal',
@@ -858,6 +845,7 @@ export const createManyFlights = async (
   attachedPassengers: number;
 }> => {
   const { userId } = authorization;
+  const data = dedupe ? dropRepeatedFlights(incoming) : incoming;
   if (!dedupe) {
     const insertedFlights = data.length;
     const attachedPassengers = data.reduce(
@@ -868,24 +856,16 @@ export const createManyFlights = async (
     return { insertedFlights, updatedFlights: 0, attachedPassengers };
   }
 
-  // Deduplicate within incoming data
-  const uniqueMap = new Map<string, CreateFlight>();
-  for (const f of data) {
-    const key = signature(f);
-    if (!uniqueMap.has(key)) uniqueMap.set(key, f);
-  }
-  const uniqueFlights = Array.from(uniqueMap.values());
-
-  if (uniqueFlights.length === 0)
+  if (data.length === 0)
     return { insertedFlights: 0, updatedFlights: 0, attachedPassengers: 0 };
 
   // Gather candidate filters
-  const dates = new Set(uniqueFlights.map((f) => f.date));
+  const dates = new Set(data.map((f) => f.date));
   const froms = new Set(
-    uniqueFlights.map((f) => f.from?.id).filter((id): id is number => !!id),
+    data.map((f) => f.from?.id).filter((id): id is number => !!id),
   );
   const tos = new Set(
-    uniqueFlights.map((f) => f.to?.id).filter((id): id is number => !!id),
+    data.map((f) => f.to?.id).filter((id): id is number => !!id),
   );
 
   // Fetch existing flights for candidate space
@@ -901,11 +881,7 @@ export const createManyFlights = async (
       .execute();
   }
 
-  const existingBySig = new Map<string, Flight>();
-  for (const ef of existingFlights) {
-    const key = signature(ef);
-    if (!existingBySig.has(key)) existingBySig.set(key, ef);
-  }
+  const matches = matchImportedFlights(data, existingFlights);
 
   const userPassengerByFlight = new Set<number>();
   const existingPassengersByFlight = new Map<
@@ -922,7 +898,7 @@ export const createManyFlights = async (
   const flightsToInsert: CreateFlight[] = [];
   type PassengerInsert = Insertable<DB['flightPassenger']>;
   const passengersToAttach: PassengerInsert[] = [];
-  const tracksToUpsert: Array<{
+  const tracksToAdd: Array<{
     flightId: number;
     track: NonNullable<CreateFlight['track']>;
     sent: RunwayTimes;
@@ -932,9 +908,8 @@ export const createManyFlights = async (
     update: MissingFlightReferenceUpdate;
   }> = [];
 
-  for (const f of uniqueFlights) {
-    const key = signature(f);
-    const existingFlight = existingBySig.get(key);
+  for (const f of data) {
+    const existingFlight = matches.get(f);
     if (existingFlight) {
       const existingId = existingFlight.id;
       // A personal import may only enrich a matched flight the importer could
@@ -947,7 +922,7 @@ export const createManyFlights = async (
           userPassengerByFlight.has(existingId) ? 'own' : 'any',
         );
       if (canEnrich && f.track) {
-        tracksToUpsert.push({
+        tracksToAdd.push({
           flightId: existingId,
           track: f.track,
           sent: {
@@ -1007,7 +982,7 @@ export const createManyFlights = async (
   if (
     referenceUpdates.length ||
     passengersToAttach.length ||
-    tracksToUpsert.length
+    tracksToAdd.length
   ) {
     await db.transaction().execute(async (trx) => {
       for (const { flightId, update } of referenceUpdates) {
@@ -1029,7 +1004,13 @@ export const createManyFlights = async (
         }
       }
 
-      for (const { flightId, track, sent } of tracksToUpsert) {
+      for (const { flightId, track, sent } of tracksToAdd) {
+        const stored = await trx
+          .selectFrom('flightTrack')
+          .select('flightId')
+          .where('flightId', '=', flightId)
+          .executeTakeFirst();
+        if (stored) continue;
         await upsertFlightTrackPrimitiveWithConnection(trx, flightId, track);
         await fillFlightTimesFromTrackWithConnection(
           trx,
