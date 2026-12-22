@@ -127,7 +127,7 @@
       .rows.filter((row) => row.getIsSelected());
     const flightIds = selectedRows.map((row) => row.original.id);
     await api.flight.deleteMany.mutate(flightIds);
-    await Promise.all([refreshAll(), invalidateFlightData()]);
+    await Promise.all([refreshAll(), invalidateFlightData({ tracks: false })]);
     toast.success('Flights deleted.');
   };
 </script>

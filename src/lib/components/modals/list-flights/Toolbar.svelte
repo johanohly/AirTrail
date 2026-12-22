@@ -101,7 +101,7 @@
     const toastId = toast.loading('Deleting flights');
     try {
       await api.flight.deleteMany.mutate(selectedFlights);
-      await invalidateFlightData();
+      await invalidateFlightData({ tracks: false });
       toast.success('Flights deleted', { id: toastId });
     } catch (err) {
       console.error(err);

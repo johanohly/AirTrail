@@ -563,7 +563,9 @@
         <MapAppearanceControl
           {openAipConfigured}
           {hasFallbackArcs}
-          showTracksSection={flightTracks.length > 0}
+          showTracksSection={flights.some((flight) =>
+            trackFlightIds.has(flight.id),
+          )}
           bind:popoverOpen={appearancePopoverOpen}
         />
       </ControlGroup>

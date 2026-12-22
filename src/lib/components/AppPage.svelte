@@ -182,7 +182,7 @@
 
   const invalidator = {
     onSuccess: () => {
-      void invalidateFlightData();
+      void invalidateFlightData({ tracks: false });
     },
   };
   const deleteFlightMutation = trpc.flight.delete.mutation(invalidator);
