@@ -5,6 +5,7 @@ import {
   getFlightDateRange,
   supportsMonthBreakdown,
   supportsWeekdayBreakdown,
+  timeDifferenceLabel,
 } from './helpers';
 
 describe('getFlightDateRange', () => {
@@ -81,5 +82,49 @@ describe('calendarDayOffset', () => {
         'America/Los_Angeles',
       ),
     ).toBe(-1);
+  });
+});
+
+describe('timeDifferenceLabel', () => {
+  const winter = new Date('2026-01-15T12:00:00Z');
+  const summer = new Date('2026-07-15T12:00:00Z');
+
+  it('keeps differences over 12 hours', () => {
+    expect(
+      timeDifferenceLabel('Asia/Taipei', 'America/Los_Angeles', winter),
+    ).toBe('16h ahead');
+    expect(
+      timeDifferenceLabel('America/Los_Angeles', 'Asia/Taipei', winter),
+    ).toBe('16h behind');
+    expect(
+      timeDifferenceLabel('Pacific/Tongatapu', 'Pacific/Pago_Pago', winter),
+    ).toBe('24h ahead');
+  });
+
+  it('follows daylight saving time', () => {
+    expect(
+      timeDifferenceLabel('Asia/Taipei', 'America/Los_Angeles', summer),
+    ).toBe('15h ahead');
+  });
+
+  it('includes minutes', () => {
+    expect(timeDifferenceLabel('Asia/Kolkata', 'UTC', winter)).toBe(
+      '5h 30m ahead',
+    );
+    expect(timeDifferenceLabel('America/St_Johns', 'UTC', winter)).toBe(
+      '3h 30m behind',
+    );
+    expect(
+      timeDifferenceLabel('Australia/Lord_Howe', 'Australia/Sydney', winter),
+    ).toBeNull();
+    expect(
+      timeDifferenceLabel('Australia/Lord_Howe', 'Australia/Sydney', summer),
+    ).toBe('30m ahead');
+  });
+
+  it('is null when the clocks match', () => {
+    expect(
+      timeDifferenceLabel('Europe/Paris', 'Europe/Berlin', winter),
+    ).toBeNull();
   });
 });

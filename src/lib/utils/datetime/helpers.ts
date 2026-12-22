@@ -1,4 +1,4 @@
-import { tz, TZDate } from '@date-fns/tz';
+import { tz, TZDate, tzOffset } from '@date-fns/tz';
 import { isBefore, parse } from 'date-fns';
 
 import type { FlightDatePrecision } from '#lib/db/types.ts';
@@ -39,6 +39,24 @@ export const calendarDayOffset = (
     (localDay(to, toTz) - localDay(from, fromTz)) / 86_400_000,
   );
   return Number.isFinite(days) ? days : 0;
+};
+
+/**
+ * How far clocks in `tzId` are from those in `otherTzId`, like "5h 30m ahead".
+ * Null when they match. An unknown zone counts as UTC.
+ */
+export const timeDifferenceLabel = (
+  tzId: string,
+  otherTzId: string,
+  at: Date,
+) => {
+  const minutes = (tzOffset(tzId, at) || 0) - (tzOffset(otherTzId, at) || 0);
+  if (minutes === 0) return null;
+  const abs = Math.abs(minutes);
+  const parts: string[] = [];
+  if (abs >= 60) parts.push(`${Math.floor(abs / 60)}h`);
+  if (abs % 60) parts.push(`${abs % 60}m`);
+  return `${parts.join(' ')} ${minutes > 0 ? 'ahead' : 'behind'}`;
 };
 
 export const isUsingAmPm = (timeFormat: TimeFormat = 'auto') => {
