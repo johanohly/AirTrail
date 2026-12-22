@@ -11,7 +11,7 @@ export const getAirport = async (input: number): Promise<Airport | null> => {
     (await db
       .selectFrom('airport')
       .selectAll()
-      .where('id', 'ilike', input)
+      .where('id', '=', input)
       .executeTakeFirst()) ?? null
   );
 };

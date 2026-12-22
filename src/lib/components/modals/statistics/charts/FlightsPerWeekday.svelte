@@ -1,11 +1,13 @@
 <script lang="ts">
   import ColumnChart from './ColumnChart.svelte';
 
+  import { page } from '$app/state';
   import type { FlightData } from '#lib/utils/index.ts';
+  import { supportsWeekdayBreakdown } from '#lib/utils/datetime/index.ts';
   import {
-    getStartOfWeekDay,
-    supportsWeekdayBreakdown,
-  } from '#lib/utils/datetime/index.ts';
+    getPreferences,
+    getWeekStartsOn,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     flights,
@@ -15,7 +17,7 @@
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const data = $derived.by(() => {
-    const firstDay = getStartOfWeekDay();
+    const firstDay = getWeekStartsOn(getPreferences(page.data.user));
     return Array.from({ length: 7 }, (_, i) => (i + firstDay) % 7).map(
       (weekday) => ({
         key: weekday,

@@ -74,20 +74,15 @@ export const isUsingAmPm = (timeFormat: TimeFormat = 'auto') => {
   return hour <= 12;
 };
 
-/**
- * Returns the first day of the week as a JS getDay() value (0=Sun, 1=Mon, ..., 6=Sat),
- * based on the user's locale. Defaults to Monday (1) if unavailable.
- */
-export const getStartOfWeekDay = () => {
-  const localeIdentifier = navigator.language || 'en-US';
-  return getLocaleStartOfWeekDay(localeIdentifier);
-};
-
 type LocaleWithWeekInfo = Intl.Locale & {
   getWeekInfo?: () => { firstDay: number };
   weekInfo?: { firstDay: number };
 };
 
+/**
+ * Returns the first day of the week as a JS getDay() value (0=Sun, 1=Mon, ..., 6=Sat)
+ * for a locale. Defaults to Monday (1) if unavailable.
+ */
 export const getLocaleStartOfWeekDay = (localeIdentifier: string) => {
   const locale = new Intl.Locale(localeIdentifier) as LocaleWithWeekInfo;
   const isoDay =

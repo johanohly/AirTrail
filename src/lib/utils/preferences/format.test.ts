@@ -10,6 +10,8 @@ import {
   formatFlightDate,
   formatSpeed,
   formatTime,
+  getCalendarWeekStartsOn,
+  getWeekStartsOn,
 } from './format';
 
 describe('altitude preferences', () => {
@@ -103,5 +105,18 @@ describe('speed preferences', () => {
     ['nm', '486 kt'],
   ] as const)('formats a speed for %s distances', (distanceUnit, expected) => {
     expect(formatSpeed(900, { distanceUnit })).toBe(expected);
+  });
+});
+
+describe('week start preferences', () => {
+  it('uses the chosen day', () => {
+    expect(getWeekStartsOn({ weekStartsOn: 'mon' })).toBe(1);
+    expect(getWeekStartsOn({ weekStartsOn: 'sun' })).toBe(0);
+    expect(getCalendarWeekStartsOn({ weekStartsOn: 'mon' })).toBe(1);
+    expect(getCalendarWeekStartsOn({ weekStartsOn: 'sun' })).toBe(0);
+  });
+
+  it('leaves automatic weeks to the calendar', () => {
+    expect(getCalendarWeekStartsOn({ weekStartsOn: 'auto' })).toBeUndefined();
   });
 });
