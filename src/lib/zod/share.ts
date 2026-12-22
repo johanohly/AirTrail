@@ -30,8 +30,14 @@ export const shareSchema = z
       .min(1, 'Share URL is required')
       .max(50, 'Share URL must be 50 characters or less'),
     expiresAt: z.string().optional(),
+    /** Where the day in `expiresAt` was picked. */
+    timeZone: z.string().default('UTC'),
     expiryOption: z
       .enum(['never', '1day', '1week', '1month', '3months', 'custom'])
       .default('never'),
   })
-  .merge(baseShareSchema);
+  .merge(baseShareSchema)
+  .refine((share) => share.expiryOption !== 'custom' || share.expiresAt, {
+    message: 'Select an expiry date',
+    path: ['expiresAt'],
+  });

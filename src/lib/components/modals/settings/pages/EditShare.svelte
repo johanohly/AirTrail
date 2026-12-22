@@ -17,7 +17,7 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { shareSchema } from '#lib/zod/share.ts';
   import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
-  import { CalendarDate } from '@internationalized/date';
+  import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
 
   interface Share {
     id: number;
@@ -54,6 +54,7 @@
           share.expiresAt.getDate(),
         ).toString()
       : '',
+    timeZone: getLocalTimeZone(),
     expiryOption: share.expiresAt ? ('custom' as const) : ('never' as const),
     showMap: share.showMap,
     showStats: share.showStats,

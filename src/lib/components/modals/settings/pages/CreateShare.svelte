@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getLocalTimeZone } from '@internationalized/date';
   import { Plus } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
@@ -20,7 +21,10 @@
   let open = $state(false);
 
   const form = superForm(
-    defaults<Infer<typeof shareSchema>>(zod(shareSchema)),
+    defaults<Infer<typeof shareSchema>>(
+      { timeZone: getLocalTimeZone() },
+      zod(shareSchema),
+    ),
     {
       dataType: 'json',
       validators: zod(shareSchema),

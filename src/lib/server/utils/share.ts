@@ -1,4 +1,6 @@
+import { TZDate, tzOffset } from '@date-fns/tz';
 import { TRPCError } from '@trpc/server';
+import { format } from 'date-fns';
 import type { Insertable } from 'kysely';
 import { z } from 'zod';
 
@@ -25,6 +27,7 @@ import {
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
 import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { parseLocalISO } from '#lib/utils/datetime/index.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
 import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
 
@@ -436,6 +439,34 @@ export function sanitizeFlightData(
   });
 }
 
+/*
+ * The form only knows the day a share expires, so a share that still has the
+ * same day keeps its exact time. A newly picked day lasts until it ends for
+ * the person who picked it.
+ */
+const resolveCustomExpiry = async (
+  userId: string,
+  day: string,
+  { id, timeZone }: Pick<z.infer<typeof shareSchema>, 'id' | 'timeZone'>,
+) => {
+  // A browser can name a zone that this server doesn't know.
+  const zone = Number.isNaN(tzOffset(timeZone, new Date())) ? 'UTC' : timeZone;
+  const current = id
+    ? await db
+        .selectFrom('publicShare')
+        .select('expiresAt')
+        .where('id', '=', id)
+        .where('userId', '=', userId)
+        .executeTakeFirst()
+    : undefined;
+  if (
+    current?.expiresAt &&
+    format(new TZDate(current.expiresAt, zone), 'yyyy-MM-dd') === day
+  )
+    return current.expiresAt;
+  return new Date(parseLocalISO(`${day}T23:59:59.999`, zone).getTime());
+};
+
 /**
  * Validate and save share from form data
  */
@@ -462,7 +493,11 @@ export async function validateAndSaveShare(
         break;
       case 'custom':
         if (shareData.expiresAt) {
-          expiresAt = new Date(shareData.expiresAt);
+          expiresAt = await resolveCustomExpiry(
+            userId,
+            shareData.expiresAt,
+            shareData,
+          );
         }
         break;
     }
