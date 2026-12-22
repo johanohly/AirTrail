@@ -98,6 +98,8 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
     'x-airtrail-basemap-provider': provider,
   };
   if (fallbackProvider) {
+    // Browsers would keep showing the fallback after the provider recovers.
+    headers['cache-control'] = 'private, no-store';
     headers['x-airtrail-basemap-fallback'] = fallbackProvider;
   }
 

@@ -117,6 +117,16 @@ const pwaOptions = {
             maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
           },
           cacheableResponse: { statuses: [0, 200] },
+          // Workbox ignores Cache-Control, and the fallback style sent while
+          // the provider is down must not replace the good one.
+          plugins: [
+            {
+              cacheWillUpdate: async ({ response }) =>
+                response.headers.get('cache-control')?.includes('no-store')
+                  ? null
+                  : response,
+            },
+          ],
         },
       },
     ],
