@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
 import type { APIRequestContext, Page } from '@playwright/test';
 
@@ -297,30 +299,39 @@ test.describe('OAuth tokens', () => {
 });
 
 test.describe('OAuth clients registered more than a day ago', () => {
-  const REDIRECT_URI = 'http://127.0.0.1:9999/callback';
+  // Stands in for the app that the consent screen sends the browser back to.
+  let app: Server;
+  let redirectUri: string;
+
+  test.beforeAll(async () => {
+    app = createServer((_, response) => response.end('connected'));
+    await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+    const { port } = app.address() as AddressInfo;
+    redirectUri = `http://127.0.0.1:${port}/callback`;
+  });
+  test.afterAll(() => {
+    app.close();
+  });
 
   const register = async (request: APIRequestContext) => {
     const response = await request.post('/oauth/register', {
-      data: { client_name: 'e2e', redirect_uris: [REDIRECT_URI] },
+      data: { client_name: 'e2e', redirect_uris: [redirectUri] },
     });
     const { client_id } = await response.json();
     return client_id as string;
   };
-  const registerLongAgo = async (request: APIRequestContext) => {
-    const clientId = await register(request);
-    await db
+  const backdate = (clientId: string) =>
+    db
       .updateTable('oauthClient')
       .set({ createdAt: new Date(Date.now() - 48 * 3_600_000) })
       .where('id', '=', clientId)
       .execute();
-    return clientId;
-  };
   const authorize = async (page: Page, clientId: string) => {
     await page.goto(
       `/oauth/authorize?${new URLSearchParams({
         response_type: 'code',
         client_id: clientId,
-        redirect_uri: REDIRECT_URI,
+        redirect_uri: redirectUri,
         resource: API_V1,
         scope: 'profile.read',
         code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
@@ -332,17 +343,14 @@ test.describe('OAuth clients registered more than a day ago', () => {
   test('can reconnect after being disconnected', async ({ page, request }) => {
     const { user } = await usersFactory.create();
     await login(page, user);
-    await page.route(`${REDIRECT_URI}**`, (route) =>
-      route.fulfill({ body: 'connected' }),
-    );
-    const clientId = await registerLongAgo(request);
+    const clientId = await register(request);
 
     await authorize(page, clientId);
     await page.getByRole('button', { name: 'Allow access' }).click();
-    await page.waitForURL((url) => url.href.startsWith(REDIRECT_URI), {
-      waitUntil: 'commit',
-    });
+    await page.waitForURL((url) => url.href.startsWith(redirectUri));
 
+    // Only now, as a registration in another test removes old unused clients.
+    await backdate(clientId);
     await db
       .deleteFrom('oauthGrant')
       .where('clientId', '=', clientId)
@@ -357,7 +365,8 @@ test.describe('OAuth clients registered more than a day ago', () => {
   });
 
   test('are removed when nobody approved them', async ({ request }) => {
-    const clientId = await registerLongAgo(request);
+    const clientId = await register(request);
+    await backdate(clientId);
     await register(request);
 
     const client = await db
