@@ -234,4 +234,30 @@ test.describe('Edit Flight', () => {
       ).toHaveValue('Window');
     });
   });
+
+  test('lists a flight stored with an impossible date and asks for a new one', async ({
+    page,
+  }) => {
+    const { user } = await usersFactory.create();
+    await login(page, user);
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      date: '2026-13-45',
+      fromId: from.id,
+      toId: to.id,
+    });
+
+    await page.goto('/flights');
+    await page
+      .locator(`#flight-list-row-${flight.id}`)
+      .getByRole('button', { name: 'Edit flight' })
+      .click();
+    const editModal = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Edit flight' });
+    await editModal.getByRole('button', { name: 'Save' }).click();
+    await expect(editModal.getByText('Select a departure date')).toBeVisible();
+  });
 });

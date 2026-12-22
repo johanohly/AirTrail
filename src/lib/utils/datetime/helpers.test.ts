@@ -40,6 +40,16 @@ describe('getFlightDateRange', () => {
       '2024-02-14T23:59:59.999Z',
     );
   });
+
+  it.each(['2026-02-30', '2026-13-45'])(
+    'treats the impossible date %s as unknown',
+    (date) => {
+      expect(getFlightDateRange(date, 'day', 'UTC')).toEqual({
+        start: null,
+        end: null,
+      });
+    },
+  );
 });
 
 describe('date precision helpers', () => {
