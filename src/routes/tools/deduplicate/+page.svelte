@@ -7,7 +7,6 @@
     rowSelectionFeature,
     tableFeatures,
   } from '@tanstack/svelte-table';
-  import { createRawSnippet } from 'svelte';
   import { toast } from 'svelte-sonner';
 
   import type { PageProps } from './$types';
@@ -34,6 +33,9 @@
     get data() {
       return flights;
     },
+    // By flight, not by position, or a selected row would pass its selection
+    // on to whichever flight takes its place after deleting.
+    getRowId: (flight) => String(flight.id),
     columns: [
       {
         id: 'select',
@@ -61,6 +63,10 @@
       {
         accessorFn: (row) => row.to?.iata ?? row.to?.icao ?? '',
         header: 'Destination',
+      },
+      {
+        accessorFn: (row) => row.flightNumber ?? '',
+        header: 'Flight',
       },
       {
         id: 'departure',
@@ -99,24 +105,9 @@
       },
       {
         id: 'airline',
-        accessorFn: (row) => row.airline,
-        header: () => {
-          const airlineHeaderSnippet = createRawSnippet(() => ({
-            render: () => `<div class="hidden md:block">Airline</div>`,
-          }));
-          return renderSnippet(airlineHeaderSnippet, '');
-        },
-        cell: ({ row }) => {
-          const amountCellSnippet = createRawSnippet<[string]>((getAirline) => {
-            const airline = getAirline();
-            return {
-              render: () =>
-                `<div class="hidden md:block">${airline ?? ''}</div>`,
-            };
-          });
-
-          return renderSnippet(amountCellSnippet, row.getValue('airline'));
-        },
+        accessorFn: (row) => row.airline?.name ?? '',
+        header: () => renderSnippet(wideOnly, 'Airline'),
+        cell: ({ row }) => renderSnippet(wideOnly, row.getValue('airline')),
       },
     ],
   });
@@ -127,18 +118,26 @@
       .rows.filter((row) => row.getIsSelected());
     const flightIds = selectedRows.map((row) => row.original.id);
     await api.flight.deleteMany.mutate(flightIds);
+    table.resetRowSelection(true);
     await Promise.all([refreshAll(), invalidateFlightData()]);
     toast.success('Flights deleted.');
   };
 </script>
 
+{#snippet wideOnly(text: string)}
+  <div class="hidden md:block">{text}</div>
+{/snippet}
+
 <div class="container h-full flex flex-col items-center justify-center gap-2">
   <h1 class="text-2xl font-medium">Remove Duplicates</h1>
   <p class="text-sm text-muted-foreground pb-8">
-    All of these already exist in the database, with the same origin,
-    destination, and date.
+    Each of these repeats another of your flights: the same route and date, with
+    no other flight number or departure time. The copy with the most details
+    isn't listed.
   </p>
-  <div class="rounded-md border [&>div]:max-h-[calc(100vh-350px)]">
+  <div
+    class="max-w-full rounded-md border [&>div]:max-h-[calc(100vh-350px)] max-md:[&_td]:px-2 max-md:[&_th]:px-2"
+  >
     <Table.Root>
       <Table.Header>
         {#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
@@ -164,7 +163,7 @@
           </Table.Row>
         {:else}
           <Table.Row>
-            <Table.Cell colspan={6} class="h-12 text-center">
+            <Table.Cell colspan={7} class="h-12 text-center">
               No duplicates found.
             </Table.Cell>
           </Table.Row>
