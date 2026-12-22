@@ -325,6 +325,8 @@ model oauth_client {
   name                       String
   client_secret_hash         String?
   token_endpoint_auth_method String   @default("none")
+  /// Whether a user has ever approved this client.
+  approved                   Boolean  @default(false)
   created_at                 DateTime @default(now()) @db.Timestamptz
 
   redirect_uris          oauth_client_redirect_uri[]
