@@ -174,6 +174,20 @@ describe('dropRepeatedFlights', () => {
     expect(dropRepeatedFlights([row(noNumber), row(noNumber)])).toHaveLength(1);
   });
 
+  it('ignores the order of the passengers', () => {
+    const me = { userId: 'me', guestName: null };
+    // Two names that a locale comparison calls equal.
+    const guests = ['a', 'a\u200b'].map((guestName) => ({
+      userId: null,
+      guestName,
+    }));
+    const rows = [
+      row({ passengers: [me, ...guests] }),
+      row({ passengers: [...guests.toReversed(), me] }),
+    ];
+    expect(dropRepeatedFlights(rows)).toHaveLength(1);
+  });
+
   it('keeps rows that can be different flights', () => {
     const rows = [
       [row({ flightNumber: null }), row({ flightNumber: null })],

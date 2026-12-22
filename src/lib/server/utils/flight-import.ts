@@ -99,6 +99,12 @@ const passengerNames = (f: CreateFlight | Flight) =>
     p.userId ? `user:${p.userId}` : `guest:${p.guestName}`,
   );
 
+// An exact order: a locale comparison calls some different names equal.
+const byText = (a: string, b: string) => {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
+
 /**
  * Drops rows that repeat an earlier row of the file. A flight number or a
  * departure time on an exact date says which flight it was. Without either, two
@@ -109,7 +115,7 @@ export const dropRepeatedFlights = <F extends CreateFlight>(flights: F[]) => {
   return flights.filter((f) => {
     const exactDate = (f.datePrecision ?? 'day') === 'day';
     if (!exactDate || (!f.flightNumber && !f.departure)) return true;
-    const key = [signature(f), ...passengerNames(f).sort()].join('|');
+    const key = [signature(f), ...passengerNames(f).sort(byText)].join('|');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
