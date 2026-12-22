@@ -1,3 +1,4 @@
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 import { db } from '#lib/db/index.ts';
@@ -8,6 +9,7 @@ import {
 } from '#lib/server/trpc.ts';
 import { getAirport } from '#lib/server/utils/airport.ts';
 import { updateAirports } from '#lib/utils/data/airports/source.ts';
+import { pluralize, quantify } from '#lib/utils/string.ts';
 
 export const airportRouter = router({
   get: authedProcedure.input(z.number()).query(async ({ input }) => {
@@ -52,6 +54,22 @@ export const airportRouter = router({
   delete: permissionProcedure('data.airports.manage')
     .input(z.number())
     .mutation(async ({ input }) => {
+      // Deleting the airport would clear it from these flights.
+      const { count } = await db
+        .selectFrom('flight')
+        .select((eb) => eb.fn.countAll<string>().as('count'))
+        .where((eb) =>
+          eb.or([eb('fromId', '=', input), eb('toId', '=', input)]),
+        )
+        .executeTakeFirstOrThrow();
+      const flights = Number(count);
+      if (flights > 0) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: `This airport is used by ${quantify(flights, 'flight')}. Change ${pluralize(flights, 'its', 'their')} airport first.`,
+        });
+      }
+
       const result = await db
         .deleteFrom('airport')
         .where('id', '=', input)

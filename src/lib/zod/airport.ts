@@ -2,6 +2,15 @@ import { z } from 'zod';
 
 import { AirportTypes, Continents } from '#lib/db/types.ts';
 
+const isTimeZone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const airportSchema = z.object({
   id: z.number().nullable(),
   icao: z
@@ -25,7 +34,7 @@ export const airportSchema = z.object({
   iata: z.string(),
   tz: z
     .string({ message: 'Select a timezone' })
-    .regex(/^[a-zA-Z]+\/[a-zA-Z_]+$/, 'Must be a valid timezone ID'),
+    .refine(isTimeZone, 'Must be a valid timezone ID'),
 });
 
 export const airportFormDefaults = {
