@@ -169,6 +169,8 @@ export type flight = {
     departureGate: string | null;
     arrivalTerminal: string | null;
     arrivalGate: string | null;
+    departureRunway: string | null;
+    arrivalRunway: string | null;
     flightNumber: string | null;
     aircraftReg: string | null;
     note: string | null;

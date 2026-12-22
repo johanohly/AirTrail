@@ -453,4 +453,18 @@ describe('getFlightRoute movement times', () => {
     expect(result.aircraft).toBe(aircraft);
     expect(result.aircraftReg).toBe('EI-SIK');
   });
+
+  it('reads the departure and arrival runways', async () => {
+    const result = await lookup([flight({ runway: '22R' }, { runway: '04L' })]);
+
+    expect(result.departureRunway).toBe('22R');
+    expect(result.arrivalRunway).toBe('04L');
+  });
+
+  it('leaves the runways empty when AeroDataBox has none', async () => {
+    const result = await lookup([flight({}, {})]);
+
+    expect(result.departureRunway).toBeNull();
+    expect(result.arrivalRunway).toBeNull();
+  });
 });

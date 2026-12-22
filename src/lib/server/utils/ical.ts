@@ -194,13 +194,14 @@ const segmentLine = (
   shownIso: string | null,
   terminal: string | null,
   gate: string | null,
+  runway: string | null,
 ): string => {
   const time = shownIso && airport ? localDateTime(shownIso, airport.tz) : null;
   const zoneLabel = airport && isKnownZone(airport.tz) ? 'local' : 'UTC';
   const timePart = time ? ` ${time} ${zoneLabel}` : '';
   const label = airport ? airportLabel(airport) : null;
   const labelPart = label ? ` — ${label}` : '';
-  const extrasPart = segmentExtras(terminal, gate)
+  const extrasPart = segmentExtras(terminal, gate, runway)
     .map((value) => ` · ${value}`)
     .join('');
   return `${kind}:${timePart}${labelPart}${extrasPart}`;
@@ -209,10 +210,12 @@ const segmentLine = (
 const segmentExtras = (
   terminal: string | null,
   gate: string | null,
+  runway: string | null,
 ): string[] => {
   const parts: string[] = [];
   if (terminal) parts.push(`Terminal ${terminal}`);
   if (gate) parts.push(`Gate ${gate}`);
+  if (runway) parts.push(`Runway ${runway}`);
   return parts;
 };
 
@@ -267,10 +270,18 @@ const scheduleBlock = (
   extras: string | null,
   terminal: string | null,
   gate: string | null,
+  runway: string | null,
   allDay: boolean,
 ): string =>
   [
-    segmentLine(kind, airport, allDay ? null : shownIso, terminal, gate),
+    segmentLine(
+      kind,
+      airport,
+      allDay ? null : shownIso,
+      terminal,
+      gate,
+      runway,
+    ),
     allDay ? null : extras,
   ]
     .filter((line): line is string => Boolean(line))
@@ -350,6 +361,7 @@ const description = (
       ),
       flight.departureTerminal,
       flight.departureGate,
+      flight.departureRunway,
       allDay,
     ),
   );
@@ -368,6 +380,7 @@ const description = (
       ),
       flight.arrivalTerminal,
       flight.arrivalGate,
+      flight.arrivalRunway,
       allDay,
     ),
   );

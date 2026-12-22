@@ -109,6 +109,8 @@ export const toFlightDto = (
   departureGate: flight.departureGate,
   arrivalTerminal: flight.arrivalTerminal,
   arrivalGate: flight.arrivalGate,
+  departureRunway: flight.departureRunway,
+  arrivalRunway: flight.arrivalRunway,
   flightNumber: flight.flightNumber,
   aircraftReg: flight.aircraftReg,
   note: flight.note,

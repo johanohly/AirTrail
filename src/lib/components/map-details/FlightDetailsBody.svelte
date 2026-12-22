@@ -88,18 +88,31 @@
       ),
   );
 
-  const gateLabel = (terminal: string | null, gate: string | null) => {
+  const airportDetailsLabel = (
+    terminal: string | null,
+    gate: string | null,
+    runway: string | null,
+  ) => {
     const parts: string[] = [];
     if (terminal) parts.push(`Terminal ${terminal}`);
     if (gate) parts.push(`Gate ${gate}`);
+    if (runway) parts.push(`Runway ${runway}`);
     return parts.length ? parts.join(' · ') : null;
   };
 
-  const departureGate = $derived(
-    gateLabel(flight.departureTerminal, flight.departureGate),
+  const departureDetails = $derived(
+    airportDetailsLabel(
+      flight.departureTerminal,
+      flight.departureGate,
+      flight.departureRunway,
+    ),
   );
-  const arrivalGate = $derived(
-    gateLabel(flight.arrivalTerminal, flight.arrivalGate),
+  const arrivalDetails = $derived(
+    airportDetailsLabel(
+      flight.arrivalTerminal,
+      flight.arrivalGate,
+      flight.arrivalRunway,
+    ),
   );
 
   // Says why a flight's distance differs from its route's.
@@ -119,8 +132,9 @@
     if (durationLabel) r.push({ label: 'Duration', value: durationLabel });
     if (avgSpeedLabel) r.push({ label: 'Avg. speed', value: avgSpeedLabel });
     if (seatLabel) r.push({ label: 'Seat', value: seatLabel });
-    if (departureGate) r.push({ label: 'Departure', value: departureGate });
-    if (arrivalGate) r.push({ label: 'Arrival', value: arrivalGate });
+    if (departureDetails)
+      r.push({ label: 'Departure', value: departureDetails });
+    if (arrivalDetails) r.push({ label: 'Arrival', value: arrivalDetails });
     return r;
   });
 </script>

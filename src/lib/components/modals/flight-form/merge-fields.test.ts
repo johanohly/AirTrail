@@ -44,6 +44,8 @@ const baseForm = (overrides: Partial<FlightFormData> = {}): FlightFormData =>
     departureGate: null,
     arrivalTerminal: null,
     arrivalGate: null,
+    departureRunway: null,
+    arrivalRunway: null,
     ...overrides,
   }) as FlightFormData;
 
@@ -62,6 +64,8 @@ const baseResult = (
   departureGate: null,
   arrivalTerminal: null,
   arrivalGate: null,
+  departureRunway: null,
+  arrivalRunway: null,
   ...overrides,
 });
 
@@ -303,6 +307,8 @@ describe('buildMergePlan', () => {
       departureGate: 'A12',
       arrivalTerminal: '8',
       arrivalGate: 'B2',
+      departureRunway: '27L',
+      arrivalRunway: '09R',
     });
     const plan = buildMergePlan({
       current: baseForm(),
@@ -330,6 +336,8 @@ describe('buildMergePlan', () => {
       departureGate: 'A12',
       arrivalTerminal: '8',
       arrivalGate: 'B2',
+      departureRunway: '27L',
+      arrivalRunway: '09R',
     });
   });
 });

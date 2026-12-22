@@ -346,6 +346,8 @@ export const processAirTrailFile = async (
       departureGate: rawFlight.departureGate ?? null,
       arrivalTerminal: rawFlight.arrivalTerminal ?? null,
       arrivalGate: rawFlight.arrivalGate ?? null,
+      departureRunway: rawFlight.departureRunway ?? null,
+      arrivalRunway: rawFlight.arrivalRunway ?? null,
       from: from || null,
       to: to || null,
       airline,

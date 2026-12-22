@@ -51,6 +51,7 @@ type AedbxMovement = {
   airport: { icao?: string; timeZone?: string };
   terminal?: string;
   gate?: string;
+  runway?: string;
   scheduledTime?: AedbxTime;
   revisedTime?: AedbxTime;
   runwayTime?: AedbxTime;
@@ -219,6 +220,8 @@ export async function getFlightRoute(
       departureGate: item.departure.gate ?? null,
       arrivalTerminal: item.arrival.terminal ?? null,
       arrivalGate: item.arrival.gate ?? null,
+      departureRunway: item.departure.runway ?? null,
+      arrivalRunway: item.arrival.runway ?? null,
       takeoffActual: parseRunwayTime(item.departure, depTz),
       landingActual: parseRunwayTime(item.arrival, arrTz),
     };

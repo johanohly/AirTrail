@@ -40,6 +40,8 @@ export type FlightLookupResultItem = {
   departureGate?: string | null;
   arrivalTerminal?: string | null;
   arrivalGate?: string | null;
+  departureRunway?: string | null;
+  arrivalRunway?: string | null;
   takeoffActual?: TZDate | null;
   landingActual?: TZDate | null;
 };
