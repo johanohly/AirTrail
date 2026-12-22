@@ -252,6 +252,61 @@ describe('updating a flight', () => {
   });
 });
 
+describe('the duration of a flight saved from the form', () => {
+  const route = { from: { id: 1 }, to: { id: 2 } };
+  const savedDuration = async (
+    stored: object,
+    submitted: object = route,
+    durationEstimated = true,
+  ) => {
+    mocks.getFlightPrimitive.mockResolvedValue({
+      id: 1,
+      departure: null,
+      arrival: null,
+      duration: 12_300,
+      passengers: [passenger('me', 10)],
+      ...route,
+      ...stored,
+    });
+    await saveFlightAggregate(writer(role('flight.update.own')), {
+      id: 1,
+      customFields: {},
+      durationEstimated,
+      values: values([passenger('me', 10)], {
+        duration: 26_574,
+        ...submitted,
+      } as Partial<CreateFlight>),
+    });
+    return mocks.updateFlightPrimitiveWithConnection.mock.calls[0]![2].duration;
+  };
+
+  it('stays as stored when the form can only estimate it', async () => {
+    expect(await savedDuration({})).toBe(12_300);
+  });
+
+  it('is estimated again for another route', async () => {
+    expect(await savedDuration({}, { from: { id: 1 }, to: { id: 3 } })).toBe(
+      26_574,
+    );
+  });
+
+  it('is estimated when none is stored', async () => {
+    expect(await savedDuration({ duration: null })).toBe(26_574);
+  });
+
+  it('is not kept from times that were removed', async () => {
+    const times = {
+      departure: '2024-03-05T07:00:00.000Z',
+      arrival: '2024-03-05T10:25:00.000Z',
+    };
+    expect(await savedDuration(times)).toBe(26_574);
+  });
+
+  it('follows the times when both are given', async () => {
+    expect(await savedDuration({}, route, false)).toBe(26_574);
+  });
+});
+
 describe('takeoff and landing times from a written track', () => {
   // Takeoff at 07:00:30 UTC, landing at 08:59:45 UTC.
   const track: FlightTrackInput = {

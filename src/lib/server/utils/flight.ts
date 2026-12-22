@@ -400,6 +400,17 @@ export const persistFlightAggregate = async (
 };
 
 /**
+ * Whether a stored flight's duration says more than an estimate for the new
+ * values: it was given with the flight, such as by an import, rather than
+ * worked out from times, and still belongs to the same route.
+ */
+const hasOwnDuration = (stored: Flight, values: CreateFlight) =>
+  stored.duration !== null &&
+  !(stored.departure && stored.arrival) &&
+  stored.from?.id === values.from?.id &&
+  stored.to?.id === values.to?.id;
+
+/**
  * Who is writing a flight: their role, and for API callers the check that their
  * credential carries a scope. Session callers have no credential to check.
  */
@@ -422,14 +433,17 @@ export const saveFlightAggregate = async (
   { authorization, requireScope }: FlightWriter,
   {
     id,
-    values,
+    values: submitted,
     customFields,
+    durationEstimated = false,
   }: {
     id: number | null;
     values: CreateFlight;
     customFields: Record<string, unknown>;
+    durationEstimated?: boolean;
   },
 ): Promise<number> => {
+  let values = submitted;
   // A null track deletes the stored one, so any track in the payload is a write.
   if (values.track !== undefined) requireScope('tracks.write');
 
@@ -471,6 +485,10 @@ export const saveFlightAggregate = async (
     if (!canAccessResolvedOwnership(authorization, 'update', ownership))
       throw new AuthorizationError('Flight not found', 404);
     requireScope(flightScope('update', ownership));
+
+    if (durationEstimated && hasOwnDuration(existing, values)) {
+      values = { ...values, duration: existing.duration };
+    }
 
     const plan = await planFlightAggregate(trx, {
       existing,
@@ -519,6 +537,8 @@ export const flightDuration = ({
 
 type FlightFormValues = {
   values: CreateFlight;
+  /** The form has no duration, so without both times it's only an estimate. */
+  durationEstimated: boolean;
   customFields: Record<string, unknown>;
 };
 
@@ -607,7 +627,7 @@ export const flightValuesFromForm = (
       manualDistance,
     };
 
-    return { values, customFields };
+    return { values, customFields, durationEstimated: true };
   }
 
   // Either departure or departureScheduled must be set
@@ -778,7 +798,11 @@ export const flightValuesFromForm = (
     manualDistance,
   };
 
-  return { values, customFields };
+  return {
+    values,
+    customFields,
+    durationEstimated: !(departure && arrival),
+  };
 };
 
 export const validateAndSaveFlight = async (
