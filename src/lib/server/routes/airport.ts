@@ -1,7 +1,9 @@
 import { TRPCError } from '@trpc/server';
+import type { ExpressionBuilder } from 'kysely';
 import { z } from 'zod';
 
 import { db } from '#lib/db/index.ts';
+import type { DB } from '#lib/db/schema';
 import {
   authedProcedure,
   permissionProcedure,
@@ -54,13 +56,24 @@ export const airportRouter = router({
   delete: permissionProcedure('data.airports.manage')
     .input(z.number())
     .mutation(async ({ input }) => {
-      // Deleting the airport would clear it from these flights.
+      const usedBy = (eb: ExpressionBuilder<DB, 'flight'>) =>
+        eb.or([eb('fromId', '=', input), eb('toId', '=', input)]);
+
+      // Deleting an airport would clear it from its flights, so the check
+      // and the delete run as one statement.
+      const result = await db
+        .deleteFrom('airport')
+        .where('id', '=', input)
+        .where(({ not, exists }) =>
+          not(exists(db.selectFrom('flight').select('id').where(usedBy))),
+        )
+        .executeTakeFirst();
+      if (result.numDeletedRows > 0n) return true;
+
       const { count } = await db
         .selectFrom('flight')
         .select((eb) => eb.fn.countAll<string>().as('count'))
-        .where((eb) =>
-          eb.or([eb('fromId', '=', input), eb('toId', '=', input)]),
-        )
+        .where(usedBy)
         .executeTakeFirstOrThrow();
       const flights = Number(count);
       if (flights > 0) {
@@ -69,12 +82,7 @@ export const airportRouter = router({
           message: `This airport is used by ${quantify(flights, 'flight')}. Change ${pluralize(flights, 'its', 'their')} airport first.`,
         });
       }
-
-      const result = await db
-        .deleteFrom('airport')
-        .where('id', '=', input)
-        .execute();
-      return result.length > 0;
+      return false;
     }),
   updateFromSource: permissionProcedure('data.airports.manage').mutation(
     async () => {

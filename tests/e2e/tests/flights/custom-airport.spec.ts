@@ -58,6 +58,42 @@ test.describe('Custom airports', () => {
     expect(saved.fromId).toBe(from.id);
   });
 
+  test('can be deleted when no flight uses them', async ({ page }) => {
+    const { user } = await usersFactory.create();
+    const name = 'Unused Strip';
+    const { airport } = await airportsFactory.getOrCreate({
+      icao: 'QQQD',
+      name,
+      lat: 10.5,
+      lon: 20.5,
+      country: 'TD',
+      continent: 'AF',
+      tz: 'Africa/Ndjamena',
+      type: 'small_airport',
+    });
+    await login(page, user);
+
+    await page.locator('id=settings-button').click();
+    const settings = page.getByRole('dialog').filter({ hasText: 'Settings' });
+    await settings.getByRole('button', { name: 'Data', exact: true }).click();
+    await settings.getByRole('button', { name: 'Custom Airports' }).click();
+    await settings
+      .getByRole('heading', { name })
+      .locator('xpath=ancestor::div[.//button][1]')
+      .getByRole('button')
+      .nth(1)
+      .click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByText('Airport removed')).toBeVisible();
+
+    const saved = await db
+      .selectFrom('airport')
+      .select('id')
+      .where('id', '=', airport.id)
+      .executeTakeFirst();
+    expect(saved).toBeUndefined();
+  });
+
   test('a flight without its airport can be edited', async ({ page }) => {
     const { user, flight } = await createFlightFromCustomAirport(
       'QQQM',
