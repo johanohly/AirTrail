@@ -82,6 +82,10 @@ test('keeps the phone fold fixed, turns back at the left edge and restores scrol
   const opener = page.getByRole('button', { name: 'Open your 2024 passport' });
   await opener.scrollIntoViewIfNeeded();
   const top = (await opener.boundingBox())!.y;
+  const front = (await opener.locator('.front').boundingBox())!;
+  const edge = (await opener.locator('.edge').first().boundingBox())!;
+  expect(edge.x).toBeGreaterThan(front.x);
+  expect(edge.x + edge.width).toBeGreaterThan(front.x + front.width);
   await opener.click();
   const stage = page.locator('[data-book]');
   await expect(stage).toHaveAttribute('data-turned', '1');

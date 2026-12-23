@@ -47,20 +47,28 @@
   const longest = $derived(
     complete && year.legs.toSorted((a, b) => b.km! - a.km!)[0],
   );
+  const route = $derived.by(() => {
+    if (!longest || !longest.from || !longest.to) return null;
+    const cities = `${longest.from.city} to ${longest.to.city}`;
+    return cities.length <= 26
+      ? cities
+      : `${longest.from.code} to ${longest.to.code}`;
+  });
   const busy = $derived(year.legs.length > 30);
   const fields = $derived([
-    ...(start ? [['First departure', start.city, start.code]] : []),
-    // The title of an image says it already.
-    ...(share ? [] : [['Year', String(year.label), '']]),
-    ['Flights', String(year.legs.length), ''],
-    ...(complete
+    ...(start
       ? [
           [
-            'Distance',
-            data.distance(year.legs.reduce((n, l) => n + l.km!, 0)),
-            '',
+            'First departure',
+            start.city.length > 18 ? start.code : `${start.city} ${start.code}`,
           ],
         ]
+      : []),
+    // The title of an image says it already.
+    ...(share ? [] : [['Year', String(year.label)]]),
+    ['Flights', String(year.legs.length)],
+    ...(complete
+      ? [['Distance', data.distance(year.legs.reduce((n, l) => n + l.km!, 0))]]
       : []),
   ]);
   const wide = $derived([
@@ -73,9 +81,7 @@
           ],
         ]
       : []),
-    ...(longest && longest.from && longest.to
-      ? [['Longest flight', `${longest.from.city} to ${longest.to.city}`]]
-      : []),
+    ...(route ? [['Longest flight', route]] : []),
     ...(span ? [['Months', span]] : []),
   ]);
   const size = (text: string, max: number, room: number) =>
@@ -194,12 +200,12 @@
       </text>
     {/snippet}
     <g fill={INK} text-anchor="start">
-      {#each fields as [name, value, extra], i (name)}
+      {#each fields as [name, value], i (name)}
         {@render field(
           b.x + pw + 24,
           l.y + 13 + i * ((l.photo - 44) / Math.max(1, fields.length - 1)),
           name!,
-          extra ? `${value} ${extra}` : value!,
+          value!,
           27,
           b.w - pw - 24,
         )}
