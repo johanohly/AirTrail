@@ -19,8 +19,8 @@
   import { DateRangePicker } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
   import {
-    getCalendarWeekStartsOn,
     getPreferences,
+    getWeekStartsOn,
   } from '#lib/utils/preferences/index.ts';
 
   let {
@@ -188,7 +188,7 @@
       onValueChange={handleDateRangeChange}
       bind:placeholder={calendarPlaceholder}
       weekdayFormat="short"
-      weekStartsOn={getCalendarWeekStartsOn(prefs)}
+      weekStartsOn={getWeekStartsOn(prefs)}
       fixedWeeks
       closeOnRangeSelect={false}
       class="mx-auto flex w-full max-w-[340px] flex-col gap-2"

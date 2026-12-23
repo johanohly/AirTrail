@@ -92,8 +92,8 @@
   import { scopeSeatUserId } from '#lib/state.svelte.ts';
   import { cn, type FlightData } from '#lib/utils/index.ts';
   import {
-    getCalendarWeekStartsOn,
     getPreferences,
+    getWeekStartsOn,
   } from '#lib/utils/preferences/index.ts';
 
   let {
@@ -307,7 +307,7 @@
   filters={filterState.filters}
   actions={filterState.actions}
   strategy={filterState.strategy}
-  weekStartsOn={getCalendarWeekStartsOn(getPreferences(page.data.user))}
+  weekStartsOn={getWeekStartsOn(getPreferences(page.data.user))}
   entityName="Flight"
   variant="clean"
 >
