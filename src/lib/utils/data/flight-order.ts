@@ -14,6 +14,10 @@ type Timeless = Pick<
   | 'takeoffActual'
   | 'departureScheduled'
   | 'takeoffScheduled'
+  | 'arrival'
+  | 'landingActual'
+  | 'arrivalScheduled'
+  | 'landingScheduled'
 >;
 
 /** Gap between two keys below which a move renumbers the bucket instead. */
@@ -33,6 +37,20 @@ export const hasDepartureTime = (flight: Timeless) =>
     flight.takeoffScheduled,
   );
 
+/**
+ * Whether an arrival places a flight that has no departure time. It only does
+ * within a known day: in a month or year the arrival may be on any day of it.
+ */
+const isPlacedByArrival = (flight: Timeless) =>
+  flight.datePrecision === 'day' &&
+  !hasDepartureTime(flight) &&
+  Boolean(
+    flight.arrival ||
+    flight.landingActual ||
+    flight.arrivalScheduled ||
+    flight.landingScheduled,
+  );
+
 /** The first day a flight's date covers, as `yyyy-MM-dd`. */
 const calendarDay = ({ date, datePrecision }: Timeless) => {
   const [year, month = '01', day = '01'] = date.split('-');
@@ -47,7 +65,7 @@ const calendarDay = ({ date, datePrecision }: Timeless) => {
  * flight known only to the month, so the date is compared at its precision.
  */
 export const moveBucket = (flight: Timeless) =>
-  hasDepartureTime(flight)
+  hasDepartureTime(flight) || isPlacedByArrival(flight)
     ? null
     : `${calendarDay(flight)}|${flight.datePrecision}`;
 
@@ -70,6 +88,10 @@ const byRank = <T>(a: Keyed<T>, b: Keyed<T>) =>
  * recorded once a flight has been flown, so upcoming ones have to be ordered on
  * their scheduled time rather than on the start of their day.
  *
+ * A flight on a known day with only an arrival is placed on that, since nobody
+ * can leave on another flight before landing. It stays within its own day, so an
+ * arrival after midnight doesn't put it among the next day's flights.
+ *
  * Flights without any time are ordered among themselves on their calendar date
  * and then on their rank, so flights logged with only a month keep the order
  * they were entered or moved in. Their start of day falls at a different
@@ -89,7 +111,8 @@ export const orderNewestFirst = <T>(
 
   for (const item of items) {
     const flight = flightOf(item);
-    const { effectiveDeparture, dateStart } = resolveFlightTimeline(flight);
+    const { effectiveDeparture, effectiveArrival, dateStart, dateEnd } =
+      resolveFlightTimeline(flight);
     const keyed = {
       item,
       precision: PRECISION_RANK[flight.datePrecision] ?? 0,
@@ -103,6 +126,20 @@ export const orderNewestFirst = <T>(
         day: isValid(effectiveDeparture)
           ? format(effectiveDeparture, 'yyyy-MM-dd')
           : '',
+      });
+    } else if (
+      effectiveArrival &&
+      dateStart &&
+      dateEnd &&
+      isPlacedByArrival(flight)
+    ) {
+      timed.push({
+        ...keyed,
+        at: Math.min(
+          Math.max(effectiveArrival.getTime(), dateStart.getTime()),
+          dateEnd.getTime(),
+        ),
+        day: calendarDay(flight),
       });
     } else if (dateStart) {
       untimed.push({
