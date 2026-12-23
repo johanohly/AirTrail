@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Permission } from '#lib/authorization/permissions.ts';
-import type { CreateFlight } from '#lib/db/types.ts';
+import type { CreateFlight, Flight } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 
 import {
+  dropRepeatedFlights,
   getMissingFlightReferenceUpdate,
   getMissingImportPassengers,
+  matchImportedFlights,
   validateFlightImportPermissions,
 } from './flight-import';
 
@@ -87,6 +89,113 @@ describe('getMissingImportPassengers', () => {
     expect(getMissingImportPassengers([], [userSeat, userSeat])).toEqual([
       userSeat,
     ]);
+  });
+});
+
+describe('matchImportedFlights', () => {
+  const trip = (user: string, details: object = {}) =>
+    ({
+      date: '1998-01-01',
+      datePrecision: 'year',
+      from: { id: 1 },
+      to: { id: 2 },
+      note: null,
+      passengers: [{ ...guestSeat('Ignored'), userId: user, guestName: null }],
+      ...details,
+    }) as unknown as Flight & CreateFlight;
+  const match = (
+    incoming: (Flight & CreateFlight)[],
+    stored: (Flight & CreateFlight)[],
+  ) => {
+    const matches = matchImportedFlights(incoming, stored);
+    return incoming.map((flight) => {
+      const found = matches.get(flight);
+      return found ? stored.indexOf(found) : null;
+    });
+  };
+
+  it('keeps look-alike flights in the file apart', () => {
+    const file = [
+      trip('me', { note: 'spring' }),
+      trip('me', { note: 'autumn' }),
+    ];
+    expect(match(file, [])).toEqual([null, null]);
+    expect(match(file, [trip('me', { note: 'autumn' })])).toEqual([null, 0]);
+    expect(match(file, [trip('me', { note: 'edited' })])).toEqual([0, null]);
+  });
+
+  it('matches every flight when the same file is imported again', () => {
+    const file = [
+      trip('me', { note: 'spring' }),
+      trip('me', { note: 'autumn' }),
+    ];
+    expect(match(file, [file[1]!, file[0]!])).toEqual([1, 0]);
+    expect(match([trip('me'), trip('me')], [trip('me'), trip('me')])).toEqual([
+      0, 1,
+    ]);
+  });
+
+  it('keeps flights that two users logged separately', () => {
+    const file = [trip('alice'), trip('bobby')];
+    expect(match(file, [])).toEqual([null, null]);
+    expect(match(file, [trip('bobby'), trip('alice')])).toEqual([1, 0]);
+  });
+
+  it('matches two users to the one flight they share', () => {
+    const shared = trip('alice', {
+      passengers: [trip('alice'), trip('bobby')].flatMap((f) => f.passengers),
+    });
+    expect(match([trip('alice'), trip('bobby')], [shared])).toEqual([0, 0]);
+  });
+
+  it('compares times by the moment, not by how they are written', () => {
+    const at = (departure: string) => trip('me', { departure });
+    const stored = [at('2024-03-05T10:00:00.000+00:00')];
+    expect(match([at('2024-03-05T10:00:00.000Z')], stored)).toEqual([0]);
+    expect(match([at('2024-03-05T11:00:00.000Z')], stored)).toEqual([null]);
+  });
+});
+
+describe('dropRepeatedFlights', () => {
+  const row = (details: object = {}) =>
+    ({
+      date: '2024-03-05',
+      datePrecision: 'day',
+      from: { id: 1 },
+      to: { id: 2 },
+      flightNumber: 'AT100',
+      passengers: [{ userId: 'me', guestName: null }],
+      ...details,
+    }) as unknown as CreateFlight;
+
+  it('drops a second row of the same flight', () => {
+    const noNumber = { flightNumber: null, departure: '2024-03-05T10:00:00Z' };
+    expect(dropRepeatedFlights([row(), row({ note: 'x' })])).toHaveLength(1);
+    expect(dropRepeatedFlights([row(noNumber), row(noNumber)])).toHaveLength(1);
+  });
+
+  it('ignores the order of the passengers', () => {
+    const me = { userId: 'me', guestName: null };
+    // Two names that a locale comparison calls equal.
+    const guests = ['a', 'a\u200b'].map((guestName) => ({
+      userId: null,
+      guestName,
+    }));
+    const rows = [
+      row({ passengers: [me, ...guests] }),
+      row({ passengers: [...guests.toReversed(), me] }),
+    ];
+    expect(dropRepeatedFlights(rows)).toHaveLength(1);
+  });
+
+  it('keeps rows that can be different flights', () => {
+    const rows = [
+      [row({ flightNumber: null }), row({ flightNumber: null })],
+      [row({ datePrecision: 'year' }), row({ datePrecision: 'year' })],
+      [row(), row({ flightNumber: 'AT200' })],
+      [row(), row({ passengers: [{ userId: 'bobby', guestName: null }] })],
+    ];
+    for (const pair of rows) expect(dropRepeatedFlights(pair)).toEqual(pair);
   });
 });
 

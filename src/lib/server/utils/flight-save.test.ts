@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   createManyFlightsPrimitive: vi.fn(),
   upsertFlightTrackPrimitiveWithConnection: vi.fn(),
   existingFlights: [] as unknown[],
+  storedTrack: undefined as object | undefined,
   updates: [] as unknown[][],
   events: [] as string[],
 }));
@@ -33,7 +34,15 @@ const recordingTrx = () => {
     forUpdate: () => (mocks.events.push('lock'), lock),
     executeTakeFirst: async () => ({ id: 1 }),
   };
-  return { updateTable: () => query, selectFrom: () => lock };
+  const track = {
+    select: () => track,
+    where: () => track,
+    executeTakeFirst: async () => mocks.storedTrack,
+  };
+  return {
+    updateTable: () => query,
+    selectFrom: (table: string) => (table === 'flightTrack' ? track : lock),
+  };
 };
 
 vi.mock('#lib/db/index.ts', () => ({
@@ -143,6 +152,7 @@ const update = (w: ReturnType<typeof writer>, flight: CreateFlight) =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.existingFlights = [];
+  mocks.storedTrack = undefined;
   mocks.updates = [];
   mocks.events = [];
   mocks.createFlightPrimitiveWithConnection.mockResolvedValue({
@@ -546,6 +556,34 @@ describe('takeoff and landing times from a written track', () => {
         ['landingActual', 'is', null],
       ],
     ]);
+  });
+
+  it('keeps the track a flight already has', async () => {
+    const existing = flight({
+      id: 5,
+      date: '1970-01-01',
+      from: { id: 1, tz: 'UTC' },
+      to: { id: 2, tz: 'UTC' },
+      track: undefined,
+      passengers: [passenger('me', 10)],
+    } as Partial<CreateFlight>);
+    mocks.existingFlights = [existing];
+    mocks.storedTrack = { flightId: 5 };
+    await createManyFlights(
+      [
+        flight({
+          date: '1970-01-01',
+          from: { id: 1, tz: 'UTC' },
+          to: { id: 2, tz: 'UTC' },
+        }),
+      ],
+      importer,
+    );
+    expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
+    expect(
+      mocks.upsertFlightTrackPrimitiveWithConnection,
+    ).not.toHaveBeenCalled();
+    expect(mocks.updates).toEqual([]);
   });
 
   it('leaves a side alone when the imported record has a time for it', async () => {

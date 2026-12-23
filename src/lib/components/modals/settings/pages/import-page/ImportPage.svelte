@@ -19,6 +19,7 @@
   import { Card } from '#lib/components/ui/card/index.ts';
   import { processFile } from '#lib/import/index.ts';
   import {
+    batchFlights,
     createEmptyImportMappings,
     createEmptyImportUnknowns,
     getOutstandingUnknowns,
@@ -151,15 +152,22 @@
         };
       }
 
+      // Split along date and route groups where possible, so a retry doesn't
+      // separate look-alikes the server only tells apart within one request.
       const middle = Math.floor(batch.length / 2);
-      const first = await importBatch(batch.slice(0, middle));
-      const second = await importBatch(batch.slice(middle));
+      const grouped = batchFlights(batch, Math.ceil(batch.length / 2));
+      const parts =
+        grouped.length > 1
+          ? grouped
+          : [batch.slice(0, middle), batch.slice(middle)];
+      const results = [];
+      for (const part of parts) results.push(await importBatch(part));
 
       return {
-        inserted: first.inserted + second.inserted,
-        updated: first.updated + second.updated,
-        attached: first.attached + second.attached,
-        failures: [...first.failures, ...second.failures],
+        inserted: results.reduce((sum, r) => sum + r.inserted, 0),
+        updated: results.reduce((sum, r) => sum + r.updated, 0),
+        attached: results.reduce((sum, r) => sum + r.attached, 0),
+        failures: results.flatMap((r) => r.failures),
       };
     }
   };
@@ -215,8 +223,7 @@
     let updated = 0;
     let attached = 0;
     const failures: ImportFailure[] = [];
-    for (let i = 0; i < flightsToImport.length; i += BATCH_SIZE) {
-      const batch = flightsToImport.slice(i, i + BATCH_SIZE);
+    for (const batch of batchFlights(flightsToImport, BATCH_SIZE)) {
       const result = await importBatch(batch);
       inserted += result.inserted;
       updated += result.updated;

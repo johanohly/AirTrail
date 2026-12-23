@@ -75,6 +75,97 @@ export const getMissingImportPassengers = <
   return missingPassengers;
 };
 
+// The same moment is stored as `...00Z` or `...00.000+00:00` depending on what
+// wrote it.
+const instant = (value: string | null | undefined) => {
+  const time = value ? Date.parse(value) : NaN;
+  return Number.isNaN(time) ? (value ?? '') : time;
+};
+
+const signature = (f: CreateFlight | Flight) =>
+  [
+    f.date ?? '',
+    f.datePrecision ?? 'day',
+    f.from?.id ?? '',
+    f.to?.id ?? '',
+    f.flightNumber ?? '',
+    f.aircraftReg ?? '',
+    instant(f.departure),
+    instant(f.arrival),
+  ].join('|');
+
+const passengerNames = (f: CreateFlight | Flight) =>
+  f.passengers.map((p) =>
+    p.userId ? `user:${p.userId}` : `guest:${p.guestName}`,
+  );
+
+// An exact order: a locale comparison calls some different names equal.
+const byText = (a: string, b: string) => {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
+
+/**
+ * Drops rows that repeat an earlier row of the file. A flight number or a
+ * departure time on an exact date says which flight it was. Without either, two
+ * rows that look alike can be two flights, so both stay.
+ */
+export const dropRepeatedFlights = <F extends CreateFlight>(flights: F[]) => {
+  const seen = new Set<string>();
+  return flights.filter((f) => {
+    const exactDate = (f.datePrecision ?? 'day') === 'day';
+    if (!exactDate || (!f.flightNumber && !f.departure)) return true;
+    const key = [signature(f), ...passengerNames(f).sort(byText)].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+/**
+ * Pairs imported flights with the stored flights they duplicate. Nobody takes
+ * the same flight twice, so a stored flight only stands in for one imported
+ * flight per passenger. That keeps look-alikes in the file, such as two trips
+ * known only by their year, as separate flights.
+ */
+export const matchImportedFlights = <Stored extends Flight>(
+  incoming: readonly CreateFlight[],
+  stored: readonly Stored[],
+): Map<CreateFlight, Stored> => {
+  const candidates = Map.groupBy(stored, signature);
+  const taken = new Map<Stored, Set<string>>();
+  const matches = new Map<CreateFlight, Stored>();
+
+  const sharePassenger = (a: CreateFlight, b: Stored) =>
+    passengerNames(a).some((name) => passengerNames(b).includes(name));
+  // Closest first, so a look-alike never claims another flight's match.
+  const passes = [
+    (a: CreateFlight, b: Stored) =>
+      sharePassenger(a, b) && (a.note ?? '') === (b.note ?? ''),
+    sharePassenger,
+    () => true,
+  ];
+
+  for (const isMatch of passes) {
+    for (const flight of incoming) {
+      if (matches.has(flight)) continue;
+      const names = passengerNames(flight);
+      const match = candidates
+        .get(signature(flight))
+        ?.find(
+          (candidate) =>
+            isMatch(flight, candidate) &&
+            !names.some((name) => taken.get(candidate)?.has(name)),
+        );
+      if (!match) continue;
+      matches.set(flight, match);
+      taken.set(match, new Set([...(taken.get(match) ?? []), ...names]));
+    }
+  }
+
+  return matches;
+};
+
 export const validateFlightImportPermissions = (
   authorization: AuthorizationContext,
   flights: CreateFlight[],
