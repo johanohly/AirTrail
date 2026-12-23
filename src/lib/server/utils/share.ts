@@ -46,20 +46,21 @@ interface SanitizedFlight {
   trackDistance: number | null;
   aircraftReg: string | null;
   passengers: SharedPassenger[];
+  /** Null when the share hides them, like every time below. */
+  date: string | null;
+  datePrecision: FlightDatePrecision;
+  departure: string | null;
+  arrival: string | null;
+  departureScheduled: string | null;
+  arrivalScheduled: string | null;
+  takeoffScheduled: string | null;
+  takeoffActual: string | null;
+  landingScheduled: string | null;
+  landingActual: string | null;
   // Conditionally included fields based on privacy settings
   flightNumber?: string | null;
   airline?: Airline | null;
   aircraft?: Aircraft | null;
-  departure?: string | null;
-  arrival?: string | null;
-  departureScheduled?: string | null;
-  arrivalScheduled?: string | null;
-  takeoffScheduled?: string | null;
-  takeoffActual?: string | null;
-  landingScheduled?: string | null;
-  landingActual?: string | null;
-  date?: string | null;
-  datePrecision?: FlightDatePrecision;
   track?: FlightTrackInput;
 }
 
@@ -369,10 +370,10 @@ async function getFilteredFlightsForShare(share: PublicShare) {
   return flights;
 }
 
-/** What a share may order on, so its numbers can't give away hidden times. */
+/** Applied before ordering, so a share's numbers can't give away hidden times. */
 const withoutHiddenTimes = (flight: Flight, share: PublicShare): Flight => ({
   ...flight,
-  ...(!share.showDates && { date: '' }),
+  ...(!share.showDates && { date: '', datePrecision: 'day' as const }),
   ...(!sharesTimes(share) && {
     departure: null,
     arrival: null,
@@ -393,12 +394,13 @@ export function sanitizeFlightData(
   flights: Awaited<ReturnType<typeof getFilteredFlightsForShare>>,
   share: PublicShare,
   tracksByFlight = new Map<number, FlightTrackInput>(),
-) {
+): SanitizedFlight[] {
   // Database ids would tell visitors how many flights the instance has, and sort
   // keys are derived from them, so a share numbers its flights from the oldest.
   // Numbering in the app's own order keeps ties where the owner put them.
-  const oldestFirst = orderNewestFirst(flights, (flight) =>
-    withoutHiddenTimes(flight, share),
+  const oldestFirst = orderNewestFirst(
+    flights.map((flight) => withoutHiddenTimes(flight, share)),
+    (flight) => flight,
   ).reverse();
 
   return oldestFirst.map((flight, index) => {
@@ -423,6 +425,16 @@ export function sanitizeFlightData(
         share.showMap && share.showTracks ? flight.trackDistance : null,
       aircraftReg: share.showAircraft ? flight.aircraftReg : null,
       passengers: userPassengers,
+      date: flight.date || null,
+      datePrecision: flight.datePrecision,
+      departure: flight.departure,
+      arrival: flight.arrival,
+      departureScheduled: flight.departureScheduled,
+      arrivalScheduled: flight.arrivalScheduled,
+      takeoffScheduled: flight.takeoffScheduled,
+      takeoffActual: flight.takeoffActual,
+      landingScheduled: flight.landingScheduled,
+      landingActual: flight.landingActual,
     };
 
     // Apply privacy settings for conditional fields
@@ -436,22 +448,6 @@ export function sanitizeFlightData(
 
     if (share.showAircraft && flight.aircraft) {
       sanitized.aircraft = flight.aircraft;
-    }
-
-    if (sharesTimes(share)) {
-      sanitized.departure = flight.departure;
-      sanitized.arrival = flight.arrival;
-      sanitized.departureScheduled = flight.departureScheduled;
-      sanitized.arrivalScheduled = flight.arrivalScheduled;
-      sanitized.takeoffScheduled = flight.takeoffScheduled;
-      sanitized.takeoffActual = flight.takeoffActual;
-      sanitized.landingScheduled = flight.landingScheduled;
-      sanitized.landingActual = flight.landingActual;
-    }
-
-    if (share.showDates) {
-      sanitized.date = flight.date;
-      sanitized.datePrecision = flight.datePrecision;
     }
 
     const track = tracksByFlight.get(flight.id);
