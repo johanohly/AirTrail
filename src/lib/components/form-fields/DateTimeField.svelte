@@ -231,8 +231,13 @@
 
   const syncPartialDate = () => {
     const iso = buildPartialIso(partialYear, partialMonth);
+    const precision = partialMonth ? 'month' : 'year';
+    // The inputs already show this. Syncing them back from it would empty both
+    // whenever the year isn't complete yet.
+    lastSyncedPartialDate = iso;
+    lastSyncedPartialPrecision = precision;
     setValue(field, iso);
-    setPartialPrecision(partialMonth ? 'month' : 'year');
+    setPartialPrecision(precision);
   };
 </script>
 
