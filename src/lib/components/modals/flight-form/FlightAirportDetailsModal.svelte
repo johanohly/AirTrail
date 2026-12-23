@@ -92,8 +92,7 @@
           >
             {section.label}
           </legend>
-          <!-- Two columns: terminal and gate pair up, the runway wraps below. -->
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-2">
             {#each section.fields as field (field.name)}
               <Form.Field {form} name={field.name} class="flex flex-col">
                 <Form.Control>
