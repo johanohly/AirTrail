@@ -131,9 +131,8 @@
 <div class="container h-full flex flex-col items-center justify-center gap-2">
   <h1 class="text-2xl font-medium">Remove Duplicates</h1>
   <p class="text-sm text-muted-foreground pb-8">
-    Each of these repeats another of your flights: the same route and date, with
-    no other flight number or departure time. The copy with the most details
-    isn't listed.
+    Each of these is a copy of another of your flights on the same date and
+    route. The most complete copy isn't listed, so it's kept.
   </p>
   <div
     class="max-w-full rounded-md border [&>div]:max-h-[calc(100vh-350px)] max-md:[&_td]:px-2 max-md:[&_th]:px-2"
