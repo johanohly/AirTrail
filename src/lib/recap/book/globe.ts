@@ -69,7 +69,7 @@ export const portrait = (year: Year, w: number, h: number) => {
               x: at[0],
               y: at[1],
               first: s.first,
-              start: s.id === year.legs[0]?.from?.id,
+              start: s.id === year.base?.id,
             },
           ]
         : [];

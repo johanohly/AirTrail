@@ -68,7 +68,9 @@
             {s.city}, {s.countryName}
           </h2>
           <p class="text-muted-foreground mt-1 text-sm">
-            {s.first ? 'New this year' : 'Seen in a previous year'}
+            {s.first ? 'New this year' : 'Familiar airport'}
+            {#if s.transit}
+              · Changed planes only{/if}
           </p>
         </div>
       </div>

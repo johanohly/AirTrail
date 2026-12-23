@@ -14,11 +14,13 @@ const stop = (code: string, country: string) =>
     lat: 1,
     lon: 2,
     first: false,
+    transit: false,
   }) satisfies Stop;
 
 const year = (stops: Stop[], timed: boolean[]) =>
   ({
     label: 2025,
+    base: null,
     fresh: [],
     stops,
     legs: timed.map(

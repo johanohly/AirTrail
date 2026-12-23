@@ -41,7 +41,7 @@
       ? `${year.stops.length}, of which ${year.fresh.length} new`
       : `${year.stops.length}, none of them new`,
   );
-  const start = $derived(year.legs[0]?.from);
+  const start = $derived(year.base);
   const far = $derived(start && furthestFrom(start, year.stops));
   const complete = $derived(year.legs.every((l) => l.km !== null));
   const longest = $derived(
@@ -59,7 +59,7 @@
     ...(start
       ? [
           [
-            'First departure',
+            'Home airport',
             start.city.length > 18 ? start.code : `${start.city} ${start.code}`,
           ],
         ]
@@ -260,9 +260,7 @@
     >
       {code.count < year.legs.length
         ? `First ${code.count} of ${year.legs.length} flights.`
-        : 'Every flight in order.'} One arrow ≈ {code.step.toLocaleString(
-        'en-US',
-      )}
+        : 'Every flight in order.'} One arrow ≈ {code.step.toLocaleString()}
       {data.distanceUnit}. Red is new.
     </text>
     {#if !share}

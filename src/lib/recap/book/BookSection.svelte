@@ -63,7 +63,7 @@
             `${year.stops.length} stamps`,
             year.fresh.length
               ? `${year.fresh.length} of them new`
-              : 'all seen in earlier years',
+              : 'all familiar',
           ].join(', ') + (hasSky(year) ? ', and the sky on the way.' : '.'),
   );
 

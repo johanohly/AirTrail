@@ -61,6 +61,19 @@ describe('passport artwork', () => {
     expect(year.legs[0]!.sky?.elevations).toHaveLength(21);
     expect(year.stops.map((s) => s.code)).toEqual(['NZAA', 'NFNA']);
   });
+  it('shows only supported changes of planes and leaves uncertain home blank', () => {
+    const next = flight(2, {
+      from: to,
+      to: place(3, 'NZCH', 172),
+      departure: '2025-03-15T13:45:00Z',
+    });
+    const year = project([flight(1), next]);
+    expect(year.stops.map((s) => s.transit)).toEqual([false, true, false]);
+    expect(year.base).toBeNull();
+    expect(project([flight(1), { ...next, to: from }]).stops[1]?.transit).toBe(
+      false,
+    );
+  });
   it('leaves out missing endpoints and incomplete dates from Sky', () => {
     const year = project([
       flight(1, { to: null }),
@@ -79,9 +92,10 @@ describe('passport artwork', () => {
       flight(2, { from: place(3, 'NZAA', 162) }),
     ]);
     const runs = yearCode(year, { distanceUnit: 'km' }).lines.flat();
-    expect(
-      runs.filter((r) => r.text === 'NZAA' && r.kind === 'new'),
-    ).toHaveLength(2);
+    expect(runs.filter((r) => r.text === 'NZAA').map((r) => r.kind)).toEqual([
+      'code',
+      'new',
+    ]);
     expect(runs.some((r) => r.text === '/')).toBe(true);
   });
   it.each([
@@ -112,7 +126,7 @@ describe('passport artwork', () => {
       if (n === 300) expect(code.count).toBeLessThan(n);
       for (const line of code.lines)
         expect(line.map((r) => r.text).join('')).toHaveLength(COLS);
-      expect(code.lines.flat().filter((r) => r.kind === 'new')).toHaveLength(2);
+      expect(code.lines.flat().filter((r) => r.kind === 'new')).toHaveLength(1);
     },
   );
 });

@@ -243,7 +243,7 @@ export const describe = (page: Page, year: Year): string => {
     case 'blank':
       return 'Empty page';
     case 'photo':
-      return `Photo page. ${plural(year.legs.length, 'flight')}, ${plural(year.stops.length, 'airport')}, ${year.fresh.length} of them new`;
+      return `Photo page. ${year.base ? `Home airport ${year.base.city}, ` : ''}${plural(year.legs.length, 'flight')}, ${plural(year.stops.length, 'airport')}, ${year.fresh.length} of them new`;
     case 'stamps':
       return `Stamps: ${page.stops
         .map((s) => `${s.city}${s.first ? ', new' : ''}`)

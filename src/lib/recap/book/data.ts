@@ -3,7 +3,7 @@ import { geoDistance, geoInterpolate } from 'd3-geo';
 import type { Place, Year as LogYear } from '#lib/recap/data.ts';
 import { getSolarPosition } from '#lib/map/time-of-day.ts';
 
-export type Stop = Place & { first: boolean };
+export type Stop = Place & { first: boolean; transit: boolean };
 export type Leg = {
   i: number;
   from: Place | null;
@@ -12,7 +12,13 @@ export type Leg = {
   month: number | null;
   sky: { minutes: number; elevations: number[] } | null;
 };
-export type Year = { label: number; stops: Stop[]; legs: Leg[]; fresh: Stop[] };
+export type Year = {
+  label: number;
+  base: Place | null;
+  stops: Stop[];
+  legs: Leg[];
+  fresh: Stop[];
+};
 
 const position = ({ lon, lat }: Place): [number, number] => [lon, lat];
 
@@ -50,7 +56,7 @@ const skyFor = (year: LogYear, leg: LogYear['legs'][number]) => {
 // Only this projection reaches the page renderer, including when sharing.
 export const passportYear = (year: LogYear): Year => {
   const stops = year.stops.map(
-    ({ id, code, city, country, countryName, lat, lon, first }) => ({
+    ({ id, code, city, country, countryName, lat, lon, first, legs }) => ({
       id,
       code,
       city,
@@ -59,6 +65,12 @@ export const passportYear = (year: LogYear): Year => {
       lat,
       lon,
       first,
+      transit: legs.every((leg) => {
+        if (leg.to?.id === id && !leg.connection) return false;
+        if (leg.from?.id !== id) return true;
+        const previous = year.legs[leg.i - 1];
+        return previous?.to?.id === id && previous.connection;
+      }),
     }),
   );
   const places = new Map(stops.map((s) => [s.id, s]));
@@ -72,6 +84,7 @@ export const passportYear = (year: LogYear): Year => {
   }));
   return {
     label: year.label,
+    base: year.base ? (places.get(year.base.id) ?? null) : null,
     stops,
     legs,
     fresh: stops.filter((s) => s.first),

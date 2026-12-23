@@ -55,6 +55,7 @@
     cell.size === 'full' ? 12 : cell.size === 'half' ? 7 : 2;
   const inside = (cell: CountryCell, b: Box) => {
     const names = Math.min(capacity(cell), cell.stops.length);
+    const note = cell.stops.every((s) => s.transit) ? 20 : 0;
     if (cell.size === 'half')
       return {
         name: Math.min(29, 300 / cell.name.length + 3),
@@ -62,14 +63,14 @@
         code: 16,
       };
     if (cell.size === 'full') {
-      const head = 60 + Math.ceil(names / 2) * 25;
+      const head = 60 + note + Math.ceil(names / 2) * 25;
       return {
         name: Math.min(38, 720 / cell.name.length),
         art: { x: b.x + 24, y: b.y + head, w: b.w - 48, h: b.h - head - 34 },
         code: 19,
       };
     }
-    const head = 40 + names * 19;
+    const head = 40 + note + names * 19;
     return {
       name: Math.min(23, 330 / cell.name.length),
       art: { x: b.x + 14, y: b.y + head, w: b.w - 28, h: b.h - head - 32 },
@@ -203,7 +204,9 @@
             font-size="11"
             fill={INK}
           >
-            {bar.distance.toLocaleString('en-US', { maximumFractionDigits: 4 })}
+            {bar.distance.toLocaleString(undefined, {
+              maximumFractionDigits: 4,
+            })}
             {data.distanceUnit}
           </text>
         </g>
@@ -241,6 +244,20 @@
                 </tspan>{/if}
             </text>
           {/each}
+          {#if cell.stops.every((s) => s.transit)}
+            {@const count = Math.min(capacity(cell), cell.stops.length)}
+            <text
+              x={box.x + (box.x > b.x ? 14 : 0)}
+              y={box.y +
+                (cell.size === 'full'
+                  ? 82 + Math.ceil(count / 2) * 25
+                  : 63 + count * (cell.size === 'quarter' ? 19 : 25))}
+              font-size="12"
+              opacity=".75"
+            >
+              Changed planes only
+            </text>
+          {/if}
         </g>
       </g>
     {/each}
