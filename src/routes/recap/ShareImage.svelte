@@ -20,13 +20,14 @@
   // The map is laid out small and captured large, so its names stay readable
   // when the image is a few centimetres wide.
   const K = 2.7;
-  const story = $derived(page.url.searchParams.get('size') === 'story');
+  const url = $derived(page.shallow?.url ?? page.url);
+  const story = $derived(url.searchParams.get('size') === 'story');
   const H = $derived(story ? 1920 : 1350);
   let look = $state<Look>('blue');
   const ids = $derived(geometry.routes.map((_, i) => i));
   const stats = $derived(
     data.stats.map(({ value, label }): [string, string] => [
-      value.toLocaleString('en-US'),
+      value.toLocaleString(),
       label,
     ]),
   );
@@ -41,6 +42,8 @@
   let view = $state<YearMap>();
   const map = $derived(view?.instance());
   let failed = $state(false);
+  /** A new number starts over with a new map, and so with new tiles. */
+  let attempt = $state(0);
   let blob = $state.raw<Blob>();
   let src = $state<string>();
   let message = $state('');
@@ -69,6 +72,11 @@
         reject(signal.reason);
       };
       const render = () => {
+        // A new size, or names that have just moved, starts another round.
+        if (!view!.settled()) {
+          m.on('idle', idle);
+          return;
+        }
         cleanup();
         try {
           const canvas = document.createElement('canvas');
@@ -214,10 +222,15 @@
   <div class="desk">
     <div class="frame bg-muted" class:story aria-busy={!blob && !failed}>
       {#if failed}
-        <p role="alert" class="p-6 text-center text-sm">
-          Could not capture this map. Check your connection or try a different
-          basemap.
-        </p>
+        <div role="alert" class="grid justify-items-center gap-4 p-6 text-sm">
+          <p class="text-center">
+            Could not capture this map. Check your connection or try a different
+            basemap.
+          </p>
+          <Button variant="outline" size="sm" onclick={() => (attempt += 1)}>
+            Try again
+          </Button>
+        </div>
       {:else if src}
         <img
           {src}
@@ -238,8 +251,8 @@
         value={story ? 'story' : 'post'}
         onValueChange={(v) =>
           goto(`?year=${data.label}&view=share&size=${v}`, {
-            reset: false,
-            replaceState: true,
+            shallow: true,
+            replace: true,
           })}
       >
         <Tabs.List class="w-full" aria-label="Size">
@@ -284,19 +297,21 @@
   aria-hidden="true"
   inert
 >
-  <YearMap
-    bind:this={view}
-    {geometry}
-    lit={ids}
-    frame={ids}
-    named={geometry.named}
-    dotted={geometry.fresh}
-    padding={inset}
-    covered={{ ...inset, top: 40, right: 8, left: 8 }}
-    theme="light"
-    paint={LOOKS[look]}
-    still
-  />
+  {#key attempt}
+    <YearMap
+      bind:this={view}
+      {geometry}
+      lit={ids}
+      frame={ids}
+      named={geometry.named}
+      dotted={geometry.fresh}
+      padding={inset}
+      covered={{ ...inset, top: 40, right: 8, left: 8 }}
+      theme="light"
+      paint={LOOKS[look]}
+      still
+    />
+  {/key}
 </div>
 
 <style>
