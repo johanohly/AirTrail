@@ -6,14 +6,17 @@ import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { expect, test } from '@test/index';
 
-// The browser's locale is en-US, whose weeks start on Sunday.
-for (const [weekStartsOn, first, chartFirst] of [
-  ['mon', 'Mo', 'Mon'],
-  ['auto', 'Su', 'Sun'],
+// en-US weeks start on Sunday, de-DE weeks on Monday.
+for (const [locale, weekStartsOn, first, chartFirst] of [
+  ['en-US', 'mon', 'Mo', 'Mon'],
+  ['en-US', 'auto', 'Su', 'Sun'],
+  ['de-DE', 'auto', 'Mo', 'Mon'],
 ] as const) {
-  test(`calendars and charts start the week on ${chartFirst} for "${weekStartsOn}"`, async ({
-    page,
+  test(`calendars and charts start the week on ${chartFirst} for "${weekStartsOn}" in ${locale}`, async ({
+    browser,
   }) => {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
     const { user } = await usersFactory.create();
     await preferencesFactory.set(user.id, { weekStartsOn });
     const { airport: from } = await airportsFactory.getOrCreate(JFK);
@@ -44,5 +47,6 @@ for (const [weekStartsOn, first, chartFirst] of [
     await chart.scrollIntoViewIfNeeded();
     await chart.locator('.lc-tooltip-rect').first().hover();
     await expect(page.locator('.lc-tooltip-root')).toContainText(chartFirst);
+    await context.close();
   });
 }
