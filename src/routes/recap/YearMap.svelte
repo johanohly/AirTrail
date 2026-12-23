@@ -21,6 +21,8 @@
     getConfiguredAppMapStyleUrl,
     getAppMapImages,
   } from '#lib/map/app-style.ts';
+  import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
+  import { bindStyleLayerVisibility } from '#lib/map/runtime.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
   import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -40,7 +42,7 @@
   import { MapCredits, AirportsArcsLayer } from '#lib/components/map/index.ts';
   import { fitShapeBounds, type FitShape } from '#lib/map/fit-geometry.ts';
 
-  import { globeCameraForShape } from '#lib/map/globe-fit.ts';
+  import { globeCameraForShape, globeHorizon } from '#lib/map/globe-fit.ts';
   import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import type { FlightTrackRow } from '#lib/track/schema.ts';
   import { type FlightData, prepareFlightArcData } from '#lib/utils/index.ts';
@@ -117,6 +119,17 @@
       mapPreferences.basemap,
     ),
   );
+  $effect(() => {
+    if (!map) return;
+    return bindStyleLayerVisibility(
+      map,
+      AIRPORT_DETAIL_LAYER_IDS,
+      mapPreferences.basemap === 'default' &&
+        mapPreferences.airportOverlayDetail === 'detailed'
+        ? 'visible'
+        : 'none',
+    );
+  });
   const projection = $derived({ type: mapPreferences.projection });
   const images = $derived(getAppMapImages(currentTheme));
   const stopsById = $derived(new Map(geometry.stops.map((s) => [s.id, s])));
@@ -233,7 +246,9 @@
     const at = new LngLat(lon, lat);
     if (mapPreferences.projection === 'globe') {
       const { lng, lat: middle } = m.getCenter();
-      if (geoDistance([lng, middle], [lon, lat]) > 1.25) return null;
+      const horizon = globeHorizon(m.getZoom(), middle, height);
+      if (geoDistance([lng, middle], [lon, lat]) > Math.min(1.25, horizon))
+        return null;
     } else {
       const turns = Math.round((m.getCenter().lng - lon) / 360);
       at.lng += turns * 360;
@@ -295,8 +310,8 @@
     labels = placeLabels(wanted, { marks, lines, area }, sides, active);
     // Pointing at an airport shouldn't make country names come and go.
     if (active === null) keepClear();
-    // Set directly: the component misses data that changes while it is still
-    // adding its source.
+    // Set directly as well: the component misses data that changes while it is
+    // still adding its source.
     const source = m.getSource<GeoJSONSource>(BLANK_SOURCE);
     if (source && (blanksShown !== blanks || source !== blankSource)) {
       blanksShown = blanks;
@@ -352,7 +367,7 @@
     type: 'FeatureCollection',
     features: [],
   };
-  let blanks = EMPTY;
+  let blanks = $state.raw(EMPTY);
   let blanksShown: FeatureCollection<Point> | null = null;
   // A new style comes with new sources.
   let blankSource: GeoJSONSource | undefined;
@@ -464,7 +479,10 @@
   // One stop for the Tab key, then the arrow keys in the order of the year.
   let cursor = $state(0);
   $effect(() => {
-    if (geometry) cursor = 0;
+    if (geometry) {
+      cursor = 0;
+      tapped = null;
+    }
   });
   let keys = $state<HTMLElement>();
   const step = (e: KeyboardEvent) => {
@@ -591,6 +609,12 @@
 
   export const instance = () => map;
 
+  /** Whether the map shows the names and the size it is meant to have. */
+  export const settled = () =>
+    !!map?.loaded() &&
+    blanksShown === blanks &&
+    sizeSeen === `${host?.clientWidth}x${host?.clientHeight}`;
+
   /** What the overlay shows, for drawing the same onto an image. */
   export const marks = () => ({
     dots,
@@ -674,7 +698,7 @@
         }}
       />
     </GeoJSON>
-    <GeoJSON id={BLANK_SOURCE} data={EMPTY}>
+    <GeoJSON id={BLANK_SOURCE} data={blanks}>
       <SymbolLayer
         interactive={false}
         layout={{
