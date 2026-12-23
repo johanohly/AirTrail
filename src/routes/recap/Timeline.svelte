@@ -36,10 +36,10 @@
   const positions = $derived.by(() => {
     if (approximate)
       return year.legs.map((_, i) => (100 * (i + 0.5)) / year.legs.length);
-    const ordered = year.trips.every(
+    const ordered = year.groups.every(
       (trip, i) =>
         !i ||
-        trip.legs[0]!.dayOfYear! > year.trips[i - 1]!.legs.at(-1)!.dayOfYear!,
+        trip.legs[0]!.dayOfYear! > year.groups[i - 1]!.legs.at(-1)!.dayOfYear!,
     );
     // Keep distinct hit targets when several trips share a day.
     const spread = ordered ? 0 : 2;
@@ -55,7 +55,7 @@
     });
   });
   const trips = $derived.by(() => {
-    const spans = year.trips.map((trip) => ({
+    const spans = year.groups.map((trip) => ({
       trip,
       from: positions[trip.legs[0]!.i]!,
       to: positions[trip.legs.at(-1)!.i]!,
@@ -129,7 +129,7 @@
     {#each trips as t, i (i)}
       <Button
         variant="ghost"
-        class="trip absolute h-full overflow-visible p-0 hover:bg-transparent"
+        class="trip absolute h-full overflow-visible border-0 p-0 outline-hidden hover:bg-transparent focus-visible:ring-0"
         style="left:{t.left}%; width:{t.right - t.left}%; top:0;"
         aria-pressed={replay.trip === i}
         aria-label="{tripCaption(t.trip)}, {t.trip.legs.length === 1

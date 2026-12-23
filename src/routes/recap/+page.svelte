@@ -84,7 +84,10 @@
   const flights = $derived(prepareFlightData($query.data ?? []));
   const all = $derived(completedLog(flights, page.data.user?.id ?? '', now));
   const years = $derived(yearsIn(all));
-  const requested = $derived(page.url.searchParams.get('year'));
+  // Changing the year is a shallow navigation: the flights are all here, so it
+  // needs no server and works offline.
+  const url = $derived(page.shallow?.url ?? page.url);
+  const requested = $derived(url.searchParams.get('year'));
   const label = $derived(
     requested && /^[1-9]\d{3}$/.test(requested)
       ? Number(requested)
@@ -93,17 +96,17 @@
   const year = $derived(buildYear(all, label));
   const groupName = $derived.by(() => {
     if (!year?.groupedByMonth) return 'trip';
-    const months = year.trips.map((t) => t.legs[0]!.month);
+    const months = year.groups.map((t) => t.legs[0]!.month);
     return months.includes(null) || new Set(months).size < months.length
       ? 'group'
       : 'month';
   });
   const geometry = $derived(year && mapData(year));
-  const share = $derived(page.url.searchParams.get('view') === 'share');
+  const share = $derived(url.searchParams.get('view') === 'share');
   const canMap = $derived(supported && online.current && !!year?.stops.length);
   const unit = $derived(distanceUnitLabel(prefs));
   const distance = (km: number) =>
-    `${Math.round(convertDistance(km, prefs)).toLocaleString('en-US')} ${unit}`;
+    `${Math.round(convertDistance(km, prefs)).toLocaleString()} ${unit}`;
   const rows = $derived(year ? highlights(year, distance) : []);
   const sofar = $derived(!!year && year.label === now.getFullYear());
 
@@ -115,7 +118,7 @@
   let chosen = $state<Highlight['id'] | null>(null);
   const highlight = $derived(rows.find((r) => r.id === chosen) ?? null);
   const trip = $derived(
-    year && replay.trip !== null ? (year.trips[replay.trip] ?? null) : null,
+    year && replay.trip !== null ? (year.groups[replay.trip] ?? null) : null,
   );
 
   const reset = () => {
@@ -208,7 +211,9 @@
     }
     return {
       title: 'Play the year',
-      detail: `${n(year.trips.length, groupName)} in ${Math.round(replay.length / 1000)} seconds${year.trips.length > 1 ? ', or pick one' : ''}`,
+      // The way home from last year's trip is on the timeline, but isn't one of
+      // this year's trips.
+      detail: `${year.trips.some((t) => t.homecoming) && !year.groupedByMonth ? n(year.legs.length, 'flight') : n(year.groups.length, groupName)} in ${Math.round(replay.length / 1000)} seconds${year.groups.length > 1 ? ', or pick one' : ''}`,
     };
   });
 
@@ -284,7 +289,7 @@
           <dl class="numbers">
             {#each stats as stat}
               <div>
-                <dd><NumberFlow value={stat.value} locales="en-US" /></dd>
+                <dd><NumberFlow value={stat.value} /></dd>
                 <dt>{stat.label}</dt>
               </div>
             {/each}

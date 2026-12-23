@@ -143,6 +143,11 @@ test('keeps the replay usable with reduced motion and offline', async ({
   await expect(page.getByText('June', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Play the year', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Year, 2024' }).click();
+  await page.getByRole('option', { name: '2023' }).click();
+  await expect(
+    page.getByRole('button', { name: /February, 1 flight/ }),
+  ).toBeVisible();
 });
 
 test('withholds the download when the basemap tiles are blocked', async ({
@@ -175,4 +180,10 @@ test('withholds the download when the basemap tiles are blocked', async ({
     timeout: 20000,
   });
   await expect(page.getByRole('button', { name: 'Save image' })).toBeDisabled();
+  await context.unroute('https://tiles.invalid/**');
+  await context.route('https://tiles.invalid/**', (route) =>
+    route.fulfill({ path: 'static/favicon.png' }),
+  );
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();
 });
