@@ -157,6 +157,7 @@ export class Air {
     try {
       return gl && new Air(canvas, gl);
     } catch {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
       return null;
     }
   }

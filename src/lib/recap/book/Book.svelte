@@ -245,6 +245,43 @@
     turner.height = H;
   };
 
+  let generation = $state(0);
+  let unavailable = false;
+  const lost = () => {
+    unavailable = true;
+    air = null;
+    turner.jump(at);
+    held = null;
+    dragging = false;
+    settle();
+  };
+  const animate = () => {
+    if (still || unavailable || !sky) return false;
+    if (air) return true;
+    air = Air.create(sky);
+    if (!air) {
+      unavailable = true;
+      return false;
+    }
+    sky.addEventListener('webglcontextlost', lost);
+    measure();
+    return true;
+  };
+  const dispose = () => {
+    sky?.removeEventListener('webglcontextlost', lost);
+    air?.destroy();
+    air = null;
+  };
+  const rest = () => {
+    if (!air) return;
+    if (at) air.clear();
+    else {
+      dispose();
+      // A deliberately lost context needs a fresh canvas on the next turn.
+      generation++;
+    }
+  };
+
   let frame = 0;
   let last = 0;
   let blankNext = false;
@@ -280,7 +317,7 @@
       blankNext = true;
       frame = requestAnimationFrame(paint);
     } else {
-      air?.clear();
+      rest();
       blankNext = false;
       void prepare();
     }
@@ -319,13 +356,6 @@
     const mine = ++action;
     const goal = Math.max(0, Math.min(total, to));
     if (goal === at && !turner.flights.length) return;
-    if (still || !air) {
-      turner.jump(goal);
-      settle();
-      await tick();
-      void prepare();
-      return;
-    }
     const step = goal > at ? 1 : -1;
     // A page must be drawn before it can be seen turning.
     const soon = [
@@ -340,6 +370,14 @@
     ].filter((k) => k !== null);
     await Promise.all(soon.map(print));
     if (!stage || mine !== action) return;
+    if (!animate()) {
+      turner.jump(goal);
+      settle();
+      rest();
+      await tick();
+      void prepare();
+      return;
+    }
     turner.go(
       goal,
       (leaf) =>
@@ -355,16 +393,6 @@
   export const focus = () => stage?.focus({ preventScroll: true });
 
   onMount(() => {
-    const canvas = sky;
-    const lost = () => {
-      air = null;
-      turner.jump(at);
-      held = null;
-      dragging = false;
-      settle();
-    };
-    canvas?.addEventListener('webglcontextlost', lost);
-    air = canvas && !still ? Air.create(canvas) : null;
     measure();
     tabPrints = tabs.map((t) => ({
       leaf: t.leaf,
@@ -375,7 +403,6 @@
     for (const t of tabPrints)
       for (const face of [t.front, t.back]) {
         face.style.cssText = 'display:block;width:100%;height:100%';
-        air?.load(face);
       }
     // The closed cover needs only its two faces. Wait for opening before fetching maps.
     if (!single) void print(keyOf(0, 'back'));
@@ -386,15 +413,13 @@
     };
     window.addEventListener('resize', resize);
     return () => {
-      canvas?.removeEventListener('webglcontextlost', lost);
+      dispose();
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(frame);
       round = -1;
       action++;
       asked.clear();
       prints.clear();
-      air?.destroy();
-      air = null;
     };
   });
   // Another size needs the pages drawn again.
@@ -455,19 +480,23 @@
       const dy = e.clientY - press.y;
       if (Math.abs(dx) < 6) return;
       if (press.touch && Math.abs(dy) > Math.abs(dx)) return;
-      if (still || !air) {
+      const from = x - dx;
+      const outward = !single && (from > 0 ? dx > 0 : dx < 0);
+      if ((outward || (!at && dx > 0)) && !turner.flights.length) {
+        press = null;
+        return;
+      }
+      if (!animate()) {
         slid = true;
         stage!.setPointerCapture(e.pointerId);
         return;
       }
-      const from = x - dx;
-      const direction = dx < 0 ? -1 : 1;
-      // A spread turns the page the finger is on.
-      const outward = !single && (from > 0 ? dx > 0 : dx < 0);
-      held =
-        air && !(outward && !turner.flights.length)
-          ? turner.hold(from, Math.max(0, Math.min(1, v)), direction, !outward)
-          : null;
+      held = turner.hold(
+        from,
+        Math.max(0, Math.min(1, v)),
+        dx < 0 ? -1 : 1,
+        !outward,
+      );
       if (!held) {
         press = null;
         return;
@@ -525,13 +554,14 @@
         ? -1
         : 0;
   const hover = (e: PointerEvent) => {
-    if (still || !air) return;
+    if (still || unavailable) return;
     const { x, v } = place(e);
     // On its way out, or over a tab, the pointer isn't about to turn a page.
     const away =
       e.type === 'pointerleave' ||
       (e.target instanceof Element && !!e.target.closest('.tab'));
     const side = !away && v > 0 && v < 1 ? sideAt(x) : 0;
+    if (!air && (!side || (!at && side < 0) || !animate())) return;
     const before = turner.flights.length;
     turner.peek(side, v);
     if (turner.flights.length || before) {
@@ -754,7 +784,9 @@
         ></Button>
       {/if}
     {/if}
-    <canvas class="air" bind:this={sky} aria-hidden="true"></canvas>
+    {#key generation}
+      <canvas class="air" bind:this={sky} aria-hidden="true"></canvas>
+    {/key}
   </div>
 
   {#if opened || single}

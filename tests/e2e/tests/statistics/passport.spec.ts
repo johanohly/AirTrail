@@ -177,3 +177,75 @@ test('keeps the tab on its sheet when hovering, turning and returning', async ({
   await expect(tab).toHaveCSS('opacity', '1');
   expect(await left()).toBeGreaterThan(box.x + box.width - 4);
 });
+
+test('draws each spread and releases the book renderer on close and navigation', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.addInitScript(() => {
+    const contexts = new Set<WebGL2RenderingContext>();
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value: function (type: string, ...args: unknown[]) {
+        const context = Reflect.apply(getContext, this, [type, ...args]);
+        if (type === 'webgl2' && this.matches('canvas.air') && context)
+          contexts.add(context);
+        return context;
+      },
+    });
+    Object.defineProperty(window, 'liveBookContexts', {
+      get: () => [...contexts].filter((gl) => !gl.isContextLost()).length,
+    });
+  });
+  const live = () =>
+    page.evaluate(() => Reflect.get(window, 'liveBookContexts'));
+  await page.goto('/recap?year=2024');
+  const stage = page.locator('[data-book]');
+  const open = page.getByRole('button', { name: 'Open passport' });
+  await open.scrollIntoViewIfNeeded();
+  expect(await live()).toBe(0);
+  const drawn = async () => {
+    await expect(stage.locator('.aloft')).toHaveCount(0);
+    const canvases = stage.locator('.page canvas');
+    await expect(canvases).toHaveCount(2);
+    return canvases.evaluateAll((pages: HTMLCanvasElement[]) =>
+      pages.map((canvas) => {
+        const ctx = canvas.getContext('2d')!;
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let ink = 0;
+        for (let i = 0; i < data.length; i += 16)
+          if (data[i]! < 170 && data[i + 3]! > 200) ink++;
+        return ink;
+      }),
+    );
+  };
+  await open.click();
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await expect.poll(live).toBe(1);
+  const photo = await drawn();
+  expect(Math.min(...photo)).toBeGreaterThan(100);
+  await stage.getByRole('button', { name: 'Stamps' }).click();
+  await expect(stage.locator('.stamp')).toHaveCount(2);
+  const stamps = await drawn();
+  expect(Math.min(...stamps)).toBeGreaterThan(100);
+  expect(stamps).not.toEqual(photo);
+  await stage.locator('.stamp').first().click();
+  await expect(page.getByText('2 flights in 2024')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await stage.getByRole('button', { name: 'Sky' }).click();
+  await expect(page).toHaveURL(/book=sky/);
+  const sky = await drawn();
+  expect(Math.min(...sky)).toBeGreaterThan(100);
+  expect(sky).not.toEqual(stamps);
+  await page
+    .getByRole('button', { name: 'Close passport', exact: true })
+    .click();
+  await expect.poll(live).toBe(0);
+  await open.click();
+  await expect.poll(live).toBe(1);
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  expect(await drawn()).toEqual(photo);
+  await page.getByRole('link', { name: 'Back to statistics' }).click();
+  await expect(page).toHaveURL(/\/statistics/);
+  await expect.poll(live).toBe(0);
+});
