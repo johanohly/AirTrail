@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, getDayOfYear } from 'date-fns';
 
+import { airportCity } from './city';
 import type { Airport } from '#lib/db/types.ts';
 import type { FlightData } from '#lib/utils/data/data.ts';
 import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
@@ -68,13 +69,9 @@ const regions = new Intl.DisplayNames('en', { type: 'region' });
 
 const place = (airport: Airport | null): Place | null => {
   if (!airport) return null;
-  const { id, lat, lon, country, municipality, name } = airport;
+  const { id, lat, lon, country } = airport;
   const code = airport.iata || airport.icao;
-  const city =
-    (municipality || name)
-      .split(/[(,]/)[0]!
-      .replace(/ (International )?Airport$/, '')
-      .trim() || code;
+  const city = airportCity(airport);
   return {
     id,
     lat,
