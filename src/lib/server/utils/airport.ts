@@ -11,7 +11,7 @@ export const getAirport = async (input: number): Promise<Airport | null> => {
     (await db
       .selectFrom('airport')
       .selectAll()
-      .where('id', 'ilike', input)
+      .where('id', '=', input)
       .executeTakeFirst()) ?? null
   );
 };
@@ -49,7 +49,13 @@ export const createAirport = async (data: CreateAirport) => {
 };
 
 export const updateAirport = async (data: Airport) => {
-  await db.updateTable('airport').set(data).where('id', '=', data.id).execute();
+  const result = await db
+    .updateTable('airport')
+    .set(data)
+    .where('id', '=', data.id)
+    .where('custom', '=', true)
+    .executeTakeFirst();
+  return result.numUpdatedRows > 0n;
 };
 
 export const validateAndSaveAirport = async (
@@ -59,26 +65,27 @@ export const validateAndSaveAirport = async (
     return { success: false, type: 'path', path, message } as const;
   };
 
+  const { id, ...fields } = data;
   const airport = {
-    ...data,
+    ...fields,
     iata: data.iata || null,
     municipality: data.municipality || null,
     custom: true,
   };
 
-  const existingAirport = await getAirportByIcao(airport.icao);
-  if (existingAirport && !existingAirport.custom) {
+  const conflict = await db
+    .selectFrom('airport')
+    .select('id')
+    .where('icao', '=', airport.icao)
+    .where('id', '!=', id ?? -1)
+    .executeTakeFirst();
+  if (conflict) {
     return pathError('icao', 'Code already used');
   }
 
-  if (existingAirport) {
-    try {
-      await updateAirport({
-        ...existingAirport,
-        ...airport,
-        id: existingAirport.id,
-      });
-    } catch (_) {
+  if (id) {
+    const updated = await updateAirport({ ...airport, id }).catch(() => false);
+    if (!updated) {
       return {
         success: false,
         type: 'error',
@@ -92,8 +99,7 @@ export const validateAndSaveAirport = async (
     };
   } else {
     try {
-      const { id: _, ...airportWithoutId } = airport;
-      await createAirport(airportWithoutId);
+      await createAirport(airport);
     } catch {
       return {
         success: false,

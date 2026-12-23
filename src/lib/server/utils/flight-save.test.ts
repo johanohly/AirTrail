@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   createManyFlightsPrimitive: vi.fn(),
   upsertFlightTrackPrimitiveWithConnection: vi.fn(),
   existingFlights: [] as unknown[],
+  storedTrack: undefined as object | undefined,
   updates: [] as unknown[][],
   events: [] as string[],
 }));
@@ -33,7 +34,15 @@ const recordingTrx = () => {
     forUpdate: () => (mocks.events.push('lock'), lock),
     executeTakeFirst: async () => ({ id: 1 }),
   };
-  return { updateTable: () => query, selectFrom: () => lock };
+  const track = {
+    select: () => track,
+    where: () => track,
+    executeTakeFirst: async () => mocks.storedTrack,
+  };
+  return {
+    updateTable: () => query,
+    selectFrom: (table: string) => (table === 'flightTrack' ? track : lock),
+  };
 };
 
 vi.mock('#lib/db/index.ts', () => ({
@@ -143,6 +152,7 @@ const update = (w: ReturnType<typeof writer>, flight: CreateFlight) =>
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.existingFlights = [];
+  mocks.storedTrack = undefined;
   mocks.updates = [];
   mocks.events = [];
   mocks.createFlightPrimitiveWithConnection.mockResolvedValue({
@@ -249,6 +259,61 @@ describe('updating a flight', () => {
     await expect(
       update(w, values([passenger('me', 10), passenger('other')])),
     ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('the duration of a flight saved from the form', () => {
+  const route = { from: { id: 1 }, to: { id: 2 } };
+  const savedDuration = async (
+    stored: object,
+    submitted: object = route,
+    durationEstimated = true,
+  ) => {
+    mocks.getFlightPrimitive.mockResolvedValue({
+      id: 1,
+      departure: null,
+      arrival: null,
+      duration: 12_300,
+      passengers: [passenger('me', 10)],
+      ...route,
+      ...stored,
+    });
+    await saveFlightAggregate(writer(role('flight.update.own')), {
+      id: 1,
+      customFields: {},
+      durationEstimated,
+      values: values([passenger('me', 10)], {
+        duration: 26_574,
+        ...submitted,
+      } as Partial<CreateFlight>),
+    });
+    return mocks.updateFlightPrimitiveWithConnection.mock.calls[0]![2].duration;
+  };
+
+  it('stays as stored when the form can only estimate it', async () => {
+    expect(await savedDuration({})).toBe(12_300);
+  });
+
+  it('is estimated again for another route', async () => {
+    expect(await savedDuration({}, { from: { id: 1 }, to: { id: 3 } })).toBe(
+      26_574,
+    );
+  });
+
+  it('is estimated when none is stored', async () => {
+    expect(await savedDuration({ duration: null })).toBe(26_574);
+  });
+
+  it('is not kept from times that were removed', async () => {
+    const times = {
+      departure: '2024-03-05T07:00:00.000Z',
+      arrival: '2024-03-05T10:25:00.000Z',
+    };
+    expect(await savedDuration(times)).toBe(26_574);
+  });
+
+  it('follows the times when both are given', async () => {
+    expect(await savedDuration({}, route, false)).toBe(26_574);
   });
 });
 
@@ -491,6 +556,34 @@ describe('takeoff and landing times from a written track', () => {
         ['landingActual', 'is', null],
       ],
     ]);
+  });
+
+  it('keeps the track a flight already has', async () => {
+    const existing = flight({
+      id: 5,
+      date: '1970-01-01',
+      from: { id: 1, tz: 'UTC' },
+      to: { id: 2, tz: 'UTC' },
+      track: undefined,
+      passengers: [passenger('me', 10)],
+    } as Partial<CreateFlight>);
+    mocks.existingFlights = [existing];
+    mocks.storedTrack = { flightId: 5 };
+    await createManyFlights(
+      [
+        flight({
+          date: '1970-01-01',
+          from: { id: 1, tz: 'UTC' },
+          to: { id: 2, tz: 'UTC' },
+        }),
+      ],
+      importer,
+    );
+    expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
+    expect(
+      mocks.upsertFlightTrackPrimitiveWithConnection,
+    ).not.toHaveBeenCalled();
+    expect(mocks.updates).toEqual([]);
   });
 
   it('leaves a side alone when the imported record has a time for it', async () => {

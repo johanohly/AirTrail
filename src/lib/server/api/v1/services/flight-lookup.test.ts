@@ -88,6 +88,8 @@ const flight = (overrides: Partial<Flight> = {}) =>
     departureGate: null,
     arrivalTerminal: null,
     arrivalGate: null,
+    departureRunway: null,
+    arrivalRunway: null,
     flightNumber: 'SK909',
     aircraftReg: null,
     from: cph,

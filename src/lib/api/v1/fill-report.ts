@@ -73,6 +73,8 @@ export const LOOKUP_OVERWRITE_FIELDS = [
   'departureGate',
   'arrivalTerminal',
   'arrivalGate',
+  'departureRunway',
+  'arrivalRunway',
   'departure',
   'arrival',
   'departureScheduled',

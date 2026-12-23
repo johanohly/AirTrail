@@ -8,6 +8,7 @@ import type {
 	BitsPrimitiveSpanAttributes,
 } from "#lib/primitives/shared/attributes.js";
 import type { PortalProps } from "#lib/primitives/bits/utilities/portal/types.js";
+import type { WeekStartsOn } from "#lib/primitives/shared/date/types.js";
 import type { FilterNodeDef } from "./menu-nodes.js";
 
 export type ElementType<T> = T extends (infer U)[] ? U : T;
@@ -399,6 +400,7 @@ export interface FilterContextValue<TData = unknown, TContext = any> {
 	actions: DataTableFilterActions<TContext>;
 	strategy: FilterStrategy;
 	locale: Locale;
+	weekStartsOn?: WeekStartsOn;
 	entityName?: string;
 	variant?: FilterVariant;
 }
@@ -423,6 +425,7 @@ export type FilterProviderPropsWithoutHTML<TData = unknown, TContext = any> = Wi
 	actions: DataTableFilterActions<TContext>;
 	strategy: FilterStrategy;
 	locale?: Locale;
+	weekStartsOn?: WeekStartsOn;
 	entityName?: string;
 	variant?: FilterVariant;
 }>;

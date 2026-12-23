@@ -1,4 +1,5 @@
 import { airportsFactory } from '@test/factories/airports';
+import { flightsFactory } from '@test/factories/flights';
 import { preferencesFactory } from '@test/factories/preferences';
 import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
@@ -6,7 +7,9 @@ import { isoInstant, latestFlightFor } from '@test/helpers/flight-db';
 import { login } from '@test/helpers/auth';
 import {
   openAddFlightModal,
+  openEditFlightModal,
   pickAirport,
+  readDateTime,
   setDateTime,
   submitFlightForm,
 } from '@test/helpers/flight-form';
@@ -114,5 +117,44 @@ test.describe('Cross-timezone flight times', () => {
     // 10:30 pm EST = 03:30 UTC next day.
     expect(isoInstant(flight.departure)).toBe('2024-01-16T03:30:00.000Z');
     expect(isoInstant(flight.arrival)).toBe('2024-01-16T10:00:00.000Z');
+  });
+
+  test('editing with 12h time and UTC display keeps the flight at its time', async ({
+    page,
+  }) => {
+    const { user } = await usersFactory.create();
+    await preferencesFactory.set(user.id, {
+      timeFormat: '12h',
+      dateFormat: 'iso',
+      flightTimeDisplay: 'utc',
+    });
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    // Leaves JFK at 22:30 on the 15th, local time.
+    await flightsFactory.create({
+      userId: user.id,
+      date: '2024-01-15',
+      fromId: from.id,
+      toId: to.id,
+      departure: '2024-01-16T03:30:00.000Z',
+      arrival: '2024-01-16T10:00:00.000Z',
+    });
+    await login(page, user);
+
+    const modal = await openEditFlightModal(page);
+    expect(await readDateTime(modal, 'departure')).toEqual({
+      date: '2024-01-16',
+      time: '03:30',
+    });
+
+    await setDateTime(modal, 'departure', { date: '2024-01-17' });
+    await setDateTime(modal, 'arrival', { date: '2024-01-17' });
+    await modal.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Flight updated successfully')).toBeVisible();
+
+    const flight = await latestFlightFor(user.id, from.id, to.id);
+    expect(isoInstant(flight.departure)).toBe('2024-01-17T03:30:00.000Z');
+    expect(isoInstant(flight.arrival)).toBe('2024-01-17T10:00:00.000Z');
+    expect(flight.date).toBe('2024-01-16');
   });
 });

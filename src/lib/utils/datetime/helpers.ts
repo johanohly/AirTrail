@@ -1,5 +1,5 @@
-import { tz, TZDate } from '@date-fns/tz';
-import { isBefore, parse } from 'date-fns';
+import { tz, TZDate, tzOffset } from '@date-fns/tz';
+import { isBefore, isValid, parse } from 'date-fns';
 
 import type { FlightDatePrecision } from '#lib/db/types.ts';
 import type { TimeFormat } from '#lib/zod/user.ts';
@@ -41,6 +41,24 @@ export const calendarDayOffset = (
   return Number.isFinite(days) ? days : 0;
 };
 
+/**
+ * How far clocks in `tzId` are from those in `otherTzId`, like "5h 30m ahead".
+ * Null when they match. An unknown zone counts as UTC.
+ */
+export const timeDifferenceLabel = (
+  tzId: string,
+  otherTzId: string,
+  at: Date,
+) => {
+  const minutes = (tzOffset(tzId, at) || 0) - (tzOffset(otherTzId, at) || 0);
+  if (minutes === 0) return null;
+  const abs = Math.abs(minutes);
+  const parts: string[] = [];
+  if (abs >= 60) parts.push(`${Math.floor(abs / 60)}h`);
+  if (abs % 60) parts.push(`${abs % 60}m`);
+  return `${parts.join(' ')} ${minutes > 0 ? 'ahead' : 'behind'}`;
+};
+
 export const isUsingAmPm = (timeFormat: TimeFormat = 'auto') => {
   if (timeFormat === '12h') return true;
   if (timeFormat === '24h') return false;
@@ -56,20 +74,15 @@ export const isUsingAmPm = (timeFormat: TimeFormat = 'auto') => {
   return hour <= 12;
 };
 
-/**
- * Returns the first day of the week as a JS getDay() value (0=Sun, 1=Mon, ..., 6=Sat),
- * based on the user's locale. Defaults to Monday (1) if unavailable.
- */
-export const getStartOfWeekDay = () => {
-  const localeIdentifier = navigator.language || 'en-US';
-  return getLocaleStartOfWeekDay(localeIdentifier);
-};
-
 type LocaleWithWeekInfo = Intl.Locale & {
   getWeekInfo?: () => { firstDay: number };
   weekInfo?: { firstDay: number };
 };
 
+/**
+ * Returns the first day of the week as a JS getDay() value (0=Sun, 1=Mon, ..., 6=Sat)
+ * for a locale. Defaults to Monday (1) if unavailable.
+ */
 export const getLocaleStartOfWeekDay = (localeIdentifier: string) => {
   const locale = new Intl.Locale(localeIdentifier) as LocaleWithWeekInfo;
   const isoDay =
@@ -115,8 +128,14 @@ export const getFlightDateRange = (
         ? `${year}-${pad(month)}-${pad(getLastDayOfMonth(year, month))}`
         : `${year}-${pad(month)}-${pad(day)}`;
 
+  const start = parseLocalISO(`${startDate}T00:00`, tzId);
+  // Older API versions stored dates that don't exist, such as 2026-02-30.
+  if (!isValid(start)) {
+    return { start: null, end: null };
+  }
+
   return {
-    start: parseLocalISO(`${startDate}T00:00`, tzId),
+    start,
     end: parseLocalISO(`${endDate}T23:59:59.999`, tzId),
   };
 };

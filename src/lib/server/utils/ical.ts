@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto';
 import { TZDate } from '@date-fns/tz';
 
 import type { Flight } from '#lib/db/types.ts';
+import {
+  airportDetailParts,
+  type AirportDetails,
+} from '#lib/utils/airport-details.ts';
 
 /**
  * Options controlling the generated feed.
@@ -192,28 +196,17 @@ const segmentLine = (
   kind: 'Departs' | 'Arrives',
   airport: CalendarFlight['from'],
   shownIso: string | null,
-  terminal: string | null,
-  gate: string | null,
+  details: AirportDetails,
 ): string => {
   const time = shownIso && airport ? localDateTime(shownIso, airport.tz) : null;
   const zoneLabel = airport && isKnownZone(airport.tz) ? 'local' : 'UTC';
   const timePart = time ? ` ${time} ${zoneLabel}` : '';
   const label = airport ? airportLabel(airport) : null;
   const labelPart = label ? ` — ${label}` : '';
-  const extrasPart = segmentExtras(terminal, gate)
+  const extrasPart = airportDetailParts(details)
     .map((value) => ` · ${value}`)
     .join('');
   return `${kind}:${timePart}${labelPart}${extrasPart}`;
-};
-
-const segmentExtras = (
-  terminal: string | null,
-  gate: string | null,
-): string[] => {
-  const parts: string[] = [];
-  if (terminal) parts.push(`Terminal ${terminal}`);
-  if (gate) parts.push(`Gate ${gate}`);
-  return parts;
 };
 
 /**
@@ -265,12 +258,11 @@ const scheduleBlock = (
   airport: CalendarFlight['from'],
   shownIso: string | null,
   extras: string | null,
-  terminal: string | null,
-  gate: string | null,
+  details: AirportDetails,
   allDay: boolean,
 ): string =>
   [
-    segmentLine(kind, airport, allDay ? null : shownIso, terminal, gate),
+    segmentLine(kind, airport, allDay ? null : shownIso, details),
     allDay ? null : extras,
   ]
     .filter((line): line is string => Boolean(line))
@@ -348,8 +340,11 @@ const description = (
         'Takeoff',
         flight.from,
       ),
-      flight.departureTerminal,
-      flight.departureGate,
+      {
+        terminal: flight.departureTerminal,
+        gate: flight.departureGate,
+        runway: flight.departureRunway,
+      },
       allDay,
     ),
   );
@@ -366,8 +361,11 @@ const description = (
         'Landing',
         flight.to,
       ),
-      flight.arrivalTerminal,
-      flight.arrivalGate,
+      {
+        terminal: flight.arrivalTerminal,
+        gate: flight.arrivalGate,
+        runway: flight.arrivalRunway,
+      },
       allDay,
     ),
   );

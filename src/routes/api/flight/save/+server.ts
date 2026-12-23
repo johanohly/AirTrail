@@ -166,8 +166,8 @@ export const POST = legacyApiRoute(async ({ principal, event }) => {
 
   const existingId = parsed.data.id ?? null;
   const id = await saveFlightAggregate(apiFlightWriter(principal), {
+    ...prepared,
     id: existingId,
-    customFields: prepared.customFields,
     values: withTrackEventTimes(prepared.values),
   });
   return json({ success: true, ...(existingId === null ? { id } : {}) });

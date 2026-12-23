@@ -8,9 +8,9 @@
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
   import {
+    FlightAirportDetailsModal,
     FlightCustomFieldsModal,
     FlightForm,
-    FlightTerminalGateModal,
     FlightTrackModal,
   } from '#lib/components/modals/flight-form/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -158,7 +158,8 @@
   const toTz = flight.to?.tz ?? 'UTC';
   const isPartialDate = flight.raw.datePrecision !== 'day';
   const toFormDateAnchor = (value: string | null) => {
-    return value
+    // Without a `dateStart`, the stored date doesn't exist.
+    return value && flight.dateStart
       ? new Date(`${value.slice(0, 10)}T00:00:00.000Z`).toISOString()
       : null;
   };
@@ -323,7 +324,7 @@
     <ModalFooter>
       <div class="flex w-full items-center justify-between">
         <div class="flex items-center gap-2">
-          <FlightTerminalGateModal {form} />
+          <FlightAirportDetailsModal {form} />
           <FlightTrackModal {form} />
           <FlightCustomFieldsModal
             bind:this={customFieldsModal}

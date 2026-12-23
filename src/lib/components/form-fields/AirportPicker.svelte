@@ -11,7 +11,7 @@
   import { airportSearchCache } from '#lib/utils/data/airports/cache.ts';
 
   let {
-    value = $bindable(null),
+    value = $bindable(),
     placeholder = 'Search airport by name or code',
     disabled = false,
     compact = false,

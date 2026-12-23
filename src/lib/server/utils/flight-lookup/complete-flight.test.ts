@@ -79,6 +79,8 @@ const stored = (overrides: Partial<LookupTarget> = {}): LookupTarget =>
     departureGate: null,
     arrivalTerminal: null,
     arrivalGate: null,
+    departureRunway: null,
+    arrivalRunway: null,
     flightNumber: 'SK909',
     aircraftReg: null,
     note: null,
@@ -107,6 +109,8 @@ const result = (
   departureGate: 'C33',
   arrivalTerminal: '1',
   arrivalGate: '7',
+  departureRunway: '22R',
+  arrivalRunway: '4L',
   takeoffActual: new TZDate('2026-06-01T11:35:00Z', cph.tz),
   landingActual: new TZDate('2026-06-01T19:44:00Z', jfk.tz),
   ...overrides,
@@ -123,6 +127,8 @@ describe('planFlightCompletion', () => {
       departureGate: 'C33',
       arrivalTerminal: '1',
       arrivalGate: '7',
+      departureRunway: '22R',
+      arrivalRunway: '4L',
       departure: '2026-06-01T11:21:00.000Z',
       arrival: '2026-06-01T19:52:00.000Z',
       departureScheduled: '2026-06-01T11:15:00.000Z',
@@ -139,6 +145,8 @@ describe('planFlightCompletion', () => {
       'departureGate',
       'arrivalTerminal',
       'arrivalGate',
+      'departureRunway',
+      'arrivalRunway',
       'departure',
       'arrival',
       'departureScheduled',
@@ -322,6 +330,18 @@ describe('planFlightCompletion report', () => {
     );
     expect(report.takeoffActual?.action).toBe('unchanged');
     expect(report.departureGate?.action).toBe('unchanged');
+  });
+
+  it('keeps a stored runway the lookup disagrees with', () => {
+    const { values, report } = planFlightCompletion(
+      stored({ departureRunway: '22L' }),
+      result(),
+      NOW,
+    );
+    expect(values).not.toHaveProperty('departureRunway');
+    expect(values.arrivalRunway).toBe('4L');
+    expect(report.departureRunway?.action).toBe('kept');
+    expect(report.arrivalRunway?.action).toBe('filled');
   });
 
   it('overwrites only the listed fields that differ', () => {

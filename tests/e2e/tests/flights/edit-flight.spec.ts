@@ -175,6 +175,70 @@ test.describe('Edit Flight', () => {
     await expect(flightNumber).toHaveValue('AT200');
   });
 
+  test('keeps changes saved elsewhere since the list loaded', async ({
+    page,
+  }) => {
+    const { user } = await usersFactory.create();
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      date: '2025-06-15',
+      fromId: from.id,
+      toId: to.id,
+    });
+    await login(page, user);
+    await page.goto('/flights');
+    const row = page.locator(`#flight-list-row-${flight.id}`);
+    await expect(row).toBeVisible();
+
+    // The same flight changes on another device while the list is open here.
+    await db
+      .updateTable('flight')
+      .set({ aircraftReg: 'N12345' })
+      .where('id', '=', flight.id)
+      .execute();
+
+    await row.getByRole('button', { name: 'Edit flight' }).click();
+    const editModal = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Edit flight' });
+    await expect(
+      editModal.getByRole('textbox', { name: 'Registration' }),
+    ).toHaveValue('N12345');
+    await editModal.getByRole('textbox', { name: 'Notes' }).fill('Window');
+    await editModal.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Flight updated successfully')).toBeVisible();
+
+    const saved = await db
+      .selectFrom('flight')
+      .select(['aircraftReg', 'note'])
+      .where('id', '=', flight.id)
+      .executeTakeFirstOrThrow();
+    expect(saved).toEqual({ aircraftReg: 'N12345', note: 'Window' });
+  });
+
+  test('says when the flight was deleted elsewhere', async ({ page }) => {
+    const { user } = await usersFactory.create();
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      date: '2025-06-15',
+      fromId: from.id,
+      toId: to.id,
+    });
+    await login(page, user);
+    await page.goto('/flights');
+    const row = page.locator(`#flight-list-row-${flight.id}`);
+    await expect(row).toBeVisible();
+    await db.deleteFrom('flight').where('id', '=', flight.id).execute();
+
+    await row.getByRole('button', { name: 'Edit flight' }).click();
+    await expect(page.getByText('This flight no longer exists')).toBeVisible();
+    await expect(row).not.toBeVisible();
+  });
+
   test.describe('on mobile', () => {
     test.use({ viewport: { width: 360, height: 800 } });
 
@@ -233,5 +297,31 @@ test.describe('Edit Flight', () => {
         editModal.getByRole('textbox', { name: 'Notes' }),
       ).toHaveValue('Window');
     });
+  });
+
+  test('lists a flight stored with an impossible date and asks for a new one', async ({
+    page,
+  }) => {
+    const { user } = await usersFactory.create();
+    await login(page, user);
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      date: '2026-13-45',
+      fromId: from.id,
+      toId: to.id,
+    });
+
+    await page.goto('/flights');
+    await page
+      .locator(`#flight-list-row-${flight.id}`)
+      .getByRole('button', { name: 'Edit flight' })
+      .click();
+    const editModal = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Edit flight' });
+    await editModal.getByRole('button', { name: 'Save' }).click();
+    await expect(editModal.getByText('Select a departure date')).toBeVisible();
   });
 });

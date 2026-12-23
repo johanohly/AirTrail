@@ -468,9 +468,14 @@ export async function validateAndSaveShare(
         expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
         break;
       case 'custom':
-        if (shareData.expiresAt) {
-          expiresAt = new Date(shareData.expiresAt);
-        }
+        if (!shareData.customExpiresAt)
+          return {
+            success: false,
+            type: 'path',
+            path: 'expiresAt',
+            message: 'Select an expiry date',
+          };
+        expiresAt = shareData.customExpiresAt;
         break;
     }
   }

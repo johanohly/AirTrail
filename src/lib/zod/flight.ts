@@ -152,6 +152,8 @@ export const flightOptionalInformationSchema = z.object({
   departureGate: z.string().max(10).nullable().optional(),
   arrivalTerminal: z.string().max(10).nullable().optional(),
   arrivalGate: z.string().max(10).nullable().optional(),
+  departureRunway: z.string().max(10).nullable().optional(),
+  arrivalRunway: z.string().max(10).nullable().optional(),
 });
 
 export const flightCustomFieldsSchema = z.object({

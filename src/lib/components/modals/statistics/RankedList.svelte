@@ -60,7 +60,9 @@
       </BreakdownRow>
     {/if}
   </div>
-  {#if breakdown.entries.length > VISIBLE_ROWS}
+  <!-- Every list of two or more links to its full page, which can also rank
+       it by distance, even when the rows above already show every entry. -->
+  {#if breakdown.entries.length > 1}
     <ShowAllButton onclick={() => onOpen(chartKey)}>
       All {breakdown.entries.length}
       {CHART_NOUNS[chartKey][1]}

@@ -27,32 +27,38 @@
   const sections = [
     {
       label: 'Departure',
-      terminal: 'departureTerminal',
-      gate: 'departureGate',
-      termPlaceholder: 'e.g. 2E',
-      gatePlaceholder: 'e.g. A12',
+      fields: [
+        {
+          name: 'departureTerminal',
+          label: 'Terminal',
+          placeholder: 'e.g. 2E',
+        },
+        { name: 'departureGate', label: 'Gate', placeholder: 'e.g. A12' },
+        { name: 'departureRunway', label: 'Runway', placeholder: 'e.g. 34R' },
+      ],
     },
     {
       label: 'Arrival',
-      terminal: 'arrivalTerminal',
-      gate: 'arrivalGate',
-      termPlaceholder: 'e.g. 1',
-      gatePlaceholder: 'e.g. B7',
+      fields: [
+        { name: 'arrivalTerminal', label: 'Terminal', placeholder: 'e.g. 1' },
+        { name: 'arrivalGate', label: 'Gate', placeholder: 'e.g. B7' },
+        { name: 'arrivalRunway', label: 'Runway', placeholder: 'e.g. 16L' },
+      ],
     },
   ] as const;
 
-  const hasData = $derived(
-    !!$formData.departureTerminal ||
-      !!$formData.departureGate ||
-      !!$formData.arrivalTerminal ||
-      !!$formData.arrivalGate,
+  const fieldNames = sections.flatMap((section) =>
+    section.fields.map((field) => field.name),
   );
+
+  const hasData = $derived(fieldNames.some((name) => !!$formData[name]));
 </script>
 
 <Button
   size={$isSmallScreen ? 'sm' : 'icon-sm'}
   variant="outline"
   class={hasData ? 'border-primary text-primary' : ''}
+  aria-label="Airport Details"
   onclick={() => {
     formSnapshot = form.capture();
     open = true;
@@ -60,7 +66,7 @@
 >
   <ArrowUpRight size={20} />
   {#if $isSmallScreen}
-    Terminal & Gate
+    Airport Details
   {/if}
 </Button>
 
@@ -68,17 +74,14 @@
   bind:open
   dismissal="form"
   dirty={formSnapshot !== null &&
-    ($formData.departureTerminal !== formSnapshot.data.departureTerminal ||
-      $formData.departureGate !== formSnapshot.data.departureGate ||
-      $formData.arrivalTerminal !== formSnapshot.data.arrivalTerminal ||
-      $formData.arrivalGate !== formSnapshot.data.arrivalGate)}
+    fieldNames.some((name) => $formData[name] !== formSnapshot?.data[name])}
   onDiscard={() => {
     if (formSnapshot) form.restore(formSnapshot);
   }}
   class="max-w-md"
 >
   <ModalHeader class="pb-0">
-    <h2 class="text-lg font-medium">Terminal & Gate</h2>
+    <h2 class="text-lg font-medium">Airport Details</h2>
   </ModalHeader>
   <ModalBody>
     <div class="grid gap-3">
@@ -89,33 +92,22 @@
           >
             {section.label}
           </legend>
-          <div class="grid grid-cols-2 gap-2">
-            <Form.Field {form} name={section.terminal} class="flex flex-col">
-              <Form.Control>
-                {#snippet children({ props })}
-                  <Form.Label>Terminal</Form.Label>
-                  <Input
-                    bind:value={$formData[section.terminal]}
-                    placeholder={section.termPlaceholder}
-                    {...props}
-                  />
-                {/snippet}
-              </Form.Control>
-              <Form.FieldErrors />
-            </Form.Field>
-            <Form.Field {form} name={section.gate} class="flex flex-col">
-              <Form.Control>
-                {#snippet children({ props })}
-                  <Form.Label>Gate</Form.Label>
-                  <Input
-                    bind:value={$formData[section.gate]}
-                    placeholder={section.gatePlaceholder}
-                    {...props}
-                  />
-                {/snippet}
-              </Form.Control>
-              <Form.FieldErrors />
-            </Form.Field>
+          <div class="grid grid-cols-3 gap-2">
+            {#each section.fields as field (field.name)}
+              <Form.Field {form} name={field.name} class="flex flex-col">
+                <Form.Control>
+                  {#snippet children({ props })}
+                    <Form.Label>{field.label}</Form.Label>
+                    <Input
+                      bind:value={$formData[field.name]}
+                      placeholder={field.placeholder}
+                      {...props}
+                    />
+                  {/snippet}
+                </Form.Control>
+                <Form.FieldErrors />
+              </Form.Field>
+            {/each}
           </div>
         </fieldset>
       {/each}

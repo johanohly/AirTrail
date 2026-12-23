@@ -1,3 +1,4 @@
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 import { db } from '#lib/db/index.ts';
@@ -8,6 +9,7 @@ import {
 } from '#lib/server/trpc.ts';
 import { getAirport } from '#lib/server/utils/airport.ts';
 import { updateAirports } from '#lib/utils/data/airports/source.ts';
+import { pluralize, quantify } from '#lib/utils/string.ts';
 
 export const airportRouter = router({
   get: authedProcedure.input(z.number()).query(async ({ input }) => {
@@ -52,11 +54,37 @@ export const airportRouter = router({
   delete: permissionProcedure('data.airports.manage')
     .input(z.number())
     .mutation(async ({ input }) => {
-      const result = await db
-        .deleteFrom('airport')
-        .where('id', '=', input)
-        .execute();
-      return result.length > 0;
+      // A flight saved with this airport takes a key-share lock on its row, so
+      // locking the row first makes that save wait for the delete (and fail),
+      // or makes the delete wait until the flight is committed and counted.
+      return await db.transaction().execute(async (trx) => {
+        const airport = await trx
+          .selectFrom('airport')
+          .select('id')
+          .where('id', '=', input)
+          .where('custom', '=', true)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!airport) return false;
+
+        const { count } = await trx
+          .selectFrom('flight')
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where((eb) =>
+            eb.or([eb('fromId', '=', input), eb('toId', '=', input)]),
+          )
+          .executeTakeFirstOrThrow();
+        const flights = Number(count);
+        if (flights > 0) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: `This airport is used by ${quantify(flights, 'flight')}. Change ${pluralize(flights, 'its', 'their')} airport first.`,
+          });
+        }
+
+        await trx.deleteFrom('airport').where('id', '=', input).execute();
+        return true;
+      });
     }),
   updateFromSource: permissionProcedure('data.airports.manage').mutation(
     async () => {

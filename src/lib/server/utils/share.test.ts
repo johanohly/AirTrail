@@ -78,6 +78,8 @@ const flight = (): Flight => ({
   departureGate: null,
   arrivalTerminal: null,
   arrivalGate: null,
+  departureRunway: null,
+  arrivalRunway: null,
   flightNumber: 'SK123',
   aircraftReg: null,
   note: null,

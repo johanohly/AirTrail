@@ -871,6 +871,8 @@ components:
             - departureGate
             - arrivalTerminal
             - arrivalGate
+            - departureRunway
+            - arrivalRunway
             - departure
             - arrival
             - departureScheduled
@@ -1465,6 +1467,10 @@ components:
           type: [string, 'null']
         arrivalGate:
           type: [string, 'null']
+        departureRunway:
+          type: [string, 'null']
+        arrivalRunway:
+          type: [string, 'null']
         flightNumber:
           type: [string, 'null']
         aircraftReg:
@@ -1553,6 +1559,12 @@ components:
         arrivalGate:
           type: [string, 'null']
           maxLength: 500
+        departureRunway:
+          type: [string, 'null']
+          maxLength: 500
+        arrivalRunway:
+          type: [string, 'null']
+          maxLength: 500
         flightNumber:
           type: [string, 'null']
           maxLength: 500
@@ -1617,6 +1629,8 @@ components:
                   - departureGate
                   - arrivalTerminal
                   - arrivalGate
+                  - departureRunway
+                  - arrivalRunway
                   - departure
                   - arrival
                   - departureScheduled
@@ -1874,8 +1888,10 @@ components:
             custom. When omitted, a request with dateFrom or dateTo uses custom.
         dateFrom:
           type: [string, 'null']
+          format: date
         dateTo:
           type: [string, 'null']
+          format: date
         showFlightNumbers:
           type: boolean
         showAirlines:
