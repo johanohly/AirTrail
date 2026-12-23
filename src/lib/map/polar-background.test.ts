@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { polarSample } from './polar-background';
+import { offsetFromRossSea, polarSample } from './polar-background';
 
 const center = { x: 195, y: 399 };
 it('samples inside each edge with asymmetric dock padding', () => {
@@ -28,4 +28,12 @@ it('finds an exposed corner when the pole projects off screen', () => {
   expect(pixel?.x).toBeGreaterThan(0);
   expect(pixel?.y).toBeGreaterThan(0);
   expect(pixel!.x + pixel!.y).toBeCloseTo(94 + 2 * Math.SQRT2);
+});
+it('samples the ice beside the Ross Sea in every copy of the world', () => {
+  expect(offsetFromRossSea(10)).toBe(0);
+  expect(offsetFromRossSea(170)).toBe(0);
+  expect(offsetFromRossSea(-160)).toBe(-5);
+  expect(offsetFromRossSea(-145)).toBe(5);
+  expect(offsetFromRossSea(200)).toBe(-5);
+  expect(offsetFromRossSea(-505)).toBe(5);
 });
