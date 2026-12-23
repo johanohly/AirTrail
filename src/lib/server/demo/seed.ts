@@ -467,7 +467,12 @@ export const seedDemo = async () => {
   const clientId = `client_${randomUUID()}`;
   await db
     .insertInto('oauthClient')
-    .values({ id: clientId, name: 'Claude', tokenEndpointAuthMethod: 'none' })
+    .values({
+      id: clientId,
+      name: 'Claude',
+      tokenEndpointAuthMethod: 'none',
+      approved: true,
+    })
     .execute();
   await db
     .insertInto('oauthGrant')
