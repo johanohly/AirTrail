@@ -309,11 +309,18 @@
   let currentMapProjection = $state('unknown');
   const isGlobe = $derived(mapPreferences.projection === 'globe');
 
+  // Deck.finalize() leaves luma.gl's pixel ratio listener attached. Flat
+  // overlays own their canvas, but every globe overlay reuses MapLibre's.
+  let releaseFlatCanvas: (() => void) | undefined;
+  let releaseGlobeCanvas: (() => void) | undefined;
+
   onDestroy(() => {
     mapDetailsState.hoveredFlightTrackId = null;
     if (loaded && layer && map) {
       map.removeControl(layer);
     }
+    releaseFlatCanvas?.();
+    releaseGlobeCanvas?.();
   });
 
   $effect(() => {
@@ -801,6 +808,8 @@
 
     if (layer) {
       map.removeControl(layer);
+      releaseFlatCanvas?.();
+      releaseFlatCanvas = undefined;
     }
 
     const nextLayer = new MapLibreOverlay({
@@ -809,8 +818,18 @@
       onClick: handleMapClick,
       layers: buildLayers(),
       ...(isGlobe
-        ? {}
+        ? {
+            onDeviceInitialized: (device) => {
+              releaseGlobeCanvas = () => device.canvasContext?.destroy();
+            },
+          }
         : {
+            onDeviceInitialized: (device) => {
+              releaseFlatCanvas = () => {
+                device.canvasContext?.destroy();
+                device.loseDevice();
+              };
+            },
             useDevicePixels: getOverlayPixelRatio(
               map.getCanvas(),
               map.getContainer(),
