@@ -29,9 +29,10 @@ export const shareSchema = z
       )
       .min(1, 'Share URL is required')
       .max(50, 'Share URL must be 50 characters or less'),
+    /** The day picked in the date field. */
     expiresAt: z.string().optional(),
-    /** Where the day in `expiresAt` was picked. */
-    timeZone: z.string().default('UTC'),
+    /** The exact expiry for that day, worked out in the browser. */
+    customExpiresAt: z.date().optional(),
     expiryOption: z
       .enum(['never', '1day', '1week', '1month', '3months', 'custom'])
       .default('never'),

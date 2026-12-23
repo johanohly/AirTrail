@@ -5,6 +5,7 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import ShareFormFields from './ShareFormFields.svelte';
+  import { customExpiry } from './share-expiry';
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
@@ -17,7 +18,7 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { shareSchema } from '#lib/zod/share.ts';
   import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
-  import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
+  import { CalendarDate } from '@internationalized/date';
 
   interface Share {
     id: number;
@@ -54,7 +55,6 @@
           share.expiresAt.getDate(),
         ).toString()
       : '',
-    timeZone: getLocalTimeZone(),
     expiryOption: share.expiresAt ? ('custom' as const) : ('never' as const),
     showMap: share.showMap,
     showStats: share.showStats,
@@ -76,6 +76,13 @@
     {
       dataType: 'json',
       validators: zod(shareSchema),
+      onSubmit({ jsonData }) {
+        if ($formData.expiryOption === 'custom' && $formData.expiresAt)
+          jsonData({
+            ...$formData,
+            customExpiresAt: customExpiry($formData.expiresAt, share.expiresAt),
+          });
+      },
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
@@ -88,7 +95,7 @@
       },
     },
   );
-  const { enhance, submitting, tainted } = form;
+  const { form: formData, enhance, submitting, tainted } = form;
 </script>
 
 <TextTooltip content="Edit share">

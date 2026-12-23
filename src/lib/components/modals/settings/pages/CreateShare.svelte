@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { getLocalTimeZone } from '@internationalized/date';
   import { Plus } from '@o7/icon/lucide';
   import { toast } from 'svelte-sonner';
   import { defaults, type Infer, superForm } from 'sveltekit-superforms';
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import ShareFormFields from './ShareFormFields.svelte';
+  import { customExpiry } from './share-expiry';
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
@@ -21,13 +21,17 @@
   let open = $state(false);
 
   const form = superForm(
-    defaults<Infer<typeof shareSchema>>(
-      { timeZone: getLocalTimeZone() },
-      zod(shareSchema),
-    ),
+    defaults<Infer<typeof shareSchema>>(zod(shareSchema)),
     {
       dataType: 'json',
       validators: zod(shareSchema),
+      onSubmit({ jsonData }) {
+        if ($formData.expiryOption === 'custom' && $formData.expiresAt)
+          jsonData({
+            ...$formData,
+            customExpiresAt: customExpiry($formData.expiresAt, null),
+          });
+      },
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
@@ -40,7 +44,7 @@
       },
     },
   );
-  const { enhance, submitting, tainted } = form;
+  const { form: formData, enhance, submitting, tainted } = form;
 </script>
 
 <Button onclick={() => (open = true)} variant="outline">
