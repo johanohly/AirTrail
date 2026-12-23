@@ -154,13 +154,22 @@ const groupTrips = (legs: Leg[]) => {
     !connected ||
     start !== legs.length ||
     groups.length > 12 ||
-    groups.some((g) => g.length > 8)
+    groups.some(
+      (g) =>
+        g.length > 8 ||
+        (g.length > 2 && !g.slice(0, -1).some((leg) => leg.nights)),
+    )
   ) {
-    const months = Map.groupBy(legs, (l) => l.month);
+    const months: Leg[][] = [];
+    for (const leg of legs) {
+      const current = months.at(-1);
+      if (current && current[0]!.month === leg.month) current.push(leg);
+      else months.push([leg]);
+    }
     return {
       base: null,
       groupedByMonth: true,
-      trips: [...months.values()].map((legs) => ({
+      trips: months.map((legs) => ({
         legs,
         dest: null,
         via: [],
@@ -170,9 +179,8 @@ const groupTrips = (legs: Leg[]) => {
   }
   const trips = groups.map((legs) => {
     const away = legs.slice(0, -1);
-    const dest =
-      away.toSorted((a, b) => (b.nights ?? 0) - (a.nights ?? 0))[0]?.to ??
-      legs[0]!.to;
+    const stay = away.toSorted((a, b) => (b.nights ?? 0) - (a.nights ?? 0))[0];
+    const dest = (stay ?? legs[0]!).to;
     const via = new Map<number, Place>();
     for (const leg of away)
       if (leg.to && leg.to.id !== dest?.id) via.set(leg.to.id, leg.to);
@@ -180,9 +188,7 @@ const groupTrips = (legs: Leg[]) => {
       legs,
       dest,
       via: [...via.values()],
-      nights: dest
-        ? (away.find((l) => l.to?.id === dest.id)?.nights ?? null)
-        : null,
+      nights: stay?.nights ?? null,
     };
   });
   return { trips, base, groupedByMonth: false };
@@ -224,7 +230,7 @@ export const buildYear = (log: FlightData[], label: number): Year | null => {
   for (const leg of legs) {
     if (
       leg.nights &&
-      leg.to &&
+      leg.to?.country &&
       leg.to.country !== groups.base?.country &&
       !countries.has(leg.to.country)
     )

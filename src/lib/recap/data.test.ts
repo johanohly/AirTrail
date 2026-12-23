@@ -98,6 +98,28 @@ describe('yearly recap', () => {
     expect(y.trips[0]?.dest?.id).toBe(c.id);
   });
 
+  it('does not choose a destination for an untimed multi-stop route', () => {
+    const y = year([
+      flight(1),
+      flight(2, { from: b, to: c }),
+      flight(3, { from: c, to: a }),
+    ]);
+    expect(y.groupedByMonth).toBe(true);
+    expect(y.trips[0]?.dest).toBeNull();
+    expect(y.newCountries).toBe(0);
+  });
+
+  it('keeps the replay in order when the local month goes backwards', () => {
+    const west = { ...b, tz: 'Pacific/Honolulu' };
+    const y = year([
+      flight(1, { departure: '2025-02-28T04:00:00Z' }),
+      flight(2, { departure: '2025-02-28T14:00:00Z', to: west }),
+      flight(3, { from: west, to: c, departure: '2025-03-01T04:00:00Z' }),
+    ]);
+    expect(y.legs.map((l) => l.month)).toEqual([1, 2, 1]);
+    expect(y.trips.flatMap((t) => t.legs)).toEqual(y.legs);
+  });
+
   it.each([1, 2, 14, 55, 300])('keeps all %i flights in replay order', (n) => {
     const y = year(
       Array.from({ length: n }, (_, i) =>
