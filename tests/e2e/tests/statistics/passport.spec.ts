@@ -1,0 +1,175 @@
+import { airportsFactory } from '@test/factories/airports';
+import { flightsFactory } from '@test/factories/flights';
+import { usersFactory } from '@test/factories/users';
+import { JFK, LHR } from '@test/fixtures/airports';
+import { login } from '@test/helpers/auth';
+import { expect, test } from '@test/index';
+
+const passenger = async () => {
+  const { user } = await usersFactory.create();
+  const { airport: from } = await airportsFactory.getOrCreate(JFK);
+  const { airport: to } = await airportsFactory.getOrCreate(LHR);
+  for (const date of ['2024-06-10', '2024-08-21']) {
+    await flightsFactory.create({
+      userId: user.id,
+      date,
+      departure: `${date}T08:18:00Z`,
+      arrival: `${date}T15:18:00Z`,
+      fromId: from.id,
+      toId: to.id,
+      flightNumber: 'XY321',
+      note: 'Private note',
+      aircraftReg: 'G-ABCD',
+    });
+  }
+  await flightsFactory.create({
+    userId: user.id,
+    date: '2023-01-01',
+    datePrecision: 'year',
+    fromId: from.id,
+    toId: null,
+  });
+  return user;
+};
+
+test('opens a stamp, shares either page and returns focus to the cover', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024&book=stamps');
+  const stamp = page.getByRole('button', {
+    name: /JFK, return visit. Show flights/,
+  });
+  await stamp.click();
+  await expect(page.getByText('2 flights in 2024')).toBeVisible();
+  await expect(page.getByText('JFK → LHR')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Share page' }).click();
+  for (const [side, size, height] of [
+    ['Page 2', 'Post', 1350],
+    ['Page 3', 'Story', 1920],
+  ] as const) {
+    await page.getByRole('tab', { name: side }).click();
+    await page.getByRole('tab', { name: size }).click();
+    const image = page.locator('img[data-ready]');
+    await expect(image).toHaveJSProperty('naturalHeight', height);
+    await expect(image).toHaveJSProperty('naturalWidth', 1080);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save image' }).click();
+    expect((await download).suggestedFilename()).toBe(
+      `AirTrail-2024-${height === 1350 ? 'stamps' : 'countries'}-${size.toLowerCase()}.png`,
+    );
+  }
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sky', exact: true }).click();
+  await expect(page).toHaveURL(/book=sky/);
+  await page.keyboard.press('Home');
+  await expect(page).toHaveURL(/book=photo/);
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('button', { name: 'Open passport' }),
+  ).toBeFocused();
+  await expect(page).toHaveURL(/recap\?year=2024$/);
+});
+
+test('keeps the phone fold fixed, turns back at the left edge and restores scroll on Back', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/recap?year=2024');
+  const opener = page.getByRole('button', { name: 'Open your 2024 passport' });
+  await opener.scrollIntoViewIfNeeded();
+  const top = (await opener.boundingBox())!.y;
+  await opener.click();
+  const stage = page.locator('[data-book]');
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  const fold = async () => (await stage.boundingBox())!.x;
+  await expect.poll(fold).toBe(22);
+  const y = (await stage.boundingBox())!.y + 210;
+  await page.mouse.move(318, y);
+  await page.mouse.down();
+  await page.mouse.move(65, y, { steps: 10 });
+  await expect(stage).toHaveAttribute('data-busy', '');
+  expect(await fold()).toBe(22);
+  await page.mouse.up();
+  await expect(stage.locator('.stamp')).toHaveCount(2);
+  expect(await fold()).toBe(22);
+  await page.mouse.click(10, y);
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await page.goBack();
+  await expect(stage).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect((await opener.boundingBox())!.y).toBeCloseTo(top, 0);
+  await opener.click();
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await page.getByRole('button', { name: 'Countries', exact: true }).click();
+  await expect(page).toHaveURL(/book=countries/);
+  await page
+    .getByRole('button', { name: 'Close passport', exact: true })
+    .click();
+  await expect(opener).toBeFocused();
+});
+
+test('opens and swipes without WebGL, omits Sky and resets when changing year', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value: function (type: string, ...args: unknown[]) {
+        return type.startsWith('webgl')
+          ? null
+          : Reflect.apply(getContext, this, [type, ...args]);
+      },
+    });
+  });
+  await page.goto('/recap?year=2023&book=photo');
+  const stage = page.locator('[data-book]');
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await expect(stage.getByRole('button', { name: 'Sky' })).toHaveCount(0);
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 10, box.y + 180);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 180, { steps: 6 });
+  await page.mouse.up();
+  await expect(stage.locator('.stamp')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Year, 2023' }).click();
+  await page.getByRole('option', { name: '2024' }).click();
+  await expect(stage).toHaveAttribute('data-turned', '0');
+  await expect(
+    page.getByRole('button', { name: 'Open passport' }),
+  ).toBeVisible();
+});
+
+test('keeps the tab on its sheet when hovering, turning and returning', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024');
+  const stage = page.locator('[data-book]');
+  await page.getByRole('button', { name: 'Open passport' }).click();
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await stage.locator('.page.left canvas').waitFor();
+  await stage.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const tab = stage.getByRole('button', { name: 'Stamps' });
+  await expect(tab).toHaveCSS('opacity', '1');
+  const left = async () => (await tab.boundingBox())!.x;
+  await tab.hover();
+  const x = await left();
+  const box = (await stage.boundingBox())!;
+  expect(x).toBeGreaterThan(box.x + box.width - 4);
+  await page.mouse.move(box.x + box.width - 8, box.y + 215);
+  await expect(tab).toHaveCSS('opacity', '0');
+  expect(await left()).toBeGreaterThan(box.x + box.width - 4);
+  await page.mouse.move(box.x + box.width / 2, box.y + 215);
+  await expect(tab).toHaveCSS('opacity', '1');
+  await tab.click();
+  await expect(stage.locator('.stamp')).toHaveCount(2);
+  expect(await left()).toBeLessThan(box.x);
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab).toHaveCSS('opacity', '1');
+  expect(await left()).toBeGreaterThan(box.x + box.width - 4);
+});
