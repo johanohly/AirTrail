@@ -58,6 +58,7 @@
   size={$isSmallScreen ? 'sm' : 'icon-sm'}
   variant="outline"
   class={hasData ? 'border-primary text-primary' : ''}
+  aria-label="Airport Details"
   onclick={() => {
     formSnapshot = form.capture();
     open = true;
