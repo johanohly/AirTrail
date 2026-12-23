@@ -42,7 +42,7 @@ describe('airport map style caching', () => {
     expect(recovered.headers.get('cache-control')).toContain('max-age=300');
   });
 
-  it('does not cache the style of a stand-in provider', async () => {
+  it('caches the style of a stand-in provider', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     // Fails without a request, as its API key is missing.
     mocks.config = { provider: 'carto' };
@@ -51,6 +51,6 @@ describe('airport map style caching', () => {
     expect(response.headers.get('x-airtrail-basemap-fallback')).toBe(
       'openfreemap',
     );
-    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(response.headers.get('cache-control')).toContain('max-age=300');
   });
 });

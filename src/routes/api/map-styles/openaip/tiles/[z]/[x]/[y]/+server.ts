@@ -55,7 +55,7 @@ export const GET: RequestHandler = async ({ locals, params, fetch }) => {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: {
-        // A missing tile stays missing, but other errors pass.
+        // A missing tile stays missing, but other errors are usually brief.
         'cache-control':
           upstream.status === 404 ? PRIVATE_CACHE_CONTROL : 'private, no-store',
         vary: AUTH_VARY,
