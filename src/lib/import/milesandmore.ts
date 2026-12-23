@@ -345,6 +345,8 @@ type Segment = {
   date: string;
   origin: string;
   destination: string;
+  /** Every airport of a trip with stops, whose flights are imported together. */
+  route?: string[];
   airline: string;
   flightNumber: string;
   seatClass: FlightPassenger['seatClass'];
@@ -428,6 +430,7 @@ const splitConnection = ({
     date: first,
     origin: route[i]!,
     destination: route[i + 1]!,
+    route,
     airline: carriers.length === legs ? carriers[i]! : only,
     flightNumber: '',
     seatClass,
@@ -558,22 +561,20 @@ const toInstant = (
  * after the first as if it left just in time for the arrival. Dates are read in
  * the stop's own time zone, where the trip can cross midnight even if it starts
  * and ends on one date, and the other way around. If it does, the date is a
- * guess, which the note says. Null when the trip arrives before it departs.
+ * guess, which the note says.
  */
 const completeConnection = (
   { legs, arrivalDate }: Connection,
   airports: Map<string, Airport | null>,
-): Segment[] | null => {
+): Segment[] => {
   const first = legs[0]!;
   const last = legs.at(-1)!;
   const guessed = (leg: Segment) => `${leg.note}, estimated date`;
   const route = [first.origin, ...legs.map((leg) => leg.destination)].map(
     (code) => airports.get(code),
   );
-  // Mapping the missing airport in the import step runs this again.
-  if (!route.every((airport) => airport != null)) {
-    return legs.map((leg, i) => (i ? { ...leg, note: guessed(leg) } : leg));
-  }
+  // The import holds the trip back until its airports are mapped.
+  if (!route.every((airport) => airport != null)) return legs;
 
   const start = parseLocalISO(
     first.departure ?? `${first.date}T00:00`,
@@ -583,7 +584,18 @@ const completeConnection = (
     last.arrival ?? `${arrivalDate}T23:59:59`,
     route.at(-1)!.tz,
   ).getTime();
-  if (end <= start) return null;
+  // The same as for a trip without stops below: only the dates are kept.
+  if (end <= start) {
+    console.warn(
+      `Lufthansa import: arrival before departure on ${first.date}, dropping exact times`,
+    );
+    return legs.map((leg) => ({
+      ...leg,
+      departure: null,
+      arrival: null,
+      note: leg === first ? leg.note : guessed(leg),
+    }));
+  }
 
   let leaves = end;
   return legs
@@ -627,17 +639,9 @@ export const processMilesAndMoreFile = async (
     trips.flatMap((trip) => ('legs' in trip ? trip.legs : [trip])),
     options,
   );
-  let skippedConnections = 0;
-  const segments = trips.flatMap((trip) => {
-    if (!('legs' in trip)) return [trip];
-    const legs = completeConnection(trip, resolved.airports);
-    if (legs) return legs;
-    console.warn(
-      'Lufthansa import: skipping trip with arrival before departure',
-    );
-    skippedConnections++;
-    return [];
-  });
+  const segments = trips.flatMap((trip) =>
+    'legs' in trip ? completeConnection(trip, resolved.airports) : [trip],
+  );
 
   const flights: CreateFlight[] = [];
   const unknownAirports: Record<string, number[]> = {};
@@ -671,13 +675,10 @@ export const processMilesAndMoreFile = async (
 
     const flightIndex = flights.length;
 
-    if (!from) {
-      unknownAirports[segment.origin] ??= [];
-      unknownAirports[segment.origin]!.push(flightIndex);
-    }
-    if (!to) {
-      unknownAirports[segment.destination] ??= [];
-      unknownAirports[segment.destination]!.push(flightIndex);
+    for (const code of segment.route ?? [segment.origin, segment.destination]) {
+      if (resolved.airports.get(code)) continue;
+      unknownAirports[code] ??= [];
+      unknownAirports[code].push(flightIndex);
     }
     if (!airline && segment.airline) {
       unknownAirlines[segment.airline] ??= [];
@@ -732,6 +733,6 @@ export const processMilesAndMoreFile = async (
       aircraft: unknownAircraft,
     },
     exportedUsers: [],
-    skippedRows: skippedRows + skippedConnections,
+    skippedRows,
   };
 };

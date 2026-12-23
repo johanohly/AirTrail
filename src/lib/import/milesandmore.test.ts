@@ -589,17 +589,28 @@ describe('processMilesAndMoreFile', () => {
       ]);
     });
 
-    it('leaves dates and durations open until an unknown airport is mapped', async () => {
+    it('holds every flight back until an unknown airport is mapped', async () => {
       const known = getAirportByIata.getMockImplementation()!;
       getAirportByIata.mockImplementation(async (iata: string) =>
         iata === 'FRA' ? null : known(iata),
       );
-      const flights = await importTrip(connection());
-      expect(flights.map((f) => [f.date, f.duration])).toEqual([
-        ['2026-11-19', null],
-        ['2026-11-19', null],
+      const { unknowns } = await processMilesAndMoreFile(
+        tripsFile([connection(['FRA', 'MUC'])]),
+        defaultOptions,
+      );
+      expect(unknowns.airports).toEqual({ FRA: [0, 1, 2] });
+    });
+
+    it('drops the times of a trip that arrives before it departs', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const flights = await importTrip(
+        connection(['FRA'], {}, stop('AMS', '18:00')),
+      );
+      expect(flights).toMatchObject([
+        { date: '2026-11-19', departure: null, arrival: null },
+        { date: '2026-11-19', departure: null, arrival: null },
       ]);
-      expect(flights[1]?.note).toContain('estimated date');
+      warn.mockRestore();
     });
 
     it.each([
@@ -752,7 +763,6 @@ describe('processMilesAndMoreFile', () => {
         connection(['FRA'], {
           currentSegmentStatuses: ['CONFIRMED', 'CANCELLED'],
         }),
-        connection(['FRA'], {}, stop('AMS', '18:00')),
         connection(['FRA'], {}, stop('AMS', '25:00')),
       ];
       const result = await processMilesAndMoreFile(
