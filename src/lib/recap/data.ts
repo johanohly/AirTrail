@@ -94,7 +94,8 @@ export const yearsIn = (log: FlightData[]) =>
 const stay = (flight: FlightData, next?: FlightData) => {
   if (
     !flight.to ||
-    flight.to.id !== next?.from?.id ||
+    !next ||
+    flight.to.id !== next.from?.id ||
     !flight.arrival ||
     !next.departure ||
     +next.departure - +flight.arrival < 86_400_000

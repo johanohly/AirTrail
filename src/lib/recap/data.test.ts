@@ -143,8 +143,16 @@ describe('yearly recap', () => {
         flightNumber: secret,
         manualDistance: 1852,
         passengers: [
-          { userId: 'me', user: { displayName: secret } },
-        ] as Flight['passengers'],
+          {
+            ...flight(731).passengers[0]!,
+            user: {
+              id: 'me',
+              username: secret,
+              displayName: secret,
+              avatarHash: null,
+            },
+          },
+        ],
       }),
     ]);
     const image = shareData(y, { distanceUnit: 'nm' });
