@@ -384,12 +384,17 @@ const toIsoDate = (localDate: string) => {
   return `${year}-${month}-${day}`;
 };
 
+const seatClassOf = (meta: z.infer<typeof PastTrip>['meta']) =>
+  (meta.classLabel && CABIN_LABELS[meta.classLabel.toUpperCase()]) ||
+  mapCompartmentClass(meta.marketingBookingClass);
+
 const localTime = (stop: z.infer<typeof PastTripStop>) =>
   stop.localTime ? `${toIsoDate(stop.localDate)}T${stop.localTime}` : null;
 
 /*
- * A trip with stops has no flight numbers, and only its first departure and
- * last arrival have a time. The rest stays empty.
+ * A trip with stops has no flight numbers, only its first departure and last
+ * arrival have a time, and its class is for the trip as a whole. The dates and
+ * durations of its flights are filled in once their airports are known.
  */
 const splitConnection = ({
   departure,
@@ -418,19 +423,26 @@ const splitConnection = ({
     .map((c) => c.trim().toUpperCase())
     .map((code) => (/^[A-Z0-9]{2}$/.test(code) ? code : ''));
   const only = new Set(carriers).size === 1 ? carriers[0]! : '';
+  const seatClass = seatClassOf(meta);
   return Array.from({ length: legs }, (_, i) => ({
     date: first,
     origin: route[i]!,
     destination: route[i + 1]!,
     airline: carriers.length === legs ? carriers[i]! : only,
     flightNumber: '',
-    seatClass: null,
+    seatClass,
     aircraftCode: null,
     duration: null,
     departure: i === 0 ? localTime(departure) : null,
     arrival: i === legs - 1 ? localTime(arrival) : null,
     localTimes: true,
-    note: `Lufthansa: ${meta.bookingCode ? `PNR ${meta.bookingCode}, ` : ''}flight ${i + 1} of ${legs}, ${route.join(' - ')}`,
+    note: `Lufthansa: ${[
+      meta.bookingCode && `PNR ${meta.bookingCode}`,
+      `flight ${i + 1} of ${legs} on ${route.join('-')}`,
+      seatClass && 'seat class of the whole trip',
+    ]
+      .filter(Boolean)
+      .join(', ')}`,
   }));
 };
 
@@ -467,12 +479,7 @@ const parsePastTrips = (rawTrips: unknown[]) => {
       skip('it was cancelled');
       continue;
     }
-    const stops = meta.airportCodes ?? [];
-    if (
-      meta.directFlight === false ||
-      (meta.numberOfStops ?? 0) > 0 ||
-      stops.length
-    ) {
+    if ((meta.numberOfStops ?? 0) > 0 || meta.airportCodes?.length) {
       const connection = splitConnection(result.data);
       if (connection) {
         trips.push({
@@ -503,9 +510,7 @@ const parsePastTrips = (rawTrips: unknown[]) => {
       destination: arrival.airportCode,
       airline,
       flightNumber,
-      seatClass:
-        (meta.classLabel && CABIN_LABELS[meta.classLabel.toUpperCase()]) ||
-        mapCompartmentClass(meta.marketingBookingClass),
+      seatClass: seatClassOf(meta),
       aircraftCode: null,
       duration:
         meta.tripDurationInMin != null ? meta.tripDurationInMin * 60 : null,
@@ -549,60 +554,57 @@ const toInstant = (
 };
 
 /*
- * The two endpoint dates can differ even when the entire trip falls on
- * one day at a stop, or agree when it crosses midnight there. Compare
- * instants in each stop's zone. Never save estimated times as observations.
+ * Estimates each flight's duration from its distance, and from those the date
+ * each stop is left on: the time not spent flying is split evenly over the
+ * stops. Dates are read in the stop's own time zone, where the trip can cross
+ * midnight even if it starts and ends on one date, and the other way around.
+ * If it does, the date is a guess, which the note says. False when the trip
+ * arrives before it departs.
  */
-const assignConnectionDates = (
+const estimateConnection = (
   { legs, arrivalDate }: Connection,
   airports: Map<string, Airport | null>,
 ) => {
-  const first = legs[0]!;
-  const last = legs.at(-1)!;
-  const origin = airports.get(first.origin);
-  const destination = airports.get(last.destination);
-  const start =
-    origin &&
-    parseLocalISO(
-      first.departure ?? `${first.date}T00:00`,
-      origin.tz,
-    ).getTime();
-  const end =
-    destination &&
-    parseLocalISO(
-      last.arrival ?? `${arrivalDate}T23:59:59`,
-      destination.tz,
-    ).getTime();
-  if (start != null && end != null && end <= start) return false;
+  const stops = legs.map((leg) => airports.get(leg.origin));
+  const destination = airports.get(legs.at(-1)!.destination);
+  const known = [...stops, destination].filter((airport) => airport != null);
+  const guessDate = (leg: Segment) => {
+    leg.note += ', estimated date';
+  };
+  // Mapping the missing airport in the import step runs this again.
+  if (known.length <= legs.length) {
+    legs.slice(1).forEach(guessDate);
+    return true;
+  }
 
-  const durations = legs.map((leg) => {
-    const from = airports.get(leg.origin);
-    const to = airports.get(leg.destination);
-    if (!from || !to) return 0;
-    return estimateFlightDuration(distanceBetween(from, to) / 1000) * 1000;
-  });
-  const total = durations.reduce((sum, duration) => sum + duration, 0);
+  const start = parseLocalISO(
+    legs[0]!.departure ?? `${legs[0]!.date}T00:00`,
+    known[0]!.tz,
+  ).getTime();
+  const end = parseLocalISO(
+    legs.at(-1)!.arrival ?? `${arrivalDate}T23:59:59`,
+    known.at(-1)!.tz,
+  ).getTime();
+  if (end <= start) return false;
 
-  // Split spare time evenly across stops. Scale down overlong estimates
-  // so even a short trip stays inside the recorded interval.
-  const span = start != null && end != null ? end - start : 0;
-  const layover = Math.max(0, span - total) / (legs.length - 1);
-  const scale = total ? Math.min(1, span / total) : 0;
-  let elapsed = 0;
-  for (const [i, duration] of durations.entries()) {
-    elapsed += duration;
-    const next = legs[i + 1];
-    if (!next) break;
-    const stop = airports.get(next.origin);
-    if (stop && start != null && end != null) {
+  let flying = 0;
+  for (const [i, leg] of legs.entries()) {
+    leg.duration = estimateFlightDuration(
+      distanceBetween(known[i]!, known[i + 1]!) / 1000,
+    );
+    flying += leg.duration * 1000;
+  }
+  const layover = Math.max(0, end - start - flying) / (legs.length - 1);
+
+  let leaves = start;
+  for (const [i, leg] of legs.entries()) {
+    if (i > 0) {
       const day = (time: number) =>
-        format(time, 'yyyy-MM-dd', { in: tz(stop.tz) });
-      next.date = day(
-        Math.min(end - 1, start + elapsed * scale + (i + 1) * layover),
-      );
-      if (day(start) === day(end - 1)) continue;
+        format(time, 'yyyy-MM-dd', { in: tz(known[i]!.tz) });
+      leaves += legs[i - 1]!.duration! * 1000 + layover;
+      leg.date = day(Math.min(leaves, end - 1));
+      if (day(start) !== day(end - 1)) guessDate(leg);
     }
-    next.note += ', estimated departure date';
   }
   return true;
 };
@@ -631,7 +633,7 @@ export const processMilesAndMoreFile = async (
   let skippedConnections = 0;
   const segments = trips.flatMap((trip) => {
     if (!('legs' in trip)) return [trip];
-    if (assignConnectionDates(trip, resolved.airports)) return trip.legs;
+    if (estimateConnection(trip, resolved.airports)) return trip.legs;
     console.warn(
       'Lufthansa import: skipping trip with arrival before departure',
     );

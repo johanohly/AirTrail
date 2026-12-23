@@ -455,6 +455,9 @@ describe('processMilesAndMoreFile', () => {
         VIE: 'Europe/Vienna',
         NRT: 'Asia/Tokyo',
         HNL: 'Pacific/Honolulu',
+        HAM: 'Europe/Berlin',
+        SIN: 'Asia/Singapore',
+        SFO: 'America/Los_Angeles',
         LAX: 'America/Los_Angeles',
         SYD: 'Australia/Sydney',
       };
@@ -466,6 +469,9 @@ describe('processMilesAndMoreFile', () => {
         VIE: [48, 16],
         NRT: [36, 140],
         HNL: [21, -158],
+        HAM: [54, 10],
+        SIN: [1, 104],
+        SFO: [38, -122],
         LAX: [34, -118],
         SYD: [-34, 151],
       };
@@ -561,8 +567,39 @@ describe('processMilesAndMoreFile', () => {
       ]);
       for (const flight of flights) {
         expect(flight.note).not.toContain('estimated');
-        expect(flight.duration).toBeNull();
+        expect(flight.passengers[0]?.seatClass).toBeNull();
       }
+    });
+
+    it('gives each flight the class of the trip and a duration from its distance', async () => {
+      const flights = await importTrip(
+        connection(['FRA'], { classLabel: 'BUSINESS', bookingCode: 'ABC123' }),
+      );
+      expect(flights.map((f) => f.passengers[0]?.seatClass)).toEqual([
+        'business',
+        'business',
+      ]);
+      expect(flights.map((f) => f.note)).toEqual([
+        'Lufthansa: PNR ABC123, flight 1 of 2 on AMS-FRA-VIE, seat class of the whole trip',
+        'Lufthansa: PNR ABC123, flight 2 of 2 on AMS-FRA-VIE, seat class of the whole trip',
+      ]);
+      // 305 and 625 km, at 805 km/h plus half an hour.
+      expect(flights.map((f) => Math.round(f.duration! / 60))).toEqual([
+        53, 77,
+      ]);
+    });
+
+    it('leaves dates and durations open until an unknown airport is mapped', async () => {
+      const known = getAirportByIata.getMockImplementation()!;
+      getAirportByIata.mockImplementation(async (iata: string) =>
+        iata === 'FRA' ? null : known(iata),
+      );
+      const flights = await importTrip(connection());
+      expect(flights.map((f) => [f.date, f.duration])).toEqual([
+        ['2026-11-19', null],
+        ['2026-11-19', null],
+      ]);
+      expect(flights[1]?.note).toContain('estimated date');
     });
 
     it.each([
@@ -625,6 +662,30 @@ describe('processMilesAndMoreFile', () => {
         uncertain: false,
       },
       {
+        name: 'an evening long-haul after a short hop',
+        from: stop('HAM', '19:05'),
+        via: 'FRA',
+        to: stop('SIN', '17:20', '20.11.2026'),
+        date: '2026-11-19',
+        uncertain: true,
+      },
+      {
+        name: 'a short hop after an overnight long-haul',
+        from: stop('SFO', '14:40'),
+        via: 'FRA',
+        to: stop('CPH', '12:30', '20.11.2026'),
+        date: '2026-11-20',
+        uncertain: true,
+      },
+      {
+        name: 'a stopover of several days',
+        from: stop('AMS', '09:20'),
+        via: 'FRA',
+        to: stop('VIE', '14:10', '22.11.2026'),
+        date: '2026-11-22',
+        uncertain: true,
+      },
+      {
         name: 'arrival exactly at midnight',
         from: stop('AMS', '19:00'),
         via: 'FRA',
@@ -671,7 +732,7 @@ describe('processMilesAndMoreFile', () => {
         departure: null,
         arrival: null,
         airline: null,
-        note: expect.stringContaining('estimated departure date'),
+        note: expect.stringContaining('estimated date'),
       });
     });
 
