@@ -23,6 +23,7 @@
   import FlightsOnboarding from '#lib/components/onboarding/FlightsOnboarding.svelte';
   import { createFlightNavigator } from '#lib/flight-navigation.ts';
   import { matchesTimeView } from '#lib/flight-time-view.ts';
+  import { readFlightLink, stripFlightLink } from '#lib/flight-link.ts';
   import { includeFocusedFlightInList } from '#lib/flight-visibility.ts';
   import { waitForModalHistoryIdle } from '#lib/components/ui/modal/modal-history.ts';
   import {
@@ -276,6 +277,24 @@
     };
     window.addEventListener('popstate', onPopstate);
     return () => window.removeEventListener('popstate', onPopstate);
+  });
+
+  // A link to one flight opens its details once the flights have loaded. A
+  // flight the user can't see reads the same as one that doesn't exist.
+  let linkedFlightId = $state(readFlightLink());
+  $effect(() => {
+    const flightId = linkedFlightId;
+    if (flightId === null || $rawFlights.isLoading) return;
+    linkedFlightId = null;
+    stripFlightLink();
+    if (!flights.some((flight) => flight.id === flightId)) {
+      toast.error('Flight not found');
+      return;
+    }
+    void navigateFlights({
+      destination: 'map',
+      focus: { type: 'flight', flightId },
+    });
   });
 
   const openStatisticsFlight = (flightId: number) => {
