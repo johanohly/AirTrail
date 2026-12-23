@@ -24,6 +24,7 @@ import {
   toFlightTrackInput,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
+import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
 import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
 import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
@@ -37,6 +38,7 @@ type SharedPassenger = Pick<
 
 // Use complete objects instead of individual field properties
 interface SanitizedFlight {
+  id: number;
   from: Airport;
   to: Airport;
   duration: number | null;
@@ -367,6 +369,22 @@ async function getFilteredFlightsForShare(share: PublicShare) {
   return flights;
 }
 
+/** What a share may order on, so its numbers can't give away hidden times. */
+const withoutHiddenTimes = (flight: Flight, share: PublicShare): Flight => ({
+  ...flight,
+  ...(!share.showDates && { date: '' }),
+  ...(!sharesTimes(share) && {
+    departure: null,
+    arrival: null,
+    departureScheduled: null,
+    arrivalScheduled: null,
+    takeoffScheduled: null,
+    takeoffActual: null,
+    landingScheduled: null,
+    landingActual: null,
+  }),
+});
+
 /**
  * Sanitize flight data based on privacy settings
  * Sends complete objects to frontend instead of individual field properties
@@ -376,7 +394,14 @@ export function sanitizeFlightData(
   share: PublicShare,
   tracksByFlight = new Map<number, FlightTrackInput>(),
 ) {
-  const visible = flights.map((flight) => {
+  // Database ids would tell visitors how many flights the instance has, and sort
+  // keys are derived from them, so a share numbers its flights from the oldest.
+  // Numbering in the app's own order keeps ties where the owner put them.
+  const oldestFirst = orderNewestFirst(flights, (flight) =>
+    withoutHiddenTimes(flight, share),
+  ).reverse();
+
+  return oldestFirst.map((flight, index) => {
     const userPassengers = flight.passengers
       .filter((passenger) => passenger.userId === share.userId)
       .map((passenger): SharedPassenger => ({
@@ -389,6 +414,7 @@ export function sanitizeFlightData(
       }));
 
     const sanitized: SanitizedFlight = {
+      id: index + 1,
       from: flight.from!, // Always include complete from airport
       to: flight.to!, // Always include complete to airport
       duration: flight.duration,
@@ -432,16 +458,6 @@ export function sanitizeFlightData(
     if (track) sanitized.track = track;
     return sanitized;
   });
-
-  // Even a tie on date and route must not fall back to insertion order.
-  // Manual sort keys are derived from database ids too.
-  return visible
-    .map((flight) => ({
-      flight,
-      key: JSON.stringify([flight.date, flight.departure, flight]),
-    }))
-    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
-    .map(({ flight }, index) => ({ ...flight, id: index + 1 }));
 }
 
 /**
