@@ -18,6 +18,10 @@ const ORDER_COLUMNS = [
   'takeoffActual',
   'departureScheduled',
   'takeoffScheduled',
+  'arrival',
+  'landingActual',
+  'arrivalScheduled',
+  'landingScheduled',
 ] as const;
 
 const DATE_PREFIX_LENGTH = { day: 10, month: 7, year: 4 } as const;

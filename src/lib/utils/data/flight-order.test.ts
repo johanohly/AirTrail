@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hasDepartureTime,
   listMoveOptions,
+  moveBucket,
   orderNewestFirst,
   planMove,
 } from './flight-order';
@@ -86,6 +87,58 @@ describe('orderNewestFirst', () => {
     });
 
     expect(ids([fromLondon, early, fromChicago])).toEqual([2, 1, 3]);
+  });
+
+  describe('with only an arrival', () => {
+    const onDay = (
+      id: number,
+      overrides: Partial<Flight>,
+      date = '2025-04-15',
+    ) => flight(id, date, { datePrecision: 'day', to: LHR, ...overrides });
+
+    it('places a connection after the flight before it', () => {
+      const second = onDay(1, { arrival: '2025-04-15T12:10:00.000Z' });
+      const first = onDay(2, { departure: '2025-04-15T07:20:00.000Z' });
+      const evening = onDay(3, { departure: '2025-04-15T18:00:00.000Z' });
+      const untimed = onDay(4, {});
+
+      expect(ids([untimed, second, evening, first])).toEqual([3, 1, 2, 4]);
+    });
+
+    it('uses a scheduled arrival too', () => {
+      const second = onDay(1, { arrivalScheduled: '2025-04-15T12:10:00.000Z' });
+      const first = onDay(2, { departure: '2025-04-15T07:20:00.000Z' });
+
+      expect(ids([first, second])).toEqual([1, 2]);
+    });
+
+    it('keeps an overnight flight on the day it left', () => {
+      const overnight = onDay(1, { arrival: '2025-04-16T09:00:00.000Z' });
+      const evening = onDay(2, { departure: '2025-04-15T18:00:00.000Z' });
+      const nextMorning = onDay(
+        3,
+        { departure: '2025-04-16T06:00:00.000Z' },
+        '2025-04-16',
+      );
+
+      expect(ids([overnight, evening, nextMorning])).toEqual([3, 1, 2]);
+    });
+
+    it('ignores the arrival of a flight known only to the month', () => {
+      const july = flight(1, '1998-07-01', {
+        arrivalScheduled: '1998-07-20T10:00:00.000Z',
+      });
+
+      expect(ids([july, flight(2, '1998-07-01')])).toEqual([2, 1]);
+      expect(moveBucket(july)).toBe('1998-07-01|month');
+    });
+
+    it('leaves out a manual move, which could not change its place', () => {
+      const arrival = { arrival: '2025-04-15T12:10:00.000Z' };
+      const ordered = [onDay(3, arrival), onDay(2, {}), onDay(1, {})];
+
+      expect([...listMoveOptions(ordered).keys()]).toEqual([2, 1]);
+    });
   });
 });
 
