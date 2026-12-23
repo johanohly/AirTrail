@@ -1,0 +1,79 @@
+import type { Year } from './data';
+import type { Place } from '#lib/recap/data.ts';
+import { convertDistance } from '#lib/utils/preferences/index.ts';
+import type { Preferences } from '#lib/zod/user.ts';
+
+export const COLS = 44;
+const LINES = 3;
+const STEPS = [50, 100, 250, 500, 1000, 2000, 5000];
+
+export type Run = { text: string; kind: 'code' | 'new' | 'fly' | 'pad' };
+
+const write = (
+  year: Year,
+  prefs: Pick<Preferences, 'distanceUnit'>,
+  step: number,
+) => {
+  const fresh = new Set(year.fresh.map((s) => s.id));
+  const lines: Run[][] = [[]];
+  let used = 0;
+  let count = 0;
+  const put = (text: string, kind: Run['kind']) => {
+    if (used === COLS) {
+      lines.push([]);
+      used = 0;
+    }
+    lines.at(-1)!.push({ text, kind });
+    used += text.length;
+  };
+  const pad = () => {
+    if (used < COLS) put('>'.repeat(COLS - used), 'pad');
+  };
+  const code = (place: Place | null) => {
+    const text = place?.code.slice(0, 8) || '???';
+    if (COLS - used < text.length) pad();
+    put(text, place && fresh.delete(place.id) ? 'new' : 'code');
+  };
+  for (const leg of year.legs) {
+    const row = lines.length;
+    const runs = lines.at(-1)!.length;
+    const before = used;
+    if (!count || !leg.from || leg.from.id !== year.legs[count - 1]!.to?.id) {
+      if (count) put('/', 'pad');
+      code(leg.from);
+    }
+    if (leg.km === null) put('·', 'fly');
+    else {
+      let arrows = Math.max(
+        1,
+        Math.round(convertDistance(leg.km, prefs) / step),
+      );
+      while (arrows > 0 && lines.length <= LINES) {
+        const n = Math.min(arrows, COLS - used || COLS);
+        put('>'.repeat(n), 'fly');
+        arrows -= n;
+      }
+    }
+    code(leg.to);
+    if (lines.length > LINES) {
+      lines.length = row;
+      lines.at(-1)!.length = runs;
+      used = before;
+      break;
+    }
+    count++;
+  }
+  pad();
+  return { step, lines, count };
+};
+
+export const yearCode = (
+  year: Year,
+  prefs: Pick<Preferences, 'distanceUnit'>,
+) => {
+  for (const step of STEPS) {
+    const code = write(year, prefs, step);
+    if (code.count === year.legs.length || step === STEPS.at(-1)) return code;
+  }
+  throw new Error('No passport distance scale');
+};

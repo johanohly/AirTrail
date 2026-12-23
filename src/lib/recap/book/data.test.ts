@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildYear } from '#lib/recap/data.ts';
+import { COLS, yearCode } from './code';
+import { passportYear } from './data';
+import { hasSky, planBook } from './plan';
+import type { Airport, Flight } from '#lib/db/types.ts';
+import { prepareFlightData } from '#lib/utils/data/data.ts';
+
+const place = (id: number, icao: string, lon: number) =>
+  ({
+    id,
+    icao,
+    iata: null,
+    lat: -35,
+    lon,
+    country: 'NZ',
+    name: 'A very long airport name '.repeat(8),
+    tz: 'Pacific/Auckland',
+  }) as Airport;
+const from = place(1, 'NZAA', 174);
+const to = place(2, 'NFNA', -178);
+const flight = (id: number, fields: Partial<Flight> = {}) =>
+  ({
+    id,
+    from,
+    to,
+    date: '2025-03-15',
+    datePrecision: 'day',
+    departure: '2025-03-15T09:18:00Z',
+    arrival: '2025-03-15T12:53:00Z',
+    flightNumber: 'PRIVATE-42',
+    aircraftReg: 'PRIVATE-REG',
+    note: 'PRIVATE-NOTE',
+    passengers: [{ guestName: 'PRIVATE-NAME' }],
+    ...fields,
+  }) as Flight;
+const project = (flights: Flight[]) =>
+  passportYear(buildYear(prepareFlightData(flights), 2025)!);
+
+describe('passport artwork', () => {
+  it('passes only airport details, month, distance and sampled sunlight to every page', () => {
+    const year = project([flight(90000), flight(90001)]);
+    expect(hasSky(year)).toBe(true);
+    const payload = JSON.stringify([
+      year,
+      planBook(year, false),
+      planBook(year, true),
+    ]);
+    expect(payload).not.toMatch(
+      /PRIVATE|9000[01]|2025-03-15|09:18|12:53|departure|arrival|raw|dayOfYear|track|passenger|aircraft|datePrecision|note/,
+    );
+    expect(Object.keys(year.legs[0]!).sort()).toEqual([
+      'from',
+      'i',
+      'km',
+      'month',
+      'sky',
+      'to',
+    ]);
+    expect(year.legs[0]!.sky?.elevations).toHaveLength(21);
+    expect(year.stops.map((s) => s.code)).toEqual(['NZAA', 'NFNA']);
+  });
+  it('leaves out missing endpoints and incomplete dates from Sky', () => {
+    const year = project([
+      flight(1, { to: null }),
+      flight(2, { datePrecision: 'month' }),
+      flight(3, { arrival: null }),
+      flight(4, { departure: null }),
+    ]);
+    expect(year.legs.every((l) => l.sky === null)).toBe(true);
+    expect(planBook(year, true).starts.sky).toBeUndefined();
+    const code = yearCode(year, { distanceUnit: 'km' });
+    expect(code.lines.flat().some((r) => r.text === '???')).toBe(true);
+  });
+  it('keeps new airports distinct by id and marks an unflown gap', () => {
+    const year = project([
+      flight(1),
+      flight(2, { from: place(3, 'NZAA', 162) }),
+    ]);
+    const runs = yearCode(year, { distanceUnit: 'km' }).lines.flat();
+    expect(
+      runs.filter((r) => r.text === 'NZAA' && r.kind === 'new'),
+    ).toHaveLength(2);
+    expect(runs.some((r) => r.text === '/')).toBe(true);
+  });
+  it.each([
+    ['km', 20],
+    ['mi', 12],
+    ['nm', 11],
+  ] as const)('uses the chosen %s scale for arrows', (distanceUnit, n) => {
+    const year = project([flight(1)]);
+    year.legs[0]!.km = 1000;
+    const code = yearCode(year, { distanceUnit });
+    expect(code.step).toBe(50);
+    expect(
+      code.lines.flat().find((run) => run.kind === 'fly')!.text,
+    ).toHaveLength(n);
+  });
+  it.each([1, 2, 14, 55, 300])(
+    'keeps whole codes within the photo page for %i flights',
+    (n) => {
+      const year = project(
+        Array.from({ length: n }, (_, i) =>
+          flight(i + 1, i % 2 ? { to: from, from: to } : {}),
+        ),
+      );
+      const code = yearCode(year, { distanceUnit: 'nm' });
+      expect(code.lines.length).toBeLessThanOrEqual(3);
+      expect(code.count).toBeGreaterThan(0);
+      if (n <= 14) expect(code.count).toBe(n);
+      if (n === 300) expect(code.count).toBeLessThan(n);
+      for (const line of code.lines)
+        expect(line.map((r) => r.text).join('')).toHaveLength(COLS);
+      expect(code.lines.flat().filter((r) => r.kind === 'new')).toHaveLength(2);
+    },
+  );
+});

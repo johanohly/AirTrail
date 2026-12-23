@@ -69,7 +69,7 @@ const normalizeDegrees = (degrees: number) => {
   return normalized < -180 ? normalized + 360 : normalized;
 };
 
-const getSolarPosition = (date: Date) => {
+export const getSolarPosition = (date: Date) => {
   const julianDay = date.getTime() / DAY_IN_MS - 0.5 + JD1970;
   const days = julianDay - J2000;
   const meanLongitude = normalizeDegrees(280.459 + 0.98564736 * days);
