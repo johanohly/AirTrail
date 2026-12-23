@@ -42,6 +42,8 @@
       departureGate: null,
       arrivalTerminal: null,
       arrivalGate: null,
+      departureRunway: null,
+      arrivalRunway: null,
       flightNumber: flight.flightNumber ?? null,
       aircraftReg: flight.aircraftReg ?? null,
       note: null,

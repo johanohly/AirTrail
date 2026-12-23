@@ -227,6 +227,8 @@ model flight {
   departure_gate     String?
   arrival_terminal   String?
   arrival_gate       String?
+  departure_runway   String?
+  arrival_runway     String?
 
   flight_number String?
   aircraft_reg  String?

@@ -156,7 +156,7 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-lookup-flight-details',
     {
       description:
-        "Fill a flight's empty details (aircraft, registration, times, terminals and gates) by looking up its flight number, date and route." +
+        "Fill a flight's empty details (aircraft, registration, times, terminals, gates and runways) by looking up its flight number, date and route." +
         FILL_REPORT_HINT,
       inputSchema: {
         ...idInput,

@@ -81,6 +81,8 @@ const TEXT_FIELDS = [
   'departureGate',
   'arrivalTerminal',
   'arrivalGate',
+  'departureRunway',
+  'arrivalRunway',
 ] as const;
 
 type TimeField = (typeof TIME_FIELDS)[number];

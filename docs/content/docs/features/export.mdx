@@ -98,6 +98,7 @@ The CSV file contains these columns:
 - `takeoffScheduled`, `takeoffActual`, `landingScheduled`, `landingActual`: The takeoff and landing times.
 - `duration`: The flight duration in seconds.
 - `departureTerminal`, `departureGate`, `arrivalTerminal`, `arrivalGate`: Terminal and gate information.
+- `departureRunway`, `arrivalRunway`: The runways used for takeoff and landing, as text (e.g. `22R`).
 - `flightNumber`: The flight number.
 - `airline`: The airline name.
 - `aircraft`: The aircraft type name.
@@ -152,6 +153,8 @@ The JSON file follows this structure:
       "departureGate": "GATE",
       "arrivalTerminal": "TERMINAL",
       "arrivalGate": "GATE",
+      "departureRunway": "RUNWAY",
+      "arrivalRunway": "RUNWAY",
       "flightNumber": "FLIGHT_NUMBER",
       "aircraftReg": "AIRCRAFT_REGISTRATION",
       "note": "FLIGHT_NOTE",

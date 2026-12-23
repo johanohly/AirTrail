@@ -83,6 +83,8 @@
     departureGate?: FlightFormData['departureGate'];
     arrivalTerminal?: FlightFormData['arrivalTerminal'];
     arrivalGate?: FlightFormData['arrivalGate'];
+    departureRunway?: FlightFormData['departureRunway'];
+    arrivalRunway?: FlightFormData['arrivalRunway'];
     takeoffActual?: TZDate | null;
     landingActual?: TZDate | null;
   };

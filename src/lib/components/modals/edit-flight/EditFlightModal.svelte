@@ -8,9 +8,9 @@
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
   import {
+    FlightAirportDetailsModal,
     FlightCustomFieldsModal,
     FlightForm,
-    FlightTerminalGateModal,
     FlightTrackModal,
   } from '#lib/components/modals/flight-form/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -324,7 +324,7 @@
     <ModalFooter>
       <div class="flex w-full items-center justify-between">
         <div class="flex items-center gap-2">
-          <FlightTerminalGateModal {form} />
+          <FlightAirportDetailsModal {form} />
           <FlightTrackModal {form} />
           <FlightCustomFieldsModal
             bind:this={customFieldsModal}

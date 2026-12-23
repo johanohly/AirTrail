@@ -57,6 +57,8 @@ export const flightInputSchema = z.object({
   departureGate: nullableText,
   arrivalTerminal: nullableText,
   arrivalGate: nullableText,
+  departureRunway: nullableText,
+  arrivalRunway: nullableText,
   flightNumber: nullableText,
   aircraftReg: nullableText,
   note: z.string().max(10_000).nullable().optional().default(null),
