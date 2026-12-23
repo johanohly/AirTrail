@@ -6,6 +6,7 @@ const rows = vi.hoisted(() => ({
   share: undefined as unknown,
   flights: [] as unknown[],
   tracks: [] as unknown[],
+  owner: { distanceUnit: 'mi' },
 }));
 
 const chain = (result: () => unknown) => {
@@ -20,7 +21,13 @@ const chain = (result: () => unknown) => {
 vi.mock('#lib/db/index.ts', () => ({
   db: {
     selectFrom: (table: string) =>
-      chain(() => (table === 'publicShare' ? rows.share : rows.tracks)),
+      chain(() =>
+        table === 'publicShare'
+          ? rows.share
+          : table === 'user'
+            ? rows.owner
+            : rows.tracks,
+      ),
   },
 }));
 vi.mock('#lib/db/queries.ts', () => ({
@@ -199,5 +206,11 @@ describe('getPublicShareData', () => {
     rows.share = share();
     const data = await getPublicShareData('abc123');
     expect(data.flights[0]?.track?.times).toEqual(track.track.times);
+  });
+
+  it("passes along the owner's distance unit", async () => {
+    rows.share = share();
+    const data = await getPublicShareData('abc123');
+    expect(data.ownerPreferences).toEqual({ distanceUnit: 'mi' });
   });
 });

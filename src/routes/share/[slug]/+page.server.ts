@@ -5,6 +5,9 @@ import { hydratePrefetched } from '#lib/server/utils/flight-page.ts';
 
 export const load: PageServerLoad = async (event) => {
   const { slug } = event.params;
-  await trpcServer.share.public.ssr({ slug });
-  return hydratePrefetched(event);
+  const share = await trpcServer.share.public.ssr({ slug });
+  return {
+    ...hydratePrefetched(event),
+    shareOwnerPreferences: share?.ownerPreferences,
+  };
 };

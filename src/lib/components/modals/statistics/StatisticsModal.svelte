@@ -60,8 +60,8 @@
   import {
     convertDistance,
     distanceUnitLabel,
-    getPreferences,
   } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
   import { urlForView } from '#lib/view-paths.ts';
 
   let {
@@ -121,7 +121,7 @@
     return flightsInTimeView.filter(matchesYearFilters);
   });
 
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   const EARTH_CIRCUMFERENCE_KM = 40_075;
   const MOON_DISTANCE_KM = 384_400;

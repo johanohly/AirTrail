@@ -296,8 +296,14 @@ export async function getPublicShareData(slug: string) {
     });
   }
 
-  // Get user's flights with filtering
-  const flights = await getFilteredFlightsForShare(share);
+  const [flights, owner] = await Promise.all([
+    getFilteredFlightsForShare(share),
+    db
+      .selectFrom('user')
+      .select('distanceUnit')
+      .where('id', '=', share.userId)
+      .executeTakeFirst(),
+  ]);
 
   // Sanitize flight data based on privacy settings
   const sanitizedFlights = sanitizeFlightData(flights, share);
@@ -336,6 +342,7 @@ export async function getPublicShareData(slug: string) {
       showFlightList: share.showFlightList,
       showTracks,
     },
+    ownerPreferences: { distanceUnit: owner?.distanceUnit },
     flights: sanitizedFlights.map((flight) => ({
       ...flight,
       ...(tracksByFlight.has(flight.id)

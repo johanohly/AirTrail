@@ -1,18 +1,17 @@
-import { page } from '$app/state';
 import { buildFlightMilestones } from './flight-milestones';
 
 import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
 import type { NavigateFlights } from '#lib/flight-navigation.ts';
 import { mapDetailsState, openRouteDetails } from '#lib/state.svelte.ts';
 import { type FlightData } from '#lib/utils/index.ts';
-import { getPreferences } from '#lib/utils/preferences/index.ts';
+import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
 export function useFlightDetails(
   flights: () => FlightData[],
   onNavigate: NavigateFlights,
   seatUserId: () => string | undefined,
 ) {
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   const selectedFlightId = $derived.by(() => {
     const selection = mapDetailsState.selection;
