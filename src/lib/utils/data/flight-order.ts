@@ -1,4 +1,4 @@
-import { format, isValid } from 'date-fns';
+import { clamp, format, isValid } from 'date-fns';
 
 import type { Flight } from '#lib/db/types.ts';
 import { resolveFlightTimeline } from '#lib/utils/data/flight-timeline.ts';
@@ -38,12 +38,11 @@ export const hasDepartureTime = (flight: Timeless) =>
   );
 
 /**
- * Whether an arrival places a flight that has no departure time. It only does
- * within a known day: in a month or year the arrival may be on any day of it.
+ * Places a flight that has no departure time. An arrival only counts on a day:
+ * in a month or year it may be on any day of it.
  */
-const isPlacedByArrival = (flight: Timeless) =>
+const hasArrivalTime = (flight: Timeless) =>
   flight.datePrecision === 'day' &&
-  !hasDepartureTime(flight) &&
   Boolean(
     flight.arrival ||
     flight.landingActual ||
@@ -65,7 +64,7 @@ const calendarDay = ({ date, datePrecision }: Timeless) => {
  * flight known only to the month, so the date is compared at its precision.
  */
 export const moveBucket = (flight: Timeless) =>
-  hasDepartureTime(flight) || isPlacedByArrival(flight)
+  hasDepartureTime(flight) || hasArrivalTime(flight)
     ? null
     : `${calendarDay(flight)}|${flight.datePrecision}`;
 
@@ -131,14 +130,14 @@ export const orderNewestFirst = <T>(
       effectiveArrival &&
       dateStart &&
       dateEnd &&
-      isPlacedByArrival(flight)
+      flight.datePrecision === 'day'
     ) {
       timed.push({
         ...keyed,
-        at: Math.min(
-          Math.max(effectiveArrival.getTime(), dateStart.getTime()),
-          dateEnd.getTime(),
-        ),
+        at: clamp(effectiveArrival, {
+          start: dateStart,
+          end: dateEnd,
+        }).getTime(),
         day: calendarDay(flight),
       });
     } else if (dateStart) {
