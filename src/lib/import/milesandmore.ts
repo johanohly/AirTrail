@@ -1,13 +1,18 @@
-import { isMatch } from 'date-fns';
+import { tz } from '@date-fns/tz';
+import { format, isMatch } from 'date-fns';
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { Airport, CreateFlight, FlightPassenger } from '#lib/db/types.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
-import { parseLocalISO } from '#lib/utils/datetime/index.ts';
+import {
+  estimateFlightDuration,
+  parseLocalISO,
+} from '#lib/utils/datetime/index.ts';
+import { distanceBetween } from '#lib/utils/distance.ts';
 
 // Miles & More's API returns fixed-width fields padded with trailing spaces
 // (e.g. "LX   ", "320  "), and older records may omit fields entirely, so
@@ -53,7 +58,7 @@ const PastTripStop = z.object({
   localDate: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/),
   localTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
     .nullish(),
 });
 
@@ -65,8 +70,11 @@ const PastTrip = z.object({
     classLabel: trimmed,
     marketingBookingClass: trimmed,
     bookingCode: trimmed,
-    numberOfStops: z.number().int().nullish(),
+    meansOfTransport: trimmed,
+    directFlight: z.boolean().nullish(),
+    numberOfStops: z.number().int().nonnegative().nullish(),
     airportCodes: z.string().array().nullish(),
+    operatingCarriers: z.string().array().nullish(),
     currentSegmentStatuses: z.string().array().nullish(),
     tripDurationInMin: z.number().nullish(),
   }),
@@ -282,7 +290,9 @@ const resolveEntities = async (
     segment.origin,
     segment.destination,
   ]);
-  const airlineCodes = segments.map((segment) => segment.airline);
+  const airlineCodes = segments
+    .map((segment) => segment.airline)
+    .filter(Boolean);
   const aircraftCodes = segments
     .map((segment) => segment.aircraftCode)
     .filter((code): code is string => code !== null);
@@ -374,8 +384,63 @@ const toIsoDate = (localDate: string) => {
   return `${year}-${month}-${day}`;
 };
 
+const localTime = (stop: z.infer<typeof PastTripStop>) =>
+  stop.localTime ? `${toIsoDate(stop.localDate)}T${stop.localTime}` : null;
+
+/*
+ * A trip with stops has no flight numbers, and only its first departure and
+ * last arrival have a time. The rest stays empty.
+ */
+const splitConnection = ({
+  departure,
+  arrival,
+  meta,
+}: z.infer<typeof PastTrip>): Segment[] | null => {
+  const stops = (meta.airportCodes ?? []).map((code) => code.trim());
+  const route = [departure.airportCode, ...stops, arrival.airportCode].map(
+    (code) => code?.toUpperCase() ?? '',
+  );
+  const first = toIsoDate(departure.localDate);
+  const last = toIsoDate(arrival.localDate);
+  if (
+    meta.directFlight === true ||
+    !stops.length ||
+    !route.every((code) => /^[A-Z]{3}$/.test(code)) ||
+    new Set(route).size !== route.length ||
+    stops.length !== (meta.numberOfStops ?? stops.length) ||
+    !isValidDate(first) ||
+    !isValidDate(last)
+  )
+    return null;
+
+  const legs = route.length - 1;
+  const carriers = (meta.operatingCarriers ?? [])
+    .map((c) => c.trim().toUpperCase())
+    .map((code) => (/^[A-Z0-9]{2}$/.test(code) ? code : ''));
+  const only = new Set(carriers).size === 1 ? carriers[0]! : '';
+  return Array.from({ length: legs }, (_, i) => ({
+    date: first,
+    origin: route[i]!,
+    destination: route[i + 1]!,
+    airline: carriers.length === legs ? carriers[i]! : only,
+    flightNumber: '',
+    seatClass: null,
+    aircraftCode: null,
+    duration: null,
+    departure: i === 0 ? localTime(departure) : null,
+    arrival: i === legs - 1 ? localTime(arrival) : null,
+    localTimes: true,
+    note: `Lufthansa: ${meta.bookingCode ? `PNR ${meta.bookingCode}, ` : ''}flight ${i + 1} of ${legs}, ${route.join(' - ')}`,
+  }));
+};
+
+type Connection = {
+  legs: Segment[];
+  arrivalDate: string;
+};
+
 const parsePastTrips = (rawTrips: unknown[]) => {
-  const segments: Segment[] = [];
+  const trips: (Segment | Connection)[] = [];
   let skippedRows = 0;
 
   for (const [index, rawTrip] of rawTrips.entries()) {
@@ -391,14 +456,30 @@ const parsePastTrips = (rawTrips: unknown[]) => {
     }
     const { departure, arrival, meta } = result.data;
 
+    if (
+      meta.meansOfTransport &&
+      meta.meansOfTransport.toUpperCase() !== 'AIR'
+    ) {
+      skip('it was not a flight');
+      continue;
+    }
     if (meta.currentSegmentStatuses?.some((s) => /CANCEL/i.test(s))) {
       skip('it was cancelled');
       continue;
     }
-    // A trip with stops only gives its first departure and last arrival, so
-    // it can't be split into its flights.
-    if ((meta.numberOfStops ?? 0) > 0 || meta.airportCodes?.length) {
-      skip('it has stops');
+    const stops = meta.airportCodes ?? [];
+    if (
+      meta.directFlight === false ||
+      (meta.numberOfStops ?? 0) > 0 ||
+      stops.length
+    ) {
+      const connection = splitConnection(result.data);
+      if (connection) {
+        trips.push({
+          legs: connection,
+          arrivalDate: toIsoDate(arrival.localDate),
+        });
+      } else skip('its stops are unclear');
       continue;
     }
 
@@ -416,10 +497,7 @@ const parsePastTrips = (rawTrips: unknown[]) => {
       continue;
     }
 
-    const localTime = (stop: z.infer<typeof PastTripStop>) =>
-      stop.localTime ? `${toIsoDate(stop.localDate)}T${stop.localTime}` : null;
-
-    segments.push({
+    trips.push({
       date,
       origin: departure.airportCode,
       destination: arrival.airportCode,
@@ -438,7 +516,7 @@ const parsePastTrips = (rawTrips: unknown[]) => {
     });
   }
 
-  return { segments, skippedRows };
+  return { trips, skippedRows };
 };
 
 const parseFile = (parsed: unknown) => {
@@ -447,7 +525,7 @@ const parseFile = (parsed: unknown) => {
     const { segments, skippedRows } = parseSegments(
       segmentList.data.SegmentListResponses,
     );
-    return { segments: segments.map(fromSegmentList), skippedRows };
+    return { trips: segments.map(fromSegmentList), skippedRows };
   }
 
   const pastTrips = PastTripsFile.safeParse(parsed);
@@ -470,6 +548,65 @@ const toInstant = (
   return isNaN(instant.getTime()) ? null : instant;
 };
 
+/*
+ * The two endpoint dates can differ even when the entire trip falls on
+ * one day at a stop, or agree when it crosses midnight there. Compare
+ * instants in each stop's zone. Never save estimated times as observations.
+ */
+const assignConnectionDates = (
+  { legs, arrivalDate }: Connection,
+  airports: Map<string, Airport | null>,
+) => {
+  const first = legs[0]!;
+  const last = legs.at(-1)!;
+  const origin = airports.get(first.origin);
+  const destination = airports.get(last.destination);
+  const start =
+    origin &&
+    parseLocalISO(
+      first.departure ?? `${first.date}T00:00`,
+      origin.tz,
+    ).getTime();
+  const end =
+    destination &&
+    parseLocalISO(
+      last.arrival ?? `${arrivalDate}T23:59:59`,
+      destination.tz,
+    ).getTime();
+  if (start != null && end != null && end <= start) return false;
+
+  const durations = legs.map((leg) => {
+    const from = airports.get(leg.origin);
+    const to = airports.get(leg.destination);
+    if (!from || !to) return 0;
+    return estimateFlightDuration(distanceBetween(from, to) / 1000) * 1000;
+  });
+  const total = durations.reduce((sum, duration) => sum + duration, 0);
+
+  // Split spare time evenly across stops. Scale down overlong estimates
+  // so even a short trip stays inside the recorded interval.
+  const span = start != null && end != null ? end - start : 0;
+  const layover = Math.max(0, span - total) / (legs.length - 1);
+  const scale = total ? Math.min(1, span / total) : 0;
+  let elapsed = 0;
+  for (const [i, duration] of durations.entries()) {
+    elapsed += duration;
+    const next = legs[i + 1];
+    if (!next) break;
+    const stop = airports.get(next.origin);
+    if (stop && start != null && end != null) {
+      const day = (time: number) =>
+        format(time, 'yyyy-MM-dd', { in: tz(stop.tz) });
+      next.date = day(
+        Math.min(end - 1, start + elapsed * scale + (i + 1) * layover),
+      );
+      if (day(start) === day(end - 1)) continue;
+    }
+    next.note += ', estimated departure date';
+  }
+  return true;
+};
+
 export const processMilesAndMoreFile = async (
   input: string,
   options: PlatformOptions,
@@ -486,8 +623,21 @@ export const processMilesAndMoreFile = async (
     throw new Error('Invalid JSON found in Miles & More file');
   }
 
-  const { segments, skippedRows } = parseFile(parsed);
-  const resolved = await resolveEntities(segments, options);
+  const { trips, skippedRows } = parseFile(parsed);
+  const resolved = await resolveEntities(
+    trips.flatMap((trip) => ('legs' in trip ? trip.legs : [trip])),
+    options,
+  );
+  let skippedConnections = 0;
+  const segments = trips.flatMap((trip) => {
+    if (!('legs' in trip)) return [trip];
+    if (assignConnectionDates(trip, resolved.airports)) return trip.legs;
+    console.warn(
+      'Lufthansa import: skipping trip with arrival before departure',
+    );
+    skippedConnections++;
+    return [];
+  });
 
   const flights: CreateFlight[] = [];
   const unknownAirports: Record<string, number[]> = {};
@@ -529,7 +679,7 @@ export const processMilesAndMoreFile = async (
       unknownAirports[segment.destination] ??= [];
       unknownAirports[segment.destination]!.push(flightIndex);
     }
-    if (!airline) {
+    if (!airline && segment.airline) {
       unknownAirlines[segment.airline] ??= [];
       unknownAirlines[segment.airline]!.push(flightIndex);
     }
@@ -560,7 +710,7 @@ export const processMilesAndMoreFile = async (
       aircraft,
       aircraftReg: null,
       airline: airline || null,
-      flightNumber: segment.flightNumber.substring(0, 10),
+      flightNumber: segment.flightNumber.substring(0, 10) || null,
       passengers: [
         {
           userId,
@@ -582,6 +732,6 @@ export const processMilesAndMoreFile = async (
       aircraft: unknownAircraft,
     },
     exportedUsers: [],
-    skippedRows,
+    skippedRows: skippedRows + skippedConnections,
   };
 };

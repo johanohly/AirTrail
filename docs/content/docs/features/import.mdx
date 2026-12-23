@@ -161,8 +161,13 @@ Notes and limitations:
 
 - The trip history is the one shown under **Profile** > **My flights** on lufthansa.com. Lufthansa may not
   keep trips going back the full 10 years.
-- Times are the airports' local times. Trips with stops only list their first departure and last arrival,
-  so they are skipped. Cancelled trips are skipped too.
+- AirTrail imports each leg of a connecting trip as a separate flight. Lufthansa gives only the first
+  departure and final arrival in local time. Flight numbers and times at stops stay blank.
+- Check the departure date on flights marked **estimated departure date** in the note. AirTrail uses the
+  flight distances and the time zone at each stop to estimate dates when the trip spans midnight there.
+- AirTrail uses the operating airlines in order. If the count differs from the number of flights, it
+  only uses an airline when all the codes agree.
+- AirTrail skips cancelled trips, non-air travel and trips with missing or inconsistent stops.
 - The trip history has no aircraft type. The booking code is added to the flight's note.
 - Files saved from the older Miles & More segment list (`flightstats/v3/me/segmentList`) still import.
   For those, fare class letters are mapped to a seat class on a best-effort basis, aircraft types are
