@@ -62,6 +62,7 @@ export const airportRouter = router({
           .selectFrom('airport')
           .select('id')
           .where('id', '=', input)
+          .where('custom', '=', true)
           .forUpdate()
           .executeTakeFirst();
         if (!airport) return false;
