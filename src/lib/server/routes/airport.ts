@@ -1,9 +1,7 @@
 import { TRPCError } from '@trpc/server';
-import type { ExpressionBuilder } from 'kysely';
 import { z } from 'zod';
 
 import { db } from '#lib/db/index.ts';
-import type { DB } from '#lib/db/schema';
 import {
   authedProcedure,
   permissionProcedure,
@@ -56,33 +54,36 @@ export const airportRouter = router({
   delete: permissionProcedure('data.airports.manage')
     .input(z.number())
     .mutation(async ({ input }) => {
-      const usedBy = (eb: ExpressionBuilder<DB, 'flight'>) =>
-        eb.or([eb('fromId', '=', input), eb('toId', '=', input)]);
+      // A flight saved with this airport takes a key-share lock on its row, so
+      // locking the row first makes that save wait for the delete (and fail),
+      // or makes the delete wait until the flight is committed and counted.
+      return await db.transaction().execute(async (trx) => {
+        const airport = await trx
+          .selectFrom('airport')
+          .select('id')
+          .where('id', '=', input)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!airport) return false;
 
-      // Deleting an airport would clear it from its flights, so the check
-      // and the delete run as one statement.
-      const result = await db
-        .deleteFrom('airport')
-        .where('id', '=', input)
-        .where(({ not, exists }) =>
-          not(exists(db.selectFrom('flight').select('id').where(usedBy))),
-        )
-        .executeTakeFirst();
-      if (result.numDeletedRows > 0n) return true;
+        const { count } = await trx
+          .selectFrom('flight')
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where((eb) =>
+            eb.or([eb('fromId', '=', input), eb('toId', '=', input)]),
+          )
+          .executeTakeFirstOrThrow();
+        const flights = Number(count);
+        if (flights > 0) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: `This airport is used by ${quantify(flights, 'flight')}. Change ${pluralize(flights, 'its', 'their')} airport first.`,
+          });
+        }
 
-      const { count } = await db
-        .selectFrom('flight')
-        .select((eb) => eb.fn.countAll<string>().as('count'))
-        .where(usedBy)
-        .executeTakeFirstOrThrow();
-      const flights = Number(count);
-      if (flights > 0) {
-        throw new TRPCError({
-          code: 'CONFLICT',
-          message: `This airport is used by ${quantify(flights, 'flight')}. Change ${pluralize(flights, 'its', 'their')} airport first.`,
-        });
-      }
-      return false;
+        await trx.deleteFrom('airport').where('id', '=', input).execute();
+        return true;
+      });
     }),
   updateFromSource: permissionProcedure('data.airports.manage').mutation(
     async () => {
