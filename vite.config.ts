@@ -246,7 +246,8 @@ export default defineConfig({
             !chunk.moduleIds.some(
               (id) =>
                 id.includes('/src/routes/recap/') ||
-                id.includes('/src/lib/recap/book/'),
+                id.includes('/src/lib/recap/book/BookSection.svelte') ||
+                id.includes('/src/lib/recap/book/outlines/'),
             )
           )
             continue;
