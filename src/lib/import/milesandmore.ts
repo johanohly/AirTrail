@@ -554,59 +554,56 @@ const toInstant = (
 };
 
 /*
- * Estimates each flight's duration from its distance, and from those the date
- * each stop is left on: the time not spent flying is split evenly over the
- * stops. Dates are read in the stop's own time zone, where the trip can cross
- * midnight even if it starts and ends on one date, and the other way around.
- * If it does, the date is a guess, which the note says. False when the trip
- * arrives before it departs.
+ * Estimates each flight's duration from its distance, and dates every flight
+ * after the first as if it left just in time for the arrival. Dates are read in
+ * the stop's own time zone, where the trip can cross midnight even if it starts
+ * and ends on one date, and the other way around. If it does, the date is a
+ * guess, which the note says. Null when the trip arrives before it departs.
  */
-const estimateConnection = (
+const completeConnection = (
   { legs, arrivalDate }: Connection,
   airports: Map<string, Airport | null>,
-) => {
-  const stops = legs.map((leg) => airports.get(leg.origin));
-  const destination = airports.get(legs.at(-1)!.destination);
-  const known = [...stops, destination].filter((airport) => airport != null);
-  const guessDate = (leg: Segment) => {
-    leg.note += ', estimated date';
-  };
+): Segment[] | null => {
+  const first = legs[0]!;
+  const last = legs.at(-1)!;
+  const guessed = (leg: Segment) => `${leg.note}, estimated date`;
+  const route = [first.origin, ...legs.map((leg) => leg.destination)].map(
+    (code) => airports.get(code),
+  );
   // Mapping the missing airport in the import step runs this again.
-  if (known.length <= legs.length) {
-    legs.slice(1).forEach(guessDate);
-    return true;
+  if (!route.every((airport) => airport != null)) {
+    return legs.map((leg, i) => (i ? { ...leg, note: guessed(leg) } : leg));
   }
 
   const start = parseLocalISO(
-    legs[0]!.departure ?? `${legs[0]!.date}T00:00`,
-    known[0]!.tz,
+    first.departure ?? `${first.date}T00:00`,
+    route[0]!.tz,
   ).getTime();
   const end = parseLocalISO(
-    legs.at(-1)!.arrival ?? `${arrivalDate}T23:59:59`,
-    known.at(-1)!.tz,
+    last.arrival ?? `${arrivalDate}T23:59:59`,
+    route.at(-1)!.tz,
   ).getTime();
-  if (end <= start) return false;
+  if (end <= start) return null;
 
-  let flying = 0;
-  for (const [i, leg] of legs.entries()) {
-    leg.duration = estimateFlightDuration(
-      distanceBetween(known[i]!, known[i + 1]!) / 1000,
-    );
-    flying += leg.duration * 1000;
-  }
-  const layover = Math.max(0, end - start - flying) / (legs.length - 1);
+  let leaves = end;
+  return legs
+    .map((leg, i) => ({ leg, from: route[i]!, to: route[i + 1]! }))
+    .reverse()
+    .map(({ leg, from, to }) => {
+      const duration = estimateFlightDuration(distanceBetween(from, to) / 1000);
+      if (leg === first) return { ...leg, duration };
 
-  let leaves = start;
-  for (const [i, leg] of legs.entries()) {
-    if (i > 0) {
+      leaves = Math.max(start, leaves - duration * 1000);
       const day = (time: number) =>
-        format(time, 'yyyy-MM-dd', { in: tz(known[i]!.tz) });
-      leaves += legs[i - 1]!.duration! * 1000 + layover;
-      leg.date = day(Math.min(leaves, end - 1));
-      if (day(start) !== day(end - 1)) guessDate(leg);
-    }
-  }
-  return true;
+        format(time, 'yyyy-MM-dd', { in: tz(from.tz) });
+      return {
+        ...leg,
+        duration,
+        date: day(leaves),
+        note: day(start) === day(end - 1) ? leg.note : guessed(leg),
+      };
+    })
+    .reverse();
 };
 
 export const processMilesAndMoreFile = async (
@@ -633,7 +630,8 @@ export const processMilesAndMoreFile = async (
   let skippedConnections = 0;
   const segments = trips.flatMap((trip) => {
     if (!('legs' in trip)) return [trip];
-    if (estimateConnection(trip, resolved.airports)) return trip.legs;
+    const legs = completeConnection(trip, resolved.airports);
+    if (legs) return legs;
     console.warn(
       'Lufthansa import: skipping trip with arrival before departure',
     );
