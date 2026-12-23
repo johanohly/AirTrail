@@ -1,17 +1,12 @@
 <script lang="ts">
-  import { convertFilter } from '@maplibre/maplibre-gl-style-spec';
   import { mode } from 'mode-watcher';
   import { geoDistance } from 'd3-geo';
   import { Flight } from '@o7/icon/material/solid';
   import {
-    type ExpressionSpecification,
-    type FilterSpecification,
-    type GeoJSONSource,
     LngLat,
     type Map as MapLibreMap,
     type MapMouseEvent,
   } from 'maplibre-gl';
-  import type { FeatureCollection, Point } from 'geojson';
   import { type Snippet, untrack, onDestroy } from 'svelte';
   import { MapLibre, GeoJSON, LineLayer, SymbolLayer } from 'svelte-maplibre';
 
@@ -32,10 +27,11 @@
     LABEL_HEIGHT,
     type Placed,
     placeLabels,
-    spaceOf,
   } from './labels';
   import HoverCard from './HoverCard.svelte';
-  import { type MapPaint, repaint } from './paint';
+  import type { MapPaint } from './paint';
+  import { hideCities, paintBasemap } from './basemap';
+  import { createLabelSpace, BLANK_SOURCE } from './label-space.svelte';
   import { flightPath, partOf } from './path';
 
   import type { MapHover } from '#lib/components/map/AirportsArcsLayer.svelte';
@@ -309,16 +305,15 @@
     const lines = samples.flatMap(([lon, lat]) => project(m, lon, lat) ?? []);
     labels = placeLabels(wanted, { marks, lines, area }, sides, active);
     // Pointing at an airport shouldn't make country names come and go.
-    if (active === null) keepClear();
-    // Set directly as well: the component misses data that changes while it is
-    // still adding its source.
-    const source = m.getSource<GeoJSONSource>(BLANK_SOURCE);
-    if (source && (blanksShown !== blanks || source !== blankSource)) {
-      blanksShown = blanks;
-      blankSource = source;
-      for (const f of blanks.features) supply(m, f.properties!.image);
-      source.setData(blanks);
-    }
+    if (active === null)
+      labelSpace.reserve(
+        m,
+        labels,
+        named,
+        stopsById,
+        paint ? { width, height, bottom: covered.bottom } : null,
+      );
+    labelSpace.sync(m);
     if (flown && flown.length > 1) {
       const [a, b] = flown.slice(-2) as [[number, number], [number, number]];
       const at = project(m, b[0], b[1]);
@@ -356,79 +351,7 @@
     )
       untrack(placeMarks);
   });
-  /*
-   * The names and dots are drawn over the map, so the map doesn't know about
-   * them and would set a country's name half underneath. Empty symbols of the
-   * same size take that space in its own label placement.
-   */
-  const BLANK = 'recap-blank-';
-  const BLANK_SOURCE = 'recap-blanks';
-  const EMPTY: FeatureCollection<Point> = {
-    type: 'FeatureCollection',
-    features: [],
-  };
-  let blanks = $state.raw(EMPTY);
-  let blanksShown: FeatureCollection<Point> | null = null;
-  // A new style comes with new sources.
-  let blankSource: GeoJSONSource | undefined;
-  let blanksSeen = '';
-  const blank = (
-    w: number,
-    h: number,
-    anchor: string,
-    coordinates: [number, number],
-  ) => ({
-    type: 'Feature' as const,
-    properties: { image: `${BLANK}${Math.round(w)}x${Math.round(h)}`, anchor },
-    geometry: { type: 'Point' as const, coordinates },
-  });
-  /** On an image, the edges and the covered parts take no names either. */
-  const frameBoxes = () => {
-    const m = map;
-    if (!paint || !m) return [];
-    const box = (x: number, y: number, w: number, h: number) => ({
-      w,
-      h,
-      at: m.unproject([x + w / 2, y + h / 2]).toArray(),
-    });
-    return [
-      box(0, 0, width, 40),
-      box(0, height - covered.bottom, width, covered.bottom),
-      box(0, 0, 6, height),
-      box(width - 6, 0, 6, height),
-    ];
-  };
-  const keepClear = () => {
-    const boxes = [
-      ...labels.map((l) => ({ key: l.key, ...spaceOf(l) })),
-      ...named.map((key) => ({ key, w: 14, h: 14, anchor: 'center' })),
-    ];
-    const at = paint && map ? `${map.getCenter()}${map.getZoom()}` : '';
-    const seen = at + boxes.map((b) => [b.key, b.w, b.anchor].join()).join('|');
-    if (seen === blanksSeen) return;
-    blanksSeen = seen;
-    blanks = {
-      type: 'FeatureCollection',
-      features: [...frameBoxes(), ...boxes].flatMap((b) => {
-        if ('at' in b) return [blank(b.w, b.h, 'center', b.at)];
-        const stop = stopsById.get(b.key);
-        return stop ? [blank(b.w, b.h, b.anchor, [stop.lon, stop.lat])] : [];
-      }),
-    };
-  };
-  /** Before the data, or the map leaves out what it has no image for yet. */
-  const supply = (m: MapLibreMap, id: string) => {
-    if (m.hasImage(id)) return;
-    const [w, h] = id.slice(BLANK.length).split('x').map(Number) as [
-      number,
-      number,
-    ];
-    m.addImage(id, {
-      width: w,
-      height: h,
-      data: new Uint8ClampedArray(w * h * 4),
-    });
-  };
+  const labelSpace = createLabelSpace();
 
   let hover = $state.raw<MapHover | null>(null);
   let near = $state<number | null>(null);
@@ -519,59 +442,13 @@
       });
   };
 
-  // The basemap names cities too, once it is close enough. Ours take over.
   $effect(() => {
     const m = map;
     if (!m || !loaded) return;
     const names = geometry.stops
       .filter((s) => named.includes(s.id))
       .map((s) => s.city);
-    const originals = new Map<string, FilterSpecification | null>();
-    const ours = new Map<string, string>();
-    const apply = () => {
-      for (const layer of m.getStyle()?.layers ?? []) {
-        if (
-          layer.type !== 'symbol' ||
-          (layer['source-layer'] !== 'place' &&
-            layer['source-layer'] !== 'places')
-        )
-          continue;
-        const { id } = layer;
-        const own = m.getFilter(id) ?? null;
-        // A new style brings its own filters, so only ours are left alone.
-        if (ours.get(id) === JSON.stringify(own)) continue;
-        originals.set(id, own);
-        const other: ExpressionSpecification = [
-          'any',
-          ['==', ['coalesce', ['get', 'class'], ['get', 'kind']], 'country'],
-          [
-            '!',
-            [
-              'in',
-              [
-                'coalesce',
-                ['get', 'name_en'],
-                ['get', 'name:en'],
-                ['get', 'name'],
-              ],
-              ['literal', names],
-            ],
-          ],
-        ];
-        // Protomaps uses legacy filters. MapLibre rejects a mix of syntaxes.
-        const next: FilterSpecification =
-          own == null ? other : ['all', convertFilter(own), other];
-        ours.set(id, JSON.stringify(next));
-        m.setFilter(id, next);
-      }
-    };
-    apply();
-    m.on('styledata', apply);
-    return () => {
-      m.off('styledata', apply);
-      for (const [id, filter] of originals)
-        if (m.getLayer(id)) m.setFilter(id, filter);
-    };
+    return hideCities(m, names);
   });
   $effect(() => {
     void document.fonts.ready.then(() => {
@@ -584,14 +461,7 @@
     const m = map;
     const colors = paint;
     if (!m || !loaded || !colors) return;
-    const apply = () => {
-      for (const layer of m.getStyle()?.layers ?? []) repaint(m, layer, colors);
-    };
-    apply();
-    m.on('styledata', apply);
-    return () => {
-      m.off('styledata', apply);
-    };
+    return paintBasemap(m, colors);
   });
 
   /** Brings the camera back after the map has been moved by hand. */
@@ -612,7 +482,7 @@
   /** Whether the map shows the names and the size it is meant to have. */
   export const settled = () =>
     !!map?.loaded() &&
-    blanksShown === blanks &&
+    labelSpace.settled &&
     sizeSeen === `${host?.clientWidth}x${host?.clientHeight}`;
 
   /** What the overlay shows, for drawing the same onto an image. */
@@ -698,7 +568,7 @@
         }}
       />
     </GeoJSON>
-    <GeoJSON id={BLANK_SOURCE} data={blanks}>
+    <GeoJSON id={BLANK_SOURCE} data={labelSpace.data}>
       <SymbolLayer
         interactive={false}
         layout={{

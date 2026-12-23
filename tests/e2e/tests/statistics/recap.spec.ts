@@ -40,22 +40,28 @@ test('opens the selected year from statistics and replays only the signed-in pas
   await expect(
     page.getByRole('button', { name: /February, 1 flight/ }),
   ).toBeVisible();
-  await expect(
-    page.locator('.maplibregl-ctrl-top-left > :has(> canvas)'),
-  ).toBeAttached();
+  const map = page.locator('.maplibregl-map');
+  const expectMap = async () => {
+    await expect(map.locator('.maplibregl-canvas')).toBeVisible();
+    await expect(
+      map.locator('.maplibregl-ctrl-top-left > :has(> canvas)'),
+    ).toBeAttached();
+    await expect(page.getByTitle('Whole year')).toBeVisible();
+  };
+  await page.getByRole('button', { name: /New airport/ }).click();
+  await expectMap();
+  await page.getByTitle('Whole year').click();
   await page.getByRole('button', { name: 'Year, 2023' }).click();
   await page.getByRole('option', { name: '2024' }).click();
   await page.getByRole('button', { name: 'Play the year' }).click();
+  await expectMap();
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByText('June', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Play the year', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /August, 1 flight/ }).click();
   await expect(page.getByText('August', { exact: true })).toBeVisible();
-  await expect(
-    page.locator('.maplibregl-ctrl-top-left > :has(> canvas)'),
-  ).toBeAttached();
-  await expect(page.getByTitle('Whole year')).toBeVisible();
+  await expectMap();
 });
 
 test('saves post and story images without requesting tracks', async ({
