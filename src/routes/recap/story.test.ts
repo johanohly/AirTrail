@@ -157,6 +157,10 @@ describe('trips on awkward logs', () => {
   it('counts one-way flights with the way back made by other means', () => {
     const y = recap([`2025-02-01 CPH-OSL ${T}`, `2025-05-01 CPH-HAM ${T}`]);
     expect(y.text).toContain('Two trips from Copenhagen');
+    // The same way twice could as well be someone from Oslo.
+    expect(
+      recap([`2025-02-01 CPH-OSL ${T}`, `2025-05-01 CPH-OSL ${T}`]).year.base,
+    ).toBeNull();
     expect(recap([`2025-02-01 CPH-OSL ${T}`]).text).toBe(
       '2 airports, 1 of them new to you.',
     );

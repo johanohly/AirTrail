@@ -193,10 +193,15 @@ const groundPeriods = (legs: Leg[]) => {
   legs.forEach((leg, i) => {
     const before = legs[i - 1];
     if (!before || (leg.from && before.to?.id !== leg.from.id)) add(leg.from);
-    if (!leg.connection) add(leg.to, leg.pause ?? 0);
+    const here = leg.to && leg.to.id === legs[i + 1]?.from?.id;
+    if (!leg.connection) add(leg.to, here ? (leg.pause ?? 0) : 0);
   });
   return areas.sort((a, b) => b.count - a.count || b.days - a.days);
 };
+
+type Area = ReturnType<typeof groundPeriods>[number];
+const ahead = (a: Area, b?: Area) =>
+  !b || a.count > b.count || (a.count === b.count && a.days > b.days);
 
 /*
  * Home is where the log keeps coming back to. The year's first airport isn't
@@ -208,10 +213,10 @@ const findHome = (legs: Leg[], lastYear: Leg[]) => {
   if (!top || top.count < 2) return null;
   const rivals = rest.filter((a) => a.count >= top.count - 1);
   if (!rivals.length) return top.place;
-  const before = groundPeriods([...lastYear, ...legs])[0]!.place;
-  const settled = lastYear.length
-    ? [top, ...rivals].find((a) => near(a.place, before))
-    : top;
+  const [first, second] = groundPeriods([...lastYear, ...legs]);
+  const settled = ahead(first!, second)
+    ? [top, ...rivals].find((a) => near(a.place, first!.place))
+    : null;
   if (!settled || settled.count < top.count) return null;
   // Half a year in one place is no trip.
   if (
