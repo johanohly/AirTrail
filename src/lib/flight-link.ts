@@ -1,7 +1,5 @@
 const PARAM = 'flight';
 
-export const flightLink = (id: number) => `/?${PARAM}=${id}`;
-
 export const readFlightLink = (): number | null => {
   if (typeof window === 'undefined') return null;
   const value = new URLSearchParams(window.location.search).get(PARAM);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { flightLink, readFlightLink, stripFlightLink } from './flight-link';
+import { readFlightLink, stripFlightLink } from './flight-link';
 
 const stubLocation = (search: string, hash = '') => {
   vi.stubGlobal('window', { location: { pathname: '/', search, hash } });
@@ -12,10 +12,6 @@ const stubLocation = (search: string, hash = '') => {
 describe('flight links', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  it('builds a link to one flight', () => {
-    expect(flightLink(42)).toBe('/?flight=42');
   });
 
   it('reads the flight id from the link', () => {
