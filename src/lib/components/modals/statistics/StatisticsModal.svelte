@@ -20,6 +20,7 @@
 
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { completedLog, yearsIn } from '#lib/recap/data.ts';
   import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
   import {
     createDefaultFilters,
@@ -117,20 +118,10 @@
   const recapYear = $derived.by(() => {
     if (!open || !showFilters || showScopeBanner || !page.data.user)
       return null;
-    if (selectedYears.length === 1) return selectedYears[0];
-    const now = new Date();
-    let latest = 0;
-    for (const f of flights) {
-      const year = f.date?.getFullYear();
-      if (
-        year &&
-        year > latest &&
-        f.passengers.some((p) => p.userId === page.data.user?.id) &&
-        isCompletedFlight(f.raw, now)
-      )
-        latest = year;
-    }
-    return latest || null;
+    const years = yearsIn(completedLog(flights, page.data.user.id, new Date()));
+    return selectedYears.length === 1
+      ? (years.find((year) => year === selectedYears[0]) ?? null)
+      : (years[0] ?? null);
   });
 
   const flightsPerYearSource = $derived.by(() => {

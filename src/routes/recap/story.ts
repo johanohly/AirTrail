@@ -50,15 +50,19 @@ export const summary = (year: Year) => {
         : `${n} airports, ${fresh} of them new to you.`
       : '';
   }
-  const trips = year.trips.length;
-  if (trips === 1) {
-    const dest = year.trips[0]!.dest!;
-    if (dest.id === year.base.id)
-      return `One round trip from ${year.base.city}.`;
+  const trips = year.trips.filter((t) => !t.homecoming);
+  // A trip can also begin at an airport you reached by other means.
+  const from = trips.every((t) => year.isBase(t.legs[0]!.from))
+    ? ` from ${year.base.city}`
+    : '';
+  if (trips.length === 1) {
+    const { dest } = trips[0]!;
+    if (!dest) return `One trip${from}.`;
+    if (dest.id === year.base.id) return `One round trip${from}.`;
     const isNew = year.fresh.some((s) => s.id === dest.id);
-    return `One trip from ${year.base.city}, to ${dest.city}.${isNew ? ' It was your first time landing there.' : ''}`;
+    return `One trip${from}, to ${nameOf(year, dest)}.${isNew ? ' It was your first time landing there.' : ''}`;
   }
-  const start = `${word(trips)} trips from ${year.base.city}`;
+  const start = `${word(trips.length)} trips${from}`;
   if (!fresh) return `${start}, all to airports you knew.`;
   return `${start}, with ${count(fresh, 'new airport')}${
     year.newCountries
@@ -153,26 +157,37 @@ export const highlights = (
     rows.push({
       id: 'longest',
       label: 'Longest flight',
-      value: `${longest.from.city} to ${longest.to.city}`,
+      value: `${nameOf(year, longest.from)} to ${nameOf(year, longest.to)}`,
       metric: distance(longest.km),
       legs: [longest.i],
       places: codes([longest]),
     });
 
-  const stays = year.legs
+  const away = year.base ? year.legs.filter((l) => !year.isBase(l.to)) : [];
+  const stays = away
     .flatMap((l) =>
-      l.nights && l.to && year.base && l.to.id !== year.base.id
-        ? [{ leg: l, at: l.to, nights: l.nights }]
-        : [],
+      l.nights && l.to ? [{ leg: l, at: l.to, nights: l.nights }] : [],
     )
     .sort((a, b) => b.nights - a.nights);
-  if (stays[0] && stays[0].nights !== stays[1]?.nights) {
+  // One of unknown length may have been the longest.
+  const longer = (nights: number) =>
+    away.some(
+      (l) =>
+        !l.connection &&
+        l.nights === null &&
+        (l.pause === null || l.pause + 1 > nights),
+    );
+  if (
+    stays[0] &&
+    stays[0].nights !== stays[1]?.nights &&
+    !longer(stays[0].nights)
+  ) {
     const { leg, at, nights } = stays[0];
     const trip = year.trips.find((t) => t.legs.includes(leg))!;
     rows.push({
       id: 'stay',
       label: stays.length > 1 ? 'Longest stay' : 'Stay',
-      value: at.city,
+      value: nameOf(year, at),
       metric: nights === 1 ? '1 night' : `${nights} nights`,
       legs: ids(trip.legs),
       places: [at.id],
@@ -191,7 +206,7 @@ export const highlights = (
     rows.push({
       id: 'airport',
       label: 'Most used airport',
-      value: first.city,
+      value: nameOf(year, first),
       metric: `${first.legs.length} of ${year.legs.length} flights`,
       legs: ids(first.legs),
       places: [first.id],
@@ -204,7 +219,7 @@ export const highlights = (
     year.legs.every((l) => l.month !== null) &&
     most > 1 &&
     top.length < 3 &&
-    year.trips.length > 1
+    year.groups.length > 1
   )
     rows.push({
       id: 'month',
@@ -272,7 +287,7 @@ export const highlights = (
     rows.push({
       id: 'furthest',
       label: `Furthest from ${base.city}`,
-      value: furthest.stop.city,
+      value: nameOf(year, furthest.stop),
       metric: distance(furthest.km),
       legs: ids(furthest.stop.legs),
       places: [furthest.stop.id],
@@ -283,7 +298,7 @@ export const highlights = (
     rows.push({
       id: 'north',
       label: 'Furthest north',
-      value: north.city,
+      value: nameOf(year, north),
       metric: `${Math.round(Math.abs(north.lat))}° ${north.lat < 0 ? 'S' : 'N'}`,
       legs: ids(north.legs),
       places: [north.id],

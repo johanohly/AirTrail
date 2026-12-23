@@ -8,7 +8,7 @@
 <Select.Root
   type="single"
   value={String(label)}
-  onValueChange={(v) => goto(`?year=${v}`, { reset: false })}
+  onValueChange={(v) => goto(`?year=${v}`, { shallow: true })}
 >
   <Select.Trigger
     size="default"

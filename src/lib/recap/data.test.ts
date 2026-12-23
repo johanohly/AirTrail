@@ -58,7 +58,7 @@ describe('yearly recap', () => {
     expect(y.legs).toHaveLength(4);
     expect(y.legs.filter((l) => l.dayOfYear === null)).toHaveLength(2);
     expect(y.legs.find((l) => l.id === 4)?.month).toBeNull();
-    expect(y.trips.flatMap((t) => t.legs)).toEqual(y.legs);
+    expect(y.groups.flatMap((t) => t.legs)).toEqual(y.legs);
     expect(totals(y, { distanceUnit: 'km' })).toEqual([
       { value: 4, label: 'flights' },
       { value: 2, label: 'airports' },
@@ -104,8 +104,7 @@ describe('yearly recap', () => {
       flight(2, { from: b, to: c }),
       flight(3, { from: c, to: a }),
     ]);
-    expect(y.groupedByMonth).toBe(true);
-    expect(y.trips[0]?.dest).toBeNull();
+    expect(y.trips[0]).toMatchObject({ dest: null, nights: null });
     expect(y.newCountries).toBe(0);
   });
 
@@ -117,7 +116,7 @@ describe('yearly recap', () => {
       flight(3, { from: west, to: c, departure: '2025-03-01T04:00:00Z' }),
     ]);
     expect(y.legs.map((l) => l.month)).toEqual([1, 2, 1]);
-    expect(y.trips.flatMap((t) => t.legs)).toEqual(y.legs);
+    expect(y.groups.flatMap((t) => t.legs)).toEqual(y.legs);
   });
 
   it.each([1, 2, 14, 55, 300])('keeps all %i flights in replay order', (n) => {
@@ -126,10 +125,10 @@ describe('yearly recap', () => {
         flight(i + 1, i % 2 ? { from: b, to: a } : {}),
       ),
     );
-    expect(y.trips.flatMap((t) => t.legs.map((l) => l.i))).toEqual(
+    expect(y.groups.flatMap((t) => t.legs.map((l) => l.i))).toEqual(
       Array.from({ length: n }, (_, i) => i),
     );
-    expect(y.trips.length).toBeLessThanOrEqual(12);
+    expect(y.groups.length).toBeLessThanOrEqual(12);
   });
 
   it('exports only endpoint geometry and aggregate statistics in the chosen unit', () => {

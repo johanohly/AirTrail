@@ -2,6 +2,7 @@
   import type { ComponentProps } from 'svelte';
   import { writable } from 'svelte/store';
   import type { FlightScope } from '#lib/flight-scope.ts';
+  import { closeMapDetails } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import type { FlightData } from '#lib/utils/index.ts';
 
@@ -15,6 +16,8 @@
     yearMap?: YearMap;
     flights: FlightData[];
   } = $props();
+  // The flight layer dims what isn't selected on the home map.
+  closeMapDetails();
   const query = trpc.flightTrack.list.query(
     writable<FlightScope>({ scope: 'mine' }),
   );

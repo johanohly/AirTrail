@@ -19,7 +19,7 @@ const STILL = 2600;
 const plan = (year: Year, still: boolean): Segment[] => {
   const segments: Segment[] = [];
   // A single trip has the replay to itself, and nowhere to move from.
-  const single = year.trips.length === 1;
+  const single = year.groups.length === 1;
   let now = 0;
   const add = (
     kind: Segment['kind'],
@@ -30,7 +30,7 @@ const plan = (year: Year, still: boolean): Segment[] => {
     segments.push({ kind, start: now, end: now + length, trip, leg });
     now += length;
   };
-  year.trips.forEach((trip, t) => {
+  year.groups.forEach((trip, t) => {
     if (still) {
       for (const l of trip.legs) add('fly', 0, t, l.i);
       add('hold', STILL, t);
