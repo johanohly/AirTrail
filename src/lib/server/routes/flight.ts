@@ -92,7 +92,6 @@ export const flightRouter = router({
       );
       return await attachFlightCustomFieldValues(db, flights);
     }),
-  /** One flight as it is stored now. The editor starts from this. */
   get: authedProcedure
     .input(z.number().int())
     .query(async ({ ctx: { authorization }, input }) => {
