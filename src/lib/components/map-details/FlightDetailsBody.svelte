@@ -7,6 +7,10 @@
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import { appConfig } from '#lib/state.svelte.ts';
+  import {
+    airportDetailParts,
+    type AirportDetails,
+  } from '#lib/utils/airport-details.ts';
   import { formatAircraft } from '#lib/utils/data/aircraft.ts';
   import {
     formatSeatForUser,
@@ -88,31 +92,22 @@
       ),
   );
 
-  const airportDetailsLabel = (
-    terminal: string | null,
-    gate: string | null,
-    runway: string | null,
-  ) => {
-    const parts: string[] = [];
-    if (terminal) parts.push(`Terminal ${terminal}`);
-    if (gate) parts.push(`Gate ${gate}`);
-    if (runway) parts.push(`Runway ${runway}`);
-    return parts.length ? parts.join(' · ') : null;
-  };
+  const detailsLabel = (details: AirportDetails) =>
+    airportDetailParts(details).join(' · ') || null;
 
   const departureDetails = $derived(
-    airportDetailsLabel(
-      flight.departureTerminal,
-      flight.departureGate,
-      flight.departureRunway,
-    ),
+    detailsLabel({
+      terminal: flight.departureTerminal,
+      gate: flight.departureGate,
+      runway: flight.departureRunway,
+    }),
   );
   const arrivalDetails = $derived(
-    airportDetailsLabel(
-      flight.arrivalTerminal,
-      flight.arrivalGate,
-      flight.arrivalRunway,
-    ),
+    detailsLabel({
+      terminal: flight.arrivalTerminal,
+      gate: flight.arrivalGate,
+      runway: flight.arrivalRunway,
+    }),
   );
 
   // Says why a flight's distance differs from its route's.
