@@ -400,6 +400,17 @@ export const persistFlightAggregate = async (
 };
 
 /**
+ * Whether a stored flight's duration says more than an estimate for the new
+ * values: it was given with the flight, such as by an import, rather than
+ * worked out from times, and still belongs to the same route.
+ */
+const hasOwnDuration = (stored: Flight, values: CreateFlight) =>
+  stored.duration !== null &&
+  !(stored.departure && stored.arrival) &&
+  stored.from?.id === values.from?.id &&
+  stored.to?.id === values.to?.id;
+
+/**
  * Who is writing a flight: their role, and for API callers the check that their
  * credential carries a scope. Session callers have no credential to check.
  */
@@ -424,10 +435,12 @@ export const saveFlightAggregate = async (
     id,
     values,
     customFields,
+    durationEstimated = false,
   }: {
     id: number | null;
     values: CreateFlight;
     customFields: Record<string, unknown>;
+    durationEstimated?: boolean;
   },
 ): Promise<number> => {
   // A null track deletes the stored one, so any track in the payload is a write.
@@ -472,9 +485,13 @@ export const saveFlightAggregate = async (
       throw new AuthorizationError('Flight not found', 404);
     requireScope(flightScope('update', ownership));
 
+    const saved =
+      durationEstimated && hasOwnDuration(existing, values)
+        ? { ...values, duration: existing.duration }
+        : values;
     const plan = await planFlightAggregate(trx, {
       existing,
-      values,
+      values: saved,
       customFields,
     });
     if (plan.passengersChanged) {
@@ -488,7 +505,7 @@ export const saveFlightAggregate = async (
         throw new AuthorizationError('Flight not found', 404);
       requireScope(flightScope('passengers.manage', ownership));
     }
-    return persistFlightAggregate(trx, { existing, values, plan });
+    return persistFlightAggregate(trx, { existing, values: saved, plan });
   });
 };
 
@@ -519,6 +536,8 @@ export const flightDuration = ({
 
 type FlightFormValues = {
   values: CreateFlight;
+  /** The form has no duration, so without both times it's only an estimate. */
+  durationEstimated: boolean;
   customFields: Record<string, unknown>;
 };
 
@@ -607,7 +626,7 @@ export const flightValuesFromForm = (
       manualDistance,
     };
 
-    return { values, customFields };
+    return { values, customFields, durationEstimated: true };
   }
 
   // Either departure or departureScheduled must be set
@@ -778,7 +797,11 @@ export const flightValuesFromForm = (
     manualDistance,
   };
 
-  return { values, customFields };
+  return {
+    values,
+    customFields,
+    durationEstimated: !(departure && arrival),
+  };
 };
 
 export const validateAndSaveFlight = async (
