@@ -20,6 +20,8 @@
   import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
   import { compareTiming } from '#lib/utils/flight-timing.ts';
   import {
+    formatCompactDate,
+    formatDateWithWeekday,
     formatTime as formatTimeWithPrefs,
     getPreferences,
     pairToDisplay,
@@ -257,6 +259,20 @@
     return null;
   });
 
+  // The timetable has no separate flight date, so the gate departure cells
+  // show theirs; every later cell counts its `+N` days from them.
+  const displayDate = $derived(
+    currentDateTime &&
+      (dateField === 'departure' || dateField === 'departureScheduled')
+      ? formatCompactDate(currentDateTime, editTz)
+      : null,
+  );
+  const fullDateTime = $derived(
+    currentDateTime && displayTime
+      ? `${formatDateWithWeekday(currentDateTime, prefs, editTz)} ${displayTime}`
+      : undefined,
+  );
+
   // Days between the date shown in the departure field and the one shown here,
   // each in its own field's time zone, as airline timetables count them.
   const dayOffset = $derived.by(() => {
@@ -368,6 +384,7 @@
                     disabled && 'cursor-not-allowed opacity-60',
                   )}
                   {disabled}
+                  title={fullDateTime}
                   onclick={(event) =>
                     handleTriggerClick(
                       event,
@@ -383,6 +400,11 @@
                       timingClass,
                     )}
                   >
+                    {#if displayDate}
+                      <span class="text-xs font-normal text-muted-foreground">
+                        {displayDate}
+                      </span>
+                    {/if}
                     <span>{displayTime ?? placeholder}</span>
                     {#if offsetLabel}
                       <span
@@ -394,7 +416,7 @@
                   </span>
                   <CalendarDays
                     size={14}
-                    class="text-muted-foreground transition group-hover:text-foreground"
+                    class="shrink-0 text-muted-foreground transition group-hover:text-foreground md:max-lg:hidden"
                   />
                 </button>
               {/snippet}

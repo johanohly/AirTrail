@@ -109,6 +109,31 @@ test.describe('Edit flight timetable', () => {
     expect(isoInstant(saved.departure)).toBe('2026-12-12T11:05:00.000Z');
   });
 
+  test('shows the date on the gate departure times only', async ({ page }) => {
+    const { modal } = await createFlight(page);
+
+    // Format the date the way the browser does, so the test runs in any locale.
+    const expectedDate = await page.evaluate(() =>
+      new Intl.DateTimeFormat(undefined, {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'Europe/Vienna',
+      }).format(new Date('2026-12-12T11:00:00.000Z')),
+    );
+
+    const trigger = (field: string) =>
+      modal
+        .locator(`div:has(> input[name="${field}"]) > button`)
+        .filter({ visible: true });
+    for (const field of ['departureScheduled', 'departure']) {
+      await expect(trigger(field)).toContainText(expectedDate);
+    }
+    for (const field of ['arrivalScheduled', 'arrival']) {
+      await expect(trigger(field)).toBeVisible();
+      await expect(trigger(field)).not.toContainText(expectedDate);
+    }
+  });
+
   test('clears a time from its picker', async ({ page }) => {
     const { flight, modal } = await createFlight(page);
 
