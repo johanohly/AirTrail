@@ -37,12 +37,10 @@ type SharedPassenger = Pick<
 
 // Use complete objects instead of individual field properties
 interface SanitizedFlight {
-  id: number;
   from: Airport;
   to: Airport;
   duration: number | null;
   manualDistance: number | null;
-  sortKey: number | null;
   trackDistance: number | null;
   aircraftReg: string | null;
   passengers: SharedPassenger[];
@@ -305,15 +303,13 @@ export async function getPublicShareData(slug: string) {
       .executeTakeFirst(),
   ]);
 
-  // Sanitize flight data based on privacy settings
-  const sanitizedFlights = sanitizeFlightData(flights, share);
-  const flightIds = sanitizedFlights.map((flight) => flight.id);
+  const flightIds = flights.map((flight) => flight.id);
   const showTracks = share.showMap && share.showTracks;
   const trackRows =
     showTracks && flightIds.length > 0
       ? await db
           .selectFrom('flightTrack')
-          .select(['flightId', 'track', 'sourceFormat', 'sourceName'])
+          .select(['flightId', 'track', 'sourceFormat'])
           .where('flightId', 'in', flightIds)
           .execute()
       : [];
@@ -327,7 +323,6 @@ export async function getPublicShareData(slug: string) {
           {
             ...renderTrack,
             sourceFormat: row.sourceFormat,
-            sourceName: row.sourceName,
           },
           { includeTimes: sharesTimes(share) },
         ),
@@ -343,12 +338,7 @@ export async function getPublicShareData(slug: string) {
       showTracks,
     },
     ownerPreferences: { distanceUnit: owner?.distanceUnit },
-    flights: sanitizedFlights.map((flight) => ({
-      ...flight,
-      ...(tracksByFlight.has(flight.id)
-        ? { track: tracksByFlight.get(flight.id) }
-        : {}),
-    })),
+    flights: sanitizeFlightData(flights, share, tracksByFlight),
   };
 }
 
@@ -384,8 +374,9 @@ async function getFilteredFlightsForShare(share: PublicShare) {
 export function sanitizeFlightData(
   flights: Awaited<ReturnType<typeof getFilteredFlightsForShare>>,
   share: PublicShare,
-): SanitizedFlight[] {
-  return flights.map((flight) => {
+  tracksByFlight = new Map<number, FlightTrackInput>(),
+) {
+  const visible = flights.map((flight) => {
     const userPassengers = flight.passengers
       .filter((passenger) => passenger.userId === share.userId)
       .map((passenger): SharedPassenger => ({
@@ -398,12 +389,10 @@ export function sanitizeFlightData(
       }));
 
     const sanitized: SanitizedFlight = {
-      id: flight.id,
       from: flight.from!, // Always include complete from airport
       to: flight.to!, // Always include complete to airport
       duration: flight.duration,
       manualDistance: flight.manualDistance,
-      sortKey: flight.sortKey,
       trackDistance:
         share.showMap && share.showTracks ? flight.trackDistance : null,
       aircraftReg: share.showAircraft ? flight.aircraftReg : null,
@@ -439,8 +428,20 @@ export function sanitizeFlightData(
       sanitized.datePrecision = flight.datePrecision;
     }
 
+    const track = tracksByFlight.get(flight.id);
+    if (track) sanitized.track = track;
     return sanitized;
   });
+
+  // Even a tie on date and route must not fall back to insertion order.
+  // Manual sort keys are derived from database ids too.
+  return visible
+    .map((flight) => ({
+      flight,
+      key: JSON.stringify([flight.date, flight.departure, flight]),
+    }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .map(({ flight }, index) => ({ ...flight, id: index + 1 }));
 }
 
 /**

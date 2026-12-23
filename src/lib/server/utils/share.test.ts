@@ -197,6 +197,35 @@ describe('getPublicShareData', () => {
     rows.tracks = [track];
   });
 
+  it('numbers only visible flights by public data and keeps their tracks attached', async () => {
+    rows.share = share({ flightSelection: 'past' });
+    rows.flights = [
+      { ...flight(), id: 98765, sortKey: 98764.5, flightNumber: 'ZZ123' },
+      { ...flight(), id: 65432, flightNumber: 'AA123' },
+      {
+        ...flight(),
+        id: 76543,
+        date: '2099-01-01',
+        departure: '2099-01-01T10:00:00Z',
+        arrival: '2099-01-01T12:00:00Z',
+        flightNumber: 'BB123',
+        departureScheduled: null,
+        arrivalScheduled: null,
+        takeoffActual: null,
+        landingActual: null,
+      },
+    ];
+    rows.tracks = [{ ...track, flightId: 98765, sourceName: '98765.gpx' }];
+    const { flights } = await getPublicShareData('abc123');
+    expect(flights.map((f) => f.id)).toEqual([1, 2]);
+    expect(JSON.stringify(flights)).not.toMatch(/98765|65432|76543|sortKey/);
+    expect(
+      flights.find((f) => f.flightNumber === 'ZZ123')?.track?.coordinates,
+    ).toEqual(track.track.coordinates);
+    rows.flights.reverse();
+    expect((await getPublicShareData('abc123')).flights).toEqual(flights);
+  });
+
   it('drops track point times when dates are hidden', async () => {
     rows.share = share({ showTimes: true, showDates: false });
     const data = await getPublicShareData('abc123');
