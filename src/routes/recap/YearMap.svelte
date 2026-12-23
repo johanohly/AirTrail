@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { convertFilter } from '@maplibre/maplibre-gl-style-spec';
   import { mode } from 'mode-watcher';
   import { geoDistance } from 'd3-geo';
   import { Flight } from '@o7/icon/material/solid';
@@ -517,23 +518,30 @@
         )
           continue;
         const { id } = layer;
-        const own = (m.getFilter(id) ?? null) as ExpressionSpecification | null;
+        const own = m.getFilter(id) ?? null;
         // A new style brings its own filters, so only ours are left alone.
         if (ours.get(id) === JSON.stringify(own)) continue;
         originals.set(id, own);
         const other: ExpressionSpecification = [
           'any',
-          ['==', ['get', 'class'], 'country'],
+          ['==', ['coalesce', ['get', 'class'], ['get', 'kind']], 'country'],
           [
             '!',
             [
               'in',
-              ['coalesce', ['get', 'name_en'], ['get', 'name']],
+              [
+                'coalesce',
+                ['get', 'name_en'],
+                ['get', 'name:en'],
+                ['get', 'name'],
+              ],
               ['literal', names],
             ],
           ],
         ];
-        const next = (own ? ['all', own, other] : other) as FilterSpecification;
+        // Protomaps uses legacy filters. MapLibre rejects a mix of syntaxes.
+        const next: FilterSpecification =
+          own == null ? other : ['all', convertFilter(own), other];
         ours.set(id, JSON.stringify(next));
         m.setFilter(id, next);
       }
