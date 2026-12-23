@@ -1,5 +1,5 @@
 import { tz, TZDate } from '@date-fns/tz';
-import { isBefore, parse } from 'date-fns';
+import { isBefore, isValid, parse } from 'date-fns';
 
 import type { FlightDatePrecision } from '#lib/db/types.ts';
 import type { TimeFormat } from '#lib/zod/user.ts';
@@ -115,8 +115,14 @@ export const getFlightDateRange = (
         ? `${year}-${pad(month)}-${pad(getLastDayOfMonth(year, month))}`
         : `${year}-${pad(month)}-${pad(day)}`;
 
+  const start = parseLocalISO(`${startDate}T00:00`, tzId);
+  // Older API versions stored dates that don't exist, such as 2026-02-30.
+  if (!isValid(start)) {
+    return { start: null, end: null };
+  }
+
   return {
-    start: parseLocalISO(`${startDate}T00:00`, tzId),
+    start,
     end: parseLocalISO(`${endDate}T23:59:59.999`, tzId),
   };
 };

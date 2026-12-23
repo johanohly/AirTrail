@@ -19,7 +19,7 @@ import {
   scopeDefinition,
   type ApiScope,
 } from '#lib/api/v1/scopes.ts';
-import { flightInputSchema } from '#lib/api/v1/schemas.ts';
+import { flightInputSchema, shareInputSchema } from '#lib/api/v1/schemas.ts';
 import { pkceChallenge } from '#lib/server/oauth/server.ts';
 import { effectiveApiPermissions } from '#lib/server/api/v1/access.ts';
 import { createMcpServer } from '#lib/server/mcp/server.ts';
@@ -446,6 +446,24 @@ describe('input validation', () => {
         passengers: [{ userId: 'u', guestName: 'g' }],
       }).success,
     ).toBe(false);
+  });
+
+  it.each([
+    ['2024-02-29', true],
+    ['2026-02-29', false],
+    ['2026-13-01', false],
+    ['31/12/2024', false],
+    ['2026-01-01T00:00:00Z', false],
+  ])('checks that %s is a calendar date', (date, valid) => {
+    const flight = {
+      date,
+      fromId: 1,
+      toId: 2,
+      passengers: [{ userId: 'user-1' }],
+    };
+    expect(flightInputSchema.safeParse(flight).success).toBe(valid);
+    expect(shareInputSchema.safeParse({ dateFrom: date }).success).toBe(valid);
+    expect(shareInputSchema.safeParse({ dateTo: date }).success).toBe(valid);
   });
 });
 

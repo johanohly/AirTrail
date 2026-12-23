@@ -36,7 +36,7 @@ export const passengerInputSchema = z
   );
 
 export const flightInputSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().date(),
   datePrecision: z.enum(FlightDatePrecisions).default('day'),
   departure: nullableDateTime,
   arrival: nullableDateTime,
@@ -99,8 +99,8 @@ export const shareInputSchema = z.object({
   showStats: z.boolean().default(false),
   showFlightList: z.boolean().default(false),
   flightSelection: z.enum(ShareFlightSelections).optional(),
-  dateFrom: z.string().nullable().optional().default(null),
-  dateTo: z.string().nullable().optional().default(null),
+  dateFrom: z.string().date().nullable().optional().default(null),
+  dateTo: z.string().date().nullable().optional().default(null),
   showFlightNumbers: z.boolean().default(true),
   showAirlines: z.boolean().default(true),
   showAircraft: z.boolean().default(false),

@@ -158,7 +158,8 @@
   const toTz = flight.to?.tz ?? 'UTC';
   const isPartialDate = flight.raw.datePrecision !== 'day';
   const toFormDateAnchor = (value: string | null) => {
-    return value
+    // Without a `dateStart`, the stored date doesn't exist.
+    return value && flight.dateStart
       ? new Date(`${value.slice(0, 10)}T00:00:00.000Z`).toISOString()
       : null;
   };

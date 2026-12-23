@@ -1874,8 +1874,10 @@ components:
             custom. When omitted, a request with dateFrom or dateTo uses custom.
         dateFrom:
           type: [string, 'null']
+          format: date
         dateTo:
           type: [string, 'null']
+          format: date
         showFlightNumbers:
           type: boolean
         showAirlines:
