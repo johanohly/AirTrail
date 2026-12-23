@@ -1,4 +1,3 @@
-import { page } from '$app/state';
 import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
 import {
   normalizeRoute,
@@ -14,8 +13,8 @@ import { greatCircleDistance } from '#lib/utils/flight-distance.ts';
 import {
   convertDistance,
   formatCompactFlightDate,
-  getPreferences,
 } from '#lib/utils/preferences/index.ts';
+import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
 export function useRouteDetails(
   flights: () => FlightData[],
@@ -23,7 +22,7 @@ export function useRouteDetails(
   onNavigate: NavigateFlights,
   trackedFlightIds: () => ReadonlySet<number>,
 ) {
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   let now = $state(new Date());
 
