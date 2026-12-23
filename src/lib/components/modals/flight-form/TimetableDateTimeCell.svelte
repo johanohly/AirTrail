@@ -259,10 +259,13 @@
     return null;
   });
 
-  // The timetable has no separate flight date, so each cell shows its own
-  // date; otherwise a wrong day is only visible inside the popover.
+  // The timetable has no separate flight date, so the gate departure cells
+  // show theirs; every later cell counts its `+N` days from them.
   const displayDate = $derived(
-    currentDateTime ? formatCompactDate(currentDateTime, editTz) : null,
+    currentDateTime &&
+      (dateField === 'departure' || dateField === 'departureScheduled')
+      ? formatCompactDate(currentDateTime, editTz)
+      : null,
   );
   const fullDateTime = $derived(
     currentDateTime && displayTime
@@ -403,10 +406,9 @@
                       </span>
                     {/if}
                     <span>{displayTime ?? placeholder}</span>
-                    <!-- Too narrow at md–lg; the date already shows the day. -->
                     {#if offsetLabel}
                       <span
-                        class="text-[10px] font-semibold text-muted-foreground md:max-lg:hidden"
+                        class="text-[10px] font-semibold text-muted-foreground"
                       >
                         {offsetLabel}
                       </span>
@@ -414,7 +416,7 @@
                   </span>
                   <CalendarDays
                     size={14}
-                    class="text-muted-foreground transition group-hover:text-foreground md:max-lg:hidden"
+                    class="shrink-0 text-muted-foreground transition group-hover:text-foreground md:max-lg:hidden"
                   />
                 </button>
               {/snippet}
