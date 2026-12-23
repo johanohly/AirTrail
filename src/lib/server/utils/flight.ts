@@ -433,7 +433,7 @@ export const saveFlightAggregate = async (
   { authorization, requireScope }: FlightWriter,
   {
     id,
-    values: submitted,
+    values,
     customFields,
     durationEstimated = false,
   }: {
@@ -443,7 +443,6 @@ export const saveFlightAggregate = async (
     durationEstimated?: boolean;
   },
 ): Promise<number> => {
-  let values = submitted;
   // A null track deletes the stored one, so any track in the payload is a write.
   if (values.track !== undefined) requireScope('tracks.write');
 
@@ -486,13 +485,13 @@ export const saveFlightAggregate = async (
       throw new AuthorizationError('Flight not found', 404);
     requireScope(flightScope('update', ownership));
 
-    if (durationEstimated && hasOwnDuration(existing, values)) {
-      values = { ...values, duration: existing.duration };
-    }
-
+    const saved =
+      durationEstimated && hasOwnDuration(existing, values)
+        ? { ...values, duration: existing.duration }
+        : values;
     const plan = await planFlightAggregate(trx, {
       existing,
-      values,
+      values: saved,
       customFields,
     });
     if (plan.passengersChanged) {
@@ -506,7 +505,7 @@ export const saveFlightAggregate = async (
         throw new AuthorizationError('Flight not found', 404);
       requireScope(flightScope('passengers.manage', ownership));
     }
-    return persistFlightAggregate(trx, { existing, values, plan });
+    return persistFlightAggregate(trx, { existing, values: saved, plan });
   });
 };
 
