@@ -64,7 +64,6 @@
     still = false,
     theme,
     paint,
-    map = $bindable(),
     children,
   }: {
     geometry: YearMapData;
@@ -93,13 +92,15 @@
     theme?: 'light' | 'dark';
     /** Repaints the basemap and the routes, for the share image. */
     paint?: MapPaint;
-    map?: MapLibreMap;
     children?: Snippet;
   } = $props();
 
   // Two short flights would otherwise fill the map with one strait.
   const MAX_ZOOM = 5.4;
 
+  // Not a bindable prop: one that no parent binds is reset to undefined each
+  // time the props spread beside it change, which empties the map.
+  let map = $state.raw<MapLibreMap>();
   let host = $state<HTMLElement>();
   let width = $state(0);
   let height = $state(0);
@@ -587,6 +588,8 @@
     if (still) map.jumpTo(camera);
     else map.flyTo({ ...camera, duration: 700, essential: true });
   };
+
+  export const instance = () => map;
 
   /** What the overlay shows, for drawing the same onto an image. */
   export const marks = () => ({

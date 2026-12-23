@@ -52,6 +52,10 @@ test('opens the selected year from statistics and replays only the signed-in pas
   await expect(page.getByText('Play the year', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /August, 1 flight/ }).click();
   await expect(page.getByText('August', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('.maplibregl-ctrl-top-left > :has(> canvas)'),
+  ).toBeAttached();
+  await expect(page.getByTitle('Whole year')).toBeVisible();
 });
 
 test('saves post and story images without requesting tracks', async ({

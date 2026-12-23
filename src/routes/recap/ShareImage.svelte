@@ -38,8 +38,8 @@
     left: 44,
   });
 
-  let map = $state.raw<MapLibreMap>();
   let view = $state<YearMap>();
+  const map = $derived(view?.instance());
   let failed = $state(false);
   let blob = $state.raw<Blob>();
   let src = $state<string>();
@@ -286,7 +286,6 @@
 >
   <YearMap
     bind:this={view}
-    bind:map
     {geometry}
     lit={ids}
     frame={ids}
