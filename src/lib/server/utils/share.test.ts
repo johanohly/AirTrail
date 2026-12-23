@@ -197,6 +197,92 @@ describe('getPublicShareData', () => {
     rows.tracks = [track];
   });
 
+  const timeless = {
+    departure: null,
+    arrival: null,
+    departureScheduled: null,
+    arrivalScheduled: null,
+    takeoffActual: null,
+    landingActual: null,
+  };
+  const numbered = async () =>
+    (await getPublicShareData('abc123')).flights.map((f) => [
+      f.id,
+      f.flightNumber,
+    ]);
+
+  it('sends numbers instead of database ids and keeps tracks attached', async () => {
+    rows.share = share({ flightSelection: 'past' });
+    rows.flights = [
+      { ...flight(), id: 98765, sortKey: 98764.5, flightNumber: 'ZZ123' },
+      { ...flight(), id: 65432, flightNumber: 'AA123' },
+      {
+        ...flight(),
+        ...timeless,
+        id: 76543,
+        date: '2099-01-01',
+        flightNumber: 'BB123',
+      },
+    ];
+    rows.tracks = [{ ...track, flightId: 98765, sourceName: '98765.gpx' }];
+    const { flights } = await getPublicShareData('abc123');
+    expect(flights.map((f) => [f.id, f.flightNumber])).toEqual([
+      [1, 'AA123'],
+      [2, 'ZZ123'],
+    ]);
+    expect(JSON.stringify(flights)).not.toMatch(/98765|65432|76543|sortKey/);
+    expect(flights[0]?.track).toBeUndefined();
+    expect(flights[1]?.track?.coordinates).toEqual(track.track.coordinates);
+  });
+
+  it('numbers tied flights in the order the owner entered or moved them', async () => {
+    rows.share = share();
+    rows.flights = [
+      { ...flight(), ...timeless, id: 30, flightNumber: 'A' },
+      { ...flight(), ...timeless, id: 10, sortKey: 25, flightNumber: 'B' },
+      { ...flight(), ...timeless, id: 20, flightNumber: 'C' },
+      {
+        ...flight(),
+        ...timeless,
+        id: 40,
+        date: '2025-03-13',
+        flightNumber: 'D',
+      },
+    ];
+    expect(await numbered()).toEqual([
+      [1, 'D'],
+      [2, 'C'],
+      [3, 'B'],
+      [4, 'A'],
+    ]);
+  });
+
+  it('does not number flights on dates or times the share hides', async () => {
+    rows.flights = [
+      { ...flight(), id: 1, flightNumber: 'late' },
+      {
+        ...flight(),
+        ...timeless,
+        id: 2,
+        departure: '2025-03-14T05:00:00.000Z',
+        flightNumber: 'early',
+      },
+      { ...flight(), id: 3, date: '2020-01-01', flightNumber: 'old' },
+    ];
+    rows.share = share({ showDates: false });
+    expect(await numbered()).toEqual([
+      [1, 'late'],
+      [2, 'early'],
+      [3, 'old'],
+    ]);
+    rows.share = share({ showTimes: false });
+    expect(await numbered()).toEqual([
+      [1, 'old'],
+      [2, 'late'],
+      [3, 'early'],
+    ]);
+  });
+
   it('drops track point times when dates are hidden', async () => {
     rows.share = share({ showTimes: true, showDates: false });
     const data = await getPublicShareData('abc123');

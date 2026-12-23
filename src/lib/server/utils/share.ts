@@ -24,6 +24,7 @@ import {
   toFlightTrackInput,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
+import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
 import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
 import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
@@ -42,24 +43,24 @@ interface SanitizedFlight {
   to: Airport;
   duration: number | null;
   manualDistance: number | null;
-  sortKey: number | null;
   trackDistance: number | null;
   aircraftReg: string | null;
   passengers: SharedPassenger[];
+  /** Null when the share hides them, like every time below. */
+  date: string | null;
+  datePrecision: FlightDatePrecision;
+  departure: string | null;
+  arrival: string | null;
+  departureScheduled: string | null;
+  arrivalScheduled: string | null;
+  takeoffScheduled: string | null;
+  takeoffActual: string | null;
+  landingScheduled: string | null;
+  landingActual: string | null;
   // Conditionally included fields based on privacy settings
   flightNumber?: string | null;
   airline?: Airline | null;
   aircraft?: Aircraft | null;
-  departure?: string | null;
-  arrival?: string | null;
-  departureScheduled?: string | null;
-  arrivalScheduled?: string | null;
-  takeoffScheduled?: string | null;
-  takeoffActual?: string | null;
-  landingScheduled?: string | null;
-  landingActual?: string | null;
-  date?: string | null;
-  datePrecision?: FlightDatePrecision;
   track?: FlightTrackInput;
 }
 
@@ -305,15 +306,13 @@ export async function getPublicShareData(slug: string) {
       .executeTakeFirst(),
   ]);
 
-  // Sanitize flight data based on privacy settings
-  const sanitizedFlights = sanitizeFlightData(flights, share);
-  const flightIds = sanitizedFlights.map((flight) => flight.id);
+  const flightIds = flights.map((flight) => flight.id);
   const showTracks = share.showMap && share.showTracks;
   const trackRows =
     showTracks && flightIds.length > 0
       ? await db
           .selectFrom('flightTrack')
-          .select(['flightId', 'track', 'sourceFormat', 'sourceName'])
+          .select(['flightId', 'track', 'sourceFormat'])
           .where('flightId', 'in', flightIds)
           .execute()
       : [];
@@ -327,7 +326,6 @@ export async function getPublicShareData(slug: string) {
           {
             ...renderTrack,
             sourceFormat: row.sourceFormat,
-            sourceName: row.sourceName,
           },
           { includeTimes: sharesTimes(share) },
         ),
@@ -343,12 +341,7 @@ export async function getPublicShareData(slug: string) {
       showTracks,
     },
     ownerPreferences: { distanceUnit: owner?.distanceUnit },
-    flights: sanitizedFlights.map((flight) => ({
-      ...flight,
-      ...(tracksByFlight.has(flight.id)
-        ? { track: tracksByFlight.get(flight.id) }
-        : {}),
-    })),
+    flights: sanitizeFlightData(flights, share, tracksByFlight),
   };
 }
 
@@ -377,6 +370,22 @@ async function getFilteredFlightsForShare(share: PublicShare) {
   return flights;
 }
 
+/** Applied before ordering, so a share's numbers can't give away hidden times. */
+const withoutHiddenTimes = (flight: Flight, share: PublicShare): Flight => ({
+  ...flight,
+  ...(!share.showDates && { date: '', datePrecision: 'day' as const }),
+  ...(!sharesTimes(share) && {
+    departure: null,
+    arrival: null,
+    departureScheduled: null,
+    arrivalScheduled: null,
+    takeoffScheduled: null,
+    takeoffActual: null,
+    landingScheduled: null,
+    landingActual: null,
+  }),
+});
+
 /**
  * Sanitize flight data based on privacy settings
  * Sends complete objects to frontend instead of individual field properties
@@ -384,8 +393,17 @@ async function getFilteredFlightsForShare(share: PublicShare) {
 export function sanitizeFlightData(
   flights: Awaited<ReturnType<typeof getFilteredFlightsForShare>>,
   share: PublicShare,
+  tracksByFlight = new Map<number, FlightTrackInput>(),
 ): SanitizedFlight[] {
-  return flights.map((flight) => {
+  // Database ids would tell visitors how many flights the instance has, and sort
+  // keys are derived from them, so a share numbers its flights from the oldest.
+  // Numbering in the app's own order keeps ties where the owner put them.
+  const oldestFirst = orderNewestFirst(
+    flights.map((flight) => withoutHiddenTimes(flight, share)),
+    (flight) => flight,
+  ).reverse();
+
+  return oldestFirst.map((flight, index) => {
     const userPassengers = flight.passengers
       .filter((passenger) => passenger.userId === share.userId)
       .map((passenger): SharedPassenger => ({
@@ -398,16 +416,25 @@ export function sanitizeFlightData(
       }));
 
     const sanitized: SanitizedFlight = {
-      id: flight.id,
+      id: index + 1,
       from: flight.from!, // Always include complete from airport
       to: flight.to!, // Always include complete to airport
       duration: flight.duration,
       manualDistance: flight.manualDistance,
-      sortKey: flight.sortKey,
       trackDistance:
         share.showMap && share.showTracks ? flight.trackDistance : null,
       aircraftReg: share.showAircraft ? flight.aircraftReg : null,
       passengers: userPassengers,
+      date: flight.date || null,
+      datePrecision: flight.datePrecision,
+      departure: flight.departure,
+      arrival: flight.arrival,
+      departureScheduled: flight.departureScheduled,
+      arrivalScheduled: flight.arrivalScheduled,
+      takeoffScheduled: flight.takeoffScheduled,
+      takeoffActual: flight.takeoffActual,
+      landingScheduled: flight.landingScheduled,
+      landingActual: flight.landingActual,
     };
 
     // Apply privacy settings for conditional fields
@@ -423,22 +450,8 @@ export function sanitizeFlightData(
       sanitized.aircraft = flight.aircraft;
     }
 
-    if (sharesTimes(share)) {
-      sanitized.departure = flight.departure;
-      sanitized.arrival = flight.arrival;
-      sanitized.departureScheduled = flight.departureScheduled;
-      sanitized.arrivalScheduled = flight.arrivalScheduled;
-      sanitized.takeoffScheduled = flight.takeoffScheduled;
-      sanitized.takeoffActual = flight.takeoffActual;
-      sanitized.landingScheduled = flight.landingScheduled;
-      sanitized.landingActual = flight.landingActual;
-    }
-
-    if (share.showDates) {
-      sanitized.date = flight.date;
-      sanitized.datePrecision = flight.datePrecision;
-    }
-
+    const track = tracksByFlight.get(flight.id);
+    if (track) sanitized.track = track;
     return sanitized;
   });
 }

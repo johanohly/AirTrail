@@ -28,16 +28,7 @@
   function normalizeSharedFlight(flight: ShareFlight) {
     return {
       ...flight,
-      date: flight.date ?? null,
-      datePrecision: flight.datePrecision ?? 'day',
-      departure: flight.departure ?? null,
-      arrival: flight.arrival ?? null,
-      departureScheduled: flight.departureScheduled ?? null,
-      arrivalScheduled: flight.arrivalScheduled ?? null,
-      takeoffScheduled: flight.takeoffScheduled ?? null,
-      takeoffActual: flight.takeoffActual ?? null,
-      landingScheduled: flight.landingScheduled ?? null,
-      landingActual: flight.landingActual ?? null,
+      sortKey: null,
       departureTerminal: null,
       departureGate: null,
       arrivalTerminal: null,
