@@ -49,6 +49,28 @@ test.describe('Flight links', () => {
     await expect(page.getByText('Flight not found')).toBeHidden();
   });
 
+  test('opens a flight without an airport in the list', async ({ page }) => {
+    const { user } = await usersFactory.create();
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      flightNumber: 'BA100',
+      date: '2024-01-15',
+      fromId: from.id,
+      toId: null,
+    });
+    await login(page, user);
+
+    await page.goto(`/?flight=${flight.id}`);
+
+    await expect(
+      page
+        .getByRole('dialog')
+        .filter({ hasText: 'All Flights' })
+        .getByText('BA100', { exact: true }),
+    ).toBeVisible();
+  });
+
   test("treats another user's flight as not found", async ({ page }) => {
     const { user } = await usersFactory.create();
     const { user: other } = await usersFactory.create();

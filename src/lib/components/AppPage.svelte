@@ -24,7 +24,10 @@
   import { createFlightNavigator } from '#lib/flight-navigation.ts';
   import { matchesTimeView } from '#lib/flight-time-view.ts';
   import { readFlightLink, stripFlightLink } from '#lib/flight-link.ts';
-  import { includeFocusedFlightInList } from '#lib/flight-visibility.ts';
+  import {
+    canShowFlightOnMap,
+    includeFocusedFlightInList,
+  } from '#lib/flight-visibility.ts';
   import { waitForModalHistoryIdle } from '#lib/components/ui/modal/modal-history.ts';
   import {
     closeMapDetails,
@@ -288,12 +291,13 @@
     if (flightId === null || !$rawFlights.data) return;
     linkedFlightId = null;
     stripFlightLink();
-    if (!flights.some((flight) => flight.id === flightId)) {
+    const flight = flights.find((flight) => flight.id === flightId);
+    if (!flight) {
       toast.error('Flight not found');
       return;
     }
     void navigateFlights({
-      destination: 'map',
+      destination: canShowFlightOnMap(flight) ? 'map' : 'list',
       focus: { type: 'flight', flightId },
     });
   });
