@@ -815,16 +815,18 @@
               map.getCanvas(),
               map.getContainer(),
             ),
+            // The overlay shares the top-left control corner with the map's
+            // own controls, after them, so it would draw over them. Its
+            // canvas only exists once deck.gl has loaded.
+            onLoad: () => {
+              const overlayContainer = nextLayer.getCanvas()?.parentElement;
+              if (overlayContainer) overlayContainer.style.zIndex = '-1';
+            },
           }),
     });
     map.addControl(nextLayer);
     layer = nextLayer;
     layerProjection = mapPreferences.projection;
-    // Prevent the deck.gl overlay from rendering above map controls when not interleaved.
-    const overlayContainer = nextLayer.getCanvas()?.parentElement;
-    if (!isGlobe && overlayContainer) {
-      overlayContainer.style.zIndex = '-1';
-    }
   });
 
   $effect(() => {
