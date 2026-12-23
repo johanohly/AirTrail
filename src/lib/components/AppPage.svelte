@@ -280,11 +280,12 @@
   });
 
   // A link to one flight opens its details once the flights have loaded. A
-  // flight the user can't see reads the same as one that doesn't exist.
+  // flight the user can't see reads the same as one that doesn't exist. If
+  // loading fails, the link stays pending, since the flight may well exist.
   let linkedFlightId = $state(readFlightLink());
   $effect(() => {
     const flightId = linkedFlightId;
-    if (flightId === null || $rawFlights.isLoading) return;
+    if (flightId === null || !$rawFlights.data) return;
     linkedFlightId = null;
     stripFlightLink();
     if (!flights.some((flight) => flight.id === flightId)) {

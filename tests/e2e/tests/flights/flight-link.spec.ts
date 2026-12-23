@@ -26,6 +26,29 @@ test.describe('Flight links', () => {
     await expect(page).toHaveURL('/');
   });
 
+  test('opens a flight the saved time view hides', async ({ page }) => {
+    const { user } = await usersFactory.create();
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    const { flight } = await flightsFactory.create({
+      userId: user.id,
+      date: '2024-01-15',
+      fromId: from.id,
+      toId: to.id,
+    });
+    await login(page, user);
+    await page.evaluate(() =>
+      localStorage.setItem('airtrail:flight-time-view', 'upcoming'),
+    );
+
+    await page.goto(`/?flight=${flight.id}`);
+
+    await expect(
+      page.getByRole('button', { name: 'Open route details' }),
+    ).toBeVisible();
+    await expect(page.getByText('Flight not found')).toBeHidden();
+  });
+
   test("treats another user's flight as not found", async ({ page }) => {
     const { user } = await usersFactory.create();
     const { user: other } = await usersFactory.create();
