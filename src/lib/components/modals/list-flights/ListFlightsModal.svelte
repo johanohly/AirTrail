@@ -13,6 +13,8 @@
   } from '@o7/icon/lucide';
   import { tick, untrack } from 'svelte';
 
+  import { loadFlightForEditor } from '../edit-flight/load-flight';
+
   import DeleteFlightModal from './DeleteFlightModal.svelte';
   import EditFlightAction from './EditFlightAction.svelte';
   import EmptyFlightsState from './EmptyFlightsState.svelte';
@@ -353,18 +355,20 @@
   });
 
   // Mobile edit state
-  let mobileEditFlight = $state<FlightData | null>(null);
+  let mobileEditFlight = $state.raw<FlightData | null>(null);
   let mobileEditOpen = $state(false);
 
   // Reference to MobileFlightList for resetting swipeable rows
   let mobileFlightListRef: { resetAllRows: () => void } | undefined = $state();
 
-  const handleMobileEdit = (flight: { id: number }) => {
-    const originalFlight = filteredFlights.find((f) => f.id === flight.id);
-    if (originalFlight) {
-      mobileEditFlight = originalFlight;
-      mobileEditOpen = true;
+  const handleMobileEdit = async (flight: { id: number }) => {
+    const latest = await loadFlightForEditor(flight.id);
+    if (!latest) {
+      mobileFlightListRef?.resetAllRows();
+      return;
     }
+    mobileEditFlight = latest;
+    mobileEditOpen = true;
   };
 
   // Delete state (used for both mobile and desktop)

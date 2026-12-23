@@ -23,7 +23,11 @@
   import FlightsOnboarding from '#lib/components/onboarding/FlightsOnboarding.svelte';
   import { createFlightNavigator } from '#lib/flight-navigation.ts';
   import { matchesTimeView } from '#lib/flight-time-view.ts';
-  import { includeFocusedFlightInList } from '#lib/flight-visibility.ts';
+  import { readFlightLink, stripFlightLink } from '#lib/flight-link.ts';
+  import {
+    canShowFlightOnMap,
+    includeFocusedFlightInList,
+  } from '#lib/flight-visibility.ts';
   import { waitForModalHistoryIdle } from '#lib/components/ui/modal/modal-history.ts';
   import {
     closeMapDetails,
@@ -276,6 +280,26 @@
     };
     window.addEventListener('popstate', onPopstate);
     return () => window.removeEventListener('popstate', onPopstate);
+  });
+
+  // A link to one flight opens its details once the flights have loaded. A
+  // flight the user can't see reads the same as one that doesn't exist. If
+  // loading fails, the link stays pending, since the flight may well exist.
+  let linkedFlightId = $state(readFlightLink());
+  $effect(() => {
+    const flightId = linkedFlightId;
+    if (flightId === null || !$rawFlights.data) return;
+    linkedFlightId = null;
+    stripFlightLink();
+    const flight = flights.find((flight) => flight.id === flightId);
+    if (!flight) {
+      toast.error('Flight not found');
+      return;
+    }
+    void navigateFlights({
+      destination: canShowFlightOnMap(flight) ? 'map' : 'list',
+      focus: { type: 'flight', flightId },
+    });
   });
 
   const openStatisticsFlight = (flightId: number) => {

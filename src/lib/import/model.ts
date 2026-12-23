@@ -96,6 +96,33 @@ export const getPendingFlights = (
     );
 };
 
+/**
+ * Splits flights into batches of about `size`. Flights on the same date and
+ * route stay together: the server tells look-alikes in one batch apart, but
+ * takes one in a later batch for a duplicate of the flight it just stored.
+ */
+export const batchFlights = (
+  flights: IndexedFlight[],
+  size: number,
+): IndexedFlight[][] => {
+  const groups = new Map<string, IndexedFlight[]>();
+  for (const indexed of flights) {
+    const { date, from, to } = indexed.flight;
+    const key = [date, from?.id, to?.id].join('|');
+    const group = groups.get(key);
+    if (group) group.push(indexed);
+    else groups.set(key, [indexed]);
+  }
+
+  const batches: IndexedFlight[][] = [];
+  for (const group of groups.values()) {
+    const batch = batches.at(-1);
+    if (batch && batch.length + group.length <= size) batch.push(...group);
+    else batches.push([...group]);
+  }
+  return batches.map((batch) => batch.sort((a, b) => a.index - b.index));
+};
+
 export const getOutstandingUnknowns = (
   unknowns: ImportUnknowns,
   handledIndices: ReadonlySet<number>,

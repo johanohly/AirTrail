@@ -93,6 +93,8 @@ const input: Parameters<typeof createFlight>[1] = {
   departureGate: null,
   arrivalTerminal: null,
   arrivalGate: null,
+  departureRunway: null,
+  arrivalRunway: null,
   flightNumber: null,
   aircraftReg: null,
   note: null,

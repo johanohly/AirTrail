@@ -14,6 +14,7 @@ import {
 import type { Preferences } from '#lib/zod/user.ts';
 import type { FlightDatePrecision } from '#lib/db/types.ts';
 import { getLocaleStartOfWeekDay } from '#lib/utils/datetime/helpers.ts';
+import { parseTimeValue } from '#lib/utils/datetime/time.ts';
 
 type DistancePrefs = Pick<Preferences, 'distanceUnit'>;
 type AltitudePrefs = Pick<Preferences, 'distanceUnit'>;
@@ -421,6 +422,7 @@ export const resolveDateLocale = (prefs: DatePrefs): string => {
  * Re-express a (YYYY-MM-DD, HH:MM) pair from one timezone to another while
  * preserving the absolute moment they describe. Used by the flight form to
  * convert between airport-local storage and the user's chosen display tz.
+ * With 12-hour time the form holds "1:45 PM"; the result is always 24-hour.
  */
 export const reinterpretLocalDateTime = (
   date: string,
@@ -430,14 +432,13 @@ export const reinterpretLocalDateTime = (
 ): { date: string; time: string } => {
   if (fromTz === toTz) return { date, time };
   const [y, m, d] = date.split('-').map(Number);
-  const [h, min] = time.split(':').map(Number);
+  const clock = parseTimeValue(time);
   if (
     y === undefined ||
     m === undefined ||
     d === undefined ||
-    h === undefined ||
-    min === undefined ||
-    [y, m, d, h, min].some((value) => Number.isNaN(value))
+    clock === undefined ||
+    [y, m, d].some((value) => Number.isNaN(value))
   ) {
     return { date, time };
   }
@@ -454,7 +455,7 @@ export const reinterpretLocalDateTime = (
     second: '2-digit',
     hour12: false,
   });
-  const target = Date.UTC(y, m - 1, d, h, min);
+  const target = Date.UTC(y, m - 1, d, clock.hour, clock.minute);
   // Two-pass to account for DST: first guess, then refine by the offset error.
   const offsetAt = (utc: number): number => {
     const parts = fmt.formatToParts(new Date(utc));

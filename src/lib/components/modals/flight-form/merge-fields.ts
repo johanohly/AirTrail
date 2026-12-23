@@ -31,7 +31,9 @@ export type MergeFieldKey =
   | 'departureTerminal'
   | 'departureGate'
   | 'arrivalTerminal'
-  | 'arrivalGate';
+  | 'arrivalGate'
+  | 'departureRunway'
+  | 'arrivalRunway';
 
 export type MergeChoices = Partial<Record<MergeFieldKey, MergeChoice>>;
 
@@ -69,6 +71,8 @@ export type LookupResultLike = {
   departureGate?: string | null;
   arrivalTerminal?: string | null;
   arrivalGate?: string | null;
+  departureRunway?: string | null;
+  arrivalRunway?: string | null;
 };
 
 export type MergePlan = {
@@ -345,7 +349,9 @@ export function buildMergePlan(args: {
       | 'departureTerminal'
       | 'departureGate'
       | 'arrivalTerminal'
-      | 'arrivalGate',
+      | 'arrivalGate'
+      | 'departureRunway'
+      | 'arrivalRunway',
     label: string,
     currentValue: string | null | undefined,
     fetchedValue: string | null | undefined,
@@ -443,6 +449,18 @@ export function buildMergePlan(args: {
       'Arrival gate',
       current.arrivalGate,
       result.arrivalGate,
+    ),
+    stringState(
+      'departureRunway',
+      'Departure runway',
+      current.departureRunway,
+      result.departureRunway,
+    ),
+    stringState(
+      'arrivalRunway',
+      'Arrival runway',
+      current.arrivalRunway,
+      result.arrivalRunway,
     ),
   ];
 

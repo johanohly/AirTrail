@@ -7,7 +7,7 @@ export interface FlightInput {
   date: string;
   datePrecision?: 'day' | 'month' | 'year';
   fromId: number;
-  toId: number;
+  toId: number | null;
   departure?: string | null;
   arrival?: string | null;
   departureScheduled?: string | null;

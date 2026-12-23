@@ -57,6 +57,8 @@ import {
 import {
   getMissingFlightReferenceUpdate,
   getMissingImportPassengers,
+  dropRepeatedFlights,
+  matchImportedFlights,
   type MissingFlightReferenceUpdate,
   type FlightImportMode,
 } from '#lib/server/utils/flight-import.ts';
@@ -400,6 +402,17 @@ export const persistFlightAggregate = async (
 };
 
 /**
+ * Whether a stored flight's duration says more than an estimate for the new
+ * values: it was given with the flight, such as by an import, rather than
+ * worked out from times, and still belongs to the same route.
+ */
+const hasOwnDuration = (stored: Flight, values: CreateFlight) =>
+  stored.duration !== null &&
+  !(stored.departure && stored.arrival) &&
+  stored.from?.id === values.from?.id &&
+  stored.to?.id === values.to?.id;
+
+/**
  * Who is writing a flight: their role, and for API callers the check that their
  * credential carries a scope. Session callers have no credential to check.
  */
@@ -424,10 +437,12 @@ export const saveFlightAggregate = async (
     id,
     values,
     customFields,
+    durationEstimated = false,
   }: {
     id: number | null;
     values: CreateFlight;
     customFields: Record<string, unknown>;
+    durationEstimated?: boolean;
   },
 ): Promise<number> => {
   // A null track deletes the stored one, so any track in the payload is a write.
@@ -472,9 +487,13 @@ export const saveFlightAggregate = async (
       throw new AuthorizationError('Flight not found', 404);
     requireScope(flightScope('update', ownership));
 
+    const saved =
+      durationEstimated && hasOwnDuration(existing, values)
+        ? { ...values, duration: existing.duration }
+        : values;
     const plan = await planFlightAggregate(trx, {
       existing,
-      values,
+      values: saved,
       customFields,
     });
     if (plan.passengersChanged) {
@@ -488,7 +507,7 @@ export const saveFlightAggregate = async (
         throw new AuthorizationError('Flight not found', 404);
       requireScope(flightScope('passengers.manage', ownership));
     }
-    return persistFlightAggregate(trx, { existing, values, plan });
+    return persistFlightAggregate(trx, { existing, values: saved, plan });
   });
 };
 
@@ -519,6 +538,8 @@ export const flightDuration = ({
 
 type FlightFormValues = {
   values: CreateFlight;
+  /** The form has no duration, so without both times it's only an estimate. */
+  durationEstimated: boolean;
   customFields: Record<string, unknown>;
 };
 
@@ -560,6 +581,8 @@ export const flightValuesFromForm = (
     departureGate,
     arrivalTerminal,
     arrivalGate,
+    departureRunway,
+    arrivalRunway,
     customFields = {},
     track,
   } = data;
@@ -595,6 +618,8 @@ export const flightValuesFromForm = (
       departureGate: departureGate ?? null,
       arrivalTerminal: arrivalTerminal ?? null,
       arrivalGate: arrivalGate ?? null,
+      departureRunway: departureRunway ?? null,
+      arrivalRunway: arrivalRunway ?? null,
       date: toCanonicalDate(data.departure),
       datePrecision,
       flightNumber,
@@ -607,7 +632,7 @@ export const flightValuesFromForm = (
       manualDistance,
     };
 
-    return { values, customFields };
+    return { values, customFields, durationEstimated: true };
   }
 
   // Either departure or departureScheduled must be set
@@ -766,6 +791,8 @@ export const flightValuesFromForm = (
     departureGate: departureGate ?? null,
     arrivalTerminal: arrivalTerminal ?? null,
     arrivalGate: arrivalGate ?? null,
+    departureRunway: departureRunway ?? null,
+    arrivalRunway: arrivalRunway ?? null,
     date: toCanonicalDate(primaryDepartureDate!),
     datePrecision,
     flightNumber,
@@ -778,7 +805,11 @@ export const flightValuesFromForm = (
     manualDistance,
   };
 
-  return { values, customFields };
+  return {
+    values,
+    customFields,
+    durationEstimated: !(departure && arrival),
+  };
 };
 
 export const validateAndSaveFlight = async (
@@ -828,27 +859,12 @@ export const updateFlight = async (id: number, data: CreateFlight) => {
   return await updateFlightPrimitive(db, id, data);
 };
 
-const signature = (f: CreateFlight) => {
-  const from = f.from?.id ?? null;
-  const to = f.to?.id ?? null;
-  return [
-    f.date ?? '',
-    f.datePrecision ?? 'day',
-    from ?? '',
-    to ?? '',
-    f.flightNumber ?? '',
-    f.aircraftReg ?? '',
-    f.departure ?? '',
-    f.arrival ?? '',
-  ].join('|');
-};
-
 /**
  * Save flights produced by an importer. AirTrail backup custom fields are
  * export-only metadata and are intentionally not restored here.
  */
 export const createManyFlights = async (
-  data: CreateFlight[],
+  incoming: CreateFlight[],
   authorization: AuthorizationContext,
   dedupe = true,
   mode: FlightImportMode = 'personal',
@@ -858,6 +874,7 @@ export const createManyFlights = async (
   attachedPassengers: number;
 }> => {
   const { userId } = authorization;
+  const data = dedupe ? dropRepeatedFlights(incoming) : incoming;
   if (!dedupe) {
     const insertedFlights = data.length;
     const attachedPassengers = data.reduce(
@@ -868,24 +885,16 @@ export const createManyFlights = async (
     return { insertedFlights, updatedFlights: 0, attachedPassengers };
   }
 
-  // Deduplicate within incoming data
-  const uniqueMap = new Map<string, CreateFlight>();
-  for (const f of data) {
-    const key = signature(f);
-    if (!uniqueMap.has(key)) uniqueMap.set(key, f);
-  }
-  const uniqueFlights = Array.from(uniqueMap.values());
-
-  if (uniqueFlights.length === 0)
+  if (data.length === 0)
     return { insertedFlights: 0, updatedFlights: 0, attachedPassengers: 0 };
 
   // Gather candidate filters
-  const dates = new Set(uniqueFlights.map((f) => f.date));
+  const dates = new Set(data.map((f) => f.date));
   const froms = new Set(
-    uniqueFlights.map((f) => f.from?.id).filter((id): id is number => !!id),
+    data.map((f) => f.from?.id).filter((id): id is number => !!id),
   );
   const tos = new Set(
-    uniqueFlights.map((f) => f.to?.id).filter((id): id is number => !!id),
+    data.map((f) => f.to?.id).filter((id): id is number => !!id),
   );
 
   // Fetch existing flights for candidate space
@@ -901,11 +910,7 @@ export const createManyFlights = async (
       .execute();
   }
 
-  const existingBySig = new Map<string, Flight>();
-  for (const ef of existingFlights) {
-    const key = signature(ef);
-    if (!existingBySig.has(key)) existingBySig.set(key, ef);
-  }
+  const matches = matchImportedFlights(data, existingFlights);
 
   const userPassengerByFlight = new Set<number>();
   const existingPassengersByFlight = new Map<
@@ -922,7 +927,7 @@ export const createManyFlights = async (
   const flightsToInsert: CreateFlight[] = [];
   type PassengerInsert = Insertable<DB['flightPassenger']>;
   const passengersToAttach: PassengerInsert[] = [];
-  const tracksToUpsert: Array<{
+  const tracksToAdd: Array<{
     flightId: number;
     track: NonNullable<CreateFlight['track']>;
     sent: RunwayTimes;
@@ -932,9 +937,8 @@ export const createManyFlights = async (
     update: MissingFlightReferenceUpdate;
   }> = [];
 
-  for (const f of uniqueFlights) {
-    const key = signature(f);
-    const existingFlight = existingBySig.get(key);
+  for (const f of data) {
+    const existingFlight = matches.get(f);
     if (existingFlight) {
       const existingId = existingFlight.id;
       // A personal import may only enrich a matched flight the importer could
@@ -947,7 +951,7 @@ export const createManyFlights = async (
           userPassengerByFlight.has(existingId) ? 'own' : 'any',
         );
       if (canEnrich && f.track) {
-        tracksToUpsert.push({
+        tracksToAdd.push({
           flightId: existingId,
           track: f.track,
           sent: {
@@ -1007,7 +1011,7 @@ export const createManyFlights = async (
   if (
     referenceUpdates.length ||
     passengersToAttach.length ||
-    tracksToUpsert.length
+    tracksToAdd.length
   ) {
     await db.transaction().execute(async (trx) => {
       for (const { flightId, update } of referenceUpdates) {
@@ -1029,7 +1033,13 @@ export const createManyFlights = async (
         }
       }
 
-      for (const { flightId, track, sent } of tracksToUpsert) {
+      for (const { flightId, track, sent } of tracksToAdd) {
+        const stored = await trx
+          .selectFrom('flightTrack')
+          .select('flightId')
+          .where('flightId', '=', flightId)
+          .executeTakeFirst();
+        if (stored) continue;
         await upsertFlightTrackPrimitiveWithConnection(trx, flightId, track);
         await fillFlightTimesFromTrackWithConnection(
           trx,

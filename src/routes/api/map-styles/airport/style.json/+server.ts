@@ -100,6 +100,10 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
   if (fallbackProvider) {
     headers['x-airtrail-basemap-fallback'] = fallbackProvider;
   }
+  if (fallbackProvider === 'local') {
+    // The blank stand-in would otherwise outlive the outage in browser caches.
+    headers['cache-control'] = 'private, no-store';
+  }
 
   return Response.json(style, { headers });
 };

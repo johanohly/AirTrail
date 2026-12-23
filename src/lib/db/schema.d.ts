@@ -169,6 +169,8 @@ export type flight = {
     departureGate: string | null;
     arrivalTerminal: string | null;
     arrivalGate: string | null;
+    departureRunway: string | null;
+    arrivalRunway: string | null;
     flightNumber: string | null;
     aircraftReg: string | null;
     note: string | null;
@@ -254,6 +256,10 @@ export type oauth_client = {
     name: string;
     clientSecretHash: string | null;
     tokenEndpointAuthMethod: Generated<string>;
+    /**
+     * Whether a user has ever approved this client.
+     */
+    approved: Generated<boolean>;
     createdAt: Generated<Timestamp>;
 };
 export type oauth_client_redirect_uri = {

@@ -17,6 +17,7 @@ import {
   createFlight,
   createManyFlights,
   deleteFlight,
+  getFlight,
   listFlights,
   listFlightsInScope,
   listGuestNames,
@@ -90,6 +91,15 @@ export const flightRouter = router({
         resolveFlightScope(input, user.id),
       );
       return await attachFlightCustomFieldValues(db, flights);
+    }),
+  get: authedProcedure
+    .input(z.number().int())
+    .query(async ({ ctx: { authorization }, input }) => {
+      const flight = (await canAccessFlight(authorization, 'read', input))
+        ? await getFlight(input)
+        : undefined;
+      if (!flight) throw new TRPCError({ code: 'NOT_FOUND' });
+      return flight;
     }),
   move: authedProcedure
     .input(

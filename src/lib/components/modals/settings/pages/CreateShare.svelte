@@ -5,6 +5,7 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import ShareFormFields from './ShareFormFields.svelte';
+  import { customExpiry } from './share-expiry';
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
@@ -24,6 +25,13 @@
     {
       dataType: 'json',
       validators: zod(shareSchema),
+      onSubmit({ jsonData }) {
+        if ($formData.expiryOption === 'custom' && $formData.expiresAt)
+          jsonData({
+            ...$formData,
+            customExpiresAt: customExpiry($formData.expiresAt, null),
+          });
+      },
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
@@ -36,7 +44,7 @@
       },
     },
   );
-  const { enhance, submitting, tainted } = form;
+  const { form: formData, enhance, submitting, tainted } = form;
 </script>
 
 <Button onclick={() => (open = true)} variant="outline">
