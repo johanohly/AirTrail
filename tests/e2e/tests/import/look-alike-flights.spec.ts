@@ -96,3 +96,53 @@ test('imports both of two flights known only by the same year', async ({
   await importFile(page, file);
   expect(await storedNotes()).toHaveLength(62);
 });
+
+test('keeps both look-alikes when a batch is retried after a failure', async ({
+  page,
+}) => {
+  const { user } = await usersFactory.create();
+  await airportsFactory.getOrCreate(JFK);
+  await airportsFactory.getOrCreate(LHR);
+  await login(page, user);
+
+  const days = Array.from({ length: 40 }, (_, i) =>
+    flight(
+      new Date(Date.UTC(2020, 0, i + 1)).toISOString().slice(0, 10),
+      'day',
+      null,
+    ),
+  );
+  // The server rejects this one, so the client retries the batch in parts.
+  const invalid = {
+    ...flight('2020-03-01', 'day', 'Invalid'),
+    departure: '2020-03-01T10:00:00.000Z',
+    arrival: '2020-03-01T08:00:00.000Z',
+  };
+  await importFile(page, {
+    users: [
+      {
+        id: 'exported-user',
+        username: user.username,
+        displayName: user.displayName,
+      },
+    ],
+    flights: [
+      flight('1998-01-01', 'year', 'Spring trip'),
+      ...days.slice(0, 20),
+      invalid,
+      ...days.slice(20),
+      flight('1998-01-01', 'year', 'Autumn trip'),
+    ],
+  });
+
+  const rows = await db
+    .selectFrom('flight')
+    .innerJoin('flightPassenger', 'flightPassenger.flightId', 'flight.id')
+    .select('note')
+    .where('flightPassenger.userId', '=', user.id)
+    .execute();
+  expect(rows).toHaveLength(42);
+  expect(rows.map(({ note }) => note)).toEqual(
+    expect.arrayContaining(['Spring trip', 'Autumn trip']),
+  );
+});
