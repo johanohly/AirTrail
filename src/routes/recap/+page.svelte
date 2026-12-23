@@ -376,6 +376,16 @@
         </div>
       </div>
     </section>
+    <section class="more" aria-label="Passport">
+      {#key year.label}
+        {#await import('#lib/recap/book/BookSection.svelte') then module}
+          {@const BookSection = module.default}
+          <BookSection {year} {prefs} {distance} soFar={sofar} />
+        {:catch}
+          <p role="status">Could not load the passport.</p>
+        {/await}
+      {/key}
+    </section>
   </div>
 {:else}
   <section class="mx-auto max-w-lg p-6">
@@ -394,6 +404,11 @@
 {/if}
 
 <style>
+  .more {
+    width: min(100% - 32px, 1120px);
+    margin: 0 auto;
+    padding: 24px 0 48px;
+  }
   .stage {
     display: flex;
     flex-direction: column;
@@ -491,7 +506,7 @@
   @media (min-width: 900px) {
     .stage {
       display: block;
-      height: max(640px, 100dvh);
+      height: clamp(640px, 100dvh - 76px, 980px);
     }
     .map {
       position: absolute;

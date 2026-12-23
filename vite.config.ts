@@ -243,7 +243,11 @@ export default defineConfig({
         for (const chunk of Object.values(bundle)) {
           if (
             chunk.type !== 'chunk' ||
-            !chunk.moduleIds.some((id) => id.includes('/src/routes/recap/'))
+            !chunk.moduleIds.some(
+              (id) =>
+                id.includes('/src/routes/recap/') ||
+                id.includes('/src/lib/recap/book/'),
+            )
           )
             continue;
           recapAssets.add(chunk.fileName);
