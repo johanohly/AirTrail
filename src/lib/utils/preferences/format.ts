@@ -343,6 +343,15 @@ export const getWeekStartsOn = (prefs: WeekStartPrefs): WeekDay => {
   return getLocaleStartOfWeekDay(localeIdentifier) as WeekDay;
 };
 
+/**
+ * `weekStartsOn` for a calendar component. 'auto' leaves the choice to the
+ * calendar, which knows the locale's weeks in every browser.
+ */
+export const getCalendarWeekStartsOn = (
+  prefs: WeekStartPrefs,
+): WeekDay | undefined =>
+  prefs.weekStartsOn === 'auto' ? undefined : getWeekStartsOn(prefs);
+
 // ----- Flight time display ----------------------------------------------
 
 interface FlightTzShape {

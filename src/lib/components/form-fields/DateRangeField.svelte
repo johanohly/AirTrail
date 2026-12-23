@@ -10,6 +10,7 @@
     type SuperForm,
   } from 'sveltekit-superforms';
 
+  import { page } from '$app/state';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Calendar from '#lib/components/ui/calendar/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
@@ -18,6 +19,10 @@
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
   import { DateRangePicker } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
+  import {
+    getCalendarWeekStartsOn,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     form,
@@ -133,6 +138,7 @@
   fixedWeeks={true}
   class="flex w-full max-w-[340px] flex-col gap-1.5"
   {locale}
+  weekStartsOn={getCalendarWeekStartsOn(getPreferences(page.data.user))}
   {minValue}
 >
   <DateRangePicker.Label class="text-sm font-medium">

@@ -112,7 +112,10 @@
       toast.error("Couldn't fill times");
     } finally {
       selected.clear();
-      await Promise.all([refreshAll(), invalidateFlightData()]);
+      await Promise.all([
+        refreshAll(),
+        invalidateFlightData({ tracks: false }),
+      ]);
       filling = false;
     }
   };

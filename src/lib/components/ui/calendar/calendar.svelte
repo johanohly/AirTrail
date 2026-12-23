@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as Calendar from './index.js';
 
+  import { page } from '$app/state';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
   import {
@@ -8,6 +9,10 @@
     type WithoutChildrenOrChild,
   } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
+  import {
+    getCalendarWeekStartsOn,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     ref = $bindable(null),
@@ -79,6 +84,7 @@ get along, so we shut typescript up by casting `value` to `never`.
   class={cn('p-3', className)}
   fixedWeeks={true}
   {locale}
+  weekStartsOn={getCalendarWeekStartsOn(getPreferences(page.data.user))}
   {minValue}
   {maxValue}
   {...restProps}
