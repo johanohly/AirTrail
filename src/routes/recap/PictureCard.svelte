@@ -8,11 +8,13 @@
     label,
     sofar,
     src,
+    loading,
     href,
   }: {
     label: number;
     sofar: boolean;
     src?: string;
+    loading: boolean;
     href: string;
   } = $props();
 </script>
@@ -24,11 +26,13 @@
   variant="ghost"
   class="picture-card"
 >
-  {#if src}
-    <img {src} alt="" />
-  {:else}
-    <span class="year" aria-hidden="true">{label}</span>
-  {/if}
+  <span class="picture" class:loading={loading && !src} aria-hidden="true">
+    {#if src}
+      <img {src} alt="" />
+    {:else if !loading}
+      <span class="year">{label}</span>
+    {/if}
+  </span>
   <span class="flex-1 text-left">
     <strong class="block tracking-tight">
       Your {label}
@@ -63,24 +67,55 @@
   strong {
     font-size: 17px;
   }
-  img,
-  .year {
+  .picture {
     flex: none;
+    position: relative;
     width: min(24vw, 108px);
-  }
-  img {
     aspect-ratio: 4 / 5;
     rotate: -5deg;
     translate: 0 22px;
     border-radius: 7px;
+    overflow: hidden;
+    container-type: inline-size;
+    background: #3f7af2;
     box-shadow:
       0 0 0 1.5px white,
       0 8px 18px rgb(0 0 0 / 0.35);
   }
+  .loading {
+    animation: wait 1.4s ease-in-out infinite alternate;
+  }
+  img {
+    width: 100%;
+    animation: develop 0.35s ease-out;
+  }
   .year {
-    font-size: min(10vw, 40px);
+    position: absolute;
+    inset: auto 0 12%;
+    text-align: center;
+    font-size: 38cqw;
+    line-height: 1;
     font-weight: 700;
     letter-spacing: -0.055em;
+  }
+  @keyframes wait {
+    from {
+      background: #2f68e6;
+    }
+    to {
+      background: #5b91fa;
+    }
+  }
+  @keyframes develop {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading,
+    img {
+      animation: none;
+    }
   }
   @media (min-width: 900px) {
     :global(a.picture-card) {
@@ -95,15 +130,9 @@
     strong {
       font-size: 15px;
     }
-    img,
-    .year {
+    .picture {
       width: 80px;
-    }
-    img {
       translate: 0 14px;
-    }
-    .year {
-      font-size: 32px;
     }
   }
   @media (min-width: 900px) and (max-height: 790px) {
@@ -111,7 +140,7 @@
       margin-top: 2px;
       height: 78px;
     }
-    img {
+    .picture {
       width: 68px;
       translate: 0 12px;
     }

@@ -260,6 +260,11 @@
   });
 
   let drawing = $state(false);
+  let failed = $state<string>();
+  const giveUp = () => {
+    drawing = false;
+    failed = key;
+  };
   $effect(() => {
     const m = map;
     if (!m || share || !canMap || preview || replay.playing) return;
@@ -422,7 +427,13 @@
             {/each}
           </ul>
           {#if year.stops.length}
-            <PictureCard {label} {sofar} {src} {href} />
+            <PictureCard
+              {label}
+              {sofar}
+              {src}
+              {href}
+              loading={supported !== false && online.current && failed !== key}
+            />
           {/if}
         </div>
       </div>
@@ -496,15 +507,10 @@
     </section>
   </div>
   {#if drawing && !preview}
-    <svelte:boundary onerror={() => (drawing = false)}>
+    <svelte:boundary onerror={giveUp}>
       {#await import('./Picture.svelte') then module}
         {@const Picture = module.default}
-        <Picture
-          {data}
-          {...options}
-          onready={remember}
-          onerror={() => (drawing = false)}
-        />
+        <Picture {data} {...options} onready={remember} onerror={giveUp} />
       {/await}
     </svelte:boundary>
   {/if}
