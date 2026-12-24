@@ -18,7 +18,7 @@ const hasGeorgia = () => {
 const load = async () => {
   if (hasGeorgia()) return '';
   const { FACES } =
-    await import('#lib/components/recap/passport/export/fonts/georgia.ts');
+    await import('#lib/components/recap/passport/page-images/fonts/georgia.ts');
   for (const { source, descriptors } of FACES)
     document.fonts.add(new FontFace('Georgia', `url(${source})`, descriptors));
   return FACES.map(({ source, descriptors }) => {

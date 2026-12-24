@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button } from '#lib/components/ui/button/index.ts';
-  import type { YearMapData } from '#lib/recap/share-data.ts';
+  import type { YearMapData } from '#lib/recap/map-data.ts';
 
   import type { Viewport } from './camera';
   import type { Spot } from './map-layout.svelte';

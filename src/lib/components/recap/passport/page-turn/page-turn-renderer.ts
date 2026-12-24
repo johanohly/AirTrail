@@ -1,3 +1,5 @@
+import { COVER_OVERHANG } from '#lib/components/recap/passport/passport-design.ts';
+
 import { bendOf, EYE, pointOf } from './page-geometry';
 import type { TurningPage } from './page-turn-physics';
 import { TAB_H, TAB_IN, TAB_OUT } from './section-tabs';
@@ -18,7 +20,6 @@ const closed = (between: number) => Math.max(0, 1 - between / Math.PI) ** 1.4;
 const COLUMNS = 44;
 const ROWS = 14;
 
-export const COVER_OVERHANG = 6;
 const BOARD = 5;
 
 export type Sheet = {

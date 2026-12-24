@@ -7,7 +7,7 @@
   import { trpc } from '#lib/trpc/index.ts';
   import type { FlightData } from '#lib/utils/data/data.ts';
 
-  import { recordStamps } from './new-stamp.svelte';
+  import { recordStamps } from './save-confirmation.svelte';
 
   let {
     flights,

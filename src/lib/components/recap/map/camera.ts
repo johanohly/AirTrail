@@ -3,7 +3,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { fitShapeBounds, type FitShape } from '#lib/map/fit-geometry.ts';
 import { globeCameraForShape } from '#lib/map/globe-fit.ts';
 import type { MapPreferences } from '#lib/map/map-preferences.svelte.ts';
-import type { YearMapData } from '#lib/recap/share-data.ts';
+import type { YearMapData } from '#lib/recap/map-data.ts';
 
 import type { FlightPaths } from './flight-path';
 

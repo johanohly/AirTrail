@@ -15,7 +15,7 @@
   } from '#lib/components/ui/modal/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
 
-  import { drawFlatPage } from './page-image';
+  import { drawFlatPage } from './page-images/page-image';
 
   let {
     open = $bindable(),

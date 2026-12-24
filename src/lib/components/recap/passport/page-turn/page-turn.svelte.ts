@@ -4,7 +4,7 @@ import { prefersReducedMotion } from 'svelte/motion';
 import {
   createPageImages,
   pixelRatio,
-} from '#lib/components/recap/passport/export/book-images.ts';
+} from '#lib/components/recap/passport/page-images/book-images.ts';
 import type { PassportData } from '#lib/components/recap/passport/passport-design.ts';
 import type { PassportLayout } from '#lib/components/recap/passport/passport-layout.ts';
 

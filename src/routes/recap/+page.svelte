@@ -44,7 +44,7 @@
   const canMap = $derived(
     !!supported && online.current && !!year?.stops.length,
   );
-  const cache = createPreviewCache(
+  const previewCache = createPreviewCache(
     () => data,
     () => supported,
   );
@@ -65,14 +65,14 @@
     {years}
     {prefs}
     {data}
-    {cache}
+    {previewCache}
     {canMap}
     sofar={year.label === now.getFullYear()}
   />
 {:else if supported === undefined}
   <p role="status" class="p-6">Drawing your map</p>
 {:else if !canMap}
-  <SharePictureFallback {label} src={cache.src} />
+  <SharePictureFallback {label} src={previewCache.src} />
 {:else}
   {#await import('#lib/components/recap/share-picture/SharePictureView.svelte')}
     <p role="status" class="p-6">Drawing your map</p>
@@ -80,8 +80,8 @@
     {@const SharePictureView = module.default}
     <SharePictureView
       {data}
-      preview={cache.image}
-      onsavepreview={cache.remember}
+      preview={previewCache.image}
+      onsavepreview={previewCache.remember}
     />
   {:catch}
     <p role="alert" class="p-6">

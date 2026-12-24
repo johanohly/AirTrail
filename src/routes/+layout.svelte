@@ -22,7 +22,7 @@
     canShowStamps,
     dismissStampCard,
     newStamp,
-  } from '#lib/components/recap/home/new-stamp.svelte.ts';
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { appConfig, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
 

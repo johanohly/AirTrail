@@ -36,7 +36,7 @@
     openStamp,
     stampLink,
     newStamp,
-  } from '#lib/components/recap/home/new-stamp.svelte.ts';
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';

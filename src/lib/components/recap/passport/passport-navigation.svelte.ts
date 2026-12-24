@@ -57,9 +57,11 @@ export const passportNavigation = (view: Navigation, breakpoint: string) => {
   };
 
   let opening: ReturnType<typeof setTimeout>;
+  /** The closed cover says nothing about the address until the book opens. */
+  let waitingForBookToOpen = true;
   const reveal = async (to: Section, code: string | null = null) => {
     clearTimeout(opening);
-    openingFromUrl = true;
+    waitingForBookToOpen = true;
     full = !wide;
     await tick();
     if (!section) return;
@@ -105,10 +107,9 @@ export const passportNavigation = (view: Navigation, breakpoint: string) => {
   };
   const close = () => book?.turnTo(0);
   let urlTimer: ReturnType<typeof setTimeout> | undefined;
-  let openingFromUrl = true;
   const updateSection = (to: Section | null) => {
-    if (openingFromUrl && !to) return;
-    openingFromUrl = false;
+    if (waitingForBookToOpen && !to) return;
+    waitingForBookToOpen = false;
     clearTimeout(opening);
     clearTimeout(urlTimer);
     // Browsers limit how often the address may change.
@@ -128,7 +129,7 @@ export const passportNavigation = (view: Navigation, breakpoint: string) => {
     if (edition === previousEdition) return;
     previousEdition = edition;
     clearTimeout(urlTimer);
-    openingFromUrl = true;
+    waitingForBookToOpen = true;
     const to = requestedSection();
     if (!to) return;
     void tick().then(() => {
@@ -141,7 +142,7 @@ export const passportNavigation = (view: Navigation, breakpoint: string) => {
     const showAddress = () => {
       const to = requestedSection();
       if (to) {
-        openingFromUrl = true;
+        waitingForBookToOpen = true;
         void reveal(to, requestedStamp());
       } else if (full) void exitFullscreen();
       else if (turned) void book?.turnTo(0);

@@ -7,7 +7,6 @@
 
   import type { MapHover } from '#lib/components/map/AirportsArcsLayer.svelte';
   import { MapCredits, AirportsArcsLayer } from '#lib/components/map/index.ts';
-  import type { RecapScene } from '#lib/components/recap/overview/recap-scene.ts';
   import type { FlightScope } from '#lib/flight-scope.ts';
   import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
   import {
@@ -16,7 +15,7 @@
   } from '#lib/map/app-style.ts';
   import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import { bindStyleLayerVisibility } from '#lib/map/runtime.ts';
-  import type { YearMapData } from '#lib/recap/share-data.ts';
+  import type { YearMapData } from '#lib/recap/map-data.ts';
   import { appConfig, closeMapDetails } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { type FlightData, prepareFlightArcData } from '#lib/utils/index.ts';
@@ -28,6 +27,7 @@
   import { flightPaths, partOf, routeLines } from './flight-path';
   import { BLANK_SOURCE } from './label-space.svelte';
   import { createMapLayout, type Spot } from './map-layout.svelte';
+  import type { RecapScene } from './recap-scene';
 
   let {
     geometry,
@@ -109,7 +109,7 @@
   const layout = createMapLayout(
     () => viewport,
     () => ({ geometry, routes, scene }),
-    () => ({ still, glide }),
+    { motion: () => ({ still, glide }) },
   );
   const quietLines = $derived(routeLines(routes, quiet));
   const litFlights = $derived(lit.flatMap((i) => flights[i] ?? []));

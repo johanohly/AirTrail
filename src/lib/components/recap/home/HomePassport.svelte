@@ -8,7 +8,7 @@
   import { toast } from 'svelte-sonner';
 
   import PassportCover from '#lib/components/recap/passport/PassportCover.svelte';
-  import { loadSerif } from '#lib/components/recap/passport/export/passport-fonts.ts';
+  import { loadSerif } from '#lib/components/recap/passport/page-images/passport-fonts.ts';
   import { layoutPassport } from '#lib/components/recap/passport/passport-layout.ts';
   import { passportYear } from '#lib/components/recap/passport/passport-year.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -17,7 +17,7 @@
   import type { FlightData } from '#lib/utils/data/data.ts';
   import { resolve } from '$app/paths';
 
-  import { newStamp, waitForStampWrites } from './new-stamp.svelte';
+  import { newStamp, waitForStampWrites } from './save-confirmation.svelte';
 
   let {
     year,

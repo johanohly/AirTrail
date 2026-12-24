@@ -4,7 +4,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
 
   import { fly } from '#lib/components/recap/fly-transition.ts';
-  import { loadSerif } from '#lib/components/recap/passport/export/passport-fonts.ts';
+  import { loadSerif } from '#lib/components/recap/passport/page-images/passport-fonts.ts';
   import CaptionedStamp from '#lib/components/recap/passport/pages/CaptionedStamp.svelte';
   import StampsPage from '#lib/components/recap/passport/pages/StampsPage.svelte';
   import {
@@ -20,7 +20,7 @@
   import { page } from '$app/state';
 
   import HandStamp from './HandStamp.svelte';
-  import type { NewStampNotice, StampPage } from './new-stamp-card';
+  import type { NewStampNotice, StampPage } from './stamp-notice';
   import {
     onStampCardExit,
     dismissStampCard,
@@ -28,7 +28,7 @@
     openStamp,
     stampLink,
     newStamp,
-  } from './new-stamp.svelte';
+  } from './save-confirmation.svelte';
 
   onMount(() => void loadSerif());
 

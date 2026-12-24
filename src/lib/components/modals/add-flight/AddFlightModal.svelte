@@ -21,7 +21,7 @@
   import {
     notifySaved,
     preloadForAirports,
-  } from '#lib/components/recap/home/new-stamp.svelte.ts';
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';

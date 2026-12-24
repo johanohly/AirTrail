@@ -1,7 +1,7 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
 
 import type { FitRoute } from '#lib/map/fit-geometry.ts';
-import type { YearMapData } from '#lib/recap/share-data.ts';
+import type { YearMapData } from '#lib/recap/map-data.ts';
 
 export type Point = [number, number];
 

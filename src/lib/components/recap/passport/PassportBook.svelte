@@ -1,9 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
 
-  import PassportShareDialog from '#lib/components/recap/passport/export/PassportShareDialog.svelte';
   import SectionTabs from '#lib/components/recap/passport/page-turn/SectionTabs.svelte';
-  import { COVER_OVERHANG } from '#lib/components/recap/passport/page-turn/page-turn-renderer.ts';
   import { createPageTurn } from '#lib/components/recap/passport/page-turn/page-turn.svelte.ts';
   import { stampHotspots } from '#lib/components/recap/passport/pages/stamp-hotspots.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -12,8 +10,14 @@
 
   import PassportControls from './PassportControls.svelte';
   import PassportPageStack from './PassportPageStack.svelte';
+  import PassportShareDialog from './PassportShareDialog.svelte';
   import StampFlightsDialog from './StampFlightsDialog.svelte';
-  import { type PassportData, PAGE_H, PAGE_W } from './passport-design';
+  import {
+    COVER_OVERHANG,
+    type PassportData,
+    PAGE_H,
+    PAGE_W,
+  } from './passport-design';
   import {
     describe,
     pagesAt,
@@ -27,7 +31,7 @@
 
   let {
     data,
-    log,
+    recapYear,
     prefs,
     single,
     width,
@@ -38,7 +42,7 @@
     onclose,
   }: {
     data: PassportData;
-    log: RecapYear;
+    recapYear: RecapYear;
     prefs: Preferences;
     single: boolean;
     width: number;
@@ -287,7 +291,7 @@
 {#if images.cache.failed}<p role="alert">
     Could not draw a passport page.
   </p>{/if}
-<StampFlightsDialog bind:stop={selectedAirport} {data} {prefs} {log} />
+<StampFlightsDialog bind:stop={selectedAirport} {data} {prefs} {recapYear} />
 <PassportShareDialog bind:open={sharing} pages={shareablePages} {data} />
 
 <style>

@@ -11,7 +11,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
-import type { NewStampNotice } from './new-stamp-card';
+import type { NewStampNotice } from './stamp-notice';
 
 let notice = $state.raw<NewStampNotice | null>(null);
 let view = $state.raw<typeof import('./NewStampCard.svelte').default>();
@@ -28,6 +28,7 @@ export const newStamp = $state({
 });
 
 /*
+ * A save never goes unconfirmed.
  * A card replaces the usual save toast only after its intro has finished
  * and the server has awarded the stamps. Keep the fallback with each card
  * because its outro can finish after a subsequent save has taken its place.
@@ -80,7 +81,7 @@ export const canShowStamps = (userId: string) =>
 
 const loadStampCard = async () => {
   const [{ buildStampNotice }, { default: component }] = await Promise.all([
-    import('./new-stamp-card'),
+    import('./stamp-notice'),
     import('./NewStampCard.svelte'),
   ]);
   return { buildStampNotice, component };

@@ -15,12 +15,12 @@
   let {
     stop = $bindable(),
     data,
-    log,
+    recapYear,
     prefs,
   }: {
     stop: PassportAirport | null;
     data: PassportData;
-    log: RecapYear;
+    recapYear: RecapYear;
     prefs: Preferences;
   } = $props();
 
@@ -31,7 +31,7 @@
   });
   const airport = $derived(stop ?? last);
   const legs = $derived(
-    log.stops.find((p) => p.id === airport?.id)?.legs ?? [],
+    recapYear.stops.find((p) => p.id === airport?.id)?.legs ?? [],
   );
 </script>
 
@@ -89,7 +89,7 @@
       </h3>
       <ul class="divide-border mt-1 divide-y text-sm">
         {#each legs as leg (leg.id)}
-          {@const flight = log.flights[leg.i]!}
+          {@const flight = recapYear.flights[leg.i]!}
           <li class="flex items-baseline gap-3 py-2.5">
             <span class="text-muted-foreground shrink-0 tabular-nums">
               {formatFlightDate(

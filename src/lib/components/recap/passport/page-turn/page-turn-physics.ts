@@ -184,7 +184,11 @@ export class PageTurnPhysics {
     this.turned = Math.max(0, Math.min(this.leaves.length, turned));
   }
 
-  // Quick swipes can start another page while the previous one is falling.
+  /*
+   * Quick swipes can start another page while the previous one is falling.
+   * After the last leaf comes the page glued to the back cover: it lifts a
+   * little and never turns.
+   */
   private catchPage(direction: -1 | 1, next: boolean) {
     const leaf = direction < 0 ? this.turned : this.turned - 1;
     const moving = this.turningPages.findLast((page) => page.mode !== 'peek');

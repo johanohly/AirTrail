@@ -1,5 +1,5 @@
 import type { Highlight } from '#lib/recap/highlights.ts';
-import type { YearMapData } from '#lib/recap/share-data.ts';
+import type { YearMapData } from '#lib/recap/map-data.ts';
 import type { RecapYear, RecapTrip } from '#lib/recap/types.ts';
 
 // Only the selected flights are in full colour. Earlier flights stay visible as faint lines.

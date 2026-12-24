@@ -2,11 +2,10 @@ import { geoDistance } from 'd3-geo';
 import { LngLat, type Map as MapLibreMap } from 'maplibre-gl';
 import { onDestroy, untrack } from 'svelte';
 
-import type { RecapScene } from '#lib/components/recap/overview/recap-scene.ts';
 import { globeHorizon } from '#lib/map/globe-fit.ts';
 import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
 import { exposeRenderState } from '#lib/map/render-state.ts';
-import type { YearMapData } from '#lib/recap/share-data.ts';
+import type { YearMapData } from '#lib/recap/map-data.ts';
 
 import { cameraTarget, type Viewport } from './camera';
 import { hideCities } from './city-labels';
@@ -18,6 +17,7 @@ import {
   placeLabels,
 } from './label-placement';
 import { createLabelSpace } from './label-space.svelte';
+import type { RecapScene } from './recap-scene';
 
 export type Spot = { x: number; y: number };
 
@@ -50,7 +50,14 @@ type CameraMotion = { still: boolean; glide: number };
 export const createMapLayout = (
   getViewport: () => Viewport,
   getContent: () => MapContent,
-  motion?: () => CameraMotion,
+  {
+    motion,
+    keepEdgesClear = false,
+  }: {
+    motion?: () => CameraMotion;
+    /** No basemap names cut off by the edge, for a picture. */
+    keepEdgesClear?: boolean;
+  } = {},
 ) => {
   const viewport = $derived(getViewport());
   const { map, loaded, width, height, projection, padding, covered } =
@@ -176,7 +183,7 @@ export const createMapLayout = (
         labels,
         named,
         stopsById,
-        motion === undefined ? { width, height, bottom: covered.bottom } : null,
+        keepEdgesClear ? { width, height, bottom: covered.bottom } : null,
       );
     labelSpace.sync(currentMap);
   };

@@ -27,6 +27,8 @@ export const INKS = [
 
 export const PAGE_W = 540;
 export const PAGE_H = 705;
+/** How far the cover reaches past the pages, on screen. */
+export const COVER_OVERHANG = 6;
 
 export type PassportData = {
   year: PassportYear;

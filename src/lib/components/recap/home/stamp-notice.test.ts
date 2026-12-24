@@ -4,7 +4,7 @@ import type { Airport, Flight } from '#lib/db/types.ts';
 import { completedLog } from '#lib/recap/recap-year.ts';
 import { prepareFlightData } from '#lib/utils/data/data.ts';
 
-import { buildStampNotice } from './new-stamp-card';
+import { buildStampNotice } from './stamp-notice';
 
 const airport = (id: number) =>
   ({

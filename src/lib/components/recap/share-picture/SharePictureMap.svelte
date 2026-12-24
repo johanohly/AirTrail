@@ -15,7 +15,7 @@
   } from '#lib/components/recap/map/flight-path.ts';
   import { BLANK_SOURCE } from '#lib/components/recap/map/label-space.svelte.ts';
   import { createMapLayout } from '#lib/components/recap/map/map-layout.svelte.ts';
-  import type { YearMapData } from '#lib/recap/share-data.ts';
+  import type { YearMapData } from '#lib/recap/map-data.ts';
 
   import {
     hasWater,
@@ -64,6 +64,7 @@
   const layout = createMapLayout(
     () => ({ map, loaded, width, height, projection, padding, covered }),
     () => ({ geometry, routes, scene }),
+    { keepEdgesClear: true },
   );
   const paintedLines = $derived(routeLines(routes, indices));
   $effect(() => {

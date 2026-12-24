@@ -1,7 +1,7 @@
 import type { FeatureCollection, Point } from 'geojson';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 
-import type { YearMapData } from '#lib/recap/share-data.ts';
+import type { YearMapData } from '#lib/recap/map-data.ts';
 
 import { type Placed, spaceOf } from './label-placement';
 

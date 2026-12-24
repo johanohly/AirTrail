@@ -1,4 +1,4 @@
-import { COVER_OVERHANG } from '#lib/components/recap/passport/page-turn/page-turn-renderer.ts';
+import { COVER_OVERHANG } from '#lib/components/recap/passport/passport-design.ts';
 import type { Tab } from '#lib/components/recap/passport/page-turn/section-tabs.ts';
 import type { PassportData } from '#lib/components/recap/passport/passport-design.ts';
 import {

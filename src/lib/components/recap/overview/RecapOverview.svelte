@@ -11,11 +11,12 @@
   import { online } from 'svelte/reactivity/window';
 
   import RecapMap from '#lib/components/recap/map/RecapMap.svelte';
+  import { recapScene } from '#lib/components/recap/map/recap-scene.ts';
   import ReplayFinishedPicture from '#lib/components/recap/replay/ReplayFinishedPicture.svelte';
   import ReplayTimeline from '#lib/components/recap/replay/ReplayTimeline.svelte';
   import { createReplay } from '#lib/components/recap/replay/replay.svelte.ts';
   import SharePictureCard from '#lib/components/recap/share-picture/SharePictureCard.svelte';
-  import SharePicturePreview from '#lib/components/recap/share-picture/SharePicturePreview.svelte';
+  import SharePicturePrerender from '#lib/components/recap/share-picture/SharePicturePrerender.svelte';
   import type { PreviewCache } from '#lib/components/recap/share-picture/preview-cache.svelte.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { summary, replayCaption } from '#lib/recap/captions.ts';
@@ -31,14 +32,13 @@
 
   import RecapHighlights from './RecapHighlights.svelte';
   import YearSelect from './YearSelect.svelte';
-  import { recapScene } from './recap-scene';
 
   let {
     year,
     years,
     prefs,
     canMap,
-    cache,
+    previewCache,
     data,
     sofar,
   }: {
@@ -46,7 +46,7 @@
     years: number[];
     prefs: Preferences;
     canMap: boolean;
-    cache: PreviewCache;
+    previewCache: PreviewCache;
     data: ShareData;
     sofar: boolean;
   } = $props();
@@ -99,8 +99,8 @@
   );
   const stats = $derived(totals(year, prefs, trip ? replay.landed : undefined));
   const caption = $derived(replayCaption(year, highlight, trip, replay.length));
-  const src = $derived(cache.src);
-  const loading = $derived(cache.loading);
+  const src = $derived(previewCache.src);
+  const loading = $derived(previewCache.loading);
   const wide = new MediaQuery('(min-width: 900px)', true);
   const padding = $derived(
     wide.current
@@ -245,14 +245,14 @@
     {/key}
   </section>
 </div>
-{#if map && canMap && !cache.image && !cache.failed && !replay.playing}
-  {#key cache.key}
-    <SharePicturePreview
+{#if map && canMap && !previewCache.image && !previewCache.failed && !replay.playing}
+  {#key previewCache.key}
+    <SharePicturePrerender
       {map}
       {data}
-      options={cache.options}
-      onready={cache.remember}
-      onerror={cache.fail}
+      options={previewCache.options}
+      onready={previewCache.remember}
+      onerror={previewCache.fail}
     />
   {/key}
 {/if}

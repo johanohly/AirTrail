@@ -3,7 +3,7 @@
   import { onMount, tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
 
-  import { loadSerif } from '#lib/components/recap/passport/export/passport-fonts.ts';
+  import { loadSerif } from '#lib/components/recap/passport/page-images/passport-fonts.ts';
   import { PageTurnRenderer } from '#lib/components/recap/passport/page-turn/page-turn-renderer.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import type { RecapYear } from '#lib/recap/types.ts';
@@ -22,7 +22,7 @@
   import { passportYear } from './passport-year';
 
   const {
-    year: log,
+    year: recapYear,
     distance,
     prefs,
     soFar,
@@ -39,7 +39,7 @@
     '(min-width: 900px), (orientation: landscape) and (max-height: 500px)';
   const wide = new MediaQuery(breakpoint, true);
 
-  const year = $derived(passportYear(log));
+  const year = $derived(passportYear(recapYear));
   const spread = $derived(layoutPassport(year, false));
   const data = $derived.by<PassportData>(() => {
     const layout = layoutPassport(year, !wide.current);
@@ -202,7 +202,7 @@
           bind:turned
           bind:lifted
           {data}
-          {log}
+          {recapYear}
           {prefs}
           single={false}
           width={page}
@@ -260,7 +260,7 @@
         <PassportBook
           bind:this={book}
           {data}
-          {log}
+          {recapYear}
           {prefs}
           single
           width={page}
