@@ -4,7 +4,10 @@ import { convertDistance } from '#lib/utils/preferences/index.ts';
 import type { Preferences } from '#lib/zod/user.ts';
 
 export const COLS = 44;
+/** Lines the code gets before it has to say less about distance. */
 const LINES = 3;
+/** Lines it may grow to after that, so that a full year is still whole. */
+const MOST_LINES = 6;
 const STEPS = [50, 100, 250, 500, 1000, 2000, 5000];
 
 export type Run = { text: string; kind: 'code' | 'new' | 'fly' | 'pad' };
@@ -13,6 +16,7 @@ const write = (
   year: Year,
   prefs: Pick<Preferences, 'distanceUnit'>,
   step: number,
+  limit: number,
 ) => {
   const fresh = new Set(year.fresh.map((s) => s.id));
   const lines: Run[][] = [[]];
@@ -48,14 +52,14 @@ const write = (
         1,
         Math.round(convertDistance(leg.km, prefs) / step),
       );
-      while (arrows > 0 && lines.length <= LINES) {
+      while (arrows > 0 && lines.length <= limit) {
         const n = Math.min(arrows, COLS - used || COLS);
         put('>'.repeat(n), 'fly');
         arrows -= n;
       }
     }
     code(leg.to);
-    if (lines.length > LINES) {
+    if (lines.length > limit) {
       lines.length = row;
       lines.at(-1)!.length = runs;
       used = before;
@@ -67,13 +71,20 @@ const write = (
   return { step, lines, count };
 };
 
+/*
+ * The machine-readable lines: every airport in the order it was flown, with
+ * arrows for the distance between. An arrow is worth as little as fits three
+ * lines. A year too full for that gets the shortest arrows and more lines, and
+ * is only cut short when even those run out.
+ */
 export const yearCode = (
   year: Year,
   prefs: Pick<Preferences, 'distanceUnit'>,
 ) => {
-  for (const step of STEPS) {
-    const code = write(year, prefs, step);
-    if (code.count === year.legs.length || step === STEPS.at(-1)) return code;
+  for (const step of STEPS.slice(0, -1)) {
+    const code = write(year, prefs, step, LINES);
+    if (code.count === year.legs.length) return code;
   }
-  throw new Error('No passport distance scale');
+  // Almost every flight is a single arrow by now, so they measure nothing.
+  return { ...write(year, prefs, STEPS.at(-1)!, MOST_LINES), step: null };
 };
