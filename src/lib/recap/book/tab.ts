@@ -5,7 +5,8 @@ export const TAB_H = 92;
 export const TAB_OUT = 30;
 
 export const TAB_IN = 1;
-export const tabTop = (i: number) => 62 + i * 104;
+const TOP = 62;
+const STEP = 104;
 
 export const TABS: Record<Section, { label: string; color: string }> = {
   photo: { label: 'Photo', color: '#8a6a1f' },
@@ -18,21 +19,26 @@ export type Tab = { section: Section; leaf: number; top: number };
 
 /*
  * The tabs of a spread, each on the sheet that carries the first page of its
- * section. That can be the last page, which is glued in and never turns.
+ * section. That can be the last page, which is glued in and never turns. In a
+ * low book they move up, so that the last one stays on the page.
  */
-export const tabsOf = (book: Book): Tab[] =>
-  SECTIONS.filter((s) => s !== 'photo' && book.starts[s] !== undefined).map(
-    (section, i) => {
-      const leaf = book.leaves.findIndex(
-        (l) => l.front.section === section || l.back.section === section,
-      );
-      return {
-        section,
-        leaf: leaf < 0 ? book.leaves.length : leaf,
-        top: tabTop(i),
-      };
-    },
+export const tabsOf = (book: Book, height: number): Tab[] => {
+  const sections = SECTIONS.filter(
+    (s) => s !== 'photo' && book.starts[s] !== undefined,
   );
+  const room = height - sections.length * STEP - 8;
+  const top = Math.max(8, Math.min(TOP, room));
+  return sections.map((section, i) => {
+    const leaf = book.leaves.findIndex(
+      (l) => l.front.section === section || l.back.section === section,
+    );
+    return {
+      section,
+      leaf: leaf < 0 ? book.leaves.length : leaf,
+      top: top + i * STEP,
+    };
+  });
+};
 
 /*
  * One face of a tab. The one lying on the page edge and the one on a sheet in

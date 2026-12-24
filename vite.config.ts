@@ -247,7 +247,8 @@ export default defineConfig({
               (id) =>
                 id.includes('/src/routes/recap/') ||
                 id.includes('/src/lib/recap/book/BookSection.svelte') ||
-                id.includes('/src/lib/recap/book/outlines/'),
+                id.includes('/src/lib/recap/book/outlines/') ||
+                id.includes('/src/lib/recap/book/fonts/'),
             )
           )
             continue;

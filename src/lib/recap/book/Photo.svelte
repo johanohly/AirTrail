@@ -260,8 +260,9 @@
     >
       {code.count < year.legs.length
         ? `First ${code.count} of ${year.legs.length} flights.`
-        : 'Every flight in order.'} One arrow ≈ {code.step.toLocaleString()}
-      {data.distanceUnit}. Red is new.
+        : 'Every flight in order.'}{code.step
+        ? ` One arrow is ${code.step.toLocaleString()} ${data.distanceUnit}.`
+        : ''} Red is new.
     </text>
     {#if !share}
       <text

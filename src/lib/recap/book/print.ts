@@ -4,6 +4,7 @@ import { type BookData, PAGE_H, PAGE_W } from './art';
 import { loadShape } from './geometry';
 import PageArt from './PageArt.svelte';
 import type { Page } from './plan';
+import { loadSerif } from './serif';
 
 type Job = {
   page: Page;
@@ -17,6 +18,7 @@ type Job = {
 };
 
 const toImage = async (job: Job) => {
+  const fonts = await loadSerif();
   if (job.page.kind === 'photo') await loadShape('land');
   if (job.page.kind === 'countries')
     await Promise.all(job.page.cells.map((cell) => loadShape(cell.country)));
@@ -37,6 +39,11 @@ const toImage = async (job: Job) => {
     const svg = target.querySelector('svg')!;
     svg.setAttribute('width', String(job.width));
     svg.setAttribute('height', String(job.height));
+    if (fonts) {
+      const style = document.createElementNS(svg.namespaceURI, 'style');
+      style.textContent = fonts;
+      svg.prepend(style);
+    }
     text = new XMLSerializer().serializeToString(svg);
   } finally {
     void unmount(app);

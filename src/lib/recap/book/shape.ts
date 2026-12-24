@@ -23,9 +23,33 @@ export type Outline = {
 const EARTH = 6371;
 
 /*
+ * How far a point is from a coast, in degrees. Airports are often just outside
+ * a simplified coast, and the middle of a small island nearby can be closer
+ * than the middle of the one they are on.
+ */
+const offshore = ([lon, lat]: [number, number], coast: number[][]) => {
+  const narrow = Math.cos((lat * Math.PI) / 180);
+  const flat = coast.map(([x, y]) => [
+    (((((x! - lon + 180) % 360) + 360) % 360) - 180) * narrow,
+    y! - lat,
+  ]) as [number, number][];
+  let near = Infinity;
+  for (let i = 1; i < flat.length; i++) {
+    const [x, y] = flat[i - 1]!;
+    const dx = flat[i]![0] - x;
+    const dy = flat[i]![1] - y;
+    const t = -(x * dx + y * dy) / (dx * dx + dy * dy || 1);
+    const at = Math.max(0, Math.min(1, t));
+    near = Math.min(near, Math.hypot(x + dx * at, y + dy * at));
+  }
+  return near;
+};
+
+/*
  * The country in a box around 0,0, as large as it fits, with its airports.
  * Territories far from the ones used are left out, since they would shrink the
- * part that matters to nothing.
+ * part that matters to nothing. A neighbour of some size stays: New Zealand is
+ * not itself without its other island.
  */
 export const outline = (
   code: string,
@@ -54,13 +78,15 @@ export const outline = (
       (point) =>
         parts.find((p) => geoContains(p.g, point)) ??
         parts.reduce((a, b) =>
-          geoDistance(a.mid, point) < geoDistance(b.mid, point) ? a : b,
+          offshore(point, a.c[0]!) <= offshore(point, b.c[0]!) ? a : b,
         ),
     ),
   );
   const keep = parts.filter(
     (p) =>
       used.has(p) ||
+      (p.area > main.area * 0.25 &&
+        geoDistance(p.mid, main.mid) < radius * 3) ||
       (geoDistance(p.mid, main.mid) < (islands ? 0.12 : radius * 1.08) &&
         (islands || p.area > main.area * 0.0012)),
   );

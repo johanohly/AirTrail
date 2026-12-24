@@ -120,7 +120,7 @@ describe('passport artwork', () => {
         ),
       );
       const code = yearCode(year, { distanceUnit: 'nm' });
-      expect(code.lines.length).toBeLessThanOrEqual(3);
+      expect(code.lines.length).toBeLessThanOrEqual(6);
       expect(code.count).toBeGreaterThan(0);
       if (n <= 14) expect(code.count).toBe(n);
       if (n === 300) expect(code.count).toBeLessThan(n);
@@ -129,4 +129,26 @@ describe('passport artwork', () => {
       expect(code.lines.flat().filter((r) => r.kind === 'new')).toHaveLength(1);
     },
   );
+  it('gives a full year up to six lines before it is cut short', () => {
+    const home = { ...from, iata: 'AKL' } as Airport;
+    const away = { ...to, iata: 'NAN' } as Airport;
+    const code = (n: number) =>
+      yearCode(
+        project(
+          Array.from({ length: n }, (_, i) =>
+            i % 2
+              ? flight(i + 1, { from: away, to: home })
+              : flight(i + 1, { from: home, to: away }),
+          ),
+        ),
+        { distanceUnit: 'km' },
+      );
+    expect(code(14)).toMatchObject({ count: 14, step: 250 });
+    expect(code(14).lines.length).toBeLessThanOrEqual(3);
+    // Single arrows say nothing about distance, so no scale is given.
+    expect(code(55)).toMatchObject({ count: 55, step: null });
+    expect(code(55).lines).toHaveLength(6);
+    expect(code(300).lines).toHaveLength(6);
+    expect(code(300).count).toBeLessThan(300);
+  });
 });
