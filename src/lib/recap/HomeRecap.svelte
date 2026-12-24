@@ -18,7 +18,16 @@
     { userId: untrack(() => userId) },
     { staleTime: Infinity },
   );
-  const log = $derived(completedLog(flights, userId, now));
+  // The map takes the time again whenever a view opens. Working out what has
+  // landed is slow for a long log, so do it only for new flights or a visit.
+  let visit = $state(0);
+  let checked = 0;
+  const log = $derived.by(() => {
+    void visit;
+    const at = untrack(() => now);
+    checked = +at;
+    return completedLog(flights, userId, at);
+  });
   const season = $derived(recapSeason(now));
   const busy = $derived(
     openModalsState.addFlight ||
@@ -36,7 +45,10 @@
     }
     // Leave the map's first frame free of sorting and timeline calculations.
     void [flights, now];
-    const timer = setTimeout(() => void recordStamps(userId, log, false), 1100);
+    const timer = setTimeout(() => {
+      if (+now - checked >= 60_000) visit += 1;
+      void recordStamps(userId, log, false);
+    }, 1100);
     return () => clearTimeout(timer);
   });
 </script>
