@@ -1,7 +1,7 @@
 import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
-import { JFK, LHR } from '@test/fixtures/airports';
+import { CDG, JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { expect, test } from '@test/index';
 
@@ -283,13 +283,14 @@ test('fits a full year in six lines of code on the photo page', async ({
   await login(page, user);
   await page.goto('/recap?year=2024&book=photo');
   const photo = () =>
-    page.evaluate(() =>
-      (Reflect.get(window, 'drawings') as string[]).find((d) =>
-        d.includes('Home airport'),
-      ),
+    page.evaluate(
+      () =>
+        (Reflect.get(window, 'drawings') as string[]).find((d) =>
+          d.includes('PHOTO PAGE'),
+        ) ?? '',
     );
   await expect.poll(photo).toContain('Every flight in order.');
-  expect((await photo())!.match(/textLength/g)).toHaveLength(6);
+  expect((await photo()).match(/textLength/g)).toHaveLength(6);
 });
 
 test('closes once on a phone, however often Close is pressed', async ({
@@ -378,4 +379,35 @@ test('fills the width of a phone on its side and turns back upright', async ({
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(stage).toHaveAttribute('data-turned', '1');
   expect((await stage.boundingBox())!.width).toBeLessThan(390);
+});
+
+test('redraws an open book when the flights change elsewhere', async ({
+  page,
+}) => {
+  const user = await passenger();
+  await page.clock.install();
+  await login(page, user);
+  await page.goto('/recap?year=2024&book=stamps');
+  const stage = page.locator('[data-book]');
+  await expect(stage.locator('.stamp')).toHaveCount(2);
+  const { airport: from } = await airportsFactory.getOrCreate(LHR);
+  const { airport: to } = await airportsFactory.getOrCreate(CDG);
+  await flightsFactory.create({
+    userId: user.id,
+    date: '2024-10-02',
+    fromId: from.id,
+    toId: to.id,
+  });
+  // Coming back to the tab after a while fetches the flights again.
+  await page.clock.fastForward('10:00');
+  const fetched = page.waitForResponse(/flight\.list/);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+  );
+  await fetched;
+  await expect(stage.locator('.stamp')).toHaveCount(3);
+  await expect(stage).toHaveAttribute('data-turned', '2');
+  await expect(page).toHaveURL(/book=stamps/);
+  await stage.getByRole('button', { name: /CDG, new. Show flights/ }).click();
+  await expect(page.getByText('1 flight in 2024')).toBeVisible();
 });

@@ -102,7 +102,7 @@ describe('tabsOf', () => {
   it('puts a tab on the sheet with the first page of its section', () => {
     for (const n of [1, 2, 7, 8, 25, 55]) {
       const book = planBook(year(places(n, 2), [true, true]), false);
-      for (const { section, leaf } of tabsOf(book)) {
+      for (const { section, leaf } of tabsOf(book, 561)) {
         const sheet = book.leaves[leaf]!;
         expect([sheet.front.section, sheet.back.section]).toContain(section);
         for (const before of book.leaves.slice(0, leaf))
@@ -118,16 +118,17 @@ describe('tabsOf', () => {
 
   it('keeps a tab on the last page, which never turns', () => {
     const book = planBook(year(places(1), [false]), false);
-    const last = tabsOf(book).at(-1)!;
+    const last = tabsOf(book, 561).at(-1)!;
     expect(last.section).toBe('countries');
     expect(last.leaf).toBe(book.leaves.length);
   });
 
   it('gives each tab its own place on the edge', () => {
-    const tops = tabsOf(planBook(year(places(9), [true, true]), false)).map(
-      (t) => t.top,
-    );
-    expect(new Set(tops).size).toBe(3);
+    const book = planBook(year(places(9), [true, true]), false);
+    const tops = (height: number) => tabsOf(book, height).map((t) => t.top);
+    expect(tops(561)).toEqual([62, 166, 270]);
+    // On a small phone on its side.
+    expect(tops(343)).toEqual([23, 127, 231]);
   });
 });
 
