@@ -34,8 +34,9 @@
   } from '#lib/map/map-preferences.svelte.ts';
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import PictureCard from './PictureCard.svelte';
+  import PicturePreview from './PicturePreview.svelte';
   import ReplayPicture from './ReplayPicture.svelte';
-  import { openOffline, pictureDefaults, whenIdle } from './picture';
+  import { openOffline, pictureDefaults } from './picture';
   import YearSelect from './YearSelect.svelte';
   import { createReplay } from './replay.svelte';
   import {
@@ -248,6 +249,10 @@
   const key = $derived(JSON.stringify([options, data]));
   const preview = $derived(pictures.get(key));
   const remember = (image: Blob) => pictures.set(key, image);
+  let failed = $state<string>();
+  $effect(() => {
+    if (online.current) failed = undefined;
+  });
   let src = $state<string>();
   $effect(() => {
     if (!preview) {
@@ -257,38 +262,6 @@
     const url = URL.createObjectURL(preview);
     src = url;
     return () => URL.revokeObjectURL(url);
-  });
-
-  let drawing = $state(false);
-  let failed = $state<string>();
-  const giveUp = () => {
-    drawing = false;
-    failed = key;
-  };
-  $effect(() => {
-    const m = map;
-    if (!m || share || !canMap || preview || replay.playing) return;
-    void key;
-    let cancel: (() => void) | undefined;
-    const idle = () => {
-      cancel ??= whenIdle(() => {
-        if (m.loaded() && !m.isMoving()) drawing = true;
-        else cancel = undefined;
-      });
-    };
-    const stop = () => {
-      cancel?.();
-      cancel = undefined;
-      drawing = false;
-    };
-    m.on('idle', idle);
-    m.on('movestart', stop);
-    m.triggerRepaint();
-    return () => {
-      m.off('idle', idle);
-      m.off('movestart', stop);
-      stop();
-    };
   });
 
   $effect(() => {
@@ -488,11 +461,14 @@
             {play}
           />
         </div>
-        <div aria-live="polite">
-          {#if replay.finished && year.stops.length}
-            <ReplayPicture {label} {src} {href} close={replay.close} />
-          {/if}
-        </div>
+        <p class="sr-only" role="status">
+          {replay.finished && year.stops.length
+            ? `Your ${label} picture is ready to share`
+            : ''}
+        </p>
+        {#if replay.finished && year.stops.length}
+          <ReplayPicture {label} {src} {href} close={replay.close} />
+        {/if}
       </div>
     </section>
     <section class="more" aria-label="Passport">
@@ -506,13 +482,16 @@
       {/key}
     </section>
   </div>
-  {#if drawing && !preview}
-    <svelte:boundary onerror={giveUp}>
-      {#await import('./Picture.svelte') then module}
-        {@const Picture = module.default}
-        <Picture {data} {...options} onready={remember} onerror={giveUp} />
-      {/await}
-    </svelte:boundary>
+  {#if map && canMap && !preview && failed !== key && !replay.playing}
+    {#key key}
+      <PicturePreview
+        {map}
+        {data}
+        {options}
+        onready={remember}
+        onerror={() => (failed = key)}
+      />
+    {/key}
   {/if}
 {:else}
   <section class="mx-auto max-w-lg p-6">
