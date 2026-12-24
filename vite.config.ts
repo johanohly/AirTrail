@@ -240,25 +240,29 @@ export default defineConfig({
       // to the home map, even for people who never open their recap.
       name: 'recap-on-demand',
       generateBundle(_, bundle) {
+        // The layout and the home map also use the stamp state. Keep shared
+        // dependencies offline even when Vite combines them into one chunk.
+        const shared = new Set<string>();
+        const collect = (file: string, assets: Set<string>) => {
+          const chunk = bundle[file];
+          if (chunk?.type !== 'chunk' || assets.has(file)) return;
+          assets.add(file);
+          for (const css of chunk.viteMetadata?.importedCss ?? [])
+            assets.add(css);
+          for (const dependency of chunk.imports) collect(dependency, assets);
+        };
         for (const chunk of Object.values(bundle)) {
           if (
             chunk.type !== 'chunk' ||
-            !chunk.moduleIds.some(
-              (id) =>
-                id.includes('/src/routes/recap/') ||
-                id.includes('/src/lib/recap/MapPassport.svelte') ||
-                id.includes('/src/lib/recap/StampMoment.svelte') ||
-                id.includes('/src/lib/recap/stamps.ts') ||
-                id.includes('/src/lib/recap/book/BookSection.svelte') ||
-                id.includes('/src/lib/recap/book/outlines/') ||
-                id.includes('/src/lib/recap/book/fonts/'),
-            )
+            (!chunk.isEntry && !chunk.isDynamicEntry)
           )
             continue;
-          recapAssets.add(chunk.fileName);
-          for (const css of chunk.viteMetadata?.importedCss ?? [])
-            recapAssets.add(css);
+          const recap =
+            chunk.facadeModuleId?.includes('/src/lib/components/recap/') ||
+            chunk.moduleIds.some((id) => id.includes('/src/routes/recap/'));
+          collect(chunk.fileName, recap ? recapAssets : shared);
         }
+        for (const file of shared) recapAssets.delete(file);
       },
     },
     VitePWA(pwaOptions),

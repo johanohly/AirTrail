@@ -20,7 +20,7 @@
 
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { completedLog, yearsIn } from '#lib/recap/data.ts';
+  import { completedLog, yearsIn } from '#lib/recap/recap-year.ts';
   import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
   import {
     createDefaultFilters,

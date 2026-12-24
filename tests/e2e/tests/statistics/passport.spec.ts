@@ -188,7 +188,7 @@ test('draws each spread, reuses the book renderer and releases it on navigation'
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
       value: function (type: string, ...args: unknown[]) {
         const context = Reflect.apply(getContext, this, [type, ...args]);
-        if (type === 'webgl2' && this.matches('canvas.air') && context)
+        if (type === 'webgl2' && this.matches('canvas.page-turn') && context)
           contexts.add(context);
         return context;
       },
@@ -208,7 +208,7 @@ test('draws each spread, reuses the book renderer and releases it on navigation'
   await open.scrollIntoViewIfNeeded();
   expect(await live()).toBe(0);
   const drawn = async () => {
-    await expect(stage.locator('.aloft')).toHaveCount(0);
+    await expect(stage.locator('.turning')).toHaveCount(0);
     const canvases = stage.locator('.page canvas');
     await expect(canvases).toHaveCount(2);
     return canvases.evaluateAll((pages: HTMLCanvasElement[]) =>

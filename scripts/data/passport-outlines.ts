@@ -115,6 +115,6 @@ for (const {
 }
 for (const [group, contents] of groups)
   writeFileSync(
-    `src/lib/recap/book/outlines/${group}.json`,
+    `src/lib/components/recap/passport/pages/outlines/${group}.json`,
     JSON.stringify(contents),
   );

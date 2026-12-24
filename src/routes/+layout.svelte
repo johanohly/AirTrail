@@ -20,9 +20,9 @@
   import { Provider as TooltipProvider } from '#lib/components/ui/tooltip/index.ts';
   import {
     canShowStamps,
-    endMoment,
-    stampState,
-  } from '#lib/recap/stamp-moment.svelte.ts';
+    dismissStampCard,
+    newStamp,
+  } from '#lib/components/recap/home/new-stamp.svelte.ts';
   import { appConfig, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
 
@@ -30,7 +30,7 @@
 
   const showStamps = $derived(data.user && canShowStamps(data.user.id));
   $effect(() => {
-    if (!showStamps || openModalsState.addFlight) endMoment();
+    if (!showStamps || openModalsState.addFlight) dismissStampCard();
   });
 
   $effect(() => {
@@ -72,14 +72,12 @@
       <TimeDisplayHost />
       {#if showStamps}
         <p class="sr-only" role="status">
-          {stampState.moment &&
-          stampState.confirmed &&
-          !openModalsState.settings
-            ? `${stampState.moment.title}. ${stampState.moment.note}.`
+          {newStamp.notice && newStamp.confirmed && !openModalsState.settings
+            ? `${newStamp.notice.title}. ${newStamp.notice.note}.`
             : ''}
         </p>
-        {#if stampState.view}
-          <stampState.view />
+        {#if newStamp.view}
+          <newStamp.view />
         {/if}
       {/if}
 

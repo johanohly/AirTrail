@@ -41,7 +41,7 @@
     scopeSeatUserId,
     setFlightScope,
   } from '#lib/state.svelte.ts';
-  import HomeRecap from '#lib/recap/HomeRecap.svelte';
+  import HomeRecap from '#lib/components/recap/home/HomeRecap.svelte';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { Card } from '#lib/components/ui/card/index.ts';

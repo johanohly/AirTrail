@@ -31,12 +31,12 @@
   } from '#lib/import/model.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
   import {
-    loadArtwork,
+    preloadStampCard,
     notifySaved,
     openStamp,
     stampLink,
-    stampState,
-  } from '#lib/recap/stamp-moment.svelte.ts';
+    newStamp,
+  } from '#lib/components/recap/home/new-stamp.svelte.ts';
   import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -224,7 +224,7 @@
       },
     );
 
-    loadArtwork();
+    preloadStampCard();
     // Send flights in batches to avoid exceeding the server body size limit
     const BATCH_SIZE = 50;
     let inserted = 0;
@@ -504,14 +504,18 @@
   {:else}
     <!-- Settings traps focus, so the stamp link must also be reachable here. -->
     <div role="status" class="sr-only focus-within:not-sr-only">
-      {#if stampState.moment}
+      {#if newStamp.notice}
         <a
-          href={stampLink(stampState.moment)}
+          href={stampLink(newStamp.notice)}
           onclick={openStamp}
-          onfocus={() => (stampState.importFocused = true)}
-          onblur={() => (stampState.importFocused = false)}
+          onfocus={() => {
+            newStamp.importFocused = true;
+          }}
+          onblur={() => {
+            newStamp.importFocused = false;
+          }}
         >
-          {stampState.moment.title}. {stampState.moment.note}
+          {newStamp.notice.title}. {newStamp.notice.note}
         </a>
       {/if}
     </div>

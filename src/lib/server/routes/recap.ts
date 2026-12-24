@@ -2,7 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 import { db } from '#lib/db/index.ts';
-import { applyStamps } from '#lib/recap/stamp-record.ts';
+import { applyStamps } from '#lib/recap/airport-stamps.ts';
 import { permissionProcedure, router } from '#lib/server/trpc.ts';
 
 const RecapAccountSchema = z.object({ userId: z.string() });

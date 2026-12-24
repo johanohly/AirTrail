@@ -20,8 +20,8 @@
   } from '#lib/components/ui/modal/index.ts';
   import {
     notifySaved,
-    prepareStamps,
-  } from '#lib/recap/stamp-moment.svelte.ts';
+    preloadForAirports,
+  } from '#lib/components/recap/home/new-stamp.svelte.ts';
   import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -89,7 +89,7 @@
   const { form: formData, enhance, submitting, tainted } = form;
 
   $effect(() => {
-    if (open) prepareStamps($formData.from?.id, $formData.to?.id);
+    if (open) preloadForAirports($formData.from?.id, $formData.to?.id);
   });
 
   $effect(() => {

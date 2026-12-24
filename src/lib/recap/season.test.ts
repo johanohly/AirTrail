@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+
 import { recapSeason } from './season';
 
 it('keeps the same season across midnight on New Year’s Eve', () => {
