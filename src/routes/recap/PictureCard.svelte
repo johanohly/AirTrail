@@ -21,7 +21,7 @@
 
 <Button
   {href}
-  data-sveltekit-preload-data="off"
+  data-sveltekit-preload-data="false"
   onclick={openOffline}
   variant="ghost"
   class="picture-card"
