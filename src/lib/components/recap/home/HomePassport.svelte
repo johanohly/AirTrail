@@ -140,7 +140,9 @@
     z-index: 5;
     left: 22px;
     bottom: 26px;
-    transition: opacity 0.2s ease-out;
+    transition:
+      opacity 0.2s ease-out,
+      bottom 0.15s ease-out;
   }
   :global(body:has([role='dialog'], [role='alertdialog'])) .spot,
   .spot.hidden {
@@ -200,6 +202,15 @@
     }
     a {
       gap: 7px;
+    }
+  }
+  /* The altitude legend has the same corner, except on a phone. */
+  @media (min-width: 768px) {
+    :global(body:has([data-altitude-legend])) .spot {
+      bottom: 62px;
+    }
+    :global(body:has([data-altitude-legend][open])) .spot {
+      bottom: 164px;
     }
   }
   .arriving {

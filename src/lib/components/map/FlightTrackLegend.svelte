@@ -53,6 +53,7 @@
     defaultStyling={false}
   >
     <details
+      data-altitude-legend
       class="group maplibregl-ctrl overflow-hidden rounded-md border border-border/70 bg-background/92 text-foreground shadow-sm"
     >
       <summary
