@@ -1,11 +1,13 @@
 <script lang="ts">
   import { ArrowRight } from '@o7/icon/lucide';
+  import { onMount } from 'svelte';
   import { cubicIn, cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
 
   import { type BookData, PAGE_H, PAGE_W } from './book/art';
   import StampMark from './book/StampMark.svelte';
   import Stamps from './book/Stamps.svelte';
+  import { loadSerif } from './book/serif';
   import { stampBox, stampSlots } from './book/slots';
   import {
     afterMoment,
@@ -18,6 +20,8 @@
   import type { Moment, StampPage } from './stamps';
   import { page } from '$app/state';
   import { getPreferences } from '#lib/utils/preferences/index.ts';
+
+  onMount(() => void loadSerif());
 
   const moment = $derived(stampState.moment);
   const still = $derived(prefersReducedMotion.current);

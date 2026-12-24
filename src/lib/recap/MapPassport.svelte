@@ -9,6 +9,7 @@
 
   import Closed from './book/Closed.svelte';
   import { planBook } from './book/plan';
+  import { loadSerif } from './book/serif';
   import { resolve } from '$app/paths';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { api, trpc } from '#lib/trpc/index.ts';
@@ -37,6 +38,7 @@
   let arriving = $state(false);
   const visit = $derived(`${userId}:${year}`);
   onMount(() => {
+    void loadSerif();
     const key = `airtrail:recap:arrived:${userId}`;
     const turn = `${year}-${over}`;
     try {
