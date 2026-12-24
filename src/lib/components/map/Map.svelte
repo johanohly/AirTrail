@@ -127,7 +127,7 @@
   // map on its way to them, so map hover pauses while either is open.
   let appearancePopoverOpen = $state(false);
   let filterPopoverOpen = $state(false);
-  let canRenderMap = $state<boolean | undefined>(browser ? undefined : true);
+  let canRenderMap = $state<boolean>();
   let filterDrawerOpen = $state(false);
   let showPreviousView = $state(false);
   const currentTheme = $derived(mode.current ?? 'light');
