@@ -8,7 +8,9 @@ export const COLS = 44;
 const LINES = 3;
 /** Lines it may grow to after that, so that a full year is still whole. */
 const MOST_LINES = 6;
-const STEPS = [50, 100, 250, 500, 1000, 2000, 5000];
+const STEPS = [50, 100, 250, 500, 1000, 2000];
+/** These leave most flights a single arrow, which no longer says how far. */
+const COARSE = [5000, 10000, 20000];
 
 export type Run = { text: string; kind: 'code' | 'new' | 'fly' | 'pad' };
 
@@ -68,23 +70,24 @@ const write = (
     count++;
   }
   pad();
-  return { step, lines, count };
+  return { lines, count };
 };
 
 /*
  * The machine-readable lines: every airport in the order it was flown, with
  * arrows for the distance between. An arrow is worth as little as fits three
- * lines. A year too full for that gets the shortest arrows and more lines, and
- * is only cut short when even those run out.
+ * lines. A year too full for that gets fewer arrows and more lines, and is only
+ * cut short when even those run out.
  */
 export const yearCode = (
   year: Year,
   prefs: Pick<Preferences, 'distanceUnit'>,
 ) => {
-  for (const step of STEPS.slice(0, -1)) {
+  const whole = (code: { count: number }) => code.count === year.legs.length;
+  for (const step of STEPS) {
     const code = write(year, prefs, step, LINES);
-    if (code.count === year.legs.length) return code;
+    if (whole(code)) return { ...code, step };
   }
-  // Almost every flight is a single arrow by now, so they measure nothing.
-  return { ...write(year, prefs, STEPS.at(-1)!, MOST_LINES), step: null };
+  const codes = COARSE.map((step) => write(year, prefs, step, MOST_LINES));
+  return { ...(codes.find(whole) ?? codes.at(-1)!), step: null };
 };
