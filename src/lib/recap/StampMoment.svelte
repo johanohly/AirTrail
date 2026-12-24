@@ -12,6 +12,7 @@
   import {
     afterMoment,
     endMoment,
+    momentEntered,
     openStamp,
     stampLink,
     stampState,
@@ -81,6 +82,7 @@
       data-stamp-moment
       in:fly|global
       out:fly|global={{ out: true }}
+      onintroend={momentEntered}
       onoutroend={() => afterMoment(m)}
       onpointermove={() => (hovered = true)}
       onpointerleave={() => (hovered = false)}
