@@ -1,189 +1,59 @@
 <script lang="ts">
   import { ArrowLeft, Download, Share } from '@o7/icon/lucide';
-  import type { Map as MapLibreMap } from 'maplibre-gl';
-  import { untrack } from 'svelte';
-
+  import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
+  import { pictureDefaults, type PictureMap } from './picture';
+  import Picture from './Picture.svelte';
+  import type { Look } from './share';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { maplibregl } from '#lib/map/maplibre.ts';
   import type { ShareData } from '#lib/recap/map-data.ts';
-
-  import { hasWater } from './paint';
-  import { bigYear, type Card, type Look, LOOKS, W } from './share';
-  import YearMap from './YearMap.svelte';
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
 
-  let { data }: { data: ShareData } = $props();
-  const geometry = $derived(data.geometry);
-
-  // The map is laid out small and captured large, so its names stay readable
-  // when the image is a few centimetres wide.
-  const K = 2.7;
+  let {
+    data,
+    preview,
+    onsavepreview,
+  }: {
+    data: ShareData;
+    preview?: Blob;
+    onsavepreview: (image: Blob) => void;
+  } = $props();
   const url = $derived(page.shallow?.url ?? page.url);
   const story = $derived(url.searchParams.get('size') === 'story');
-  const H = $derived(story ? 1920 : 1350);
   let look = $state<Look>('blue');
-  const ids = $derived(geometry.routes.map((_, i) => i));
-  const stats = $derived(
-    data.stats.map(({ value, label }): [string, string] => [
-      value.toLocaleString(),
-      label,
-    ]),
+  const options = $state(pictureDefaults(mapPreferences));
+  const original = $derived(
+    !story &&
+      look === 'blue' &&
+      options.projection === mapPreferences.projection &&
+      options.basemap === mapPreferences.basemap,
   );
-  // Room for the logo above and the year below.
-  const inset = $derived({
-    top: 64,
-    right: 44,
-    bottom: story ? 232 : 206,
-    left: 44,
-  });
-
-  let view = $state<YearMap>();
-  const map = $derived(view?.instance());
+  const cached = $derived(original && preview);
   let failed = $state(false);
-  /** A new number starts over with a new map, and so with new tiles. */
   let attempt = $state(0);
-  let blob = $state.raw<Blob>();
+  let drawn = $state.raw<Blob>();
+  const blob = $derived(cached || drawn);
   let src = $state<string>();
   let message = $state('');
 
-  // A blocked tile can still leave MapLibre idle with a blank canvas.
-  let failedStyle = $state.raw<MapLibreMap>();
-  const failedSources = new Set<string>();
   $effect(() => {
-    const m = map;
-    if (!m) return;
-    failedSources.clear();
-    const listener = m.on('error', (event) => {
-      if (!m.getStyle()) failedStyle = m;
-      if ('sourceId' in event && typeof event.sourceId === 'string')
-        failedSources.add(event.sourceId);
-    });
-    return () => listener.unsubscribe();
-  });
-
-  const capture = (m: MapLibreMap, signal: AbortSignal) =>
-    new Promise<HTMLCanvasElement>((resolve, reject) => {
-      const cleanup = () => {
-        m.off('idle', idle);
-        m.off('render', render);
-        signal.removeEventListener('abort', cancel);
-      };
-      const cancel = () => {
-        cleanup();
-        reject(signal.reason);
-      };
-      const render = () => {
-        // A new size, or names that have just moved, starts another round.
-        if (!view!.settled()) {
-          m.on('idle', idle);
-          return;
-        }
-        cleanup();
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = W;
-          canvas.height = H;
-          const c = canvas.getContext('2d')!;
-          // Outside the globe MapLibre leaves the WebGL buffer transparent.
-          c.fillStyle = LOOKS[look].water;
-          c.fillRect(0, 0, W, H);
-          c.drawImage(m.getCanvas(), 0, 0, W, H);
-          resolve(canvas);
-        } catch (error) {
-          reject(error);
-        }
-      };
-      // The WebGL buffer is readable only during render, after tiles and
-      // label placement have settled. A colour or size change cancels both.
-      const idle = () => {
-        m.off('idle', idle);
-        m.once('render', render);
-        m.triggerRepaint();
-      };
-      signal.throwIfAborted();
-      signal.addEventListener('abort', cancel);
-      m.on('idle', idle);
-      m.triggerRepaint();
-    });
-
-  const draw = async (m: MapLibreMap, signal: AbortSignal) => {
-    await document.fonts.load('700 40px "Public Sans"');
-    const canvas = await capture(m, signal);
-    signal.throwIfAborted();
-    const marks = view!.marks();
-    const style = m.getStyle();
-    const sources = Object.entries(style.sources).filter(
-      ([id, s]) =>
-        id !== 'airport-overlay' &&
-        (s.type === 'vector' || s.type === 'raster'),
-    );
-    if (sources.some(([id]) => failedSources.has(id)))
-      throw new Error('Missing basemap tiles');
-
-    const control = new maplibregl.AttributionControl({
-      compact: false,
-      // The control only includes visible sources. Keep credits for relief
-      // layers hidden by the two-tone treatment as well.
-      customAttribution: sources.flatMap(
-        ([id]) => m.getSource(id)?.attribution ?? [],
-      ),
-    });
-    const credit =
-      control.onAdd(m).textContent?.trim().replace(/\s+/g, ' ') ?? '';
-    control.onRemove();
-    const card: Card = {
-      c: canvas.getContext('2d')!,
-      H,
-      colors: LOOKS[look],
-      k: K,
-      marks,
-      year: String(data.label),
-      stats,
-      fresh: geometry.fresh.length,
-      known: marks.known,
-      credit,
-      twoTone: hasWater(style.layers),
-    };
-    bigYear(card);
-    return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
-  };
-
-  $effect(() => {
-    const m = map;
-    if (!m || !view) return;
-    void [look, H, data];
-    blob = undefined;
-    failed = failedStyle === m;
-    if (failedStyle === m) return;
+    void [data, story, look, options.projection, options.basemap, attempt];
+    drawn = undefined;
+    failed = false;
     message = '';
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    let disposed = false;
-    let url: string | undefined;
-    untrack(() => m.setPixelRatio(K));
-    void draw(m, controller.signal)
-      .then((next) => {
-        if (disposed) return;
-        if (!next) throw new Error('Empty image');
-        blob = next;
-        url = URL.createObjectURL(next);
-        src = url;
-      })
-      .catch(() => {
-        if (!disposed) failed = true;
-      })
-      .finally(() => clearTimeout(timeout));
-    return () => {
-      disposed = true;
-      controller.abort();
-      clearTimeout(timeout);
-      if (url) URL.revokeObjectURL(url);
-    };
   });
-
+  $effect(() => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    src = url;
+    return () => URL.revokeObjectURL(url);
+  });
+  const ready = (image: Blob) => {
+    drawn = image;
+    if (original) onsavepreview(image);
+  };
   const file = $derived(
     blob &&
       new File(
@@ -250,9 +120,9 @@
           {src}
           class:old={!blob}
           data-ready={blob ? '' : undefined}
-          alt="Map of {data.label}, {stats
-            .map((pair) => pair.join(' '))
-            .join(', ')}, {geometry.fresh.length} new airports"
+          alt="Map of {data.label}, {data.stats
+            .map(({ value, label }) => `${value.toLocaleString()} ${label}`)
+            .join(', ')}, {data.geometry.fresh.length} new airports"
         />
       {:else}
         <p class="text-muted-foreground text-sm" role="status">
@@ -281,20 +151,41 @@
           <Tabs.Trigger value="dark">Dark</Tabs.Trigger>
         </Tabs.List>
       </Tabs.Root>
-      {#if canShare}
-        <Button size="lg" class="w-full" disabled={!blob} onclick={send}>
-          <Share size={16} /> Share image
-        </Button>
-      {/if}
-      <Button
-        size="lg"
-        variant={canShare ? 'outline' : 'default'}
-        class="w-full"
-        disabled={!blob}
-        onclick={save}
+      <Tabs.Root
+        value={options.projection}
+        onValueChange={(v) =>
+          (options.projection = v as PictureMap['projection'])}
       >
-        <Download size={16} /> Save image
-      </Button>
+        <Tabs.List class="w-full" aria-label="Projection">
+          <Tabs.Trigger value="mercator">Flat</Tabs.Trigger>
+          <Tabs.Trigger value="globe">Globe</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs.Root>
+      <Tabs.Root
+        value={options.basemap}
+        onValueChange={(v) => (options.basemap = v as PictureMap['basemap'])}
+      >
+        <Tabs.List class="w-full" aria-label="Basemap">
+          <Tabs.Trigger value="default">Map</Tabs.Trigger>
+          <Tabs.Trigger value="satellite">Satellite</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs.Root>
+      <div class="flex gap-2">
+        {#if canShare}
+          <Button size="lg" class="flex-1 px-2" disabled={!blob} onclick={send}>
+            <Share size={16} /> Share image
+          </Button>
+        {/if}
+        <Button
+          size="lg"
+          variant={canShare ? 'outline' : 'default'}
+          class="flex-1 px-2"
+          disabled={!blob}
+          onclick={save}
+        >
+          <Download size={16} /> Save image
+        </Button>
+      </div>
       <p class="text-muted-foreground text-sm text-pretty">
         Shows your routes, new airports and totals. No names, dates or flight
         numbers.
@@ -304,29 +195,18 @@
   </div>
 </div>
 
-<div
-  class="studio"
-  style:width="{W / K}px"
-  style:height="{H / K}px"
-  aria-hidden="true"
-  inert
->
-  {#key attempt}
-    <YearMap
-      bind:this={view}
-      {geometry}
-      lit={ids}
-      frame={ids}
-      named={geometry.named}
-      dotted={geometry.fresh}
-      padding={inset}
-      covered={{ ...inset, top: 40, right: 8, left: 8 }}
-      theme="light"
-      paint={LOOKS[look]}
-      still
+{#if !cached && !failed}
+  {#key `${options.projection}-${options.basemap}-${attempt}`}
+    <Picture
+      {data}
+      {story}
+      {look}
+      {...options}
+      onready={ready}
+      onerror={() => (failed = true)}
     />
   {/key}
-</div>
+{/if}
 
 <style>
   .page {
@@ -335,14 +215,6 @@
     z-index: 1;
     display: flex;
     flex-direction: column;
-  }
-  .studio {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 0;
-    opacity: 0;
-    pointer-events: none;
   }
   .desk {
     flex: 1;
@@ -371,6 +243,9 @@
     aspect-ratio: 9 / 16;
   }
   img {
+    min-height: 0;
+    max-height: 100%;
+    object-fit: contain;
     width: 100%;
     transition: opacity 0.2s ease-out;
   }
@@ -381,5 +256,49 @@
     width: min(100%, 320px);
     display: grid;
     gap: 12px;
+  }
+  @media (max-width: 899px), (max-height: 540px) {
+    header {
+      height: 44px;
+    }
+    .desk {
+      padding: 4px 12px 12px;
+      gap: 16px;
+      align-content: center;
+    }
+    .controls {
+      width: min(100%, 360px);
+      grid-template-columns: 2fr 3fr;
+      gap: 8px;
+    }
+    .controls > :global(:nth-child(n + 3)) {
+      grid-column: 1 / -1;
+    }
+    .controls :global([role='tab']) {
+      padding-inline: 4px;
+    }
+    .controls p {
+      font-size: 12px;
+      line-height: 16px;
+    }
+    .frame,
+    .frame.story {
+      min-width: 0;
+      width: min(100%, 380px, max(160px, (100dvh - 300px) * 0.8));
+    }
+    .frame.story {
+      width: min(100%, 320px, max(130px, (100dvh - 300px) * 0.5625));
+    }
+  }
+  @media (min-width: 580px) and (max-height: 540px) {
+    .frame {
+      width: min(34vw, (100dvh - 76px) * 0.8);
+    }
+    .frame.story {
+      width: min(34vw, (100dvh - 76px) * 0.5625);
+    }
+    .controls {
+      width: min(54vw, 360px);
+    }
   }
 </style>

@@ -2,6 +2,7 @@
   import type { ComponentProps } from 'svelte';
   import { writable } from 'svelte/store';
   import type { FlightScope } from '#lib/flight-scope.ts';
+  import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import { closeMapDetails } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import type { FlightData } from '#lib/utils/index.ts';
@@ -12,7 +13,10 @@
     yearMap = $bindable(),
     flights,
     ...props
-  }: Omit<ComponentProps<typeof YearMap>, 'tracks'> & {
+  }: Omit<
+    ComponentProps<typeof YearMap>,
+    'tracks' | 'projection' | 'basemap'
+  > & {
     yearMap?: YearMap;
     flights: FlightData[];
   } = $props();
@@ -27,4 +31,12 @@
   );
 </script>
 
-<YearMap bind:this={yearMap} {flights} {tracks} interactive {...props} />
+<YearMap
+  bind:this={yearMap}
+  {flights}
+  {tracks}
+  projection={mapPreferences.projection}
+  basemap={mapPreferences.basemap}
+  interactive
+  {...props}
+/>

@@ -6,6 +6,7 @@
     LngLat,
     type Map as MapLibreMap,
     type MapMouseEvent,
+    type StyleSpecification,
   } from 'maplibre-gl';
   import { type Snippet, untrack, onDestroy } from 'svelte';
   import {
@@ -35,7 +36,7 @@
     placeLabels,
   } from './labels';
   import HoverCard from './HoverCard.svelte';
-  import { hasWater, type MapPaint, type BasemapMode } from './paint';
+  import { hasWater, MAX_ZOOM, type MapPaint, type BasemapMode } from './paint';
   import { hideCities, paintBasemap } from './basemap';
   import { createLabelSpace, BLANK_SOURCE } from './label-space.svelte';
   import { flightPath, partOf } from './path';
@@ -49,10 +50,14 @@
   import type { FlightTrackRow } from '#lib/track/schema.ts';
   import { type FlightData, prepareFlightArcData } from '#lib/utils/index.ts';
 
+  import type { PictureMap } from './picture';
+
   type Padding = { top: number; right: number; bottom: number; left: number };
 
   let {
     geometry,
+    projection,
+    basemap,
     flights = [],
     tracks = [],
     lit,
@@ -67,9 +72,10 @@
     interactive = false,
     still = false,
     theme,
+    pictureStyle,
     paint,
     children,
-  }: {
+  }: PictureMap & {
     geometry: YearMapData;
     flights?: FlightData[];
     tracks?: FlightTrackRow[];
@@ -94,13 +100,11 @@
     /** Cut instead of moving the camera. */
     still?: boolean;
     theme?: 'light' | 'dark';
+    pictureStyle?: StyleSpecification;
     /** Repaints the basemap and the routes, for the share image. */
     paint?: MapPaint;
     children?: Snippet;
   } = $props();
-
-  // Two short flights would otherwise fill the map with one strait.
-  const MAX_ZOOM = 5.4;
 
   // Not a bindable prop: one that no parent binds is reset to undefined each
   // time the props spread beside it change, which empties the map.
@@ -115,25 +119,21 @@
   });
   const currentTheme = $derived(theme ?? mode.current ?? 'light');
   const style = $derived(
-    getConfiguredAppMapStyleUrl(
-      currentTheme,
-      appConfig.config?.map,
-      mapPreferences.basemap,
-    ),
+    pictureStyle ??
+      getConfiguredAppMapStyleUrl(currentTheme, appConfig.config?.map, basemap),
   );
   $effect(() => {
-    if (!map) return;
+    if (!map || paint) return;
     return bindStyleLayerVisibility(
       map,
       AIRPORT_DETAIL_LAYER_IDS,
-      mapPreferences.basemap === 'default' &&
+      basemap === 'default' &&
         mapPreferences.airportOverlayDetail === 'detailed'
         ? 'visible'
         : 'none',
     );
   });
-  const projection = $derived({ type: mapPreferences.projection });
-  const images = $derived(getAppMapImages(currentTheme));
+  const images = $derived(paint ? [] : getAppMapImages(currentTheme));
   const stopsById = $derived(new Map(geometry.stops.map((s) => [s.id, s])));
   const cities = $derived(Map.groupBy(geometry.stops, (s) => s.city));
   const routes = $derived.by(() => {
@@ -204,7 +204,7 @@
         shape.tracks.push({ route: entry.route, path: entry.track });
       else shape.arcs.push(entry.route);
     }
-    if (mapPreferences.projection === 'globe')
+    if (projection === 'globe')
       return globeCameraForShape(shape, { width, height, padding }, MAX_ZOOM);
     const bounds = fitShapeBounds(shape);
     return bounds && m.cameraForBounds(bounds, { padding, maxZoom: MAX_ZOOM });
@@ -212,7 +212,7 @@
 
   let loaded = $state(false);
   const basemapMode = $derived.by((): BasemapMode => {
-    if (mapPreferences.basemap === 'satellite') return 'satellite';
+    if (basemap === 'satellite') return 'satellite';
     if (paint && loaded && map && hasWater(map.getStyle().layers))
       return 'vector';
     return 'original';
@@ -234,7 +234,7 @@
       const camera = {
         center: to.center,
         zoom: to.zoom,
-        ...(projection.type === 'globe' ? { padding } : {}),
+        ...(projection === 'globe' ? { padding } : {}),
       };
       if (still || size !== sizeSeen) m.jumpTo(camera);
       else m.flyTo({ ...camera, duration: glide, essential: true });
@@ -252,7 +252,7 @@
 
   const project = (m: MapLibreMap, lon: number, lat: number): Spot | null => {
     const at = new LngLat(lon, lat);
-    if (mapPreferences.projection === 'globe') {
+    if (projection === 'globe') {
       const { lng, lat: middle } = m.getCenter();
       const horizon = globeHorizon(m.getZoom(), middle, height);
       if (geoDistance([lng, middle], [lon, lat]) > Math.min(1.25, horizon))
@@ -483,7 +483,7 @@
     const camera = {
       center: to.center,
       zoom: to.zoom,
-      ...(projection.type === 'globe' ? { padding } : {}),
+      ...(projection === 'globe' ? { padding } : {}),
     };
     if (still) map.jumpTo(camera);
     else map.flyTo({ ...camera, duration: 700, essential: true });
@@ -519,7 +519,7 @@
     bind:map
     bind:loaded
     {style}
-    {projection}
+    projection={{ type: projection }}
     {images}
     maxPitch={0}
     dragRotate={false}

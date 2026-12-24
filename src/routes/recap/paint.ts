@@ -1,4 +1,8 @@
-import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
+import type {
+  LayerSpecification,
+  Map as MapLibreMap,
+  StyleSpecification,
+} from 'maplibre-gl';
 
 export type BasemapMode = 'satellite' | 'vector' | 'original';
 
@@ -26,6 +30,39 @@ export const hasWater = (layers: LayerSpecification[]) =>
  * of countries, cities and seas. Roads, parks and buildings would only be
  * noise at the size a share image is seen.
  */
+const keepLayer = (layer: LayerSpecification) => {
+  if (layer.type === 'raster') return false;
+  const source = 'source-layer' in layer ? layer['source-layer'] : undefined;
+  if (!source) return true;
+  if (layer.type === 'fill') return source === 'water';
+  if (layer.type === 'line')
+    return (
+      (source === 'boundary' || source === 'boundaries') &&
+      layer.id !== 'boundary_3' &&
+      layer.id !== 'boundary_state'
+    );
+  return (
+    layer.type === 'symbol' &&
+    (source === 'water_name' ||
+      ((source === 'place' || source === 'places') &&
+        /country|city|locality/.test(layer.id)))
+  );
+};
+
+// Two short flights would otherwise fill the map with one strait.
+export const MAX_ZOOM = 5.4;
+
+export const pictureStyle = (style: StyleSpecification) => {
+  const layers = style.layers.filter(
+    (layer) =>
+      (layer.minzoom ?? 0) <= MAX_ZOOM &&
+      !('source' in layer && layer.source === 'airport-overlay'),
+  );
+  delete style.sources['airport-overlay'];
+  style.layers = hasWater(layers) ? layers.filter(keepLayer) : layers;
+  return style;
+};
+
 export const repaint = (
   map: MapLibreMap,
   layer: LayerSpecification,
@@ -41,10 +78,6 @@ export const repaint = (
     if (map.getPaintProperty(id, name) !== value)
       map.setPaintProperty(id, name, value);
   };
-  const hide = () => {
-    if (map.getLayoutProperty(id, 'visibility') !== 'none')
-      map.setLayoutProperty(id, 'visibility', 'none');
-  };
   if (mode === 'satellite') {
     if (layer.type !== 'raster') return;
     set('raster-saturation', paint.tint ? -1 : 0);
@@ -58,29 +91,12 @@ export const repaint = (
     return;
   }
   if (layer.type === 'background') return set('background-color', paint.land);
-  if (layer.type === 'raster') return hide();
-  // Layers of our own have no source layer. The airport plans have settings
-  // of their own, and only show far closer in than an image ever is.
-  if (!source || id.startsWith('airport-overlay')) return;
-  if (layer.type === 'fill' && source === 'water')
-    return set('fill-color', paint.water);
-  if (
-    layer.type === 'line' &&
-    (source === 'boundary' || source === 'boundaries')
-  ) {
-    if (id === 'boundary_3' || id === 'boundary_state') return hide();
-    return set('line-color', paint.border);
-  }
-  if (
-    layer.type === 'symbol' &&
-    (source === 'water_name' ||
-      ((source === 'place' || source === 'places') &&
-        /country|city|locality/.test(id)))
-  ) {
+  if (!source) return;
+  if (layer.type === 'fill') set('fill-color', paint.water);
+  if (layer.type === 'line') set('line-color', paint.border);
+  if (layer.type === 'symbol') {
     set('text-color', paint.text);
     set('text-halo-width', 0);
     set('icon-opacity', 0);
-    return;
   }
-  hide();
 };
