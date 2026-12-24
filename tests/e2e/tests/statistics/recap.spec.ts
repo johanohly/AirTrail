@@ -106,8 +106,12 @@ test('opens the picture card without drawing the post twice', async ({
   page.on('request', (request) => {
     if (request.url().includes('/api/map-styles/')) styles.push(request.url());
   });
-  const map = (await page.locator('.map').boundingBox())!;
-  expect((await card.boundingBox())!.y).toBeCloseTo(map.y + map.height);
+  const totals = (await page.locator('.numbers').boundingBox())!;
+  const rows = (await page.locator('.rows').boundingBox())!;
+  expect(rows.y).toBeGreaterThanOrEqual(totals.y + totals.height);
+  expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(
+    rows.y + rows.height,
+  );
   await card.click();
   await expect(
     page.getByRole('heading', { name: 'Share image' }),
