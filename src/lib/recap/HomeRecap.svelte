@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { completedLog } from './data';
   import { recapSeason } from './season';
-  import { recordStamps, stampState } from './stamp-moment.svelte';
+  import { recordStamps } from './stamp-moment.svelte';
   import { mapDetailsState, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import type { FlightData } from '#lib/utils/data/data.ts';
@@ -12,6 +12,8 @@
     userId,
     now,
   }: { flights: FlightData[]; userId: string; now: Date } = $props();
+  // A scope switch can remount this with a cached flight list. A newer
+  // account snapshot could mistake another device's additions for deletions.
   const account = trpc.recap.state.query(
     { userId: untrack(() => userId) },
     { staleTime: Infinity },
@@ -27,15 +29,14 @@
   );
 
   $effect(() => {
-    if (!$account.isSuccess || stampState.saving) return;
-    if (!$account.data) {
-      void recordStamps(userId, log);
+    if (!$account.isSuccess || $account.isFetching) return;
+    if (!$account.data || busy) {
+      void recordStamps(userId, log, busy);
       return;
     }
-    if (busy) return;
     // Leave the map's first frame free of sorting and timeline calculations.
     void [flights, now];
-    const timer = setTimeout(() => void recordStamps(userId, log), 1100);
+    const timer = setTimeout(() => void recordStamps(userId, log, false), 1100);
     return () => clearTimeout(timer);
   });
 </script>
@@ -46,6 +47,6 @@
       <MapPassport {log} {userId} {...season} hidden={busy} />
     {/key}
   {:catch}
-
+    <!-- The map remains usable if the cover is unavailable offline. -->
   {/await}
 {/if}

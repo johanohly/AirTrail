@@ -30,7 +30,12 @@
     type IndexedFlight,
   } from '#lib/import/model.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
-  import { notifySaved } from '#lib/recap/stamp-moment.svelte.ts';
+  import {
+    notifySaved,
+    openStamp,
+    stampLink,
+    stampState,
+  } from '#lib/recap/stamp-moment.svelte.ts';
   import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -249,10 +254,7 @@
     importedCount = mapping ? importedCount + inserted : inserted;
     updatedCount = mapping ? updatedCount + updated : updated;
     if (inserted > 0) {
-      void notifySaved(
-        `Imported ${inserted} ${pluralize(inserted, 'flight')}`,
-        { bulk: true },
-      );
+      void notifySaved(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
     }
     if (updated > 0) {
       toast.success(`Updated ${updated} ${pluralize(updated, 'flight')}`);
@@ -498,6 +500,19 @@
       onnext={handleUserMappingNext}
     />
   {:else}
+    <!-- Settings traps focus, so the stamp link must also be reachable here. -->
+    <div role="status" class="sr-only focus-within:not-sr-only">
+      {#if stampState.moment}
+        <a
+          href={stampLink(stampState.moment)}
+          onclick={openStamp}
+          onfocus={() => (stampState.importFocused = true)}
+          onblur={() => (stampState.importFocused = false)}
+        >
+          {stampState.moment.title}. {stampState.moment.note}
+        </a>
+      {/if}
+    </div>
     <StatusStep
       {importedCount}
       {updatedCount}

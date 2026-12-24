@@ -15,7 +15,7 @@
   import type { FlightData } from '#lib/utils/data/data.ts';
   import { buildYear } from './data';
   import { passportYear } from './book/data';
-  import { stampState } from './stamp-moment.svelte';
+  import { stampState, waitForStampWrites } from './stamp-moment.svelte';
   let {
     year,
     over,
@@ -55,17 +55,26 @@
     }, 2600);
     return () => clearTimeout(timer);
   });
+  const rememberDismissal = () =>
+    trpc.recap.state.utils.setData(
+      { userId },
+      (current) => current && { ...current, dismissedYear: year },
+    );
+  const checkDismissal = async () => {
+    if (gone || document.hidden) return;
+    // Keep this tab's airport snapshot paired with its own flight list.
+    const account = await api.recap.state.query({ userId }).catch(() => null);
+    if (account?.dismissedYear === year) rememberDismissal();
+  };
   const dismiss = async () => {
     gone = true;
     try {
+      await waitForStampWrites();
       await api.recap.dismiss.mutate(
         { userId, year },
         { signal: AbortSignal.timeout(5000) },
       );
-      trpc.recap.state.utils.setData(
-        { userId },
-        (current) => current && { ...current, dismissedYear: year },
-      );
+      rememberDismissal();
     } catch {
       gone = false;
       toast.error('Could not hide your passport');
@@ -74,6 +83,8 @@
 
   const label = $derived(over ? `Your ${year}` : `${year} so far`);
 </script>
+
+<svelte:document onvisibilitychange={checkDismissal} />
 
 {#if !gone}
   <div

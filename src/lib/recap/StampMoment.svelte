@@ -7,14 +7,17 @@
   import StampMark from './book/StampMark.svelte';
   import Stamps from './book/Stamps.svelte';
   import { stampBox, stampSlots } from './book/slots';
-  import { endMoment, stampState } from './stamp-moment.svelte';
+  import {
+    afterMoment,
+    endMoment,
+    openStamp,
+    stampLink,
+    stampState,
+  } from './stamp-moment.svelte';
   import Stamper from './Stamper.svelte';
   import type { Moment, StampPage } from './stamps';
-  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { getPreferences } from '#lib/utils/preferences/index.ts';
-
-  import { openModalsState } from '#lib/state.svelte.ts';
 
   const moment = $derived(stampState.moment);
   const still = $derived(prefersReducedMotion.current);
@@ -44,7 +47,7 @@
   let hovered = $state(false);
   let focused = $state(false);
   $effect(() => {
-    if (!moment || hovered || focused) return;
+    if (!moment || hovered || focused || stampState.importFocused) return;
     const extra =
       moment.kind === 'press'
         ? (moment.pages.flatMap((p) => p.fresh).length - 1) * NEXT
@@ -74,6 +77,7 @@
       data-stamp-moment
       in:fly|global
       out:fly|global={{ out: true }}
+      onoutroend={() => afterMoment(m)}
       onpointermove={() => (hovered = true)}
       onpointerleave={() => (hovered = false)}
       onfocusin={() => (focused = true)}
@@ -147,12 +151,8 @@
       >
         <p class="text-sm leading-tight font-semibold text-pretty">{m.title}</p>
         <a
-          href={`${resolve('/recap')}?year=${m.year.label}&book=stamps&stamp=${m.id}`}
-          onclick={() => {
-            openModalsState.settings = false;
-            openModalsState.listFlights = false;
-            endMoment();
-          }}
+          href={stampLink(m)}
+          onclick={openStamp}
           class="text-muted-foreground hover:text-foreground focus-visible:ring-ring mt-1 inline-flex items-center gap-1 rounded-sm text-xs focus-visible:ring-2 focus-visible:outline-hidden"
         >
           {m.note}

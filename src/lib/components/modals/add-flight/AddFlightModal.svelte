@@ -18,7 +18,10 @@
     ModalBreadcrumbHeader,
     ModalFooter,
   } from '#lib/components/ui/modal/index.ts';
-  import { notifySaved } from '#lib/recap/stamp-moment.svelte.ts';
+  import {
+    notifySaved,
+    prepareStamps,
+  } from '#lib/recap/stamp-moment.svelte.ts';
   import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -70,10 +73,9 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            void notifySaved(form.message.text, {
-              refresh: invalidateFlightData(),
-            });
             open = false;
+            void notifySaved(form.message.text, form.message.id);
+            void invalidateFlightData();
             customFieldValues = {};
             customFieldsDirty = false;
             flightAddedState.added = true;
@@ -85,6 +87,10 @@
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;
+
+  $effect(() => {
+    if (open) prepareStamps($formData.from?.id, $formData.to?.id);
+  });
 
   $effect(() => {
     const userId = page.data.user?.id;

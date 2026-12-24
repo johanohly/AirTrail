@@ -72,7 +72,9 @@
       <TimeDisplayHost />
       {#if showStamps}
         <p class="sr-only" role="status">
-          {stampState.moment
+          {stampState.moment &&
+          stampState.confirmed &&
+          !openModalsState.settings
             ? `${stampState.moment.title}. ${stampState.moment.note}.`
             : ''}
         </p>

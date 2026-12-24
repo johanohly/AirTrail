@@ -65,14 +65,14 @@ export const recapRouter = router({
     .mutation(async ({ ctx, input }) => {
       await db
         .updateTable('userRecap')
-        .set({ dismissedYear: input.year })
-        .where('userId', '=', ctx.user.id)
-        .where((eb) =>
-          eb.or([
-            eb('dismissedYear', 'is', null),
-            eb('dismissedYear', '<', input.year),
+        .set((eb) => ({
+          dismissedYear: eb.fn<number>('greatest', [
+            'dismissedYear',
+            eb.val(input.year),
           ]),
-        )
-        .execute();
+        }))
+        .where('userId', '=', ctx.user.id)
+        .returning('userId')
+        .executeTakeFirstOrThrow();
     }),
 });
