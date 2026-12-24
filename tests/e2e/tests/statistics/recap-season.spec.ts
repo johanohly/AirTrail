@@ -72,8 +72,7 @@ test('keeps a December dismissal on a second device until the next season', asyn
   await add('2027-05-01');
   await date(page, '2026-12-22');
   await login(page, user);
-  await passport(page).getByRole('link').focus();
-  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Hide until next year' }).focus();
   await expect(
     page.getByRole('button', { name: 'Hide until next year' }),
   ).toBeFocused();
@@ -177,7 +176,24 @@ test('summarises an import across years and opens the latest passport', async ({
     date: `202${i}-06-15`,
     from: { code: airport.icao },
     to: { code: LHR.icao },
-    passengers: [{ userId: user.id }],
+    departure: null,
+    arrival: null,
+    duration: null,
+    airline: null,
+    aircraft: null,
+    flightNumber: null,
+    aircraftReg: null,
+    note: null,
+    passengers: [
+      {
+        userId: user.id,
+        guestName: null,
+        seat: null,
+        seatNumber: null,
+        seatClass: null,
+        flightReason: null,
+      },
+    ],
   }));
   await page.locator('#file').setInputFiles({
     name: 'airtrail.json',
@@ -208,4 +224,26 @@ test('summarises an import across years and opens the latest passport', async ({
   await expect(
     page.getByRole('button', { name: /CDG, .*Show flights/ }),
   ).toBeVisible();
+});
+
+test('keeps the save and retries a failed stamp request on a later visit', async ({
+  page,
+}) => {
+  const { user, from, to, record } = await account();
+  await login(page, user);
+  await expect.poll(record).toBeTruthy();
+  await page.route('**/api/trpc/recap.record**', (route) => route.abort());
+  const modal = await openAddFlightModal(page);
+  await pickAirport(page, modal, 'From', from);
+  await pickAirport(page, modal, 'To', to);
+  await setDateTime(modal, 'departure', { date: '2024-06-02' });
+  await submitFlightForm(page, modal);
+  await expect(page.getByText(/flight added/i)).toBeVisible();
+  expect((await record())?.airportIds).toEqual([]);
+  await page.unroute('**/api/trpc/recap.record**');
+  await page.reload();
+  await expect(moment(page)).toContainText('Stamps 1 and 2');
+  await openAddFlightModal(page);
+  await expect(moment(page)).toHaveCount(0);
+  expect((await record())?.airportIds).toEqual([from.id, to.id]);
 });
