@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   checkRateLimit,
@@ -8,6 +8,28 @@ import {
   rateLimiter,
   type RateLimitRule,
 } from './rate-limit';
+
+const loginWork = vi.hoisted(() => ({
+  getUserWithPassword: vi.fn(),
+  verifyArgon2: vi.fn(),
+  createSession: vi.fn(),
+}));
+
+vi.mock('#lib/db/index.ts', () => ({
+  db: {},
+  pool: { on: () => {} },
+}));
+vi.mock('#lib/server/auth.ts', () => ({ lucia: {} }));
+vi.mock('#lib/server/utils/auth.ts', () => ({
+  getUserWithPassword: loginWork.getUserWithPassword,
+  createSession: loginWork.createSession,
+}));
+vi.mock('#lib/server/utils/hash.ts', () => ({
+  DUMMY_ARGON2_HASH: 'dummy',
+  verifyArgon2: loginWork.verifyArgon2,
+  hashArgon2: vi.fn(),
+  hashSha256: vi.fn(),
+}));
 
 const rule: RateLimitRule = { name: 'test', limit: 3, windowMs: 60_000 };
 
@@ -93,6 +115,12 @@ describe('client identity', () => {
  * answer before doing any of that work.
  */
 describe('guarded endpoints', () => {
+  beforeEach(() => {
+    loginWork.getUserWithPassword.mockReset();
+    loginWork.verifyArgon2.mockReset();
+    loginWork.createSession.mockReset();
+  });
+
   const exhaust = (address: string, limit: RateLimitRule) => {
     for (let i = 0; i < limit.limit; i += 1) rateLimiter.check(limit, address);
   };
@@ -149,6 +177,7 @@ describe('guarded endpoints', () => {
     expect(response.headers.get('Retry-After')).toBeTruthy();
   });
 
+  // Login pulls in a large module graph; a full parallel run can exceed 5s.
   it('refuses a login attempt once the address is exhausted', async () => {
     const address = '198.51.100.200';
     exhaust(address, RATE_LIMITS.loginAddress);
@@ -159,5 +188,8 @@ describe('guarded endpoints', () => {
     expect(JSON.stringify(await response.json())).toContain(
       'Too many login attempts',
     );
-  });
+    expect(loginWork.getUserWithPassword).not.toHaveBeenCalled();
+    expect(loginWork.verifyArgon2).not.toHaveBeenCalled();
+    expect(loginWork.createSession).not.toHaveBeenCalled();
+  }, 20_000);
 });

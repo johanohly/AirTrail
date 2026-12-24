@@ -17,6 +17,9 @@ export const GET: RequestHandler = async ({ locals }) => {
   const aeroDataBoxKey = config?.integrations?.aeroDataBoxKey ?? null;
   const aeroDataBoxEndpoint =
     config?.integrations?.aeroDataBoxEndpoint ?? 'rapidapi';
+  const flighteraKey = config?.integrations?.flighteraKey ?? null;
+  const flightLookupProvider =
+    config?.integrations?.flightLookupProvider ?? 'auto';
   const openAipKey = config?.integrations?.openAipKey ?? null;
   const aircraftPhotosEnabled =
     config?.integrations?.aircraftPhotosEnabled ?? false;
@@ -24,6 +27,8 @@ export const GET: RequestHandler = async ({ locals }) => {
   return json({
     aeroDataBoxKey,
     aeroDataBoxEndpoint,
+    flighteraKey,
+    flightLookupProvider,
     openAipKey,
     aircraftPhotosEnabled,
   });

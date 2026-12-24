@@ -41,7 +41,7 @@ describe('map configuration', () => {
     expect(clientConfig.map).not.toHaveProperty('protomapsApiKey');
   });
 
-  test('exposes the AeroDataBox endpoint but not the API key in client configuration', () => {
+  test('exposes the AeroDataBox endpoint but not the API keys in client configuration', () => {
     const serverConfig = appConfigSchema.parse({
       oauth: {
         enabled: false,
@@ -52,6 +52,7 @@ describe('map configuration', () => {
       integrations: {
         aeroDataBoxKey: 'rapidapi-secret',
         aeroDataBoxEndpoint: 'direct',
+        flighteraKey: 'flightera-secret',
         openAipKey: null,
       },
       map: {},
@@ -60,7 +61,9 @@ describe('map configuration', () => {
 
     const clientConfig = clientAppConfigSchema.parse(serverConfig);
     expect(clientConfig.integrations).not.toHaveProperty('aeroDataBoxKey');
+    expect(clientConfig.integrations).not.toHaveProperty('flighteraKey');
     expect(clientConfig.integrations.aeroDataBoxEndpoint).toBe('direct');
+    expect(clientConfig.integrations.flightLookupProvider).toBe('auto');
   });
 
   test('accepts same-origin Protomaps assets and rejects unsafe schemes', () => {

@@ -3,9 +3,15 @@ import { parseISO } from 'date-fns';
 
 import { getFlightRoute as getAdsbdbFlightRoute } from './adsbdb';
 import {
-  getAircraftFromReg,
+  getAircraftFromReg as getAerodataboxAircraftFromReg,
   getFlightRoute as getAerodataboxFlightRoute,
 } from './aerodatabox';
+import { FlightLookupError } from './errors';
+import {
+  getAircraftFromReg as getFlighteraAircraftFromReg,
+  getFlightRoute as getFlighteraFlightRoute,
+} from './flightera';
+import { mergeFlightResults } from './merge';
 
 import type { AirportDetails } from '#lib/flight/fields.ts';
 import type { Airport, Aircraft, Airline } from '#lib/db/types.ts';
@@ -48,20 +54,97 @@ interface FlightLookupProvider {
     flightNumber: string,
     opts?: FlightLookupProviderOptions,
   ) => Promise<FlightLookupResult>;
+  /** Resolve an aircraft from a registration, when the provider can. */
+  getAircraftFromReg?: (reg: string) => Promise<Aircraft | null>;
 }
 
 const aerodataboxProvider: FlightLookupProvider = {
   getFlightRoute: getAerodataboxFlightRoute,
+  getAircraftFromReg: getAerodataboxAircraftFromReg,
+};
+
+const flighteraProvider: FlightLookupProvider = {
+  getFlightRoute: getFlighteraFlightRoute,
+  getAircraftFromReg: getFlighteraAircraftFromReg,
 };
 
 const adsbdbProvider: FlightLookupProvider = {
   getFlightRoute: (flightNumber: string) => getAdsbdbFlightRoute(flightNumber),
 };
 
+/* Configured providers in merge order: Flightera, AeroDataBox, adsbdb. */
+const allProvidersProvider: FlightLookupProvider = {
+  getFlightRoute: async (flightNumber, opts) => {
+    const providers = await configuredProviders();
+    const settled = await Promise.allSettled(
+      providers.map((provider) => provider.getFlightRoute(flightNumber, opts)),
+    );
+
+    const results = settled
+      .filter(
+        (outcome): outcome is PromiseFulfilledResult<FlightLookupResult> =>
+          outcome.status === 'fulfilled',
+      )
+      .map((outcome) => outcome.value);
+
+    // One failing provider must not break the lookup; only a total failure is
+    // reported, and then with the first provider's reason.
+    if (results.length === 0) {
+      const [first] = settled;
+      if (first?.status === 'rejected') throw first.reason;
+      throw new FlightLookupError('not_found', 'No matching flights found');
+    }
+
+    return mergeFlightResults(results);
+  },
+  getAircraftFromReg: async (reg) => {
+    for (const provider of await configuredProviders()) {
+      if (!provider.getAircraftFromReg) continue;
+      try {
+        const aircraft = await provider.getAircraftFromReg(reg);
+        if (aircraft) return aircraft;
+      } catch {
+        // Try the next provider.
+      }
+    }
+    return null;
+  },
+};
+
+/** The providers the instance has credentials for, in merge priority order. */
+async function configuredProviders(): Promise<FlightLookupProvider[]> {
+  const integrations = (await appConfig.get())?.integrations;
+  const providers: FlightLookupProvider[] = [];
+  if (integrations?.flighteraKey?.trim()) providers.push(flighteraProvider);
+  if (integrations?.aeroDataBoxKey?.trim()) providers.push(aerodataboxProvider);
+  providers.push(adsbdbProvider);
+  return providers;
+}
+
+/*
+ * An explicit choice wins when its key is set. Otherwise AeroDataBox, then
+ * Flightera, then adsbdb, so existing instances keep the provider they have.
+ */
 async function getProvider(): Promise<FlightLookupProvider> {
-  const config = await appConfig.get();
-  const apiKey = config?.integrations?.aeroDataBoxKey;
-  if (apiKey && apiKey.trim().length > 0) return aerodataboxProvider;
+  const integrations = (await appConfig.get())?.integrations;
+  const hasAeroDataBox = !!integrations?.aeroDataBoxKey?.trim();
+  const hasFlightera = !!integrations?.flighteraKey?.trim();
+
+  switch (integrations?.flightLookupProvider) {
+    case 'aerodatabox':
+      if (hasAeroDataBox) return aerodataboxProvider;
+      break;
+    case 'flightera':
+      if (hasFlightera) return flighteraProvider;
+      break;
+    case 'all':
+      return allProvidersProvider;
+    case 'adsbdb':
+      return adsbdbProvider;
+  }
+
+  if (hasAeroDataBox) return aerodataboxProvider;
+  if (hasFlightera) return flighteraProvider;
   return adsbdbProvider;
 }
 
@@ -106,19 +189,29 @@ export async function getFlightRoute(
   return preferRouteMatches(results, opts?.preferredRoute);
 }
 
+/** The aircraft the selected provider has for this registration. */
+export async function lookupAircraftFromReg(
+  reg: string,
+): Promise<Aircraft | null> {
+  if (isPublicDemo()) return null;
+  try {
+    const provider = await getProvider();
+    if (!provider.getAircraftFromReg) return null;
+    return await provider.getAircraftFromReg(reg.trim());
+  } catch {
+    return null;
+  }
+}
+
 /** The result's aircraft, or the one its registration belongs to. */
 const withAircraftFromReg = async (
   result: FlightLookupResultItem,
 ): Promise<FlightLookupResultItem> => {
   if (result.aircraft || !result.aircraftReg) return result;
-  try {
-    return {
-      ...result,
-      aircraft: await getAircraftFromReg(result.aircraftReg),
-    };
-  } catch {
-    return result;
-  }
+  return {
+    ...result,
+    aircraft: await lookupAircraftFromReg(result.aircraftReg),
+  };
 };
 
 /*

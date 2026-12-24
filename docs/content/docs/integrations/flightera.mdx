@@ -1,0 +1,87 @@
+---
+title: Flightera
+---
+
+Flightera is an alternative flight lookup provider for AirTrail flight number lookups.
+See [Flight lookup providers](/docs/integrations/flight-lookup) for how it compares
+with adsbdb and AeroDataBox.
+
+## Why Use Flightera?
+
+AirTrail defaults to adsbdb (free, no setup) but it has limits:
+
+- Limited flight data coverage
+- No ability to search flights by date
+- No separate takeoff and landing times
+
+Flightera adds:
+
+- **Gate and runway times as separate fields** - block times and takeoff/landing times are reported independently, so AirTrail can store both instead of copying one from the other
+- **Scheduled times** alongside the actual ones, for the delay between plan and reality
+- **Terminals and gates** for both ends of the flight
+- **Aircraft registration and type**
+- **Date search**, within the range your Flightera plan covers
+
+Flightera is a paid API. A key with full history back to September 2017 needs the Starter plan or higher; the free plan only sees the last seven days. See [flightera.net/en/data](https://www.flightera.net/en/data) for the plans and credits.
+
+## Setup
+
+- Optional by default: the integration is disabled unless you provide an API key.
+- Where to set the key:
+  - In the app (admins only): Settings → Integrations → "Flightera API Key".
+  - Or via environment variable: set `INTEGRATIONS_FLIGHTERA_KEY` and restart the server.
+- Which provider is used:
+  - AeroDataBox is used when an AeroDataBox key is configured, so existing setups keep working.
+  - Flightera is used when it is the only flight lookup key configured.
+  - Without either key, AirTrail falls back to adsbdb.
+- Server-side only usage: the API key is kept on the server and never exposed to regular users. For non-admin users the client never receives the key.
+- Proxied lookups: all flight number lookups are performed by the server, which adds the key in the `X-Api-Key` header. The browser never talks to Flightera directly.
+
+## Credits, plans and history
+
+Flightera is a paid API with a free tier, and both are metered in credits.
+Every lookup AirTrail makes is charged to your plan.
+
+|                     | Free              | Starter (paid)         |
+| ------------------- | ----------------- | ---------------------- |
+| Price               | $0                | $50/month or $600/year |
+| Credits             | 1,000 per month   | 12,000 per month       |
+| Flight history      | the last 7 days   | back to September 2017 |
+| Requests            | 1 per second      | 5 per second           |
+| Results per request | 10                | 100                    |
+
+The plans are set by Flightera; see [flightera.net/en/data](https://www.flightera.net/en/data)
+for the current prices and limits. Flight statistics routes cost two credits
+instead of one, but AirTrail does not use them.
+
+## What a lookup costs
+
+- A flight number **with a date** costs **one credit** and returns every leg of
+  that number on that day, so the form can offer a choice when the number is
+  used more than once.
+- A flight number **without a date** searches one day either side of today, so
+  the form shows upcoming and recent legs. That search costs **one credit for
+  every flight it returns**, so a number that flies twice a day costs about
+  six credits.
+- Failed requests, rejected keys, exhausted credits and dry runs cost nothing,
+  and AirTrail only looks a flight up when you search for it, not while you
+  browse.
+
+Giving the date in the flight form keeps each lookup at one credit. On the Free
+plan that makes 1,000 credits roughly a thousand flights a month.
+
+## History limits
+
+The Free plan only sees the last seven days, which is enough when you log a
+flight on the day you fly it. Log it more than a week later and the plan no
+longer covers the date, so the lookup reports it as an invalid date instead of
+returning data. The Starter plan reaches back to September 2017.
+
+A lookup before departure returns the schedule plus estimated times, and
+AirTrail drops runway times that are only estimates, so takeoff and landing are
+filled by a lookup made after the flight has landed.
+
+### What happens without a key?
+
+- Flight lookup falls back to adsbdb or to AeroDataBox, if one of those is configured.
+- The rest of AirTrail continues to work normally.

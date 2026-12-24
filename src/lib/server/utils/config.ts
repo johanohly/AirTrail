@@ -99,6 +99,8 @@ class AppConfig {
         integrations: {
           aeroDataBoxKey: null,
           aeroDataBoxEndpoint: 'rapidapi',
+          flighteraKey: null,
+          flightLookupProvider: 'auto',
           openAipKey: null,
           aircraftPhotosEnabled: false,
         },
