@@ -147,9 +147,12 @@
     const sources = Object.entries(style.sources).filter(
       ([id, s]) =>
         id !== 'airport-overlay' &&
-        (s.type === 'vector' || s.type === 'raster'),
+        (s.type === 'vector' || s.type === 'raster' || s.type === 'raster-dem'),
     );
-    if (sources.some(([id]) => failedSources.has(id)))
+    const shown = new Set(
+      style.layers.flatMap((layer) => ('source' in layer ? layer.source : [])),
+    );
+    if (sources.some(([id]) => shown.has(id) && failedSources.has(id)))
       throw new Error('Missing basemap tiles');
 
     const control = new maplibregl.AttributionControl({
