@@ -336,6 +336,9 @@
       scale: 1.25;
     }
   }
+  .moment.still {
+    transition: none;
+  }
   .still .ink,
   .still .ink :global(.city) {
     animation: none;

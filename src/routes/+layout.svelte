@@ -18,25 +18,19 @@
     SettingsModal,
   } from '#lib/components/modals/index.ts';
   import { Provider as TooltipProvider } from '#lib/components/ui/tooltip/index.ts';
-  import { endMoment, stampState } from '#lib/recap/stamp-moment.svelte.ts';
   import {
-    appConfig,
-    flightScopeState,
-    openModalsState,
-  } from '#lib/state.svelte.ts';
+    canShowStamps,
+    endMoment,
+    stampState,
+  } from '#lib/recap/stamp-moment.svelte.ts';
+  import { appConfig, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
 
   const { data, children } = $props();
 
+  const showStamps = $derived(data.user && canShowStamps(data.user.id));
   $effect(() => {
-    if (
-      !data.user ||
-      page.data.chrome === false ||
-      page.route.id === '/share/[slug]' ||
-      flightScopeState.current.scope !== 'mine' ||
-      openModalsState.addFlight
-    )
-      endMoment();
+    if (!showStamps || openModalsState.addFlight) endMoment();
   });
 
   $effect(() => {
@@ -76,7 +70,7 @@
       <SettingsModal bind:open={openModalsState.settings} />
       <AddFlightModal bind:open={openModalsState.addFlight} />
       <TimeDisplayHost />
-      {#if data.user && page.data.chrome !== false && page.route.id !== '/share/[slug]'}
+      {#if showStamps}
         <p class="sr-only" role="status">
           {stampState.moment
             ? `${stampState.moment.title}. ${stampState.moment.note}.`

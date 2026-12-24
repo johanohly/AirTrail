@@ -12,7 +12,10 @@
     userId,
     now,
   }: { flights: FlightData[]; userId: string; now: Date } = $props();
-  const account = trpc.recap.state.query({ userId: untrack(() => userId) });
+  const account = trpc.recap.state.query(
+    { userId: untrack(() => userId) },
+    { staleTime: Infinity },
+  );
   const log = $derived(completedLog(flights, userId, now));
   const season = $derived(recapSeason(now));
   const busy = $derived(
@@ -25,13 +28,14 @@
 
   $effect(() => {
     if (!$account.isSuccess || stampState.saving) return;
-    const entries = log;
     if (!$account.data) {
-      void recordStamps(userId, entries);
+      void recordStamps(userId, log);
       return;
     }
     if (busy) return;
-    const timer = setTimeout(() => void recordStamps(userId, entries), 1100);
+    // Leave the map's first frame free of sorting and timeline calculations.
+    void [flights, now];
+    const timer = setTimeout(() => void recordStamps(userId, log), 1100);
     return () => clearTimeout(timer);
   });
 </script>

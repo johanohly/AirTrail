@@ -24,32 +24,48 @@ export const endMoment = () => {
   moment = null;
 };
 
-const mine = (userId: string) =>
+export const canShowStamps = (userId: string) =>
   page.data.user?.id === userId &&
   page.data.chrome !== false &&
   page.route.id !== '/share/[slug]' &&
   flightScopeState.current.scope === 'mine';
 
 const record = async (userId: string, log: FlightData[], bulk: boolean) => {
-  if (!mine(userId)) return false;
+  if (!canShowStamps(userId)) return false;
   const state = trpc.recap.state.utils;
-  const previous = await state.fetch({ userId });
+  // Compare with the snapshot loaded alongside these flights. A newer
+  // snapshot could contain a second device's additions, absent here.
+  const cached = state.getData({ userId });
+  const previous =
+    cached === undefined ? await state.fetch({ userId }) : cached;
   const change = compareStamps(log, previous?.airportIds ?? null);
   if (!change) return false;
-  const show = !change.initial && change.added.length > 0;
-  const art = show
-    ? await Promise.all([import('./stamps'), import('./StampMoment.svelte')])
-    : null;
-  const ids = await api.recap.record.mutate({ userId, ...change });
-  if (!mine(userId)) return false;
+
+  // If the artwork cannot load, leave the stamps for the next visit.
+  const art =
+    !change.initial && change.added.length
+      ? await Promise.all([import('./stamps'), import('./StampMoment.svelte')])
+      : null;
+  if (!canShowStamps(userId)) return false;
+  const ids = await api.recap.record.mutate(
+    { userId, ...change },
+    { signal: AbortSignal.timeout(5000) },
+  );
   state.setData({ userId }, (current) => ({
     airportIds: applyStamps(previous?.airportIds ?? [], change).airportIds,
     dismissedYear: current?.dismissedYear ?? null,
   }));
-  if (!art || !ids.length) return false;
-  const next = art[0].momentFor(log, ids, bulk);
-  if (!next || !mine(userId) || openModalsState.addFlight) return false;
-  view = art[1].default;
+  if (
+    !art ||
+    !ids.length ||
+    !canShowStamps(userId) ||
+    openModalsState.addFlight
+  )
+    return false;
+  const [{ momentFor }, component] = art;
+  const next = momentFor(log, ids, bulk);
+  if (!next) return false;
+  view = component.default;
   moment = next;
   return true;
 };
@@ -65,15 +81,18 @@ export const recordStamps = (
   return pending;
 };
 
-export const notifySaved = async (message: string, refresh?: Promise<void>) => {
+export const notifySaved = async (
+  message: string,
+  { refresh, bulk = false }: { refresh?: Promise<void>; bulk?: boolean },
+) => {
   const userId = page.data.user?.id;
   stampState.saving++;
   try {
     await refresh;
-    if (userId && mine(userId)) {
+    if (userId && canShowStamps(userId)) {
       const flights = await trpc.flight.list.utils.fetch({ scope: 'mine' });
       const log = completedLog(prepareFlightData(flights), userId, new Date());
-      if (await recordStamps(userId, log, !refresh)) return;
+      if (await recordStamps(userId, log, bulk)) return;
     }
   } catch {
     // The flight was saved even if the refresh failed.

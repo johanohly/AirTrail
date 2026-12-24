@@ -249,7 +249,10 @@
     importedCount = mapping ? importedCount + inserted : inserted;
     updatedCount = mapping ? updatedCount + updated : updated;
     if (inserted > 0) {
-      void notifySaved(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
+      void notifySaved(
+        `Imported ${inserted} ${pluralize(inserted, 'flight')}`,
+        { bulk: true },
+      );
     }
     if (updated > 0) {
       toast.success(`Updated ${updated} ${pluralize(updated, 'flight')}`);

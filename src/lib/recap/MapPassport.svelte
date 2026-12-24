@@ -1,10 +1,14 @@
+<script lang="ts" module>
+  let wiggled: string | undefined;
+</script>
+
 <script lang="ts">
   import { X } from '@o7/icon/lucide';
   import { onMount } from 'svelte';
+  import { toast } from 'svelte-sonner';
 
   import Closed from './book/Closed.svelte';
   import { planBook } from './book/plan';
-  import { toast } from 'svelte-sonner';
   import { resolve } from '$app/paths';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { api, trpc } from '#lib/trpc/index.ts';
@@ -31,7 +35,7 @@
   );
   let gone = $state(false);
   let arriving = $state(false);
-  let wiggled = false;
+  const visit = $derived(`${userId}:${year}`);
   onMount(() => {
     const key = `airtrail:recap:arrived:${userId}`;
     const turn = `${year}-${over}`;
@@ -44,9 +48,9 @@
   });
   let wiggling = $state(false);
   $effect(() => {
-    if (wiggled || gone || hidden || stampState.moment) return;
+    if (wiggled === visit || gone || hidden || stampState.moment) return;
     const timer = setTimeout(() => {
-      wiggled = true;
+      wiggled = visit;
       wiggling = true;
     }, 2600);
     return () => clearTimeout(timer);
@@ -54,7 +58,10 @@
   const dismiss = async () => {
     gone = true;
     try {
-      await api.recap.dismiss.mutate({ userId, year });
+      await api.recap.dismiss.mutate(
+        { userId, year },
+        { signal: AbortSignal.timeout(5000) },
+      );
       trpc.recap.state.utils.setData(
         { userId },
         (current) => current && { ...current, dismissedYear: year },

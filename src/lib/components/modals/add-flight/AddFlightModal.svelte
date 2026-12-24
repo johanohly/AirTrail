@@ -70,7 +70,9 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            void notifySaved(form.message.text, invalidateFlightData());
+            void notifySaved(form.message.text, {
+              refresh: invalidateFlightData(),
+            });
             open = false;
             customFieldValues = {};
             customFieldsDirty = false;
