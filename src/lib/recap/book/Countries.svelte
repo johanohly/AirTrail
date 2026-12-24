@@ -55,7 +55,11 @@
     cell.size === 'full' ? 12 : cell.size === 'half' ? 7 : 2;
   const inside = (cell: CountryCell, b: Box) => {
     const names = Math.min(capacity(cell), cell.stops.length);
-    const note = cell.stops.every((s) => s.transit) ? 20 : 0;
+    const note = !cell.stops.every((s) => s.transit)
+      ? 0
+      : cell.size === 'quarter'
+        ? 28
+        : 20;
     if (cell.size === 'half')
       return {
         name: Math.min(29, 300 / cell.name.length + 3),

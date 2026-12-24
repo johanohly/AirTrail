@@ -80,3 +80,33 @@ it('falls back to the country code and avoids overlapping labels', async () => {
   expect(placed.length).toBe(300);
   expect(placed.filter((s) => s.label).length).toBeLessThan(9);
 });
+it.each([
+  // Just off the coast, with an islet nearer than the middle of the mainland.
+  ['NZ', 'Auckland', 174.79, -37.01],
+  ['NZ', 'Queenstown', 168.74, -45.02],
+  ['FJ', 'Nadi', 177.44, -17.76],
+  ['MY', 'Kuala Lumpur', 101.71, 2.75],
+])('draws both main islands of %s for %s', async (id, _, lon, lat) => {
+  await loadShape(id);
+  const [largest, second] = shapeOf(id)!
+    .coordinates.map((c) => geoArea({ type: 'Polygon', coordinates: c }))
+    .toSorted((a, b) => b - a);
+  const shape = outline(
+    id,
+    [{ id: 1, code: 'X', lon, lat } as Stop],
+    200,
+    200,
+  )!;
+  // Equal-area, so the drawing can be measured against the globe.
+  const drawn = [...shape.d.matchAll(/M([^MZ]+)/g)].map(([, ring]) => {
+    const points = ring!.split('L').map((p) => p.split(',').map(Number));
+    return Math.abs(
+      points.reduce((sum, [x, y], i) => {
+        const [u, v] = points[(i + 1) % points.length]!;
+        return sum + x! * v! - u! * y!;
+      }, 0) / 2,
+    );
+  });
+  const [a, b] = drawn.toSorted((x, y) => y - x);
+  expect(b! / a!).toBeCloseTo(second! / largest!, 1);
+});
