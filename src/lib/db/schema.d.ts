@@ -400,6 +400,11 @@ export type user_avatar = {
     data: Buffer;
     updatedAt: Generated<Timestamp>;
 };
+export type user_recap = {
+    userId: string;
+    airportIds: number[];
+    dismissedYear: number | null;
+};
 export type visited_country = {
     id: Generated<number>;
     /**
@@ -441,5 +446,6 @@ export type DB = {
     session: session;
     user: user;
     userAvatar: user_avatar;
+    userRecap: user_recap;
     visitedCountry: visited_country;
 };

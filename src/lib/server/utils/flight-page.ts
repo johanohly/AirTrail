@@ -25,7 +25,13 @@ export const prefetchFlightPageData = async (event: RequestEvent) => {
     event.locals.authorization &&
     canListFlights(event.locals.authorization, DEFAULT_FLIGHT_SCOPE)
   ) {
-    await trpcServer.flight.list.ssr({ scope: 'mine' });
+    const userId = event.locals.user?.id;
+    await Promise.all([
+      trpcServer.flight.list.ssr({ scope: 'mine' }),
+      userId && event.route.id !== '/recap'
+        ? trpcServer.recap.state.ssr({ userId }).catch(() => undefined)
+        : undefined,
+    ]);
   }
   return hydratePrefetched(event);
 };

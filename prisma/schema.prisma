@@ -67,6 +67,15 @@ model user {
   oauth_refresh_tokens         oauth_refresh_token[]
   calendar_feed                calendar_feed?
   avatar                       user_avatar?
+  recap                        user_recap?
+}
+
+model user_recap {
+  user_id        String @id
+  airport_ids    Int[]
+  dismissed_year Int?
+
+  user user @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 model user_avatar {
