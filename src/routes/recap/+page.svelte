@@ -139,6 +139,11 @@
     void [label, share];
     return reset;
   });
+  let timeline = $state<HTMLElement>();
+  const dismiss = () => {
+    replay.close();
+    timeline?.querySelector('button')?.focus({ preventScroll: true });
+  };
   const play = () => {
     chosen = null;
     replay.play();
@@ -250,6 +255,9 @@
   const preview = $derived(pictures.get(key));
   const remember = (image: Blob) => pictures.set(key, image);
   let failed = $state<string>();
+  const loading = $derived(
+    supported !== false && online.current && failed !== key,
+  );
   $effect(() => {
     if (online.current) failed = undefined;
   });
@@ -306,7 +314,7 @@
       <Button
         variant="outline"
         href="?year={label}"
-        data-sveltekit-preload-data="off"
+        data-sveltekit-preload-data="false"
         onclick={openOffline}
       >
         Back to your year
@@ -400,13 +408,7 @@
             {/each}
           </ul>
           {#if year.stops.length}
-            <PictureCard
-              {label}
-              {sofar}
-              {src}
-              {href}
-              loading={supported !== false && online.current && failed !== key}
-            />
+            <PictureCard {label} {sofar} {src} {href} {loading} />
           {/if}
         </div>
       </div>
@@ -450,7 +452,7 @@
               airports logged.{:else}WebGL is needed to show the map.{/if}
           </p>
         {/if}
-        <div class="time">
+        <div class="time" bind:this={timeline}>
           <Timeline
             {year}
             {replay}
@@ -461,13 +463,15 @@
             {play}
           />
         </div>
-        <p class="sr-only" role="status">
-          {replay.finished && year.stops.length
-            ? `Your ${label} picture is ready to share`
-            : ''}
-        </p>
-        {#if replay.finished && year.stops.length}
-          <ReplayPicture {label} {src} {href} close={replay.close} />
+        {#if year.stops.length}
+          <ReplayPicture
+            finished={replay.finished}
+            {label}
+            {src}
+            {loading}
+            {href}
+            close={dismiss}
+          />
         {/if}
       </div>
     </section>

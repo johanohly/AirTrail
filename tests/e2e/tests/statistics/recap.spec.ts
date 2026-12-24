@@ -152,6 +152,68 @@ test('offers the picture only after playing the whole year', async ({
   await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();
 });
 
+test('flies the picture in after the replay and out again', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/recap?year=2023');
+  await expect(page.locator('.picture-card img')).toBeVisible();
+  const play = page.getByRole('button', { name: 'Play the year' });
+  await play.click();
+  const offer = page.getByRole('link', { name: 'Share your 2023' });
+  await expect(offer.locator('img')).toBeInViewport({ ratio: 0.95 });
+  await expect(page.getByText('Your 2023 picture is ready')).toBeAttached();
+  await page.getByRole('button', { name: 'Close picture' }).click();
+  await expect(play).toBeFocused();
+  await expect(offer).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});
+
+test('draws a failing picture once and shows the year instead', async ({
+  page,
+  context,
+}) => {
+  let styles = 0;
+  await context.route(
+    (url) => url.pathname === '/api/map-styles/airport/style.json',
+    (route) => {
+      styles += 1;
+      return route.fulfill({
+        json: {
+          version: 8,
+          sources: {
+            imagery: {
+              type: 'raster',
+              tiles: ['https://tiles.invalid/{z}/{x}/{y}.png'],
+            },
+          },
+          layers: [{ id: 'imagery', type: 'raster', source: 'imagery' }],
+        },
+      });
+    },
+  );
+  await context.route('https://tiles.invalid/**', (route) => route.abort());
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024');
+  const year = page.locator('.picture-card .year');
+  await expect(year).toBeVisible();
+  const drawn = styles;
+  await page.getByTitle('Zoom in').click();
+  await expect(page.locator('.map .maplibregl-map')).toHaveAttribute(
+    'data-map-idle',
+    'false',
+  );
+  await expect(page.locator('.map .maplibregl-map')).toHaveAttribute(
+    'data-map-idle',
+    'true',
+  );
+  await expect(year).toBeVisible();
+  expect(styles).toBe(drawn);
+});
+
 test('changes projection and basemap only on the picture', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(

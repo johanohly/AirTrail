@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ArrowRight } from '@o7/icon/lucide';
   import { onMount } from 'svelte';
-  import { cubicIn, cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
 
   import { type BookData, PAGE_H, PAGE_W } from './book/art';
@@ -9,6 +8,7 @@
   import Stamps from './book/Stamps.svelte';
   import { loadSerif } from './book/serif';
   import { stampBox, stampSlots } from './book/slots';
+  import { fly } from './fly';
   import {
     afterMoment,
     endMoment,
@@ -62,14 +62,6 @@
   });
   $effect(() => {
     if (!moment) hovered = focused = false;
-  });
-
-  // In over the right edge of the screen, and out the same way.
-  const fly = (_: Element, { out = false } = {}) => ({
-    duration: still ? 0 : out ? 380 : 520,
-    easing: out ? cubicIn : cubicOut,
-    css: (t: number) =>
-      `transform:translateX(calc(${1 - t} * (100% + 60px))) rotate(${(1 - t) * 9}deg)`,
   });
 </script>
 

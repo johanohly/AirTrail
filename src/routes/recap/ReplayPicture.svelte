@@ -1,43 +1,75 @@
 <script lang="ts">
   import { X } from '@o7/icon/lucide';
+  import { fly } from '#lib/recap/fly.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
 
   import { openOffline } from './picture';
 
   let {
+    finished,
     label,
     src,
+    loading,
     href,
     close,
   }: {
+    finished: boolean;
     label: number;
     src?: string;
+    loading: boolean;
     href: string;
     close: () => void;
   } = $props();
+
+  // It sets off while the map still moves back to the whole year, so that both
+  // come to rest together. A picture still being drawn gets a little longer.
+  let due = $state(false);
+  let late = $state(false);
+  $effect(() => {
+    if (!finished) return;
+    const timers = [
+      setTimeout(() => (due = true), 500),
+      setTimeout(() => (late = true), 3000),
+    ];
+    return () => {
+      timers.forEach(clearTimeout);
+      due = late = false;
+    };
+  });
+  const shown = $derived(finished && due && (!!src || !loading || late));
 </script>
 
-<div class="finish" class:empty={!src}>
-  <Button
-    {href}
-    data-sveltekit-preload-data="off"
-    onclick={openOffline}
-    variant="ghost"
-    class="replay-picture"
+<p class="sr-only" role="status">
+  {shown ? `Your ${label} picture is ready to share` : ''}
+</p>
+{#if shown}
+  <div
+    class="finish"
+    class:empty={!src}
+    in:fly={{ beyond: 160 }}
+    out:fly={{ out: true, beyond: 160 }}
   >
-    {#if src}<img {src} alt="" />{/if}
-    <span>Share your {label}</span>
-  </Button>
-  <Button
-    size="icon-sm"
-    variant="ghost"
-    class="dismiss-picture"
-    aria-label="Close picture"
-    onclick={close}
-  >
-    <X />
-  </Button>
-</div>
+    <Button
+      {href}
+      data-sveltekit-preload-data="false"
+      onclick={openOffline}
+      variant="ghost"
+      class="replay-picture"
+    >
+      {#if src}<img {src} alt="" />{/if}
+      <span>Share your {label}</span>
+    </Button>
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      class="dismiss-picture"
+      aria-label="Close picture"
+      onclick={close}
+    >
+      <X />
+    </Button>
+  </div>
+{/if}
 
 <style>
   .finish {
@@ -46,7 +78,6 @@
     bottom: 132px;
     right: 24px;
     width: max-content;
-    animation: arrive 520ms cubic-bezier(0.18, 0.85, 0.25, 1) both;
   }
   :global(a.replay-picture) {
     display: flex;
@@ -96,20 +127,6 @@
     }
     img {
       width: 270px;
-    }
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translate(26px, -6px) rotate(7deg) scale(0.93);
-    }
-    55% {
-      opacity: 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .finish {
-      animation: none;
     }
   }
 </style>
