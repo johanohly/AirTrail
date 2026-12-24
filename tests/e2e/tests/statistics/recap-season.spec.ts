@@ -37,31 +37,37 @@ const date = (page: Page, day: string) =>
 const moment = (page: Page) => page.locator('[data-stamp-moment]');
 const passport = (page: Page) => page.locator('[data-map-passport]');
 
-test('records the first visit quietly and shows the passport only within the season', async ({
-  page,
-}) => {
-  const { user, from, to, add, record } = await account();
-  await add('2026-03-07');
-  await date(page, '2026-12-14');
-  await login(page, user);
-  await expect
-    .poll(async () => (await record())?.airportIds)
-    .toEqual([from.id, to.id]);
-  await expect(moment(page)).toHaveCount(0);
-  await expect(passport(page)).toHaveCount(0);
-  for (const day of ['2026-12-15', '2026-12-31', '2027-01-01', '2027-01-31']) {
-    await date(page, day);
-    await page.reload();
-    await expect(passport(page)).toContainText(
-      day.startsWith('2026') ? '2026 so far' : 'Your 2026',
+for (const [before, after, first, next] of [
+  ['2026-12-14', '2026-12-15', null, '2026 so far'],
+  ['2026-12-31', '2027-01-01', '2026 so far', 'Your 2026'],
+  ['2027-01-31', '2027-02-01', 'Your 2026', null],
+] as const) {
+  test(`records the first visit quietly and updates the passport from ${before} to ${after}`, async ({
+    page,
+  }) => {
+    const { user, from, to, add, record } = await account();
+    await add('2026-03-07');
+    await date(page, before);
+    await login(page, user);
+    await expect
+      .poll(async () => (await record())?.airportIds)
+      .toEqual([from.id, to.id]);
+    const check = async (label: string | null) => {
+      if (label) await expect(passport(page)).toContainText(label);
+      else await expect(passport(page)).toHaveCount(0);
+      await expect(moment(page)).toHaveCount(0);
+    };
+    await check(first);
+    await date(page, after);
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
     );
-    await expect(moment(page)).toHaveCount(0);
-  }
-  await date(page, '2027-02-01');
-  await page.reload();
-  await expect(page.getByTestId('statistics-button')).toBeVisible();
-  await expect(passport(page)).toHaveCount(0);
-});
+    await check(next);
+    await page.reload();
+    await expect(page.getByTestId('statistics-button')).toBeVisible();
+    await check(next);
+  });
+}
 
 test('keeps a December dismissal on a second device until the next season', async ({
   page,
@@ -72,13 +78,6 @@ test('keeps a December dismissal on a second device until the next season', asyn
   await add('2027-05-01');
   await date(page, '2026-12-22');
   await login(page, user);
-  await page.getByRole('button', { name: 'Hide until next year' }).focus();
-  await expect(
-    page.getByRole('button', { name: 'Hide until next year' }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect.poll(async () => (await record())?.dismissedYear).toBe(2026);
-  await expect(passport(page)).toHaveCount(0);
   const phone = await browser.newPage({
     baseURL: new URL(page.url()).origin,
     viewport: { width: 360, height: 800 },
@@ -86,6 +85,20 @@ test('keeps a December dismissal on a second device until the next season', asyn
   try {
     await date(phone, '2027-01-08');
     await login(phone, user);
+    await expect(passport(phone)).toContainText('Your 2026');
+    await page.getByRole('button', { name: 'Hide until next year' }).focus();
+    await expect(
+      page.getByRole('button', { name: 'Hide until next year' }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await record())?.dismissedYear).toBe(2026);
+    await expect(passport(page)).toHaveCount(0);
+
+    await phone.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange')),
+    );
+    await expect(passport(phone)).toHaveCount(0);
+    await phone.reload();
     await expect(phone.getByTestId('statistics-button')).toBeVisible();
     await expect(passport(phone)).toHaveCount(0);
     await date(phone, '2027-12-15');
@@ -128,6 +141,9 @@ for (const count of [1, 2]) {
       count === 1 ? 0 : 2,
     );
     await expect(page.getByText(/flight added/i)).toHaveCount(0);
+    await expect(
+      page.getByRole('status').filter({ hasText: 'In your 2024 passport' }),
+    ).toHaveCount(1);
     const link = moment(page).getByRole('link');
     await link.focus();
     await page.keyboard.press('Enter');
@@ -164,6 +180,7 @@ test('claims flights added elsewhere only once after they land', async ({
 
 test('summarises an import across years and opens the latest passport', async ({
   page,
+  browserName,
 }) => {
   const { user, record } = await account();
   await login(page, user);
@@ -219,31 +236,164 @@ test('summarises an import across years and opens the latest passport', async ({
   await page.getByRole('button', { name: 'Continue Import' }).click();
   await expect(page.getByText('Successfully imported 2 flights')).toBeVisible();
   await expect(moment(page)).toContainText('3 new stamps');
-  await moment(page).getByRole('link').click();
+  if (browserName === 'webkit') {
+    const link = page
+      .getByRole('dialog')
+      .getByRole('link', { name: /3 new stamps/ });
+    await link.focus();
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Enter');
+  } else {
+    await moment(page).getByRole('link').click();
+  }
   await expect(page).toHaveURL(/recap\?year=2021&book=stamps/);
   await expect(
     page.getByRole('button', { name: /CDG, .*Show flights/ }),
   ).toBeVisible();
 });
 
-test('keeps the save and retries a failed stamp request on a later visit', async ({
-  page,
-}) => {
-  const { user, from, to, record } = await account();
-  await login(page, user);
-  await expect.poll(record).toBeTruthy();
-  await page.route('**/api/trpc/recap.record**', (route) => route.abort());
+const save = async (
+  page: Page,
+  { from, to }: Awaited<ReturnType<typeof account>>,
+  day = '2024-06-02',
+) => {
   const modal = await openAddFlightModal(page);
   await pickAirport(page, modal, 'From', from);
   await pickAirport(page, modal, 'To', to);
-  await setDateTime(modal, 'departure', { date: '2024-06-02' });
+  await setDateTime(modal, 'departure', { date: day });
   await submitFlightForm(page, modal);
-  await expect(page.getByText(/flight added/i)).toBeVisible();
-  expect((await record())?.airportIds).toEqual([]);
-  await page.unroute('**/api/trpc/recap.record**');
-  await page.reload();
+};
+
+test.describe('unavailable or slow requests', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('keeps the save and retries a failed stamp request on a later visit', async ({
+    page,
+  }) => {
+    const data = await account();
+    const { user, from, to, record } = data;
+    await login(page, user);
+    await expect.poll(record).toBeTruthy();
+    let intercepted = 0;
+    await page.route('**/api/trpc/recap.record**', (route) => {
+      intercepted++;
+      return route.abort();
+    });
+    await save(page, data);
+    await expect(page.getByText(/flight added/i)).toBeVisible();
+    await expect(moment(page)).toHaveCount(0);
+    expect(intercepted).toBe(1);
+    expect((await record())?.airportIds).toEqual([]);
+    await page.unroute('**/api/trpc/recap.record**');
+    await page.reload();
+    await expect(moment(page)).toContainText('Stamps 1 and 2');
+    await openAddFlightModal(page);
+    await expect(moment(page)).toHaveCount(0);
+    expect((await record())?.airportIds).toEqual([from.id, to.id]);
+  });
+
+  test('confirms the save and lets the next flight start before stamps or tracks respond', async ({
+    page,
+  }) => {
+    const data = await account();
+    const { user, record, from, to, other } = data;
+    await login(page, user);
+    await expect.poll(record).toBeTruthy();
+    let requests = 0;
+    const gate = Promise.withResolvers<void>();
+    await page.route(
+      /\/api\/trpc\/.*(recap\.record|flightTrack\.list)/,
+      async (route) => {
+        requests++;
+        await gate.promise;
+        await route.continue();
+      },
+    );
+    try {
+      await save(page, data);
+      await expect(moment(page)).toContainText('Stamps 1 and 2');
+      await expect.poll(() => requests).toBe(2);
+      expect((await record())?.airportIds).toEqual([]);
+      await openAddFlightModal(page);
+      await expect(moment(page)).toHaveCount(0);
+    } finally {
+      gate.resolve();
+    }
+    const modal = page.getByRole('dialog').filter({ hasText: /new flight/i });
+    await pickAirport(page, modal, 'From', to);
+    await pickAirport(page, modal, 'To', other);
+    await setDateTime(modal, 'departure', { date: '2024-06-03' });
+    await submitFlightForm(page, modal);
+    await expect(moment(page)).toContainText('Stamp 3:');
+    await expect
+      .poll(async () => (await record())?.airportIds)
+      .toEqual([from.id, to.id, other.id]);
+  });
+
+  test('does not award committed airports again after a lost response', async ({
+    page,
+  }) => {
+    const data = await account();
+    const { user, record, from, to } = data;
+    await login(page, user);
+    await expect.poll(record).toBeTruthy();
+    await page.route('**/api/trpc/recap.record**', async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await save(page, data);
+    await expect(page.getByText(/flight added/i)).toBeVisible();
+    expect((await record())?.airportIds).toEqual([from.id, to.id]);
+    await page.unroute('**/api/trpc/recap.record**');
+    await page.reload();
+    await expect(page.getByTestId('statistics-button')).toBeVisible();
+    await save(page, data, '2024-06-03');
+    await expect(page.getByText(/flight added/i)).toBeVisible();
+    await expect(moment(page)).toHaveCount(0);
+  });
+
+  test('restores a passport after a failed dismissal and permits a retry', async ({
+    page,
+  }) => {
+    const { user, add, record } = await account();
+    await add('2026-03-07');
+    await date(page, '2026-12-20');
+    await login(page, user);
+    const dismiss = page.getByRole('button', { name: 'Hide until next year' });
+    await page.route('**/api/trpc/recap.dismiss**', (route) => route.abort(), {
+      times: 1,
+    });
+    await dismiss.click();
+    await expect(page.getByText('Could not hide your passport')).toBeVisible();
+    await expect(passport(page)).toBeVisible();
+    expect((await record())?.dismissedYear).toBeNull();
+    await dismiss.click();
+    await expect.poll(async () => (await record())?.dismissedYear).toBe(2026);
+    await expect(passport(page)).toHaveCount(0);
+  });
+});
+
+test('forgets a deleted flight with the list open and stamps the airports again', async ({
+  page,
+}) => {
+  const data = await account();
+  const { user, add, record } = data;
+  await add('2024-06-02');
+  await login(page, user);
+  await expect.poll(record).toBeTruthy();
+  await page.getByTestId('list-flights-button').click();
+  await page.getByTestId('flight-actions-button').click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  const confirm = page.getByRole('dialog').filter({
+    has: page.getByRole('heading', { name: 'Delete flight', exact: true }),
+  });
+  await confirm.getByRole('textbox').fill('JFK-LHR');
+  await confirm
+    .getByRole('button', { name: 'Delete flight', exact: true })
+    .click();
+  await expect(page.getByText(/no flights yet/i)).toBeVisible();
+  await expect.poll(async () => (await record())?.airportIds).toEqual([]);
+  await page.keyboard.press('Escape');
+  await save(page, data);
   await expect(moment(page)).toContainText('Stamps 1 and 2');
-  await openAddFlightModal(page);
-  await expect(moment(page)).toHaveCount(0);
-  expect((await record())?.airportIds).toEqual([from.id, to.id]);
 });
