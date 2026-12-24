@@ -161,8 +161,15 @@ Notes and limitations:
 
 - The trip history is the one shown under **Profile** > **My flights** on lufthansa.com. Lufthansa may not
   keep trips going back the full 10 years.
-- Times are the airports' local times. Trips with stops only list their first departure and last arrival,
-  so they are skipped. Cancelled trips are skipped too.
+- Times are the airports' local times.
+- A trip with stops is imported as one flight per leg. Lufthansa only gives its first departure and last
+  arrival, so flight numbers and the times at the stops stay empty. The seat class is the one of the whole
+  trip, and durations are estimated from the distance.
+- If a trip with stops runs past midnight, the date of a later flight can be a guess. Its note then says
+  **estimated date**, so check those flights.
+- If Lufthansa doesn't list one airline per flight, the airline is only filled in when it's the same for
+  the whole trip.
+- Cancelled trips, train and bus trips, and trips whose stops are missing or unclear are skipped.
 - The trip history has no aircraft type. The booking code is added to the flight's note.
 - Files saved from the older Miles & More segment list (`flightstats/v3/me/segmentList`) still import.
   For those, fare class letters are mapped to a seat class on a best-effort basis, aircraft types are

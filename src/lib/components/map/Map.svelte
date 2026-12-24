@@ -61,6 +61,7 @@
     hasFallbackFlightArcs,
   } from '#lib/map/flight-layer-data.ts';
   import { bottomObstructionInset } from '#lib/map/map-obstructions.ts';
+  import { extendPolarColors } from '#lib/map/polar-background.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
   import {
     initMapPreferences,
@@ -126,7 +127,7 @@
   // map on its way to them, so map hover pauses while either is open.
   let appearancePopoverOpen = $state(false);
   let filterPopoverOpen = $state(false);
-  let canRenderMap = $state(!browser);
+  let canRenderMap = $state<boolean>();
   let filterDrawerOpen = $state(false);
   let showPreviousView = $state(false);
   const currentTheme = $derived(mode.current ?? 'light');
@@ -363,6 +364,10 @@
     }
 
     return bindRuntimeMapImages(map, images);
+  });
+
+  $effect(() => {
+    if (map && projection.type === 'mercator') return extendPolarColors(map);
   });
 
   // Bearing and pitch are locked in globe mode (deck.gl's globe viewport
@@ -700,7 +705,7 @@
       bind:tempFilters
     />
   {/if}
-{:else}
+{:else if canRenderMap === false}
   <MapFallback {flights} {filteredFlights} />
 {/if}
 

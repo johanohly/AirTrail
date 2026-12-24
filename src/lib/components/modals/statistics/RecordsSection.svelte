@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { page } from '$app/state';
   import type { Airport } from '#lib/db/types.ts';
   import { codeForAirport } from '#lib/stats/aggregations.ts';
   import {
@@ -17,8 +16,8 @@
     formatDistance,
     formatFlightDate,
     formatSpeed,
-    getPreferences,
   } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
   let {
     flights,
@@ -30,7 +29,7 @@
     onOpenAirport?: (airportId: number) => void;
   } = $props();
 
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   const byDistance = $derived(distanceRecords(flights));
   const byDuration = $derived(durationRecords(flights));

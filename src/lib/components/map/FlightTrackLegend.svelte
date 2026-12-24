@@ -4,7 +4,6 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { Control } from 'svelte-maplibre';
 
-  import { page } from '$app/state';
   import {
     FLIGHT_TRACK_ALTITUDE_COLOR_STOPS,
     FLIGHT_TRACK_MAX_ALTITUDE_FEET,
@@ -13,8 +12,8 @@
   import {
     altitudeUnitLabel,
     convertAltitude,
-    getPreferences,
   } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
   const mobile = new MediaQuery('(max-width: 767px)');
   const labelAltitudes = [0, 10_000, 20_000, 30_000, 40_000, 51_000];
@@ -37,7 +36,7 @@
       }),
     ),
   );
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
   const unit = $derived(altitudeUnitLabel(prefs));
   const labels = $derived(
     labelAltitudes.map((altitude, index) => {
