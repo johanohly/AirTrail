@@ -176,6 +176,7 @@ export class Air {
 
   private static create() {
     const canvas = document.createElement('canvas');
+    canvas.className = 'air';
     canvas.style.cssText = 'display:block;width:100%;height:100%';
     const gl = canvas.getContext('webgl2', {
       alpha: true,

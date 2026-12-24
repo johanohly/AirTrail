@@ -188,7 +188,7 @@ test('draws each spread, reuses the book renderer and releases it on navigation'
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
       value: function (type: string, ...args: unknown[]) {
         const context = Reflect.apply(getContext, this, [type, ...args]);
-        if (type === 'webgl2' && context && !this.matches('.maplibregl-canvas'))
+        if (type === 'webgl2' && this.matches('canvas.air') && context)
           contexts.add(context);
         return context;
       },
