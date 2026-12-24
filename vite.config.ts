@@ -246,6 +246,9 @@ export default defineConfig({
             !chunk.moduleIds.some(
               (id) =>
                 id.includes('/src/routes/recap/') ||
+                id.includes('/src/lib/recap/MapPassport.svelte') ||
+                id.includes('/src/lib/recap/StampMoment.svelte') ||
+                id.includes('/src/lib/recap/stamps.ts') ||
                 id.includes('/src/lib/recap/book/BookSection.svelte') ||
                 id.includes('/src/lib/recap/book/outlines/') ||
                 id.includes('/src/lib/recap/book/fonts/'),
