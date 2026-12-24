@@ -60,9 +60,10 @@
   // The book is made once. Another year or another way of holding it is
   // another book.
   const book = untrack(() => planBook(data.year, single));
+  const H = $derived(Math.round((width * PAGE_H) / PAGE_W));
   // On a phone the sections stick out of the back cover instead, at the top,
   // since the outer edge of a turned page is off the screen.
-  const tabs = untrack(() => (single ? [] : tabsOf(book)));
+  const tabs = untrack(() => (single ? [] : tabsOf(book, H)));
   const turner = new Turner(
     book.leaves.map((l, i) => ({
       rigid: l.rigid,
@@ -70,7 +71,6 @@
     })),
   );
   turner.tipping = untrack(() => (single ? 0.45 : 0));
-  const H = $derived(Math.round((width * PAGE_H) / PAGE_W));
   const still = $derived(prefersReducedMotion.current);
 
   const total = book.leaves.length;

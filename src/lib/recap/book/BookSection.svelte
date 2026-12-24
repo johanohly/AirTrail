@@ -28,7 +28,10 @@
     soFar: boolean;
   } = $props();
 
-  const breakpoint = '(min-width: 900px)';
+  // A phone on its side is too low for a whole page, so it gets the spread in
+  // the page, which scrolls.
+  const breakpoint =
+    '(min-width: 900px), (orientation: landscape) and (max-height: 500px)';
   const wide = new MediaQuery(breakpoint, true);
 
   const year = $derived(passportYear(log));
@@ -393,7 +396,7 @@
     z-index: 1;
     top: calc(var(--w) * 0.65);
     right: calc(50% + 64px);
-    width: 300px;
+    width: min(300px, 50% - 100px);
     translate: 0 -50%;
     display: grid;
     justify-items: start;
