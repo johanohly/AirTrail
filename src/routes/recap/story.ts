@@ -150,7 +150,7 @@ export const highlights = (
     .sort((a, b) => b.km - a.km);
   const longest = routes[0];
   const route = (l: (typeof routes)[number]) =>
-    [l.from.id, l.to.id].sort().join();
+    [l.from.id, l.to.id].sort((a, b) => a - b).join();
   const several =
     routes.length === year.legs.length && new Set(routes.map(route)).size > 1;
   if (several && longest)
