@@ -12,6 +12,8 @@ export interface FlightInput {
   arrival?: string | null;
   departureScheduled?: string | null;
   arrivalScheduled?: string | null;
+  takeoffActual?: string | null;
+  landingActual?: string | null;
   duration?: number | null;
   flightNumber?: string | null;
   aircraftReg?: string | null;
@@ -52,6 +54,8 @@ export const flightsFactory = {
         arrival: input.arrival ?? null,
         departureScheduled: input.departureScheduled ?? null,
         arrivalScheduled: input.arrivalScheduled ?? null,
+        takeoffActual: input.takeoffActual ?? null,
+        landingActual: input.landingActual ?? null,
         duration: input.duration ?? null,
         flightNumber: input.flightNumber ?? null,
         aircraftReg: input.aircraftReg ?? null,

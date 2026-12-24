@@ -372,6 +372,14 @@ export const seedDemo = async () => {
     const departureDetails = airportDetailsFor(leg.from, legIndex);
     const arrivalDetails = airportDetailsFor(leg.to, legIndex);
     const arrivalScheduled = new Date(arrival.getTime() - deviation * 60_000);
+    // Flights leave closer to schedule than they arrive.
+    const departureScheduled = new Date(
+      departure.getTime() - Math.max(0, Math.round(deviation / 2)) * 60_000,
+    );
+    const takeoff = new Date(
+      departure.getTime() + (9 + (legIndex % 8)) * 60_000,
+    );
+    const landing = new Date(arrival.getTime() - (4 + (legIndex % 5)) * 60_000);
     const passenger = (userId: string, position: number) => ({
       userId,
       guestName: null,
@@ -396,7 +404,10 @@ export const seedDemo = async () => {
         date: departs.slice(0, 10),
         departure: departure.toISOString(),
         arrival: arrival.toISOString(),
+        departureScheduled: departureScheduled.toISOString(),
         arrivalScheduled: arrivalScheduled.toISOString(),
+        takeoffActual: takeoff.toISOString(),
+        landingActual: landing.toISOString(),
         duration,
         departureRunway: departureDetails.runway,
         departureTerminal: departureDetails.terminal,

@@ -1,9 +1,13 @@
 import { codeForAirport } from '#lib/stats/aggregations.ts';
 import { toTitleCase, type FlightData } from '#lib/utils/index.ts';
 
-export type AirportUsageField = 'runway' | 'terminal' | 'gate';
+export type AirportUsageField =
+  'airport' | 'airline' | 'aircraft' | 'runway' | 'terminal' | 'gate';
 
-/** One departure from, or arrival at, an airport. */
+/**
+ * One departure from, or arrival at, an airport. Its `airport` is the one at
+ * the other end of the flight.
+ */
 export type AirportVisit = {
   flight: FlightData;
   direction: 'departure' | 'arrival';
@@ -33,13 +37,17 @@ export const normalizeRunway = (
 export const normalizeTerminal = (
   value: string | null | undefined,
 ): string | null => {
-  const terminal = collapse(value)
-    .replace(/^TERMINAL(?:\s+|(?=\d))/, '')
-    .replace(/^T\s?(?=\d)/, '');
+  const terminal = (value ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^TERMINAL(?:\s+|(?=\d))/i, '')
+    .replace(/^T\s?(?=\d)/i, '');
+  if (!/^[A-Z ]{4,}$/i.test(terminal)) return terminal.toUpperCase() || null;
   // A name like "Main" reads better than "MAIN", but codes stay as they are.
-  return /^[A-Z ]{4,}$/.test(terminal)
-    ? toTitleCase(terminal)
-    : terminal || null;
+  // Mixed case is deliberate, as in "McNamara".
+  return /[a-z]/.test(terminal) && /[A-Z]/.test(terminal)
+    ? terminal
+    : toTitleCase(terminal);
 };
 
 /** A gate in canonical form: "Gate B 22" and "b22" are both "B22". */
@@ -59,10 +67,15 @@ export const airportVisits = (
 ): AirportVisit[] =>
   flights.flatMap((flight) => {
     const visits: AirportVisit[] = [];
+    const airline = flight.airline?.name ?? null;
+    const aircraft = flight.aircraft?.name ?? null;
     if (codeForAirport(flight.from) === code) {
       visits.push({
         flight,
         direction: 'departure',
+        airport: codeForAirport(flight.to),
+        airline,
+        aircraft,
         runway: normalizeRunway(flight.departureRunway),
         terminal: normalizeTerminal(flight.departureTerminal),
         gate: normalizeGate(flight.departureGate),
@@ -72,6 +85,9 @@ export const airportVisits = (
       visits.push({
         flight,
         direction: 'arrival',
+        airport: codeForAirport(flight.from),
+        airline,
+        aircraft,
         runway: normalizeRunway(flight.arrivalRunway),
         terminal: normalizeTerminal(flight.arrivalTerminal),
         gate: normalizeGate(flight.arrivalGate),
@@ -95,7 +111,7 @@ export const airportUsage = (
       continue;
     }
     const terminal = field === 'gate' ? visit.terminal : null;
-    const key = JSON.stringify([label, terminal]);
+    const key = JSON.stringify([label, terminal]).toUpperCase();
     const entry = entries.get(key);
     if (entry) entry.visits.push(visit);
     else entries.set(key, { key, label, terminal, visits: [visit] });

@@ -45,6 +45,8 @@ describe('normalizing', () => {
     ['2E', '2E'],
     ['TOM', 'TOM'],
     ['MAIN', 'Main'],
+    ['Terminal McNamara', 'McNamara'],
+    ['mcnamara', 'Mcnamara'],
     ['', null],
   ])('reads terminal %j as %j', (value, expected) => {
     expect(normalizeTerminal(value)).toBe(expected);
@@ -89,6 +91,29 @@ describe('airport usage', () => {
       ['27R', 2],
       ['04L', 1],
       ['22R', 1],
+    ]);
+  });
+
+  it('merges terminal names that differ only in case', () => {
+    const visits = airportVisits(
+      ['McNamara', 'MCNAMARA'].map((departureTerminal) =>
+        flight('DTW', 'CID', { departureTerminal }),
+      ),
+      'DTW',
+    );
+
+    expect(counts(visits, 'terminal')).toEqual([['McNamara', 2]]);
+  });
+
+  it('counts the airport at the other end, whichever way you flew', () => {
+    const visits = airportVisits(
+      [flight('CPH', 'LHR'), flight('LHR', 'CPH'), flight('CPH', 'HEL')],
+      'CPH',
+    );
+
+    expect(counts(visits, 'airport')).toEqual([
+      ['LHR', 2],
+      ['HEL', 1],
     ]);
   });
 

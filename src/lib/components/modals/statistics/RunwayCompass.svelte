@@ -1,0 +1,94 @@
+<script lang="ts">
+  import type { AirportUsageEntry } from '#lib/stats/airport-usage.ts';
+  import { compassRunways } from '#lib/stats/runway-compass.ts';
+
+  let {
+    entries,
+    highlighted,
+  }: {
+    entries: AirportUsageEntry[];
+    /** The key of the runway whose row is open. */
+    highlighted?: string | null;
+  } = $props();
+
+  const RING = 74;
+  const TIP = 64;
+  const HEAD = -TIP + 10;
+  const PARALLEL_GAP = 15;
+
+  const runways = $derived(compassRunways(entries));
+  const busiest = $derived(Math.max(...runways.map(({ count }) => count)));
+  const headings = $derived([...new Set(runways.map((r) => r.heading))]);
+  const description = $derived(
+    `Runway directions: ${runways
+      .map(({ label, count }) => `${label}, ${count}`)
+      .join('; ')}`,
+  );
+
+  const at = (heading: number, distance: number) => {
+    const angle = (heading * Math.PI) / 180;
+    return { x: Math.sin(angle) * distance, y: -Math.cos(angle) * distance };
+  };
+</script>
+
+{#if runways.length > 0}
+  <svg
+    viewBox="-100 -100 200 200"
+    class="mx-auto mb-2 block size-52"
+    role="img"
+    aria-label={description}
+  >
+    <circle r={RING} class="fill-muted/40 stroke-border" />
+    {#each Array.from({ length: 36 }, (_, i) => i * 10) as tick (tick)}
+      <line
+        y1={-RING}
+        y2={-RING + (tick % 90 ? 3 : 6)}
+        transform="rotate({tick})"
+        class="stroke-muted-foreground/50"
+      />
+    {/each}
+    {#each runways as { key, label, count, heading, side } (key)}
+      {@const width = 2 + (count / busiest) * 5}
+      <g
+        transform="rotate({heading}) translate({side * PARALLEL_GAP})"
+        class={[
+          'text-primary transition-opacity',
+          highlighted && highlighted !== key && 'opacity-30',
+        ]}
+      >
+        <title>{label}: {count}</title>
+        <!-- An arrow outlined in the background color, so close ones stay
+             apart. -->
+        <path
+          d="M{-width / 2} -8V{HEAD}H-7L0 {-TIP}L7 {HEAD}H{width / 2}V-8Z"
+          fill="currentColor"
+          class="stroke-background"
+        />
+      </g>
+    {/each}
+    {#each headings as heading (heading)}
+      {@const { x, y } = at(heading, RING + 13)}
+      <text
+        {x}
+        {y}
+        text-anchor="middle"
+        dominant-baseline="central"
+        class="fill-foreground text-[11px] font-semibold tabular-nums"
+      >
+        {String(heading / 10).padStart(2, '0')}
+      </text>
+    {/each}
+    {#each [{ name: 'N', heading: 360 }, { name: 'E', heading: 90 }, { name: 'S', heading: 180 }, { name: 'W', heading: 270 }].filter(({ heading }) => !headings.some((h) => Math.abs(h - heading) < 20 || Math.abs(h - heading) > 340)) as { name, heading } (name)}
+      {@const { x, y } = at(heading, RING + 13)}
+      <text
+        {x}
+        {y}
+        text-anchor="middle"
+        dominant-baseline="central"
+        class="fill-muted-foreground text-[10px]"
+      >
+        {name}
+      </text>
+    {/each}
+  </svg>
+{/if}

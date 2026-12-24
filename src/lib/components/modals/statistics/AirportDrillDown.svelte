@@ -1,11 +1,22 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+
   import { sortByDepartureDesc } from '../list-flights/flight-list-groups';
+  import { createDetailsLookup } from './breakdown';
+  import BreakdownLabel from './BreakdownLabel.svelte';
   import BreakdownRow from './BreakdownRow.svelte';
   import DrillDownFlights from './DrillDownFlights.svelte';
   import DrillDownSheet from './DrillDownSheet.svelte';
+  import { revealMore } from './reveal-more';
+  import RunwayCompass from './RunwayCompass.svelte';
 
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
-  import { codeForAirport } from '#lib/stats/aggregations.ts';
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import {
+    codeForAirport,
+    type FlightChartKey,
+  } from '#lib/stats/aggregations.ts';
+  import { airportPunctuality, typicalTaxi } from '#lib/stats/airport-times.ts';
   import {
     airportUsage,
     airportVisits,
@@ -13,11 +24,47 @@
     type AirportUsageField,
     type AirportVisit,
   } from '#lib/stats/airport-usage.ts';
+  import {
+    DELAY_THRESHOLD_MINUTES,
+    formatDelay,
+    formatSignedDelay,
+  } from '#lib/stats/punctuality.ts';
+  import { distanceRecords, durationRecords } from '#lib/stats/records.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
   import { countryFromAlpha2 } from '#lib/utils/data/countries.ts';
+  import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+  import { Duration } from '#lib/utils/datetime/index.ts';
+  import { formatDistance } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
-  const VISIBLE_ROWS = 5;
-  const FIELDS: { field: AirportUsageField; title: string; noun: string }[] = [
+  type Direction = 'all' | AirportVisit['direction'];
+
+  const VISIBLE_ROWS = 3;
+  const DESTINATION_TITLES: Record<Direction, string> = {
+    all: 'Destinations and origins',
+    departure: 'Destinations',
+    arrival: 'Origins',
+  };
+  const FIELDS: {
+    field: AirportUsageField;
+    title: string;
+    noun: string;
+    /** The ranked list whose row labels (logos, flags, names) this reuses. */
+    labelKey?: FlightChartKey;
+  }[] = [
+    { field: 'airport', title: '', noun: 'airport', labelKey: 'airports' },
+    {
+      field: 'airline',
+      title: 'Airlines',
+      noun: 'airline',
+      labelKey: 'airlines',
+    },
+    {
+      field: 'aircraft',
+      title: 'Aircraft types',
+      noun: 'aircraft type',
+      labelKey: 'aircraft-models',
+    },
     { field: 'runway', title: 'Runways', noun: 'runway' },
     { field: 'terminal', title: 'Terminals', noun: 'terminal' },
     { field: 'gate', title: 'Gates', noun: 'gate' },
@@ -38,7 +85,7 @@
     onOpenFlight?: (flightId: number) => void;
   } = $props();
 
-  type Direction = 'all' | AirportVisit['direction'];
+  const prefs = $derived(getViewerPreferences());
 
   const allVisits = $derived(airportVisits(sortByDepartureDesc(flights), code));
   const departures = $derived(
@@ -68,21 +115,89 @@
   const sections = $derived(
     FIELDS.map((section) => ({
       ...section,
+      title:
+        section.field === 'airport'
+          ? DESTINATION_TITLES[direction]
+          : section.title,
       ...airportUsage(visits, section.field),
+      detailsFor:
+        section.labelKey &&
+        createDetailsLookup(section.labelKey, flightsOf(visits)),
     })),
   );
+
+  const completed = $derived(
+    visits.filter((visit) => isCompletedFlight(visit.flight.raw)),
+  );
+  const taxiTimes = $derived(
+    [
+      {
+        label: 'Typical taxi out',
+        taxi: typicalTaxi(completed, 'departure'),
+        detail: 'gate to takeoff',
+      },
+      {
+        label: 'Typical taxi in',
+        taxi: typicalTaxi(completed, 'arrival'),
+        detail: 'landing to gate',
+      },
+    ].flatMap(({ label, taxi, detail }) =>
+      taxi ? [{ label, value: formatDelay(taxi.minutes), detail }] : [],
+    ),
+  );
+
+  const punctuality = $derived(
+    [
+      {
+        id: 'late:departure',
+        label: 'Late departures',
+        ...airportPunctuality(completed, 'departure'),
+      },
+      {
+        id: 'late:arrival',
+        label: 'Late arrivals',
+        ...airportPunctuality(completed, 'arrival'),
+      },
+    ].filter(({ assessed }) => assessed > 0),
+  );
+
+  const records = $derived.by(() => {
+    const flown = flightsOf(visits);
+    const distance = distanceRecords(flown);
+    const duration = durationRecords(flown);
+    const inKm = (km: number) => formatDistance(km, prefs);
+    const inTime = (seconds: number) =>
+      Duration.fromSeconds(seconds).toString(true);
+    return [
+      { label: 'Longest route', record: distance.highest, format: inKm },
+      { label: 'Shortest route', record: distance.lowest, format: inKm },
+      { label: 'Longest flight', record: duration.highest, format: inTime },
+      { label: 'Shortest flight', record: duration.lowest, format: inTime },
+    ].flatMap(({ label, record, format }) =>
+      record
+        ? [{ label, flight: record.flight, value: format(record.value) }]
+        : [],
+    );
+  });
 
   let expandedRow = $state<string | null>(null);
   let fullyExpanded: string[] = $state([]);
   let longLists: AirportUsageField[] = $state([]);
+
+  const toggle = (id: string) => (expandedRow = expandedRow === id ? null : id);
 </script>
 
-{#snippet flightList(id: string, rowVisits: AirportVisit[])}
+{#snippet flightList(
+  id: string,
+  rowFlights: FlightData[],
+  below?: Snippet<[FlightData]>,
+)}
   <DrillDownFlights
-    flights={flightsOf(rowVisits)}
+    flights={rowFlights}
     showAll={fullyExpanded.includes(id)}
     onShowAll={() => (fullyExpanded = [...fullyExpanded, id])}
     {onOpenFlight}
+    {below}
   />
 {/snippet}
 
@@ -95,6 +210,67 @@
       class="h-4 w-6 shrink-0 rounded-[2px] object-cover shadow-xs"
       decoding="async"
     />
+  {/if}
+{/snippet}
+
+{#snippet punctualitySection()}
+  {#if punctuality.length > 0 || taxiTimes.length > 0}
+    <section class="mt-5" aria-label="Punctuality">
+      <h3 class="mb-1.5 flex items-center gap-1 text-[13px] font-semibold">
+        Punctuality
+        <HelpTooltip
+          text="Late means more than {DELAY_THRESHOLD_MINUTES} minutes behind schedule. Taxi times are the median across your flights."
+        />
+      </h3>
+      {#if taxiTimes.length > 0}
+        <dl class="mb-2 grid grid-cols-2 gap-x-5 px-2">
+          {#each taxiTimes as { label, value, detail } (label)}
+            <div class="min-w-0">
+              <dt class="text-[13px] text-muted-foreground">{label}</dt>
+              <dd class="text-lg font-bold tracking-tight">
+                {value}
+                <span
+                  class="text-[13px] font-normal tracking-normal text-muted-foreground"
+                >
+                  {detail}
+                </span>
+              </dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      <div class="space-y-0.5">
+        {#each punctuality as { id, label, assessed, late } (id)}
+          {@const delays = new Map(
+            late.map(({ flight, delayMinutes }) => [flight.id, delayMinutes]),
+          )}
+          {#snippet delayOf(flight: FlightData)}
+            <div
+              class="-mt-1 pr-1 text-right text-[13px] font-medium tabular-nums text-muted-foreground"
+            >
+              {formatSignedDelay(delays.get(flight.id)!)}
+            </div>
+          {/snippet}
+          <BreakdownRow
+            share={late.length / assessed}
+            value="{late.length} of {assessed} · {Math.round(
+              (late.length / assessed) * 100,
+            )}%"
+            expanded={late.length > 0 ? expandedRow === id : undefined}
+            onclick={late.length > 0 ? () => toggle(id) : undefined}
+          >
+            {label}
+          </BreakdownRow>
+          {#if expandedRow === id && late.length > 0}
+            {@render flightList(
+              `${id}:${direction}`,
+              late.map(({ flight }) => flight),
+              delayOf,
+            )}
+          {/if}
+        {/each}
+      </div>
+    </section>
   {/if}
 {/snippet}
 
@@ -120,7 +296,7 @@
     </Tabs.List>
   </Tabs.Root>
 
-  {#each sections as { field, title, noun, entries, missing } (field)}
+  {#each sections as { field, title, noun, labelKey, detailsFor, entries, missing } (field)}
     {@const visible = longLists.includes(field)
       ? entries
       : entries.slice(0, VISIBLE_ROWS)}
@@ -132,6 +308,14 @@
           No {noun}s recorded
         </p>
       {:else}
+        {#if field === 'runway'}
+          <RunwayCompass
+            {entries}
+            highlighted={entries.find(
+              ({ key }) => expandedRow === `runway:${key}`,
+            )?.key}
+          />
+        {/if}
         <div class="space-y-0.5">
           {#each visible as entry (entry.key)}
             {@const id = `${field}:${entry.key}`}
@@ -139,9 +323,19 @@
               share={entry.visits.length / entries[0]!.visits.length}
               value={entry.visits.length}
               expanded={expandedRow === id}
-              onclick={() => (expandedRow = expandedRow === id ? null : id)}
+              onclick={() => toggle(id)}
             >
-              <span class="min-w-0 truncate font-semibold">{entry.label}</span>
+              {#if labelKey && detailsFor}
+                <BreakdownLabel
+                  chartKey={labelKey}
+                  entryKey={entry.label}
+                  details={detailsFor(entry.label)}
+                />
+              {:else}
+                <span class="min-w-0 truncate font-semibold">
+                  {entry.label}
+                </span>
+              {/if}
               {#if entry.terminal}
                 <span class="min-w-0 truncate text-muted-foreground">
                   Terminal {entry.terminal}
@@ -149,14 +343,18 @@
               {/if}
             </BreakdownRow>
             {#if expandedRow === id}
-              {@render flightList(id, entry.visits)}
+              {@render flightList(id, flightsOf(entry.visits))}
             {/if}
           {/each}
           {#if hidden > 0}
             <button
               type="button"
               class="rounded px-2 py-1 text-[12.5px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
-              onclick={() => (longLists = [...longLists, field])}
+              onclick={({ currentTarget }) =>
+                revealMore(
+                  currentTarget,
+                  () => (longLists = [...longLists, field]),
+                )}
             >
               Show {hidden} more {pluralize(hidden, noun)}
             </button>
@@ -166,23 +364,47 @@
             <BreakdownRow
               value={missing.length}
               expanded={expandedRow === id}
-              onclick={() => (expandedRow = expandedRow === id ? null : id)}
+              onclick={() => toggle(id)}
             >
               <span class="text-muted-foreground">Not recorded</span>
             </BreakdownRow>
             {#if expandedRow === id}
-              {@render flightList(id, missing)}
+              {@render flightList(id, flightsOf(missing))}
             {/if}
           {/if}
         </div>
       {/if}
     </section>
+    {#if field === 'airline'}
+      {@render punctualitySection()}
+    {/if}
   {/each}
+
+  {#if records.length > 0}
+    <section class="mt-5" aria-label="Records">
+      <h3 class="mb-1.5 text-[13px] font-semibold">Records</h3>
+      <div class="space-y-0.5">
+        {#each records as { label, flight, value } (label)}
+          <BreakdownRow
+            {value}
+            onclick={onOpenFlight && (() => onOpenFlight(flight.id))}
+          >
+            <span class="shrink-0">{label}</span>
+            <span class="min-w-0 truncate text-muted-foreground">
+              {codeForAirport(flight.from) ?? '?'} – {codeForAirport(
+                flight.to,
+              ) ?? '?'}
+            </span>
+          </BreakdownRow>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
   <section class="mt-5" aria-label="Flights">
     <h3 class="text-[13px] font-semibold">Flights</h3>
     {#if visits.length > 0}
-      {@render flightList(`flights:${direction}`, visits)}
+      {@render flightList(`flights:${direction}`, flightsOf(visits))}
     {:else}
       <p class="mt-1.5 px-2 text-[13px] text-muted-foreground">No flights</p>
     {/if}
