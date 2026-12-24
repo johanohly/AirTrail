@@ -12,6 +12,8 @@ export type LookColors = MapPaint & {
 
 export const LOOKS: Record<Look, LookColors> = {
   blue: {
+    brightness: [0, 1],
+    tint: 0.68,
     land: '#4a86f7',
     water: '#1f59dc',
     border: 'rgba(255,255,255,0.28)',
@@ -22,6 +24,8 @@ export const LOOKS: Record<Look, LookColors> = {
     fresh: '#6ef7c0',
   },
   light: {
+    brightness: [0.62, 1],
+    tint: 0,
     land: '#ffffff',
     water: '#dce5ee',
     border: 'rgba(15,23,42,0.16)',
@@ -32,6 +36,8 @@ export const LOOKS: Record<Look, LookColors> = {
     fresh: '#10b981',
   },
   dark: {
+    brightness: [0, 0.48],
+    tint: 0,
     land: '#1d2129',
     water: '#0c0e13',
     border: 'rgba(255,255,255,0.14)',
@@ -68,6 +74,7 @@ export type Card = {
   fresh: number;
   known: { x: number; y: number }[];
   credit: string;
+  twoTone: boolean;
 };
 
 const font = (weight: number, size: number) =>
@@ -102,7 +109,7 @@ const brand = (
   c.letterSpacing = '0px';
 };
 
-const drawMarks = ({ c, k, marks, colors, known }: Card) => {
+const drawMarks = ({ c, k, marks, colors, known, twoTone }: Card) => {
   const dot = (x: number, y: number, r: number, fill: string) => {
     c.beginPath();
     c.arc(x * k, y * k, r * k, 0, 7);
@@ -124,9 +131,11 @@ const drawMarks = ({ c, k, marks, colors, known }: Card) => {
   for (const l of marks.labels) {
     const x = (l.left + l.width / 2) * k;
     const y = (l.top + 10.5) * k;
-    c.lineWidth = 4 * k;
+    c.lineWidth = (twoTone ? 4 : 1.4) * k;
     c.strokeStyle = colors.water;
+    c.globalAlpha = twoTone ? 1 : 0.65;
     c.strokeText(l.text, x, y);
+    c.globalAlpha = 1;
     c.fillStyle = colors.ink;
     c.fillText(l.text, x, y);
   }
@@ -205,7 +214,7 @@ export const bigYear = (card: Card) => {
   c.restore();
   c.letterSpacing = '0px';
   statLine(card, H - 98);
-  credit(card);
+  if (card.credit) credit(card);
   brand(c, 54, 96, 50, colors.ink);
   if (fresh) {
     const text = `${fresh} new ${fresh === 1 ? 'airport' : 'airports'}`;

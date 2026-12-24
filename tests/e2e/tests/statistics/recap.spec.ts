@@ -193,3 +193,36 @@ test('withholds the download when the basemap tiles are blocked', async ({
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();
 });
+
+test('reports a missing style promptly and retries with an uncredited map', async ({
+  page,
+  context,
+}) => {
+  const style = (url: URL) =>
+    url.pathname === '/api/map-styles/airport/style.json';
+  await context.route(style, (route) => route.fulfill({ status: 404 }));
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024&view=share');
+  await expect(page.getByText(/Could not capture this map/)).toBeVisible({
+    timeout: 8000,
+  });
+  await context.route(style, (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {
+          imagery: {
+            type: 'raster',
+            tiles: ['https://tiles.invalid/{z}/{x}/{y}.png'],
+          },
+        },
+        layers: [{ id: 'imagery', type: 'raster', source: 'imagery' }],
+      },
+    }),
+  );
+  await context.route('https://tiles.invalid/**', (route) =>
+    route.fulfill({ path: 'static/favicon.png' }),
+  );
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();
+});

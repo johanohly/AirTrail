@@ -8,7 +8,13 @@
     type MapMouseEvent,
   } from 'maplibre-gl';
   import { type Snippet, untrack, onDestroy } from 'svelte';
-  import { MapLibre, GeoJSON, LineLayer, SymbolLayer } from 'svelte-maplibre';
+  import {
+    BackgroundLayer,
+    MapLibre,
+    GeoJSON,
+    LineLayer,
+    SymbolLayer,
+  } from 'svelte-maplibre';
 
   import type { YearMapData } from '#lib/recap/map-data.ts';
   import { appConfig } from '#lib/state.svelte.ts';
@@ -29,7 +35,7 @@
     placeLabels,
   } from './labels';
   import HoverCard from './HoverCard.svelte';
-  import type { MapPaint } from './paint';
+  import { hasWater, type MapPaint, type BasemapMode } from './paint';
   import { hideCities, paintBasemap } from './basemap';
   import { createLabelSpace, BLANK_SOURCE } from './label-space.svelte';
   import { flightPath, partOf } from './path';
@@ -205,6 +211,12 @@
   };
 
   let loaded = $state(false);
+  const basemapMode = $derived.by((): BasemapMode => {
+    if (mapPreferences.basemap === 'satellite') return 'satellite';
+    if (paint && loaded && map && hasWater(map.getStyle().layers))
+      return 'vector';
+    return 'original';
+  });
   const frameKey = $derived(frame.join());
   let sizeSeen = '';
   $effect(() => {
@@ -461,7 +473,7 @@
     const m = map;
     const colors = paint;
     if (!m || !loaded || !colors) return;
-    return paintBasemap(m, colors);
+    return paintBasemap(m, colors, basemapMode);
   });
 
   /** Brings the camera back after the map has been moved by hand. */
@@ -528,6 +540,15 @@
         flightArcs={arcs}
         flightTracks={tracks}
         onHover={(next) => (hover = next)}
+      />
+    {/if}
+    {#if paint && basemapMode !== 'vector'}
+      <BackgroundLayer
+        interactive={false}
+        paint={{
+          'background-color': paint.water,
+          'background-opacity': basemapMode === 'satellite' ? paint.tint : 0.48,
+        }}
       />
     {/if}
     <GeoJSON data={quietLines}>

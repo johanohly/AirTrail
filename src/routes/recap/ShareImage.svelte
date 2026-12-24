@@ -8,6 +8,7 @@
   import { maplibregl } from '#lib/map/maplibre.ts';
   import type { ShareData } from '#lib/recap/map-data.ts';
 
+  import { hasWater } from './paint';
   import { bigYear, type Card, type Look, LOOKS, W } from './share';
   import YearMap from './YearMap.svelte';
 
@@ -49,11 +50,14 @@
   let message = $state('');
 
   // A blocked tile can still leave MapLibre idle with a blank canvas.
+  let failedStyle = $state.raw<MapLibreMap>();
   const failedSources = new Set<string>();
   $effect(() => {
-    if (!map) return;
+    const m = map;
+    if (!m) return;
     failedSources.clear();
-    const listener = map.on('error', (event) => {
+    const listener = m.on('error', (event) => {
+      if (!m.getStyle()) failedStyle = m;
       if ('sourceId' in event && typeof event.sourceId === 'string')
         failedSources.add(event.sourceId);
     });
@@ -110,18 +114,26 @@
     const canvas = await capture(m, signal);
     signal.throwIfAborted();
     const marks = view!.marks();
-    const control = new maplibregl.AttributionControl({ compact: false });
-    const credit =
-      control.onAdd(m).textContent?.trim().replace(/\s+/g, ' ') ?? '';
-    control.onRemove();
-    const sources = Object.entries(m.getStyle().sources).filter(
+    const style = m.getStyle();
+    const sources = Object.entries(style.sources).filter(
       ([id, s]) =>
         id !== 'airport-overlay' &&
         (s.type === 'vector' || s.type === 'raster'),
     );
-    if (sources.some(([id]) => failedSources.has(id) || !credit))
-      throw new Error('Missing basemap tiles or attribution');
+    if (sources.some(([id]) => failedSources.has(id)))
+      throw new Error('Missing basemap tiles');
 
+    const control = new maplibregl.AttributionControl({
+      compact: false,
+      // The control only includes visible sources. Keep credits for relief
+      // layers hidden by the two-tone treatment as well.
+      customAttribution: sources.flatMap(
+        ([id]) => m.getSource(id)?.attribution ?? [],
+      ),
+    });
+    const credit =
+      control.onAdd(m).textContent?.trim().replace(/\s+/g, ' ') ?? '';
+    control.onRemove();
     const card: Card = {
       c: canvas.getContext('2d')!,
       H,
@@ -133,6 +145,7 @@
       fresh: geometry.fresh.length,
       known: marks.known,
       credit,
+      twoTone: hasWater(style.layers),
     };
     bigYear(card);
     return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
@@ -142,11 +155,12 @@
     const m = map;
     if (!m || !view) return;
     void [look, H, data];
+    blob = undefined;
+    failed = failedStyle === m;
+    if (failedStyle === m) return;
+    message = '';
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
-    blob = undefined;
-    failed = false;
-    message = '';
     let disposed = false;
     let url: string | undefined;
     untrack(() => m.setPixelRatio(K));

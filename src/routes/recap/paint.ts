@@ -1,12 +1,25 @@
 import type { LayerSpecification, Map as MapLibreMap } from 'maplibre-gl';
 
+export type BasemapMode = 'satellite' | 'vector' | 'original';
+
 export type MapPaint = {
+  brightness: [number, number];
+  tint: number;
   land: string;
   water: string;
   border: string;
   text: string;
   route: string;
 };
+
+export const hasWater = (layers: LayerSpecification[]) =>
+  layers.some(
+    (layer) =>
+      layer.type === 'fill' &&
+      layer['source-layer'] === 'water' &&
+      layer.layout?.visibility !== 'none' &&
+      layer.paint?.['fill-opacity'] !== 0,
+  );
 
 /*
  * Two tones for the real basemap: land and water, with borders and the names
@@ -17,6 +30,7 @@ export const repaint = (
   map: MapLibreMap,
   layer: LayerSpecification,
   paint: MapPaint,
+  mode: BasemapMode,
 ) => {
   const { id } = layer;
   const source = 'source-layer' in layer ? layer['source-layer'] : undefined;
@@ -31,14 +45,20 @@ export const repaint = (
     if (map.getLayoutProperty(id, 'visibility') !== 'none')
       map.setLayoutProperty(id, 'visibility', 'none');
   };
-  if (layer.type === 'background') return set('background-color', paint.land);
-  if (layer.type === 'raster') {
-    // Preserve the imagery with contrast for the route and heading.
-    const light = paint.land === '#ffffff';
-    set('raster-brightness-min', light ? 0.62 : 0);
-    set('raster-brightness-max', light ? 1 : 0.48);
+  if (mode === 'satellite') {
+    if (layer.type !== 'raster') return;
+    set('raster-saturation', paint.tint ? -1 : 0);
+    set('raster-brightness-min', paint.brightness[0]);
+    set('raster-brightness-max', paint.brightness[1]);
     return;
   }
+  if (mode === 'original') {
+    if (layer.type === 'symbol' && layer.layout?.['text-field'])
+      set('text-opacity', 0);
+    return;
+  }
+  if (layer.type === 'background') return set('background-color', paint.land);
+  if (layer.type === 'raster') return hide();
   // Layers of our own have no source layer. The airport plans have settings
   // of their own, and only show far closer in than an image ever is.
   if (!source || id.startsWith('airport-overlay')) return;

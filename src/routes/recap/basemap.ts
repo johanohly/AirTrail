@@ -4,7 +4,7 @@ import type {
   FilterSpecification,
   Map as MapLibreMap,
 } from 'maplibre-gl';
-import { repaint, type MapPaint } from './paint';
+import { type BasemapMode, repaint, type MapPaint } from './paint';
 
 // The recap labels take over from the basemap's own city names.
 export const hideCities = (m: MapLibreMap, names: string[]) => {
@@ -56,9 +56,14 @@ export const hideCities = (m: MapLibreMap, names: string[]) => {
   };
 };
 
-export const paintBasemap = (m: MapLibreMap, colors: MapPaint) => {
+export const paintBasemap = (
+  m: MapLibreMap,
+  colors: MapPaint,
+  mode: BasemapMode,
+) => {
   const apply = () => {
-    for (const layer of m.getStyle()?.layers ?? []) repaint(m, layer, colors);
+    const layers = m.getStyle()?.layers ?? [];
+    for (const layer of layers) repaint(m, layer, colors, mode);
   };
   apply();
   m.on('styledata', apply);
