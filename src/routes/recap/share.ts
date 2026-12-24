@@ -4,7 +4,7 @@ export const W = 1080;
 
 export type Look = 'blue' | 'light' | 'dark';
 
-export type LookColors = MapPaint & {
+type LookColors = MapPaint & {
   ink: string;
   soft: string;
   fresh: string;

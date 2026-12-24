@@ -32,7 +32,7 @@ export type Book = {
   starts: Partial<Record<Section, number>>;
 };
 
-export const PER_PAGE = 6;
+const PER_PAGE = 6;
 
 export const skyLegs = (year: Pick<Year, 'legs'>) =>
   year.legs.flatMap(({ i, from, to, month, sky }) =>

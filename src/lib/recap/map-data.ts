@@ -1,7 +1,7 @@
 import { totals, type Year } from './data';
 import type { Preferences } from '#lib/zod/user.ts';
 
-export const mapData = (year: Year) => {
+const mapData = (year: Year) => {
   const stops = year.stops.map(
     ({ id, code, city, lat, lon, countryName, first, legs }) => ({
       id,

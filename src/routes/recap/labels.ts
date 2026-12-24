@@ -7,7 +7,7 @@ export type Placed = Label & {
 };
 
 export const LABEL_HEIGHT = 20;
-export const LABEL_FONT = '600 11.5px "Public Sans", sans-serif';
+const LABEL_FONT = '600 11.5px "Public Sans", sans-serif';
 const PAD = 7;
 const GAP = 9;
 
