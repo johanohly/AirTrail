@@ -1,3 +1,4 @@
+import { playback, type Playback } from './replay';
 import type { Year } from '#lib/recap/data.ts';
 
 type Segment = {
@@ -65,8 +66,9 @@ export const createReplay = (
   still: () => boolean,
 ) => {
   let time = $state(0);
-  let playing = $state(false);
-  let open = $state(false);
+  let state = $state<Playback>('closed');
+  const playing = $derived(state === 'playing' || state === 'resumed');
+  const open = $derived(playing || state === 'paused');
   let frame = 0;
   let last = 0;
 
@@ -90,26 +92,21 @@ export const createReplay = (
       : null,
   );
 
-  const stop = () => {
-    playing = false;
+  const stop = (action: 'pause' | 'close' | 'end') => {
+    state = playback(state, action);
+    if (action !== 'pause') time = 0;
     cancelAnimationFrame(frame);
-  };
-  const close = () => {
-    stop();
-    open = false;
-    time = 0;
   };
   const tick = (now: number) => {
     // A tab that was in the background picks up where it left off.
     time += Math.min(100, now - last);
     last = now;
-    if (time >= total) close();
+    if (time >= total) stop('end');
     else frame = requestAnimationFrame(tick);
   };
   const play = () => {
     if (!open) time = 0;
-    open = true;
-    playing = true;
+    state = playback(state, 'play');
     cancelAnimationFrame(frame);
     last = performance.now();
     frame = requestAnimationFrame(tick);
@@ -117,11 +114,14 @@ export const createReplay = (
   /** Shows a trip: from its start while playing, otherwise as flown. */
   const show = (trip: number) => {
     const own = segments.filter((s) => s.trip === trip);
-    open = true;
+    state = playback(state, 'pick');
     time = playing ? own[0]!.start : own.at(-1)!.start;
   };
 
   return {
+    get finished() {
+      return state === 'finished';
+    },
     get playing() {
       return playing;
     },
@@ -143,9 +143,9 @@ export const createReplay = (
       return open ? flying : null;
     },
     play,
-    pause: stop,
+    pause: () => stop('pause'),
     show,
-    close,
+    close: () => stop('close'),
   };
 };
 

@@ -5,6 +5,35 @@ import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
 
+// The service worker would fetch the real tiles outside Playwright's routes.
+test.use({ serviceWorkers: 'block' });
+
+test.beforeEach(async ({ context }) => {
+  await context.route('https://api.github.com/**', (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await context.route(
+    (url) => url.pathname === '/api/map-styles/airport/style.json',
+    (route) => {
+      const url = new URL(route.request().url());
+      const satellite = url.searchParams.get('basemap') === 'satellite';
+      return route.fulfill({
+        json: {
+          version: 8,
+          sources: {},
+          layers: [
+            {
+              id: 'background',
+              type: 'background',
+              paint: { 'background-color': satellite ? '#146038' : '#f2e7d3' },
+            },
+          ],
+        },
+      });
+    },
+  );
+});
+
 const passenger = async () => {
   const { user } = await usersFactory.create();
   const { airport: from } = await airportsFactory.getOrCreate(JFK);
@@ -40,7 +69,7 @@ test('opens the selected year from statistics and replays only the signed-in pas
   await expect(
     page.getByRole('button', { name: /February, 1 flight/ }),
   ).toBeVisible();
-  const map = page.locator('.maplibregl-map');
+  const map = page.locator('.map .maplibregl-map');
   const expectMap = async () => {
     await expect(map.locator('.maplibregl-canvas')).toBeVisible();
     await expect(
@@ -62,6 +91,106 @@ test('opens the selected year from statistics and replays only the signed-in pas
   await page.getByRole('button', { name: /August, 1 flight/ }).click();
   await expect(page.getByText('August', { exact: true })).toBeVisible();
   await expectMap();
+});
+
+test('opens the picture card without drawing the post twice', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/recap?year=2024');
+  const card = page.getByRole('link', { name: /Your 2024 picture/ });
+  await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 1080);
+  await expect(page.locator('.maplibregl-map')).toHaveCount(1);
+  const styles: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/map-styles/')) styles.push(request.url());
+  });
+  const map = (await page.locator('.map').boundingBox())!;
+  expect((await card.boundingBox())!.y).toBeCloseTo(map.y + map.height);
+  await card.click();
+  await expect(
+    page.getByRole('heading', { name: 'Share image' }),
+  ).toBeVisible();
+  await expect(page.locator('img[data-ready]')).toHaveJSProperty(
+    'naturalHeight',
+    1350,
+  );
+  expect(styles).toEqual([]);
+});
+
+test('offers the picture only after playing the whole year', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page, await passenger());
+  await page.goto('/recap?year=2023');
+  const play = page.getByRole('button', { name: 'Play the year' });
+  const offer = page.getByRole('link', { name: 'Share your 2023' });
+  await expect(page.locator('.picture-card img')).toBeVisible();
+  await play.click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(offer).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Whole year', exact: true })
+    .last()
+    .click();
+  await expect(offer).toHaveCount(0);
+  await play.focus();
+  await page.keyboard.press('Enter');
+  await expect(offer.locator('img')).toBeVisible();
+  await expect(play).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(offer).toHaveCount(0);
+  await play.click();
+  await expect(offer).toBeVisible();
+  await page.getByTitle('Zoom in').click();
+  await expect(offer).toHaveCount(0);
+  await play.click();
+  await expect(offer).toBeVisible();
+  await offer.click();
+  await expect(page.getByRole('button', { name: 'Save image' })).toBeEnabled();
+});
+
+test('changes projection and basemap only on the picture', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'airtrail:map:prefs',
+      JSON.stringify({
+        projection: 'globe',
+        basemap: 'satellite',
+      }),
+    );
+  });
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024&view=share');
+  const image = page.locator('img[data-ready]');
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  const saved = () =>
+    page.evaluate(() => localStorage.getItem('airtrail:map:prefs'));
+  await expect(tab('Globe')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('Satellite')).toHaveAttribute('aria-selected', 'true');
+  const original = await saved();
+  const pixels = () =>
+    image.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0, 120, 150);
+      return canvas.toDataURL();
+    });
+  const globe = await pixels();
+  await tab('Flat').click();
+  const flat = await pixels();
+  expect(flat).not.toBe(globe);
+  await tab('Map').click();
+  expect(await pixels()).not.toBe(flat);
+  await tab('Light').click();
+  await tab('Story').click();
+  await expect(image).toHaveJSProperty('naturalHeight', 1920);
+  for (const name of ['Flat', 'Map', 'Light'])
+    await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
+  expect(await saved()).toEqual(original);
 });
 
 test('saves post and story images without requesting tracks', async ({
@@ -111,6 +240,10 @@ test('shows the totals without WebGL and a way out of an empty year', async ({
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Share' })).toHaveCount(0);
   await expect(page.getByText('airports', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /Your 2024 picture/ }).click();
+  await expect(
+    page.getByText('WebGL is needed to draw your map.'),
+  ).toBeVisible();
   await page.goto('/recap?year=2022');
   await expect(page.getByText('No completed flights in 2022.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Year, 2022' })).toBeVisible();
@@ -144,6 +277,11 @@ test('keeps the replay usable with reduced motion and offline', async ({
   await expect(stops.nth(1)).toBeFocused();
   await context.setOffline(true);
   await expect(page.getByText('The map is offline.')).toBeVisible();
+  await page.getByRole('link', { name: /Your 2024 picture/ }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Share image' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Back to your year' }).click();
   await page.getByRole('button', { name: 'Play the year' }).click();
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByText('June', { exact: true })).toBeVisible();

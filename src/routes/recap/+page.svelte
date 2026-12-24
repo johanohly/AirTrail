@@ -17,7 +17,7 @@
   import { onMount } from 'svelte';
   import { online } from 'svelte/reactivity/window';
   import { prefersReducedMotion } from 'svelte/motion';
-  import { MediaQuery } from 'svelte/reactivity';
+  import { MediaQuery, SvelteMap } from 'svelte/reactivity';
   import { writable } from 'svelte/store';
   import {
     Control,
@@ -27,9 +27,15 @@
   } from 'svelte-maplibre';
 
   import { buildYear, completedLog, totals, yearsIn } from '#lib/recap/data.ts';
-  import { mapData, shareData } from '#lib/recap/map-data.ts';
-  import { initMapPreferences } from '#lib/map/map-preferences.svelte.ts';
+  import { shareData } from '#lib/recap/map-data.ts';
+  import {
+    initMapPreferences,
+    mapPreferences,
+  } from '#lib/map/map-preferences.svelte.ts';
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
+  import PictureCard from './PictureCard.svelte';
+  import ReplayPicture from './ReplayPicture.svelte';
+  import { openOffline, pictureDefaults, whenIdle } from './picture';
   import YearSelect from './YearSelect.svelte';
   import { createReplay } from './replay.svelte';
   import {
@@ -74,7 +80,7 @@
   const query = trpc.flight.list.query(mine, { enabled: allowed });
   const prefs = $derived(getPreferences(page.data.user));
   const now = new Date();
-  let supported = $state(false);
+  let supported = $state<boolean>();
   onMount(() => {
     initMapPreferences();
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -101,9 +107,12 @@
       ? 'group'
       : 'month';
   });
-  const geometry = $derived(year && mapData(year));
+  const data = $derived(year && shareData(year, prefs));
+  const geometry = $derived(data?.geometry);
   const share = $derived(url.searchParams.get('view') === 'share');
-  const canMap = $derived(supported && online.current && !!year?.stops.length);
+  const canMap = $derived(
+    !!supported && online.current && !!year?.stops.length,
+  );
   const unit = $derived(distanceUnitLabel(prefs));
   const distance = (km: number) =>
     `${Math.round(convertDistance(km, prefs)).toLocaleString()} ${unit}`;
@@ -231,6 +240,60 @@
   );
 
   let yearMap = $state<YearMap>();
+  const map = $derived(yearMap?.instance());
+  const href = $derived(`?year=${label}&view=share`);
+  const options = $derived(pictureDefaults(mapPreferences));
+  const pictures = new SvelteMap<string, Blob>();
+  // A flight edited in another tab can change the picture for the same year.
+  const key = $derived(JSON.stringify([options, data]));
+  const preview = $derived(pictures.get(key));
+  const remember = (image: Blob) => pictures.set(key, image);
+  let src = $state<string>();
+  $effect(() => {
+    if (!preview) {
+      src = undefined;
+      return;
+    }
+    const url = URL.createObjectURL(preview);
+    src = url;
+    return () => URL.revokeObjectURL(url);
+  });
+
+  let drawing = $state(false);
+  $effect(() => {
+    const m = map;
+    if (!m || share || !canMap || preview || replay.playing) return;
+    void key;
+    let cancel: (() => void) | undefined;
+    const idle = () => {
+      cancel ??= whenIdle(() => {
+        if (m.loaded() && !m.isMoving()) drawing = true;
+        else cancel = undefined;
+      });
+    };
+    const stop = () => {
+      cancel?.();
+      cancel = undefined;
+      drawing = false;
+    };
+    m.on('idle', idle);
+    m.on('movestart', stop);
+    m.triggerRepaint();
+    return () => {
+      m.off('idle', idle);
+      m.off('movestart', stop);
+      stop();
+    };
+  });
+
+  $effect(() => {
+    if (!map || !replay.finished) return;
+    const listener = map.on('movestart', (event) => {
+      // The replay itself flies back to the whole year.
+      if (event.originalEvent) replay.close();
+    });
+    return () => listener.unsubscribe();
+  });
 </script>
 
 <svelte:head><title>AirTrail · {year?.label ?? ''} recap</title></svelte:head>
@@ -240,20 +303,52 @@
   }}
 />
 
-{#if year && share && canMap}
-  {#await import('./ShareImage.svelte')}
+{#if year && share && data}
+  {#if supported === undefined}
     <p role="status" class="p-6">Drawing your map</p>
-  {:then module}
-    {@const ShareImage = module.default}
-    <ShareImage data={shareData(year, prefs)} />
-  {:catch}
-    <p role="alert" class="p-6">
-      Could not load sharing. <a class="underline" href="?year={label}">
+  {:else if !canMap}
+    <div class="grid justify-items-center gap-4 p-6">
+      <h1>Share image</h1>
+      {#if src}
+        <img
+          {src}
+          class="max-h-[60dvh] rounded-lg"
+          alt="Your {label} picture"
+        />
+        <Button href={src} download="AirTrail-{label}-post.png">
+          Save image
+        </Button>
+      {:else}
+        <p role="status">
+          {!online.current
+            ? 'Connect to the internet to draw your map.'
+            : 'WebGL is needed to draw your map.'}
+        </p>
+      {/if}
+      <Button
+        variant="outline"
+        href="?year={label}"
+        data-sveltekit-preload-data="off"
+        onclick={openOffline}
+      >
         Back to your year
-      </a>
-    </p>
-  {/await}
-{:else if year && scene && geometry}
+      </Button>
+    </div>
+  {:else}
+    {#await import('./ShareImage.svelte')}
+      <p role="status" class="p-6">Drawing your map</p>
+    {:then module}
+      {@const ShareImage = module.default}
+      <ShareImage {data} {preview} onsavepreview={remember} />
+    {:catch}
+      <p role="alert" class="p-6">
+        Could not load sharing. <a class="underline" href="?year={label}">
+          Back to your year
+        </a>
+      </p>
+    {/await}
+  {/if}
+{:else if year && scene && geometry && data}
   <div class="recap bg-background overflow-x-clip">
     <section class="stage" aria-label="{year.label} on the map">
       <div class="pane">
@@ -273,7 +368,7 @@
                 variant="outline"
                 size="sm"
                 class="ml-auto"
-                href="?year={label}&view=share"
+                {href}
               >
                 <Share size={16} /> Share
               </Button>{/if}
@@ -286,6 +381,12 @@
         </div>
 
         <div class="body">
+          {#snippet card()}
+            {#if year.stops.length}
+              <PictureCard {label} {sofar} {src} {href} />
+            {/if}
+          {/snippet}
+          {#if !wide.current}{@render card()}{/if}
           <dl class="numbers">
             {#each stats as stat}
               <div>
@@ -326,6 +427,7 @@
               </li>
             {/each}
           </ul>
+          {#if wide.current}{@render card()}{/if}
         </div>
       </div>
 
@@ -379,6 +481,11 @@
             {play}
           />
         </div>
+        <div aria-live="polite">
+          {#if replay.finished && year.stops.length}
+            <ReplayPicture {label} {src} {href} close={replay.close} />
+          {/if}
+        </div>
       </div>
     </section>
     <section class="more" aria-label="Passport">
@@ -392,6 +499,19 @@
       {/key}
     </section>
   </div>
+  {#if drawing && !preview}
+    <svelte:boundary onerror={() => (drawing = false)}>
+      {#await import('./Picture.svelte') then module}
+        {@const Picture = module.default}
+        <Picture
+          {data}
+          {...options}
+          onready={remember}
+          onerror={() => (drawing = false)}
+        />
+      {/await}
+    </svelte:boundary>
+  {/if}
 {:else}
   <section class="mx-auto max-w-lg p-6">
     <Button variant="ghost" href="/statistics"><ArrowLeft /> Statistics</Button>
@@ -433,6 +553,11 @@
     z-index: 2;
     height: clamp(330px, 54dvh, 480px);
     background: var(--background);
+  }
+  @media (max-height: 520px) {
+    .map {
+      position: relative;
+    }
   }
   .body {
     order: 3;
@@ -550,6 +675,17 @@
       padding: 12px 16px 16px;
       border-bottom: 1px solid
         color-mix(in oklab, var(--border) 80%, transparent);
+    }
+  }
+  @media (min-width: 900px) and (max-height: 790px) {
+    .head {
+      padding-block: 8px 10px;
+    }
+    .numbers {
+      padding-block: 12px;
+    }
+    .rows :global(button) {
+      padding-block: 6px;
     }
   }
 </style>
