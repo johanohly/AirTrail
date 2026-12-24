@@ -61,6 +61,7 @@
     hasFallbackFlightArcs,
   } from '#lib/map/flight-layer-data.ts';
   import { bottomObstructionInset } from '#lib/map/map-obstructions.ts';
+  import { extendPolarColors } from '#lib/map/polar-background.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
   import {
     initMapPreferences,
@@ -363,6 +364,10 @@
     }
 
     return bindRuntimeMapImages(map, images);
+  });
+
+  $effect(() => {
+    if (map && projection.type === 'mercator') return extendPolarColors(map);
   });
 
   // Bearing and pitch are locked in globe mode (deck.gl's globe viewport
