@@ -42,12 +42,12 @@
 <style>
   :global(a.picture-card) {
     display: flex;
-    width: 100%;
+    width: calc(100% - 32px);
     height: 124px;
-    margin: 0 0 8px;
-    gap: 18px;
-    padding: 14px 16px;
-    border-radius: 0 0 14px 14px;
+    margin: 12px 16px 8px;
+    gap: 16px;
+    padding: 14px;
+    border-radius: 14px;
     background: #1f59dc;
     color: white;
     white-space: normal;
@@ -66,7 +66,7 @@
   img,
   .year {
     flex: none;
-    width: min(28vw, 108px);
+    width: min(24vw, 108px);
   }
   img {
     aspect-ratio: 4 / 5;
@@ -84,6 +84,7 @@
   }
   @media (min-width: 900px) {
     :global(a.picture-card) {
+      width: 100%;
       height: 92px;
       margin: 14px 0 0;
       gap: 14px;

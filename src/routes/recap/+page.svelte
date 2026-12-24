@@ -381,12 +381,6 @@
         </div>
 
         <div class="body">
-          {#snippet card()}
-            {#if year.stops.length}
-              <PictureCard {label} {sofar} {src} {href} />
-            {/if}
-          {/snippet}
-          {#if !wide.current}{@render card()}{/if}
           <dl class="numbers">
             {#each stats as stat}
               <div>
@@ -427,7 +421,9 @@
               </li>
             {/each}
           </ul>
-          {#if wide.current}{@render card()}{/if}
+          {#if year.stops.length}
+            <PictureCard {label} {sofar} {src} {href} />
+          {/if}
         </div>
       </div>
 
