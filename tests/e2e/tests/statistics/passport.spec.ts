@@ -249,3 +249,133 @@ test('draws each spread and releases the book renderer on close and navigation',
   await expect(page).toHaveURL(/\/statistics/);
   await expect.poll(live).toBe(0);
 });
+
+test('fits a full year in six lines of code on the photo page', async ({
+  page,
+}) => {
+  const { user } = await usersFactory.create();
+  const { airport: jfk } = await airportsFactory.getOrCreate(JFK);
+  const { airport: lhr } = await airportsFactory.getOrCreate(LHR);
+  for (let i = 0; i < 55; i++) {
+    const [from, to] = i % 2 ? [lhr, jfk] : [jfk, lhr];
+    const date = new Date(Date.UTC(2024, 0, 2 + i * 6))
+      .toISOString()
+      .slice(0, 10);
+    await flightsFactory.create({
+      userId: user.id,
+      date,
+      fromId: from.id,
+      toId: to.id,
+    });
+  }
+  // The pages are pictures, so their drawings are read on the way there.
+  await page.addInitScript(() => {
+    const drawings: string[] = [];
+    Reflect.set(window, 'drawings', drawings);
+    window.Blob = class extends Blob {
+      constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options);
+        if (options?.type?.startsWith('image/svg'))
+          drawings.push(String(parts![0]));
+      }
+    };
+  });
+  await login(page, user);
+  await page.goto('/recap?year=2024&book=photo');
+  const photo = () =>
+    page.evaluate(() =>
+      (Reflect.get(window, 'drawings') as string[]).find((d) =>
+        d.includes('Home airport'),
+      ),
+    );
+  await expect.poll(photo).toContain('Every flight in order.');
+  expect((await photo())!.match(/textLength/g)).toHaveLength(6);
+});
+
+test('closes once on a phone, however often Close is pressed', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/statistics');
+  await page.goto('/recap?year=2024');
+  await page.getByRole('button', { name: 'Open your 2024 passport' }).click();
+  const stage = page.locator('[data-book]');
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await page
+    .getByRole('button', { name: 'Close passport', exact: true })
+    .evaluate((close: HTMLElement) => {
+      close.click();
+      close.click();
+    });
+  await expect(stage).toHaveCount(0);
+  // Another step back in the history would show up a moment later.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/recap\?year=2024$/);
+});
+
+test('keeps the focus in the book and returns it to the cover', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024');
+  const open = page.getByRole('button', { name: 'Open passport' });
+  const stage = page.locator('[data-book]');
+  await open.click();
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await page.getByRole('button', { name: 'Close the passport' }).last().focus();
+  await page.keyboard.press('Enter');
+  await expect(open).toBeFocused();
+
+  await open.click();
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await stage.getByRole('button', { name: 'Stamps' }).click();
+  // The stamp goes away with its page, and the keys must still work.
+  await stage.locator('.stamp').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(stage).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(stage).toHaveAttribute('data-turned', '2');
+  // Closed before the page has landed.
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+});
+
+test('lets go of a page when the button is released outside the book', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.goto('/recap?year=2024&book=photo');
+  const stage = page.locator('[data-book]');
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await expect(stage.locator('.page.left canvas')).toBeVisible();
+  await stage.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const box = (await stage.boundingBox())!;
+  const x = box.x + box.width * 0.7;
+  await page.mouse.move(x, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y - 40, { steps: 3 });
+  await page.mouse.up();
+  await page.mouse.move(x, box.y + 200);
+  await page.mouse.move(x - 120, box.y + 200, { steps: 4 });
+  await expect(stage).not.toHaveAttribute('data-busy');
+});
+
+test('fills the width of a phone on its side and turns back upright', async ({
+  page,
+}) => {
+  await login(page, await passenger());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/recap?year=2024&book=photo');
+  const stage = page.locator('[data-book]');
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const box = (await stage.boundingBox())!;
+  expect(box.width).toBeGreaterThan(680);
+  expect(box.height).toBeGreaterThan(390);
+  await expect(stage).toHaveCSS('touch-action', 'pan-y pinch-zoom');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(stage).toHaveAttribute('data-turned', '1');
+  expect((await stage.boundingBox())!.width).toBeLessThan(390);
+});
