@@ -9,7 +9,14 @@ export type DrillDown =
   | { kind: 'chart'; chart: FlightChartKey; entry: string | null }
   | { kind: 'continent'; continent: string }
   | { kind: 'punctuality'; group: PunctualityGroupKey; entry: string | null }
-  | { kind: 'delayed-flights' };
+  | { kind: 'delayed-flights' }
+  | { kind: 'airport'; code: string; fromAirportList: boolean };
+
+/** How many sheets are open: an airport can open over the airport list. */
+export const drillDownDepth = (drillDown: DrillDown | null) => {
+  if (!drillDown) return 0;
+  return drillDown.kind === 'airport' && drillDown.fromAirportList ? 2 : 1;
+};
 
 const entryOf = (value: unknown) => (typeof value === 'string' ? value : null);
 
@@ -43,6 +50,14 @@ export const parseDrillDown = (state: unknown): DrillDown | null => {
         : null;
     case 'delayed-flights':
       return { kind: 'delayed-flights' };
+    case 'airport':
+      return typeof value.code === 'string'
+        ? {
+            kind: 'airport',
+            code: value.code,
+            fromAirportList: value.fromAirportList === true,
+          }
+        : null;
     default:
       return null;
   }

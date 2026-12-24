@@ -3,6 +3,7 @@
   import { Plus } from '@o7/icon/lucide';
   import { tick } from 'svelte';
 
+  import AirportDrillDown from './AirportDrillDown.svelte';
   import ChartDrillDown from './charts/ChartDrillDown.svelte';
   import ContinentDrillDown from './charts/ContinentDrillDown.svelte';
   import FlightsPerMonth from './charts/FlightsPerMonth.svelte';
@@ -10,7 +11,7 @@
   import FlightsPerYear from './charts/FlightsPerYear.svelte';
   import BreakdownRow from './BreakdownRow.svelte';
   import DelayedFlightsSheet from './DelayedFlightsSheet.svelte';
-  import { parseDrillDown, type DrillDown } from './drill-down';
+  import { drillDownDepth, parseDrillDown, type DrillDown } from './drill-down';
   import PassportLink from './PassportLink.svelte';
   import PunctualityDrillDown from './PunctualityDrillDown.svelte';
   import PunctualitySection from './PunctualitySection.svelte';
@@ -78,6 +79,7 @@
     seatUserId,
     showCountryStats = true,
     showReasons = true,
+    showAirportUsage = true,
     onOpenFlight,
     onOpenAirport,
   }: {
@@ -95,6 +97,8 @@
     showCountryStats?: boolean;
     // Shares leave flight reasons out, so the list would only say "No Data".
     showReasons?: boolean;
+    // Shares leave runways, terminals and gates out too.
+    showAirportUsage?: boolean;
     onOpenFlight?: (flightId: number) => void;
     onOpenAirport?: (airportId: number) => void;
   } = $props();
@@ -170,9 +174,17 @@
   let modalHistory: ModalHistoryHandle | undefined = $state();
   let wasOpen = $state(false);
   let scrollEl: HTMLElement | undefined;
-  /** The control that opened the drill-down, so focus can return to it. */
-  let drillDownOpener: Element | null = null;
+  /** The control that opened each sheet, so focus can return to it. */
+  let drillDownOpeners: (Element | null)[] = [];
   const drillDownOpen = $derived(drillDown !== null);
+  // An airport opened from the airport list leaves the list open underneath,
+  // so going back finds its search and scroll position unchanged.
+  const chartSheet = $derived.by(() => {
+    if (drillDown?.kind === 'chart') return drillDown;
+    return drillDown?.kind === 'airport' && drillDown.fromAirportList
+      ? { chart: 'airports' as const, entry: null }
+      : null;
+  });
 
   const countryStatus = $derived(
     COUNTRY_CHARTS['visited-country-status'].aggregate(visitedCountries),
@@ -217,13 +229,17 @@
   );
 
   const openDrillDown = (next: DrillDown) => {
-    drillDownOpener = document.activeElement;
+    drillDownOpeners[drillDownDepth(drillDown)] = document.activeElement;
     drillDown = next;
     modalHistory?.push(next);
   };
 
   const openChart = (chart: FlightChartKey, entry?: string) =>
-    openDrillDown({ kind: 'chart', chart, entry: entry ?? null });
+    openDrillDown(
+      showAirportUsage && chart === 'airports' && entry
+        ? { kind: 'airport', code: entry, fromAirportList: false }
+        : { kind: 'chart', chart, entry: entry ?? null },
+    );
 
   const openContinent = (continent: string) =>
     openDrillDown({ kind: 'continent', continent });
@@ -233,7 +249,8 @@
 
   const restoreDrilldown = async (state: unknown) => {
     const next = parseDrillDown(state);
-    const closing = drillDownOpen && !next;
+    const depth = drillDownDepth(next);
+    const closing = depth < drillDownDepth(drillDown);
 
     // When the sheet unmounts with focus inside it, the dialog's focus scope
     // moves focus to the first control at the top, which scrolls the
@@ -246,11 +263,11 @@
     drillDown = next;
     if (!closing) return;
 
-    // Once the statistics are interactive again, keyboard users resume on
+    // Once what's underneath is interactive again, keyboard users resume on
     // the row that opened the drill-down.
     await tick();
-    const opener = drillDownOpener;
-    drillDownOpener = null;
+    const opener = drillDownOpeners[depth];
+    drillDownOpeners.length = depth;
     if (opener instanceof HTMLElement && opener.isConnected) {
       opener.focus({ preventScroll: true });
     }
@@ -261,7 +278,7 @@
     wasOpen = open;
 
     if (closedFromDrilldown) {
-      drillDownOpener = null;
+      drillDownOpeners = [];
       drillDown = null;
     }
 
@@ -681,20 +698,35 @@
     {/if}
   </div>
 
-  {#if drillDown?.kind === 'continent'}
+  {#if chartSheet}
+    <div class="contents" inert={drillDown?.kind === 'airport'}>
+      <ChartDrillDown
+        chartKey={chartSheet.chart}
+        initialEntry={chartSheet.entry}
+        flights={filteredFlights}
+        onBack={() => modalHistory?.back()}
+        {onOpenFlight}
+        onOpenEntry={showAirportUsage && chartSheet.chart === 'airports'
+          ? (code) =>
+              openDrillDown({ kind: 'airport', code, fromAirportList: true })
+          : undefined}
+        {seatUserId}
+      />
+    </div>
+  {/if}
+  {#if drillDown?.kind === 'airport'}
+    <AirportDrillDown
+      code={drillDown.code}
+      fromAirportList={drillDown.fromAirportList}
+      flights={filteredFlights}
+      onBack={() => modalHistory?.back()}
+      {onOpenFlight}
+    />
+  {:else if drillDown?.kind === 'continent'}
     <ContinentDrillDown
       continent={drillDown.continent}
       countries={countriesByContinentDetailsData[drillDown.continent] || []}
       onBack={() => modalHistory?.back()}
-    />
-  {:else if drillDown?.kind === 'chart'}
-    <ChartDrillDown
-      chartKey={drillDown.chart}
-      initialEntry={drillDown.entry}
-      flights={filteredFlights}
-      onBack={() => modalHistory?.back()}
-      {onOpenFlight}
-      {seatUserId}
     />
   {:else if drillDown?.kind === 'punctuality'}
     <PunctualityDrillDown

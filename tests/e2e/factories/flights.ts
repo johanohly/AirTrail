@@ -18,6 +18,12 @@ export interface FlightInput {
   note?: string | null;
   aircraftId?: number | null;
   airlineId?: number | null;
+  departureTerminal?: string | null;
+  departureGate?: string | null;
+  departureRunway?: string | null;
+  arrivalTerminal?: string | null;
+  arrivalGate?: string | null;
+  arrivalRunway?: string | null;
 }
 
 type PassengerInput = Pick<
@@ -52,6 +58,12 @@ export const flightsFactory = {
         note: input.note ?? null,
         aircraftId: input.aircraftId ?? null,
         airlineId: input.airlineId ?? null,
+        departureTerminal: input.departureTerminal ?? null,
+        departureGate: input.departureGate ?? null,
+        departureRunway: input.departureRunway ?? null,
+        arrivalTerminal: input.arrivalTerminal ?? null,
+        arrivalGate: input.arrivalGate ?? null,
+        arrivalRunway: input.arrivalRunway ?? null,
       })
       .returning('id')
       .executeTakeFirstOrThrow();

@@ -1,0 +1,190 @@
+<script lang="ts">
+  import { sortByDepartureDesc } from '../list-flights/flight-list-groups';
+  import BreakdownRow from './BreakdownRow.svelte';
+  import DrillDownFlights from './DrillDownFlights.svelte';
+  import DrillDownSheet from './DrillDownSheet.svelte';
+
+  import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { codeForAirport } from '#lib/stats/aggregations.ts';
+  import {
+    airportUsage,
+    airportVisits,
+    flightsOf,
+    type AirportUsageField,
+    type AirportVisit,
+  } from '#lib/stats/airport-usage.ts';
+  import { pluralize, type FlightData } from '#lib/utils/index.ts';
+  import { countryFromAlpha2 } from '#lib/utils/data/countries.ts';
+
+  const VISIBLE_ROWS = 5;
+  const FIELDS: { field: AirportUsageField; title: string; noun: string }[] = [
+    { field: 'runway', title: 'Runways', noun: 'runway' },
+    { field: 'terminal', title: 'Terminals', noun: 'terminal' },
+    { field: 'gate', title: 'Gates', noun: 'gate' },
+  ];
+
+  let {
+    code,
+    flights,
+    fromAirportList,
+    onBack,
+    onOpenFlight,
+  }: {
+    code: string;
+    flights: FlightData[];
+    /** Opened from the list of all airports, which stays open underneath. */
+    fromAirportList: boolean;
+    onBack: () => void;
+    onOpenFlight?: (flightId: number) => void;
+  } = $props();
+
+  type Direction = 'all' | AirportVisit['direction'];
+
+  const allVisits = $derived(airportVisits(sortByDepartureDesc(flights), code));
+  const departures = $derived(
+    allVisits.filter((visit) => visit.direction === 'departure'),
+  );
+  const arrivals = $derived(
+    allVisits.filter((visit) => visit.direction === 'arrival'),
+  );
+  const airport = $derived.by(() => {
+    const flight = allVisits[0]?.flight;
+    return codeForAirport(flight?.from) === code ? flight?.from : flight?.to;
+  });
+  const subtitle = $derived(
+    [
+      code,
+      airport?.municipality,
+      airport && countryFromAlpha2(airport.country)?.name,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
+
+  let direction = $state<Direction>('all');
+  const visits = $derived(
+    { all: allVisits, departure: departures, arrival: arrivals }[direction],
+  );
+  const sections = $derived(
+    FIELDS.map((section) => ({
+      ...section,
+      ...airportUsage(visits, section.field),
+    })),
+  );
+
+  let expandedRow = $state<string | null>(null);
+  let fullyExpanded: string[] = $state([]);
+  let longLists: AirportUsageField[] = $state([]);
+</script>
+
+{#snippet flightList(id: string, rowVisits: AirportVisit[])}
+  <DrillDownFlights
+    flights={flightsOf(rowVisits)}
+    showAll={fullyExpanded.includes(id)}
+    onShowAll={() => (fullyExpanded = [...fullyExpanded, id])}
+    {onOpenFlight}
+  />
+{/snippet}
+
+{#snippet flag()}
+  {#if airport}
+    <img
+      src="https://flagcdn.com/{airport.country.toLowerCase()}.svg"
+      alt=""
+      title={airport.country.toUpperCase()}
+      class="h-4 w-6 shrink-0 rounded-[2px] object-cover shadow-xs"
+      decoding="async"
+    />
+  {/if}
+{/snippet}
+
+<DrillDownSheet
+  title={airport?.name ?? code}
+  {subtitle}
+  leading={flag}
+  backLabel={fromAirportList ? 'Airports' : 'Statistics'}
+  stacked={fromAirportList}
+  {onBack}
+>
+  <Tabs.Root
+    value={direction}
+    onValueChange={(value) => (direction = value as Direction)}
+  >
+    <Tabs.List class="grid h-9 w-full grid-cols-3">
+      {#each [{ value: 'all', label: 'All', count: allVisits.length }, { value: 'departure', label: 'Departures', count: departures.length }, { value: 'arrival', label: 'Arrivals', count: arrivals.length }] as tab (tab.value)}
+        <Tabs.Trigger value={tab.value} class="gap-1.5">
+          {tab.label}
+          <span class="tabular-nums opacity-60">{tab.count}</span>
+        </Tabs.Trigger>
+      {/each}
+    </Tabs.List>
+  </Tabs.Root>
+
+  {#each sections as { field, title, noun, entries, missing } (field)}
+    {@const visible = longLists.includes(field)
+      ? entries
+      : entries.slice(0, VISIBLE_ROWS)}
+    {@const hidden = entries.length - visible.length}
+    <section class="mt-5" aria-label={title}>
+      <h3 class="mb-1.5 text-[13px] font-semibold">{title}</h3>
+      {#if entries.length === 0}
+        <p class="px-2 text-[13px] text-muted-foreground">
+          No {noun}s recorded
+        </p>
+      {:else}
+        <div class="space-y-0.5">
+          {#each visible as entry (entry.key)}
+            {@const id = `${field}:${entry.key}`}
+            <BreakdownRow
+              share={entry.visits.length / entries[0]!.visits.length}
+              value={entry.visits.length}
+              expanded={expandedRow === id}
+              onclick={() => (expandedRow = expandedRow === id ? null : id)}
+            >
+              <span class="min-w-0 truncate font-semibold">{entry.label}</span>
+              {#if entry.terminal}
+                <span class="min-w-0 truncate text-muted-foreground">
+                  Terminal {entry.terminal}
+                </span>
+              {/if}
+            </BreakdownRow>
+            {#if expandedRow === id}
+              {@render flightList(id, entry.visits)}
+            {/if}
+          {/each}
+          {#if hidden > 0}
+            <button
+              type="button"
+              class="rounded px-2 py-1 text-[12.5px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              onclick={() => (longLists = [...longLists, field])}
+            >
+              Show {hidden} more {pluralize(hidden, noun)}
+            </button>
+          {/if}
+          {#if missing.length > 0}
+            {@const id = `${field}:missing`}
+            <BreakdownRow
+              value={missing.length}
+              expanded={expandedRow === id}
+              onclick={() => (expandedRow = expandedRow === id ? null : id)}
+            >
+              <span class="text-muted-foreground">Not recorded</span>
+            </BreakdownRow>
+            {#if expandedRow === id}
+              {@render flightList(id, missing)}
+            {/if}
+          {/if}
+        </div>
+      {/if}
+    </section>
+  {/each}
+
+  <section class="mt-5" aria-label="Flights">
+    <h3 class="text-[13px] font-semibold">Flights</h3>
+    {#if visits.length > 0}
+      {@render flightList(`flights:${direction}`, visits)}
+    {:else}
+      <p class="mt-1.5 px-2 text-[13px] text-muted-foreground">No flights</p>
+    {/if}
+  </section>
+</DrillDownSheet>
