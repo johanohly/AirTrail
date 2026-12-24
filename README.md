@@ -104,7 +104,7 @@ AirTrail is free and open source, and every feature stays that way. If it's usef
 
 ### Airline Icons
 
-The airline icon list ([`static/airlines`](static/airlines)) is based on [Soaring Symbols](https://github.com/anhthang/soaring-symbols) by Anh Thang.
+The airline icon list ([`data/icons/airlines`](data/icons/airlines)) is based on [Soaring Symbols](https://github.com/anhthang/soaring-symbols) by Anh Thang.
 
 Airline logos/icons are provided for identification and reference purposes only. AirTrail does not claim ownership of any trademarks or copyrighted materials in those logos. All logos remain the intellectual property of their respective airlines.
 
