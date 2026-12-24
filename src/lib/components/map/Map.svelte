@@ -126,7 +126,7 @@
   // map on its way to them, so map hover pauses while either is open.
   let appearancePopoverOpen = $state(false);
   let filterPopoverOpen = $state(false);
-  let canRenderMap = $state(!browser);
+  let canRenderMap = $state<boolean | undefined>(browser ? undefined : true);
   let filterDrawerOpen = $state(false);
   let showPreviousView = $state(false);
   const currentTheme = $derived(mode.current ?? 'light');
@@ -719,7 +719,7 @@
       bind:tempFilters
     />
   {/if}
-{:else}
+{:else if canRenderMap === false}
   <MapFallback {flights} {filteredFlights} />
 {/if}
 

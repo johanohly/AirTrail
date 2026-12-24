@@ -4,11 +4,12 @@ import type { CustomImageSpec } from 'svelte-maplibre';
 export const supportsMapWebGL = () => {
   const canvas = document.createElement('canvas');
 
-  return !!(
+  const gl =
     canvas.getContext('webgl2') ||
     canvas.getContext('webgl') ||
-    canvas.getContext('experimental-webgl')
-  );
+    (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return !!gl;
 };
 
 export const applyStyleLayerVisibility = (
