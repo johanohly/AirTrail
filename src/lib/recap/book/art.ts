@@ -4,8 +4,9 @@ import type { Year } from './data';
 export const PLANE =
   'M0 -15 Q2 -15 2 -10 L2 -4 L14 4 L14 7 L2 3 L2 10 L6 14 L6 15 L0 13 L-6 15 L-6 14 L-2 10 L-2 3 L-14 7 L-14 4 L-2 -4 L-2 -10 Q-2 -15 0 -15';
 
-// The pages are drawn to an image, which web fonts don't reach. These are on
-// every system, and the ones the passport already used.
+// The pages are drawn to an image, which the page's web fonts don't reach.
+// `serif.ts` stands in for Georgia where it is missing. The other two have
+// relatives with the same widths on every system.
 export const SERIF = 'Georgia, serif';
 export const MONO = 'Menlo, Consolas, monospace';
 export const SANS = 'Arial, Helvetica, sans-serif';

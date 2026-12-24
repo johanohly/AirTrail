@@ -11,6 +11,7 @@
   import Book from './Book.svelte';
   import Closed from './Closed.svelte';
   import { hasSky, planBook, type Section, SECTIONS, turnedAt } from './plan';
+  import { loadSerif } from './serif';
 
   import { goto } from '$app/navigation';
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -217,6 +218,7 @@
     const measure = () =>
       (screen = { w: window.innerWidth, h: window.innerHeight });
     measure();
+    void loadSerif();
     const showAddress = () => {
       const to = asked();
       if (to) {
