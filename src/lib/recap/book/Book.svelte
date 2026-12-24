@@ -18,6 +18,7 @@
     SECTIONS,
   } from './plan';
   import { printBound } from './print';
+  import { Prints } from './prints.svelte';
   import ShareSheet from './ShareSheet.svelte';
   import { stampBox, stampSlots } from './slots';
   import StampFlights from './StampFlights.svelte';
@@ -87,7 +88,10 @@
 
   const keyOf = (leaf: number, side: Side) =>
     single && side === 'back' && leaf > 1 ? '1:back' : `${leaf}:${side}`;
+  /** Plain paper, for a page that is turned faster than it can be drawn. */
+  const SPARE = 'spare';
   const pageOf = (key: string): Page => {
+    if (key === SPARE) return { kind: 'blank', no: null, section: null };
     const [leaf, side] = key.split(':') as [string, Side];
     return faceOf(book, Number(leaf), side);
   };
@@ -95,9 +99,6 @@
   let stage = $state<HTMLElement>();
   let sky = $state<HTMLCanvasElement>();
   let air: Air | null = null;
-  const prints = new Map<string, HTMLCanvasElement>();
-  const asked = new Map<string, Promise<void>>();
-  let printed = $state(0);
   // What lies still under anything in the air.
   let under = $state.raw(turner.under);
   let at = $state(turner.turned);
@@ -138,51 +139,36 @@
 
   const ratio = () => Math.min(2, Math.max(1, window.devicePixelRatio || 1));
 
-  let failed = $state(false);
-  const print = (key: string) => {
-    const known = asked.get(key);
-    if (known) return known;
-    const page = pageOf(key);
-    const cloth = page.kind === 'cover' || page.kind === 'endpaper';
-    const scale = ratio();
-    const w = width;
-    const job: Promise<void> = printBound({
-      page,
-      data,
-      width: Math.round((width + (cloth ? OVER : 0)) * scale),
-      height: Math.round((H + (cloth ? OVER * 2 : 0)) * scale),
-      left: key.endsWith('back'),
-    })
-      .then((canvas) => {
-        if (w !== width || !stage || asked.get(key) !== job) return;
-        canvas.style.cssText = 'display:block;width:100%;height:100%';
-        prints.set(key, canvas);
-        air?.load(canvas);
-        printed += 1;
-        if (turner.flights.length) run();
-      })
-      .catch(() => {
-        if (stage) failed = true;
+  const prints = new Prints(
+    async (key) => {
+      const page = pageOf(key);
+      const cloth = page.kind === 'cover' || page.kind === 'endpaper';
+      const scale = ratio();
+      const canvas = await printBound({
+        page,
+        data,
+        width: Math.round((width + (cloth ? OVER : 0)) * scale),
+        height: Math.round((H + (cloth ? OVER * 2 : 0)) * scale),
+        left: key.endsWith('back'),
       });
-    asked.set(key, job);
-    return job;
-  };
-
-  /** Plain paper, for a page that is turned faster than it can be drawn. */
-  let spare: HTMLCanvasElement | null = null;
-
-  const idle = () =>
-    new Promise<void>((done) =>
-      'requestIdleCallback' in window
-        ? requestIdleCallback(() => done(), { timeout: 120 })
-        : setTimeout(done, 16),
-    );
+      canvas.style.cssText = 'display:block;width:100%;height:100%';
+      return canvas;
+    },
+    (canvas) => {
+      air?.load(canvas);
+      if (turner.flights.length) run();
+    },
+  );
+  const print = (key: string) => prints.print(key);
 
   /** Draws the pages around the open one, nearest first, and drops the rest. */
-  let round = 0;
   const prepare = async () => {
-    if (!at && !single) return;
-    const mine = (round += 1);
+    const busy = () => turner.flights.length > 0;
+    // The closed cover needs only its two faces. Maps wait until it opens.
+    if (!at && !single) {
+      for (const side of ['front', 'back'] as const) void print(keyOf(0, side));
+      return;
+    }
     const near = (n: number) => {
       const keys = [keyOf(Math.min(at + n, total), 'front')];
       if (at + n > 0 && at + n <= total) keys.push(keyOf(at + n - 1, 'back'));
@@ -199,33 +185,13 @@
     // A jump always turns the sheets with a tab, so those are ready too.
     for (const { leaf } of tabs)
       if (leaf < total) starts.push(keyOf(leaf, 'front'), keyOf(leaf, 'back'));
-    const all = [...new Set([...wanted, ...starts])];
-    for (const key of all) {
-      if (asked.has(key)) continue;
-      if (turner.flights.length) return;
-      await idle();
-      if (mine !== round || !stage || turner.flights.length) return;
-      await print(key);
-    }
-    spare ??= await printBound({
-      page: { kind: 'blank', no: null, section: null },
-      data,
-      width: Math.round(width),
-      height: H,
-    });
-    if (prints.size <= 18) return;
-    for (const key of prints.keys())
-      if (!all.includes(key)) {
-        prints.delete(key);
-        asked.delete(key);
-      }
-    air?.keep(
-      new Set([
-        ...prints.values(),
-        ...(spare ? [spare] : []),
-        ...tabPrints.flatMap((t) => [t.front, t.back]),
-      ]),
-    );
+    if (await prints.prepare([...new Set([...wanted, ...starts, SPARE])], busy))
+      air?.keep(
+        new Set([
+          ...prints.all(),
+          ...tabPrints.flatMap((t) => [t.front, t.back]),
+        ]),
+      );
   };
 
   // Room around the book for sheets that rise towards the eye.
@@ -251,8 +217,7 @@
     unavailable = true;
     air = null;
     turner.jump(at);
-    held = null;
-    dragging = false;
+    letGo();
     settle();
   };
   const animate = () => {
@@ -294,8 +259,8 @@
       air?.draw({
         sheets: turner.flights.map((flight) => ({
           flight,
-          front: prints.get(keyOf(flight.leaf, 'front')) ?? spare,
-          back: prints.get(keyOf(flight.leaf, 'back')) ?? spare,
+          front: prints.get(keyOf(flight.leaf, 'front')) ?? prints.get(SPARE),
+          back: prints.get(keyOf(flight.leaf, 'back')) ?? prints.get(SPARE),
           tabs: tabPrints.filter((t) => t.leaf === flight.leaf),
         })),
         origin,
@@ -381,8 +346,9 @@
     turner.go(
       goal,
       (leaf) =>
-        prints.has(keyOf(leaf, 'front')) && prints.has(keyOf(leaf, 'back')),
+        !!prints.get(keyOf(leaf, 'front')) && !!prints.get(keyOf(leaf, 'back')),
     );
+    if (held && held.mode !== 'held') letGo();
     settle();
     run();
   };
@@ -404,8 +370,6 @@
       for (const face of [t.front, t.back]) {
         face.style.cssText = 'display:block;width:100%;height:100%';
       }
-    // The closed cover needs only its two faces. Wait for opening before fetching maps.
-    if (!single) void print(keyOf(0, 'back'));
     void prepare();
     const resize = () => {
       measure();
@@ -416,9 +380,7 @@
       dispose();
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(frame);
-      round = -1;
       action++;
-      asked.clear();
       prints.clear();
     };
   });
@@ -432,9 +394,9 @@
     drawnAt = width;
     untrack(() => {
       prints.clear();
-      asked.clear();
       air?.keep(new Set());
       turner.jump(turner.turned);
+      letGo();
       settle();
       measure();
       void prepare();
@@ -446,6 +408,12 @@
   let trail: { x: number; t: number }[] = [];
   let dragging = $state(false);
   let slid = false;
+  /** The sheet went on without the finger: it was dropped, or a jump took it. */
+  const letGo = () => {
+    held = null;
+    press = null;
+    dragging = false;
+  };
 
   const place = (e: MouseEvent) => {
     const box = stage!.getBoundingClientRect();
@@ -470,6 +438,8 @@
     trail = [{ x: e.clientX, t: e.timeStamp }];
   };
   const move = (e: PointerEvent) => {
+    // The button came up outside the book, where nothing was heard of it.
+    if (press && !held && e.pointerType === 'mouse' && !e.buttons) press = null;
     if (!press || e.pointerId !== press.id) {
       if (e.pointerType === 'mouse' && !e.buttons) hover(e);
       return;
@@ -528,8 +498,7 @@
         ? ((e.clientX - first.x) / (e.timeStamp - first.t)) * 1000
         : 0;
     turner.release(held, speed);
-    held = null;
-    dragging = false;
+    letGo();
     settle();
     run();
   };
@@ -608,6 +577,17 @@
         })
       : [],
   );
+  // A turn can take away the control that has the focus, and the keys with it.
+  let root = $state<HTMLElement>();
+  $effect.pre(() => {
+    void [at, zones];
+    if (!root?.contains(document.activeElement)) return;
+    void tick().then(() => {
+      const now = document.activeElement;
+      if ((at || single) && (!root?.contains(now) || now?.matches(':disabled')))
+        focus();
+    });
+  });
   const numbers = $derived(shown.flatMap((p) => (p.no ? [p.no] : [])));
   const where = $derived(
     !numbers.length
@@ -626,7 +606,7 @@
   );
 
   const hang = (key: () => string | null) => (node: HTMLElement) => {
-    void printed;
+    void prints.version;
     const name = key();
     const canvas = name && prints.get(name);
     if (canvas) node.replaceChildren(canvas);
@@ -643,6 +623,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Arrow keys work from every control in the book.) -->
 <div
+  bind:this={root}
   class="book"
   class:single
   class:opened
@@ -847,7 +828,7 @@
   onpointerdown={() => (keyboard = false)}
 />
 
-{#if failed}<p role="alert">Could not draw a passport page.</p>{/if}
+{#if prints.failed}<p role="alert">Could not draw a passport page.</p>{/if}
 <StampFlights bind:stop={flights} {data} {prefs} {log} />
 <ShareSheet bind:open={sharing} pages={sharable} {data} />
 
