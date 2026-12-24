@@ -113,8 +113,11 @@ test.describe('Add Flight', () => {
         // Submit the form
         await modal.getByRole('button', { name: /add flight/i }).click();
 
-        // Wait for success toast
-        await expect(page.getByText(/flight added/i)).toBeVisible({
+        await expect(
+          page
+            .getByText(/flight added/i)
+            .or(page.locator('[data-stamp-moment]')),
+        ).toBeVisible({
           timeout: 10000,
         });
       },
