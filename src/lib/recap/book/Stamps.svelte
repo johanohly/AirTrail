@@ -12,6 +12,7 @@
     no,
     left,
     share = false,
+    without = [],
   }: {
     data: BookData;
     stops: Stop[];
@@ -19,6 +20,7 @@
     no: number | null;
     left: boolean;
     share?: boolean;
+    without?: number[];
   } = $props();
 </script>
 
@@ -26,7 +28,9 @@
   {#snippet children(b)}
     {@const slots = stampSlots(stops.length, b)}
     {#each stops as stop, i (stop.id)}
-      <StampMark {stop} {i} year={data.year.label} at={slots[i]!} />
+      {#if !without.includes(stop.id)}
+        <StampMark {stop} {i} year={data.year.label} at={slots[i]!} />
+      {/if}
     {/each}
   {/snippet}
 </Paper>

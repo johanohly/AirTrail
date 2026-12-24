@@ -18,10 +18,26 @@
     SettingsModal,
   } from '#lib/components/modals/index.ts';
   import { Provider as TooltipProvider } from '#lib/components/ui/tooltip/index.ts';
-  import { appConfig, openModalsState } from '#lib/state.svelte.ts';
+  import { endMoment, stampState } from '#lib/recap/stamp-moment.svelte.ts';
+  import {
+    appConfig,
+    flightScopeState,
+    openModalsState,
+  } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
 
   const { data, children } = $props();
+
+  $effect(() => {
+    if (
+      !data.user ||
+      page.data.chrome === false ||
+      page.route.id === '/share/[slug]' ||
+      flightScopeState.current.scope !== 'mine' ||
+      openModalsState.addFlight
+    )
+      endMoment();
+  });
 
   $effect(() => {
     if (data.appConfig) {
@@ -60,6 +76,16 @@
       <SettingsModal bind:open={openModalsState.settings} />
       <AddFlightModal bind:open={openModalsState.addFlight} />
       <TimeDisplayHost />
+      {#if data.user && page.data.chrome !== false && page.route.id !== '/share/[slug]'}
+        <p class="sr-only" role="status">
+          {stampState.moment
+            ? `${stampState.moment.title}. ${stampState.moment.note}.`
+            : ''}
+        </p>
+        {#if stampState.view}
+          <stampState.view />
+        {/if}
+      {/if}
 
       <main class="h-full" data-drawer-wrapper>
         {@render children()}

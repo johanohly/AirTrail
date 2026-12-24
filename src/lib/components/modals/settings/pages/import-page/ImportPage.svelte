@@ -30,6 +30,7 @@
     type IndexedFlight,
   } from '#lib/import/model.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
+  import { notifySaved } from '#lib/recap/stamp-moment.svelte.ts';
   import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -248,7 +249,7 @@
     importedCount = mapping ? importedCount + inserted : inserted;
     updatedCount = mapping ? updatedCount + updated : updated;
     if (inserted > 0) {
-      toast.success(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
+      void notifySaved(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
     }
     if (updated > 0) {
       toast.success(`Updated ${updated} ${pluralize(updated, 'flight')}`);

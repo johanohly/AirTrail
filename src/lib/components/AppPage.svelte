@@ -41,6 +41,7 @@
     scopeSeatUserId,
     setFlightScope,
   } from '#lib/state.svelte.ts';
+  import HomeRecap from '#lib/recap/HomeRecap.svelte';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
@@ -360,6 +361,11 @@
     {timeView}
     onNavigate={navigateFlights}
   />
+  {#if user && flightScopeState.current.scope === 'mine' && $rawFlights.isSuccess}
+    {#key user.id}
+      <HomeRecap {flights} userId={user.id} now={timeViewNow} />
+    {/key}
+  {/if}
   <MapDetailsPane
     {flights}
     bind:filters

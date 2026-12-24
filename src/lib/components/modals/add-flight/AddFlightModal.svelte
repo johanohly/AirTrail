@@ -18,6 +18,7 @@
     ModalBreadcrumbHeader,
     ModalFooter,
   } from '#lib/components/ui/modal/index.ts';
+  import { notifySaved } from '#lib/recap/stamp-moment.svelte.ts';
   import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -69,12 +70,12 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            void invalidateFlightData();
+            void notifySaved(form.message.text, invalidateFlightData());
             open = false;
             customFieldValues = {};
             customFieldsDirty = false;
             flightAddedState.added = true;
-            return void toast.success(form.message.text);
+            return;
           }
           toast.error(form.message.text);
         }
