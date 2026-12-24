@@ -31,6 +31,7 @@
   } from '#lib/import/model.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
   import {
+    loadArtwork,
     notifySaved,
     openStamp,
     stampLink,
@@ -223,6 +224,7 @@
       },
     );
 
+    loadArtwork();
     // Send flights in batches to avoid exceeding the server body size limit
     const BATCH_SIZE = 50;
     let inserted = 0;

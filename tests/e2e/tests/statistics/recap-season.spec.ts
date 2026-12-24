@@ -317,10 +317,10 @@ test.describe('unavailable or slow requests', () => {
       await openAddFlightModal(page);
       await expect(page.getByText(/flight added/i)).toBeVisible();
       await expect(moment(page)).toHaveCount(0);
-      await expect(page.getByText(/flight added/i)).toHaveCount(0);
     } finally {
       gate.resolve();
     }
+    await expect(page.getByText(/flight added/i)).toHaveCount(0);
     const modal = page.getByRole('dialog').filter({ hasText: /new flight/i });
     await pickAirport(page, modal, 'From', to);
     await pickAirport(page, modal, 'To', other);

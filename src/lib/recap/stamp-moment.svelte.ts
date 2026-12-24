@@ -81,16 +81,19 @@ const artwork = () =>
   Promise.all([import('./stamps'), import('./StampMoment.svelte')]);
 
 let prepared: Awaited<ReturnType<typeof artwork>> | undefined;
+export const loadArtwork = () => {
+  if (prepared) return;
+  void artwork()
+    .then((art) => {
+      prepared = art;
+    })
+    .catch(() => undefined);
+};
 export const prepareStamps = (...airports: (number | undefined)[]) => {
   const userId = page.data.user?.id;
-  if (prepared || !userId || !canShowStamps(userId)) return;
+  if (!userId || !canShowStamps(userId)) return;
   const known = trpc.recap.state.utils.getData({ userId })?.airportIds;
-  if (known && airports.some((id) => id && !known.includes(id)))
-    void artwork()
-      .then((art) => {
-        prepared = art;
-      })
-      .catch(() => undefined);
+  if (known && airports.some((id) => id && !known.includes(id))) loadArtwork();
 };
 
 // Keep writes in order, even when a flight is deleted and added back quickly.
@@ -190,7 +193,8 @@ const showSaved = async (message: string, flightId?: number) => {
           new Promise<undefined>((done) => setTimeout(done, ART_TIMEOUT)),
         ])
       : undefined);
-  if (!canShowStamps(userId)) return false;
+  // The summary of an import can still come once Settings is closed.
+  if (!canShowStamps(userId) || (bulk && !art)) return false;
   const result = record(userId, { initial: false, added, removed: [] });
   if (!art) return false;
 
