@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowRight } from '@o7/icon/lucide';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
 
   import type { Year } from '#lib/recap/data.ts';
@@ -12,7 +12,7 @@
   import Closed from './Closed.svelte';
   import { hasSky, planBook, type Section, SECTIONS, turnedAt } from './plan';
 
-  import { pushState, replaceState } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import { Button } from '#lib/components/ui/button/index.ts';
 
   const {
@@ -131,18 +131,24 @@
       prefersReducedMotion.current ? 0 : wide.current ? 350 : 260,
     );
   };
+  /** On its way back in the history, which takes a moment. */
+  let leaving = false;
   const shut = async () => {
     clearTimeout(opening);
     clearTimeout(settling);
     full = false;
     pushed = false;
+    leaving = false;
     await tick();
     opener?.focus({ preventScroll: true });
   };
   const closeFull = () => {
-    if (pushed) history.back();
-    else {
-      replaceState(address(null), {});
+    if (leaving) return;
+    if (pushed) {
+      leaving = true;
+      history.back();
+    } else {
+      void goto(address(null), { shallow: true, replace: true });
       void shut();
     }
   };
@@ -152,19 +158,25 @@
       void book?.go(1);
       book?.focus();
     } else {
-      pushState(address('photo'), {});
+      void goto(address('photo'), { shallow: true });
       pushed = true;
       void reveal('photo');
     }
   };
-  const close = async () => {
-    await book?.go(0);
-    // The button can't take the focus until it is showing again.
-    await tick();
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => opener?.focus({ preventScroll: true })),
-    );
-  };
+  const close = () => book?.go(0);
+  // However the book was closed, the focus goes back to what opens it.
+  let wasOpen = false;
+  $effect(() => {
+    if (!wide.current) return;
+    const closed = wasOpen && !turned;
+    wasOpen = turned > 0;
+    if (!closed) return;
+    void tick().then(() => {
+      const now = document.activeElement;
+      if (now === document.body || section?.contains(now))
+        opener?.focus({ preventScroll: true });
+    });
+  });
 
   let settling: ReturnType<typeof setTimeout> | undefined;
   let initial = true;
@@ -180,9 +192,26 @@
         closeFull();
         return;
       }
-      if (asked() !== to || askedStamp()) replaceState(address(to), {});
+      if (asked() !== to || askedStamp())
+        void goto(address(to), { shallow: true, replace: true });
     }, 250);
   };
+
+  // Other flights or another unit make another book, open where this one was.
+  const edition = $derived(JSON.stringify([year, prefs.distanceUnit]));
+  let bound = untrack(() => edition);
+  $effect(() => {
+    if (edition === bound) return;
+    bound = edition;
+    clearTimeout(settling);
+    initial = true;
+    const to = asked();
+    if (!to) return;
+    void tick().then(() => {
+      openTo(to, null);
+      book?.focus();
+    });
+  });
 
   onMount(() => {
     const measure = () =>
@@ -252,18 +281,20 @@
           Open passport <ArrowRight size={16} />
         </Button>
       </div>
-      <Book
-        bind:this={book}
-        bind:turned
-        bind:lifted
-        {data}
-        {log}
-        {prefs}
-        single={false}
-        width={page}
-        onsection={mark}
-        onclose={close}
-      />
+      {#key edition}
+        <Book
+          bind:this={book}
+          bind:turned
+          bind:lifted
+          {data}
+          {log}
+          {prefs}
+          single={false}
+          width={page}
+          onsection={mark}
+          onclose={close}
+        />
+      {/key}
     </div>
   {:else if !wide.current}
     <Button
@@ -310,17 +341,19 @@
     }}
   >
     <div class="held" style:margin-left="{fold}px">
-      <Book
-        bind:this={book}
-        {data}
-        {log}
-        {prefs}
-        single
-        width={page}
-        {fold}
-        onsection={mark}
-        onclose={closeFull}
-      />
+      {#key edition}
+        <Book
+          bind:this={book}
+          {data}
+          {log}
+          {prefs}
+          single
+          width={page}
+          {fold}
+          onsection={mark}
+          onclose={closeFull}
+        />
+      {/key}
     </div>
   </div>
 {/if}
@@ -363,13 +396,10 @@
     display: grid;
     justify-items: start;
     gap: 10px;
-    transition:
-      opacity 0.2s ease-out,
-      visibility 0.2s;
+    transition: opacity 0.2s ease-out;
   }
   .invite.gone {
     opacity: 0;
-    visibility: hidden;
   }
   .invite :global(button) {
     margin-top: 8px;
