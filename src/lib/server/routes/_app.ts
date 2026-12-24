@@ -11,6 +11,7 @@ import { customFieldRouter } from '#lib/server/routes/custom-field.ts';
 import { flightRouter } from '#lib/server/routes/flight.ts';
 import { flightTrackRouter } from '#lib/server/routes/flight-track.ts';
 import { oauthRouter } from '#lib/server/routes/oauth.ts';
+import { recapRouter } from '#lib/server/routes/recap.ts';
 import { shareRouter } from '#lib/server/routes/share.ts';
 import { sqlRouter } from '#lib/server/routes/sql.ts';
 import { visitedCountriesRouter } from '#lib/server/routes/visited-countries.ts';
@@ -29,6 +30,7 @@ export const appRouter = router({
   autocomplete: autocompleteRouter,
   calendar: calendarRouter,
   share: shareRouter,
+  recap: recapRouter,
   visitedCountries: visitedCountriesRouter,
   sql: sqlRouter,
   weather: weatherRouter,

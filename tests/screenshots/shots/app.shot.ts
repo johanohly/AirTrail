@@ -84,6 +84,27 @@ test('statistics', async ({ page, openAs, waitForMap, capture }) => {
   await capture('statistics');
 });
 
+test('recap', async ({ page, openAs, waitForMap, capture }) => {
+  await openAs('maya', '/recap?year=2025');
+  // Drawn on a second map, which is gone once the picture is there.
+  await expect(page.locator('.picture-card img')).toBeVisible({
+    timeout: 30_000,
+  });
+  await waitForMap();
+  // Without the passport that starts below the map.
+  const map = page.getByRole('region', { name: '2025 on the map' });
+  await capture('recap', { element: map });
+});
+
+test('passport', async ({ page, openAs, capture }) => {
+  // The page turn runs on the clock, which stands still here.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openAs('maya', '/recap?year=2025&book=stamps');
+  const book = page.locator('[data-book]');
+  await expect(book.getByRole('img', { name: /^Stamps/ })).toHaveCount(2);
+  await capture('passport', { element: book, padding: 40 });
+});
+
 test('visited-countries', async ({ openAs, capture, waitForMap }) => {
   await openAs('maya', '/visited-countries');
   await waitForMap();

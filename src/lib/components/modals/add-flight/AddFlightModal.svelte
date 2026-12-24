@@ -18,6 +18,10 @@
     ModalBreadcrumbHeader,
     ModalFooter,
   } from '#lib/components/ui/modal/index.ts';
+  import {
+    notifySaved,
+    preloadForAirports,
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -69,12 +73,13 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
-            void invalidateFlightData();
             open = false;
+            void notifySaved(form.message.text, form.message.id);
+            void invalidateFlightData();
             customFieldValues = {};
             customFieldsDirty = false;
             flightAddedState.added = true;
-            return void toast.success(form.message.text);
+            return;
           }
           toast.error(form.message.text);
         }
@@ -82,6 +87,10 @@
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;
+
+  $effect(() => {
+    if (open) preloadForAirports($formData.from?.id, $formData.to?.id);
+  });
 
   $effect(() => {
     const userId = page.data.user?.id;

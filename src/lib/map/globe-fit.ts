@@ -171,6 +171,14 @@ const toCamera = (center: Vec3, radius: number) => {
   return { center: [lng, lat] as [number, number], zoom };
 };
 
+/** Radians from the view center to where the globe curves out of sight. */
+export const globeHorizon = (zoom: number, lat: number, height: number) => {
+  const scaleLatitude = Math.min(Math.abs(lat), MAX_SCALE_LATITUDE) * DEGREES;
+  const radius = (512 * 2 ** zoom) / (2 * Math.PI * Math.cos(scaleLatitude));
+  const focal = (0.5 * height) / FOV_TAN_HALF;
+  return Math.acos(radius / (radius + focal));
+};
+
 const viewportGeometry = ({ width, height, padding }: GlobeFitViewport) => {
   // Degenerate viewports (padding exceeding the screen) still deserve a
   // sensible view rather than a dead control.

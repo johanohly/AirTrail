@@ -11,6 +11,7 @@
   import BreakdownRow from './BreakdownRow.svelte';
   import DelayedFlightsSheet from './DelayedFlightsSheet.svelte';
   import { parseDrillDown, type DrillDown } from './drill-down';
+  import PassportLink from './PassportLink.svelte';
   import PunctualityDrillDown from './PunctualityDrillDown.svelte';
   import PunctualitySection from './PunctualitySection.svelte';
   import RankedList from './RankedList.svelte';
@@ -19,6 +20,7 @@
 
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { completedLog, yearsIn } from '#lib/recap/recap-year.ts';
   import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
   import {
     createDefaultFilters,
@@ -113,6 +115,15 @@
   const selectedYears = $derived(
     canPickYear ? selectedFilterYears(filters).map(Number) : [],
   );
+  const recapYear = $derived.by(() => {
+    if (!open || !showFilters || showScopeBanner || !page.data.user)
+      return null;
+    const years = yearsIn(completedLog(flights, page.data.user.id, new Date()));
+    return selectedYears.length === 1
+      ? (years.find((year) => year === selectedYears[0]) ?? null)
+      : (years[0] ?? null);
+  });
+
   const flightsPerYearSource = $derived.by(() => {
     if (!canPickYear) return filteredFlights;
     const matchesYearFilters = flightMatcher(perYearFilters(filters), {
@@ -535,22 +546,31 @@
     inert={drillDownOpen}
     data-testid="statistics-scroll"
   >
-    <h2 class="pr-8 text-3xl font-bold tracking-tight">Statistics</h2>
-    <div class="mt-3 space-y-3">
-      {#if showScopeBanner}
-        <AdminScopeBanner />
-      {/if}
-      {#if showTimeView}
-        <TimeViewTabs class="sm:hidden" />
-      {/if}
-      {#if showFilters}
-        <div class="flex items-start gap-3">
-          {#if showTimeView}
-            <TimeViewTabs class="hidden flex-none sm:flex" />
-          {/if}
-          <div class="flex-1">
-            <ResponsiveFilters {flights} bind:filters />
+    <div
+      class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3"
+    >
+      <h2 class="h-9 text-3xl font-bold tracking-tight">Statistics</h2>
+      <div class="col-span-2 row-start-2 min-w-0 space-y-3">
+        {#if showScopeBanner}
+          <AdminScopeBanner />
+        {/if}
+        {#if showTimeView}
+          <TimeViewTabs class="sm:hidden" />
+        {/if}
+        {#if showFilters}
+          <div class="flex items-start gap-3">
+            {#if showTimeView}
+              <TimeViewTabs class="hidden flex-none sm:flex" />
+            {/if}
+            <div class="flex-1">
+              <ResponsiveFilters {flights} bind:filters />
+            </div>
           </div>
+        {/if}
+      </div>
+      {#if recapYear}
+        <div class="col-start-2 row-start-1 flex h-9 items-center">
+          <PassportLink year={recapYear} />
         </div>
       {/if}
     </div>

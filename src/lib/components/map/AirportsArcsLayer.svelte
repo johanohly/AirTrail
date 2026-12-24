@@ -1,3 +1,14 @@
+<script lang="ts" module>
+  import type { FlightArc } from '#lib/map/flight-layer-data.ts';
+  import { prepareVisitedAirports } from '#lib/utils/index.ts';
+
+  export type MapHover = {
+    data: ReturnType<typeof prepareVisitedAirports>[number] | FlightArc;
+    x: number;
+    y: number;
+  };
+</script>
+
 <script lang="ts">
   import type { Color, Layer, PickingInfo, Position } from '@deck.gl/core';
   import { ArcLayer, ScatterplotLayer } from '@deck.gl/layers';
@@ -27,7 +38,6 @@
     getRouteKey,
     routeMatchesArc,
     selectDrawnRoutes,
-    type FlightArc,
     type FlightTrackPath,
   } from '#lib/map/flight-layer-data.ts';
   import {
@@ -64,7 +74,7 @@
     openRouteDetails,
   } from '#lib/state.svelte.ts';
   import type { FlightTrackRow } from '#lib/track/schema.ts';
-  import { type FlightData, prepareVisitedAirports } from '#lib/utils/index.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
   import { isMediumScreen } from '#lib/utils/size.ts';
 
   const AIRPORT_COLOR = (alpha: number): Color => [16, 185, 129, alpha]; // Tailwind emerald-500
@@ -125,6 +135,7 @@
     onNavigate,
     hoverEnabled = true,
     fadeFutureRoutes = true,
+    onHover,
   }: {
     flights: FlightData[];
     flightArcs: FlightArc[];
@@ -134,6 +145,8 @@
     hoverEnabled?: boolean;
     /** Off when every route shown is a future one, so none of them is faint. */
     fadeFutureRoutes?: boolean;
+    /** Draws the popup outside a map whose panes would otherwise cover it. */
+    onHover?: (hover: MapHover | null) => void;
   } = $props();
 
   const visitedAirports = $derived.by(() => {
@@ -208,6 +221,17 @@
     hoveredAirport = undefined;
     mapDetailsState.hoveredFlightTrackId = null;
     layerEvent.value = undefined;
+    onHover?.(null);
+  };
+
+  const updatePopup = (
+    info: PickingInfo<VisitedAirport | FlightArc>,
+    event?: DeckPointerEvent,
+  ) => {
+    const point = getDeckPointerPixel(info, event);
+    if (onHover)
+      onHover(info.object && point ? { data: info.object, ...point } : null);
+    else popupPosition.update(point);
   };
 
   const handleAirportHover = (
@@ -217,7 +241,7 @@
     if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = null;
       hoveredAirport = e.object ?? undefined;
-      popupPosition.update(getDeckPointerPixel(e, event));
+      updatePopup(e, event);
       const type = e.index !== -1 ? 'mousemove' : 'mouseleave';
       layerEvent.value = {
         ...e,
@@ -235,7 +259,7 @@
     if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = null;
       hoveredArc = e.object ?? undefined;
-      popupPosition.update(getDeckPointerPixel(e, event));
+      updatePopup(e, event);
       const type = e.index !== -1 ? 'mousemove' : 'mouseleave';
       layerEvent.value = {
         ...e,
@@ -253,7 +277,7 @@
     if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = e.object?.flightId ?? null;
       hoveredArc = e.object ?? undefined;
-      popupPosition.update(getDeckPointerPixel(e, event));
+      updatePopup(e, event);
       const type = e.index !== -1 ? 'mousemove' : 'mouseleave';
       layerEvent.value = {
         ...e,
@@ -913,7 +937,7 @@
     typeof data === 'object' && data !== null && 'from' in data && 'to' in data;
 </script>
 
-{#if layer}
+{#if layer && !onHover}
   <Popup
     openOn="hover"
     popupClass="map-hover-popup"

@@ -30,6 +30,13 @@
     type IndexedFlight,
   } from '#lib/import/model.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
+  import {
+    preloadStampCard,
+    notifySaved,
+    openStamp,
+    stampLink,
+    newStamp,
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
@@ -217,6 +224,7 @@
       },
     );
 
+    preloadStampCard();
     // Send flights in batches to avoid exceeding the server body size limit
     const BATCH_SIZE = 50;
     let inserted = 0;
@@ -248,7 +256,7 @@
     importedCount = mapping ? importedCount + inserted : inserted;
     updatedCount = mapping ? updatedCount + updated : updated;
     if (inserted > 0) {
-      toast.success(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
+      void notifySaved(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
     }
     if (updated > 0) {
       toast.success(`Updated ${updated} ${pluralize(updated, 'flight')}`);
@@ -494,6 +502,23 @@
       onnext={handleUserMappingNext}
     />
   {:else}
+    <!-- Settings traps focus, so the stamp link must also be reachable here. -->
+    <div role="status" class="sr-only focus-within:not-sr-only">
+      {#if newStamp.notice}
+        <a
+          href={stampLink(newStamp.notice)}
+          onclick={openStamp}
+          onfocus={() => {
+            newStamp.importFocused = true;
+          }}
+          onblur={() => {
+            newStamp.importFocused = false;
+          }}
+        >
+          {newStamp.notice.title}. {newStamp.notice.note}
+        </a>
+      {/if}
+    </div>
     <StatusStep
       {importedCount}
       {updatedCount}

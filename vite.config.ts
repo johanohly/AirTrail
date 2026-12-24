@@ -7,6 +7,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 
+const recapAssets = new Set<string>();
+
 const pwaOptions = {
   // SvelteKit builds client asset URLs relatively. Keep the service worker at
   // the application root so registration also works from nested routes.
@@ -19,6 +21,12 @@ const pwaOptions = {
   // worker is registered manually in src/routes/+layout.svelte.
   injectRegister: null,
   workbox: {
+    manifestTransforms: [
+      (entries) => ({
+        manifest: entries.filter(({ url }) => !recapAssets.has(url)),
+        warnings: [],
+      }),
+    ],
     maximumFileSizeToCacheInBytes: 3000000,
     // SvelteKit doesn't serve the separate workbox-*.js runtime chunk (it
     // 404s), which silently leaves the service worker inert. Inline it instead.
@@ -227,6 +235,36 @@ export default defineConfig({
       csrf: { trustedOrigins: ['*'] },
       version: { name: process.env.npm_package_version },
     }),
+    {
+      // Workbox would otherwise fetch every recap chunk on the first visit
+      // to the home map, even for people who never open their recap.
+      name: 'recap-on-demand',
+      generateBundle(_, bundle) {
+        // The layout and the home map also use the stamp state. Keep shared
+        // dependencies offline even when Vite combines them into one chunk.
+        const shared = new Set<string>();
+        const collect = (file: string, assets: Set<string>) => {
+          const chunk = bundle[file];
+          if (chunk?.type !== 'chunk' || assets.has(file)) return;
+          assets.add(file);
+          for (const css of chunk.viteMetadata?.importedCss ?? [])
+            assets.add(css);
+          for (const dependency of chunk.imports) collect(dependency, assets);
+        };
+        for (const chunk of Object.values(bundle)) {
+          if (
+            chunk.type !== 'chunk' ||
+            (!chunk.isEntry && !chunk.isDynamicEntry)
+          )
+            continue;
+          const recap =
+            chunk.facadeModuleId?.includes('/src/lib/components/recap/') ||
+            chunk.moduleIds.some((id) => id.includes('/src/routes/recap/'));
+          collect(chunk.fileName, recap ? recapAssets : shared);
+        }
+        for (const file of shared) recapAssets.delete(file);
+      },
+    },
     VitePWA(pwaOptions),
   ],
 });
