@@ -97,7 +97,7 @@
   };
 
   let stage = $state<HTMLElement>();
-  let sky = $state<HTMLCanvasElement>();
+  let sky = $state<HTMLElement>();
   let air: Air | null = null;
   // What lies still under anything in the air.
   let under = $state.raw(turner.under);
@@ -211,7 +211,6 @@
     turner.height = H;
   };
 
-  let generation = $state(0);
   let unavailable = false;
   const lost = () => {
     unavailable = true;
@@ -223,28 +222,25 @@
   const animate = () => {
     if (still || unavailable || !sky) return false;
     if (air) return true;
-    air = Air.create(sky);
+    air = Air.take();
     if (!air) {
       unavailable = true;
       return false;
     }
-    sky.addEventListener('webglcontextlost', lost);
+    air.canvas.addEventListener('webglcontextlost', lost);
+    sky.replaceChildren(air.canvas);
     measure();
     return true;
   };
   const dispose = () => {
-    sky?.removeEventListener('webglcontextlost', lost);
-    air?.destroy();
+    air?.canvas.removeEventListener('webglcontextlost', lost);
+    air?.release();
     air = null;
   };
   const rest = () => {
     if (!air) return;
     if (at) air.clear();
-    else {
-      dispose();
-      // A deliberately lost context needs a fresh canvas on the next turn.
-      generation++;
-    }
+    else dispose();
   };
 
   let frame = 0;
@@ -765,9 +761,7 @@
         ></Button>
       {/if}
     {/if}
-    {#key generation}
-      <canvas class="air" bind:this={sky} aria-hidden="true"></canvas>
-    {/key}
+    <div class="air" bind:this={sky} aria-hidden="true"></div>
   </div>
 
   {#if opened || single}

@@ -147,7 +147,36 @@ export class Air {
   private width = 0;
   private height = 0;
 
-  static create(canvas: HTMLCanvasElement) {
+  private static spare: Air | null = null;
+
+  /*
+   * One renderer serves every opening of the book. Browsers allow a page few
+   * contexts, and WebKit counts a released one until it is collected, so a new
+   * one each time could cost the map above its own.
+   */
+  static take() {
+    const spare = Air.spare;
+    Air.spare = null;
+    return spare && !spare.gl.isContextLost() ? spare : Air.create();
+  }
+
+  /** Hands it back, without its pages, for the next opening. */
+  release() {
+    this.keep(new Set());
+    this.clear();
+    this.canvas.remove();
+    Air.spare = this;
+  }
+
+  /** Lets the spare one go, when the page with the book does. */
+  static retire() {
+    Air.spare?.destroy();
+    Air.spare = null;
+  }
+
+  private static create() {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'display:block;width:100%;height:100%';
     const gl = canvas.getContext('webgl2', {
       alpha: true,
       antialias: true,
@@ -163,7 +192,7 @@ export class Air {
   }
 
   private constructor(
-    private canvas: HTMLCanvasElement,
+    readonly canvas: HTMLCanvasElement,
     gl: WebGL2RenderingContext,
   ) {
     this.gl = gl;
@@ -414,7 +443,7 @@ export class Air {
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
   }
 
-  destroy() {
+  private destroy() {
     this.keep(new Set());
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }

@@ -4,6 +4,7 @@
   import { MediaQuery } from 'svelte/reactivity';
 
   import type { Year } from '#lib/recap/data.ts';
+  import { Air } from './air';
   import { passportYear } from './data';
   import type { Preferences } from '#lib/zod/user.ts';
   import { prefersReducedMotion } from 'svelte/motion';
@@ -247,6 +248,8 @@
       layout.removeEventListener('change', showAddress);
       window.removeEventListener('popstate', back);
       window.removeEventListener('resize', measure);
+      // After the book has handed its renderer back.
+      void tick().then(() => Air.retire());
     };
   });
 

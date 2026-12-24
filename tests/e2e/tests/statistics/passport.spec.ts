@@ -178,7 +178,7 @@ test('keeps the tab on its sheet when hovering, turning and returning', async ({
   expect(await left()).toBeGreaterThan(box.x + box.width - 4);
 });
 
-test('draws each spread and releases the book renderer on close and navigation', async ({
+test('draws each spread, reuses the book renderer and releases it on navigation', async ({
   page,
 }) => {
   await login(page, await passenger());
@@ -188,10 +188,13 @@ test('draws each spread and releases the book renderer on close and navigation',
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
       value: function (type: string, ...args: unknown[]) {
         const context = Reflect.apply(getContext, this, [type, ...args]);
-        if (type === 'webgl2' && this.matches('canvas.air') && context)
+        if (type === 'webgl2' && context && !this.matches('.maplibregl-canvas'))
           contexts.add(context);
         return context;
       },
+    });
+    Object.defineProperty(window, 'madeContexts', {
+      get: () => contexts.size,
     });
     Object.defineProperty(window, 'liveBookContexts', {
       get: () => [...contexts].filter((gl) => !gl.isContextLost()).length,
@@ -240,9 +243,14 @@ test('draws each spread and releases the book renderer on close and navigation',
   await page
     .getByRole('button', { name: 'Close passport', exact: true })
     .click();
-  await expect.poll(live).toBe(0);
+  await expect(open).toBeFocused();
+  // Every opening uses the same renderer, so the map never runs out of room.
+  const made = await page.evaluate(() => Reflect.get(window, 'madeContexts'));
   await open.click();
   await expect.poll(live).toBe(1);
+  expect(await page.evaluate(() => Reflect.get(window, 'madeContexts'))).toBe(
+    made,
+  );
   await expect(stage).toHaveAttribute('data-turned', '1');
   expect(await drawn()).toEqual(photo);
   await page.getByRole('link', { name: 'Back to statistics' }).click();
