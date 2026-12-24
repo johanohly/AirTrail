@@ -511,15 +511,6 @@
     if (map) return exposeRenderState(map);
   });
 
-  // The globe shares MapLibre's context. After restoration luma.gl still
-  // has the old GPU resources cached, so give it a fresh canvas.
-  const cameraView = (m: MapLibreMap) => ({
-    center: m.getCenter().toArray(),
-    zoom: m.getZoom(),
-    bearing: m.getBearing(),
-  });
-  let restoredView = $state.raw<ReturnType<typeof cameraView>>();
-
   onMount(() => {
     canRenderMap = supportsMapWebGL();
     initMapPreferences();
@@ -539,13 +530,12 @@
   </div>
 {/if}
 
-{#snippet flightMap()}
+{#if canRenderMap}
   <MapLibre
-    {...restoredView}
     onload={() => {
       map?.touchPitch.disable();
       cameraController?.normalizeOrientation(mapRotationEnabled);
-      if (!restoredView) requestAutomaticFit();
+      requestAutomaticFit();
     }}
     bind:map
     {style}
@@ -696,9 +686,6 @@
     {/if}
 
     <AirportsArcsLayer
-      onGlobeRestore={() => {
-        if (map) restoredView = cameraView(map);
-      }}
       flights={drawnFlights}
       {flightArcs}
       {flightTracks}
@@ -709,12 +696,6 @@
         !(filterPopoverOpen && $isMediumScreen)}
     />
   </MapLibre>
-{/snippet}
-
-{#if canRenderMap}
-  {#key restoredView}
-    {@render flightMap()}
-  {/key}
 
   {#if filters && !$isMediumScreen}
     <MobileFiltersModal

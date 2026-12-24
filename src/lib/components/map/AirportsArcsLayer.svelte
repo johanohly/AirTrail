@@ -123,7 +123,6 @@
     flightTracks = [],
     tempFilters = $bindable(),
     onNavigate,
-    onGlobeRestore,
     hoverEnabled = true,
     fadeFutureRoutes = true,
   }: {
@@ -132,7 +131,6 @@
     flightTracks?: FlightTrackRow[];
     tempFilters?: TempFilters;
     onNavigate?: NavigateFlights;
-    onGlobeRestore: () => void;
     hoverEnabled?: boolean;
     /** Off when every route shown is a future one, so none of them is faint. */
     fadeFutureRoutes?: boolean;
@@ -366,23 +364,11 @@
       off(event: 'projectiontransition', listener: () => void): void;
     };
 
-    const removeLostOverlay = () => {
-      if (releaseGlobeCanvas) map.once('webglcontextrestored', onGlobeRestore);
-      if (layer && layerProjection === 'globe') {
-        map.removeControl(layer);
-        layer = undefined;
-        currentMapProjection = 'unknown';
-      }
-    };
-
     syncMapProjection();
-    map.on('webglcontextlost', removeLostOverlay);
     projectionEvents.on('projectiontransition', syncMapProjection);
     map.on('styledata', syncMapProjection);
 
     return () => {
-      map.off('webglcontextlost', removeLostOverlay);
-      map.off('webglcontextrestored', onGlobeRestore);
       projectionEvents.off('projectiontransition', syncMapProjection);
       map.off('styledata', syncMapProjection);
     };
@@ -839,13 +825,9 @@
           }
         : {
             onDeviceInitialized: (device) => {
-              // A flat overlay can replace its own lost canvas independently.
-              void device.lost.then(() => {
-                if (layer === nextLayer) layerProjection = undefined;
-              });
               releaseFlatCanvas = () => {
                 device.canvasContext?.destroy();
-                if (!device.isLost) device.loseDevice();
+                device.loseDevice();
               };
             },
             useDevicePixels: getOverlayPixelRatio(
