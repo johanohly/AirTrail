@@ -109,8 +109,9 @@ export const shareInputSchema = z.object({
   showStats: z.boolean().default(false),
   showFlightList: z.boolean().default(false),
   flightSelection: z.enum(ShareFlightSelections).optional(),
-  dateFrom: z.string().date().nullable().optional().default(null),
-  dateTo: z.string().date().nullable().optional().default(null),
+  // No default: an update that leaves a date out keeps it, and null clears it.
+  dateFrom: z.string().date().nullable().optional(),
+  dateTo: z.string().date().nullable().optional(),
   showFlightNumbers: z.boolean().default(true),
   showAirlines: z.boolean().default(true),
   showAircraft: z.boolean().default(false),

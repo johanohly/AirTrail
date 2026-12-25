@@ -15,6 +15,7 @@ import {
   insertShare,
   listUserShares,
   patchShare,
+  ShareRangeError,
   ShareSlugTakenError,
 } from '#lib/server/utils/share.ts';
 import { updateUserPreferences } from '#lib/server/utils/user.ts';
@@ -35,9 +36,11 @@ const shareValues = ({ expiresAt, ...input }: ShareInput) => ({
   expiresAt: expiresAt ? new Date(expiresAt) : null,
 });
 
-const slugConflict = (error: unknown): never => {
+const shareError = (error: unknown): never => {
   if (error instanceof ShareSlugTakenError)
     throw new ApiOperationError('conflict', 'Share slug already exists');
+  if (error instanceof ShareRangeError)
+    throw new ApiOperationError('validation_failed', error.message);
   throw error;
 };
 
@@ -46,9 +49,7 @@ export const listShares = async (principal: ApiPrincipal) =>
 
 export const createShare = async (principal: ApiPrincipal, input: ShareInput) =>
   toShareDto(
-    await insertShare(principal.user.id, shareValues(input)).catch(
-      slugConflict,
-    ),
+    await insertShare(principal.user.id, shareValues(input)).catch(shareError),
   );
 
 export const updateShare = async (
@@ -56,9 +57,16 @@ export const updateShare = async (
   id: number,
   input: ShareInput,
 ) => {
-  const row = await patchShare(principal.user.id, id, shareValues(input)).catch(
-    slugConflict,
-  );
+  const row = await patchShare(
+    principal.user.id,
+    id,
+    {
+      ...shareValues(input),
+      // Every share has a slug, so an update without one keeps it.
+      slug: input.slug ?? undefined,
+    },
+    { checkRange: true },
+  ).catch(shareError);
   if (!row) throw new ApiOperationError('not_found', 'Share not found');
   return toShareDto(row);
 };

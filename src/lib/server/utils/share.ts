@@ -11,6 +11,7 @@ import type {
   Airport,
   Aircraft,
   Airline,
+  DatabaseConnection,
   Flight,
   FlightDatePrecision,
   FlightPassenger,
@@ -104,8 +105,19 @@ export class ShareSlugTakenError extends Error {
   }
 }
 
-const assertSlugAvailable = async (slug: string, exceptId?: number) => {
-  let query = db
+export class ShareRangeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ShareRangeError';
+  }
+}
+
+const assertSlugAvailable = async (
+  connection: DatabaseConnection,
+  slug: string,
+  exceptId?: number,
+) => {
+  let query = connection
     .selectFrom('publicShare')
     .select('id')
     .where('slug', '=', slug);
@@ -149,7 +161,7 @@ export const insertShare = async (
   values: Omit<ShareValues, 'slug'> & { slug?: string | null },
 ) => {
   const slug = values.slug || generateRandomString(12);
-  await assertSlugAvailable(slug);
+  await assertSlugAvailable(db, slug);
   return db
     .insertInto('publicShare')
     .values({
@@ -163,32 +175,69 @@ export const insertShare = async (
     .executeTakeFirstOrThrow();
 };
 
-/** Applies `patch` to one of the user's shares; undefined when it is not theirs. */
-export const patchShare = async (
+type ShareRange = Pick<PublicShare, 'flightSelection' | 'dateFrom' | 'dateTo'>;
+
+const showsEveryFlight = ({ flightSelection, dateFrom, dateTo }: ShareRange) =>
+  flightSelection === 'all' ||
+  (flightSelection === 'custom' && !dateFrom && !dateTo);
+
+/*
+ * A custom range without dates is every flight. A client that leaves dates out
+ * or sends them as null rarely means that, so it has to ask for `all` instead
+ * of opening a public link by accident.
+ */
+const assertRange = (current: ShareRange, patch: Partial<ShareRange>) => {
+  const next = {
+    flightSelection: patch.flightSelection ?? current.flightSelection,
+    dateFrom: patch.dateFrom === undefined ? current.dateFrom : patch.dateFrom,
+    dateTo: patch.dateTo === undefined ? current.dateTo : patch.dateTo,
+  };
+  if (next.flightSelection !== 'custom') return;
+  if (showsEveryFlight(next) && !showsEveryFlight(current))
+    throw new ShareRangeError(
+      'A custom range needs dateFrom or dateTo. Use flightSelection all to share every flight',
+    );
+  if (
+    (patch.dateFrom || patch.dateTo) &&
+    next.dateFrom &&
+    next.dateTo &&
+    next.dateFrom > next.dateTo
+  )
+    throw new ShareRangeError('dateFrom must not be after dateTo');
+};
+
+/**
+ * Applies `patch` to one of the user's shares; undefined when it is not theirs.
+ * `checkRange` refuses a patch that leaves a custom range open or backwards.
+ */
+export const patchShare = (
   userId: string,
   id: number,
   patch: Partial<ShareValues>,
-) => {
-  const current = await db
-    .selectFrom('publicShare')
-    .select('showMap')
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .executeTakeFirst();
-  if (!current) return undefined;
-  if (patch.slug) await assertSlugAvailable(patch.slug, id);
-  return db
-    .updateTable('publicShare')
-    .set(
-      withFlightSelection(
-        withTrackInvariant(patch, patch.showMap ?? current.showMap),
-      ),
-    )
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .returningAll()
-    .executeTakeFirst();
-};
+  { checkRange = false } = {},
+) =>
+  db.transaction().execute(async (trx) => {
+    const current = await trx
+      .selectFrom('publicShare')
+      .select(['showMap', 'flightSelection', 'dateFrom', 'dateTo'])
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!current) return undefined;
+    const values = withFlightSelection(
+      withTrackInvariant(patch, patch.showMap ?? current.showMap),
+    );
+    if (checkRange) assertRange(current, values);
+    if (patch.slug) await assertSlugAvailable(trx, patch.slug, id);
+    return trx
+      .updateTable('publicShare')
+      .set(values)
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .returningAll()
+      .executeTakeFirst();
+  });
 
 /**
  * Delete a share
