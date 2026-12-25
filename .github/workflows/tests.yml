@@ -62,7 +62,10 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
-          tree() { gh api "$repo/git/commits/$1" --jq .tree.sha; }
+          tree() {
+            local commit=$1
+            gh api "$repo/git/commits/$commit" --jq .tree.sha
+          }
 
           result=false
           head=$(gh api "$repo/commits/$GITHUB_SHA/pulls" \
@@ -146,7 +149,7 @@ jobs:
 
       - name: Build the app and install the browser
         run: |
-          bunx playwright install --only-shell chromium > browser.log 2>&1 &
+          bun run playwright install --only-shell chromium > browser.log 2>&1 &
           browser=$!
           PRECOMPRESS=false bun run build
           wait "$browser" || { cat browser.log; exit 1; }
