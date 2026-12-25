@@ -5,7 +5,6 @@ import { flightDuration } from './flight-duration';
 import { db } from '#lib/db/index.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
 import type { Flight } from '#lib/db/types.ts';
-import { appConfig } from '#lib/server/utils/config.ts';
 
 /** The flight form warns above this too: it is usually a mistyped date. */
 const MAX_TIMED_SECONDS = 24 * 3600;
@@ -31,13 +30,9 @@ export const storedFlightDuration = ({
 
 /*
  * Fills in durations that the v1 API, MCP and some importers left empty. It
- * runs in the background after startup, once per database: the config records
- * it at the end, so an interrupted run goes on at the next start, while flights
- * it can't work out aren't tried again.
+ * runs in the background after startup, so a large instance starts at once.
  */
 export const backfillDurations = async () => {
-  if ((await appConfig.get())?.data.durationsFilled) return;
-
   const pending = await listFlightBaseQuery(db)
     .where('flight.duration', 'is', null)
     .orderBy('flight.id')
@@ -58,6 +53,5 @@ export const backfillDurations = async () => {
     if (result.numUpdatedRows > 0n) filled++;
   }
 
-  await appConfig.markDurationsFilled();
   if (filled) console.log(`Filled in the duration of ${filled} flights.`);
 };

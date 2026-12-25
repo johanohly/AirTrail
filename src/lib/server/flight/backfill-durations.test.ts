@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Row = { id: number; duration: number | null; [column: string]: unknown };
 
 const mocks = vi.hoisted(() => ({
-  durationsFilled: false,
   flights: [] as Row[],
   /** Runs before each write, as another request could. */
   beforeWrite: vi.fn(),
@@ -39,14 +38,6 @@ vi.mock('#lib/db/queries.ts', () => ({
           .map((row) => ({ ...row })),
     };
     return pending;
-  },
-}));
-vi.mock('#lib/server/utils/config.ts', () => ({
-  appConfig: {
-    get: async () => ({ data: { durationsFilled: mocks.durationsFilled } }),
-    markDurationsFilled: async () => {
-      mocks.durationsFilled = true;
-    },
   },
 }));
 
@@ -99,7 +90,6 @@ describe('backfilling durations', () => {
 
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    mocks.durationsFilled = false;
     mocks.flights = [
       { ...flight(), id: 1, duration: null },
       { ...flight(), id: 2, duration: 1234 },
@@ -109,13 +99,9 @@ describe('backfilling durations', () => {
     mocks.beforeWrite.mockReset();
   });
 
-  it('fills the empty ones it can work out, and only once', async () => {
+  it('fills the empty ones it can work out', async () => {
     await backfillDurations();
     expect(durations()).toEqual([7200, 1234, null, 7200]);
-
-    mocks.flights[0]!.duration = null;
-    await backfillDurations();
-    expect(durations()).toEqual([null, 1234, null, 7200]);
   });
 
   it('keeps a duration saved while it runs', async () => {
