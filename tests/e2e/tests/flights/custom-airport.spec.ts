@@ -5,7 +5,7 @@ import { LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
 
-test('a custom airport can be deleted only once no flight uses it', async ({
+test('a custom airport keeps every edit and can be deleted only once no flight uses it', async ({
   page,
 }) => {
   const { user } = await usersFactory.create();
@@ -33,15 +33,32 @@ test('a custom airport can be deleted only once no flight uses it', async ({
   await settings.getByRole('button', { name: 'Data', exact: true }).click();
   await settings.getByRole('button', { name: 'Custom Airports' }).click();
   // The buttons only have icons: edit and remove.
-  const remove = async () => {
-    await settings
-      .getByRole('heading', { name: strip.name })
+  const button = (name: string, index: number) =>
+    settings
+      .getByRole('heading', { name, exact: true })
       .locator('xpath=ancestor::div[.//button][1]')
       .getByRole('button')
-      .nth(1)
-      .click();
+      .nth(index);
+  const edit = async (name: string, field: string, value: string) => {
+    await button(name, 0).click();
+    const editor = page.getByRole('dialog').filter({ hasText: 'Edit airport' });
+    await editor.locator(`input[name="${field}"]`).fill(value);
+    await editor.getByRole('button', { name: 'Save' }).click();
+    await expect(editor).toBeHidden();
+  };
+  const remove = async () => {
+    await button('Gravel Strip', 1).click();
     await page.getByRole('button', { name: 'Confirm' }).click();
   };
+
+  await edit(strip.name, 'name', 'Gravel Strip');
+  await edit('Gravel Strip', 'municipality', 'Moundou');
+  const edited = await db
+    .selectFrom('airport')
+    .select(['name', 'municipality'])
+    .where('id', '=', strip.id)
+    .executeTakeFirst();
+  expect(edited).toEqual({ name: 'Gravel Strip', municipality: 'Moundou' });
 
   await remove();
   await expect(page.getByText(/used by \d+ flight/)).toBeVisible();

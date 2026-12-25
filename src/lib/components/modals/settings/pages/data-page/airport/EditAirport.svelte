@@ -19,8 +19,10 @@
 
   let {
     airport,
+    onAirportUpdate,
   }: {
     airport: Airport;
+    onAirportUpdate: () => Promise<void>;
   } = $props();
 
   let open = $state(false);
@@ -41,7 +43,11 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
+            // Superforms resets to the values from mount, which would undo this
+            // save on the next one.
+            reset({ newState: form.data });
             trpc.flight.list.utils.invalidate();
+            onAirportUpdate();
             open = false;
             return void toast.success(form.message.text);
           }
@@ -50,7 +56,7 @@
       },
     },
   );
-  const { enhance, submitting, tainted } = form;
+  const { enhance, submitting, tainted, reset } = form;
 </script>
 
 <Button variant="outline" size="icon" onclick={() => (open = true)}>
