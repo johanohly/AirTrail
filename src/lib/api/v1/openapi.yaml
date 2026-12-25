@@ -1447,6 +1447,7 @@ components:
           format: date-time
         duration:
           type: [integer, 'null']
+          description: Flight duration in seconds.
         distanceKm:
           type: [number, 'null']
           description: >-
@@ -1539,6 +1540,13 @@ components:
         duration:
           type: [integer, 'null']
           minimum: 0
+          description: >-
+            Flight duration in seconds. When omitted or null, it is the time
+            between departure and arrival, or an estimate from the distance if
+            either is missing. An update that keeps the airports doesn't
+            replace a stored duration with an estimate, unless the stored
+            flight has both times. Null when both airports are the same and
+            there is nothing else to go by.
         manualDistanceKm:
           type: [number, 'null']
           exclusiveMinimum: 0
