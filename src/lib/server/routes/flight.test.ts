@@ -14,12 +14,12 @@ vi.mock('#lib/server/demo/mode.ts', () => ({
 vi.mock('#lib/server/utils/config.ts', () => ({
   appConfig: { get: async () => ({ integrations: { aeroDataBoxKey: 'key' } }) },
 }));
-vi.mock('#lib/server/utils/flight-lookup/aerodatabox.ts', () => ({
+vi.mock('#lib/server/flight/lookup/aerodatabox.ts', () => ({
   getFlightRoute: mocks.getFlightRoute,
   getAircraftFromReg: mocks.getAircraftFromReg,
 }));
 
-vi.mock('#lib/server/utils/flight.ts', async (original) => ({
+vi.mock('#lib/server/flight/import-flights.ts', async (original) => ({
   ...(await original<object>()),
   createManyFlights: mocks.createManyFlights,
 }));

@@ -3,8 +3,8 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
-import { findDuplicateFlights } from '#lib/server/utils/flight-duplicates.ts';
-import { listFlights } from '#lib/server/utils/flight.ts';
+import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
+import { listFlights } from '#lib/server/flight/flight-queries.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
   const user = locals.user;

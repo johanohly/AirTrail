@@ -42,9 +42,17 @@ vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   },
 }));
 
-vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#lib/server/utils/flight.ts')>()),
+vi.mock('#lib/server/flight/save-flight.ts', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('#lib/server/flight/save-flight.ts')
+  >()),
   saveFlightAggregate: mocks.saveFlightAggregate,
+}));
+
+vi.mock('#lib/server/flight/track-times.ts', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('#lib/server/flight/track-times.ts')
+  >()),
   fillFlightTimesFromTrackWithConnection: async (
     connection: object,
     ...args: unknown[]
@@ -53,7 +61,11 @@ vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
     mocks.fillArgs = args;
     return {};
   },
+}));
+
+vi.mock('#lib/server/flight/flight-queries.ts', () => ({
   getFlight: async () => null,
+  listFlightsInScope: async () => [],
 }));
 
 const { setFlightTrack } = await import('./tracks');

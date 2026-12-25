@@ -7,6 +7,9 @@ import {
   VisitedCountryStatus,
 } from '#lib/db/types.ts';
 import {
+  AIRPORT_DETAIL_NAMES,
+  FLIGHT_TIME_NAMES,
+  mapNames,
   MAX_FLIGHT_TEXT_LENGTH,
   MAX_GUEST_NAME_LENGTH,
   MAX_NOTE_LENGTH,
@@ -14,8 +17,8 @@ import {
 } from '#lib/flight/fields.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
 import { isKnownCountryCode } from '#lib/utils/data/countries.ts';
-import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
-import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/flight/distance.ts';
+import { flightReasonSchema } from '#lib/flight/reasons.ts';
 
 const nullableText = z
   .string()
@@ -55,14 +58,7 @@ export const passengerInputSchema = z
 export const flightInputSchema = z.object({
   date: z.string().date(),
   datePrecision: z.enum(FlightDatePrecisions).default('day'),
-  departure: nullableDateTime,
-  arrival: nullableDateTime,
-  departureScheduled: nullableDateTime,
-  arrivalScheduled: nullableDateTime,
-  takeoffScheduled: nullableDateTime,
-  takeoffActual: nullableDateTime,
-  landingScheduled: nullableDateTime,
-  landingActual: nullableDateTime,
+  ...mapNames(FLIGHT_TIME_NAMES, () => nullableDateTime),
   duration: z.number().int().nonnegative().nullable().optional().default(null),
   manualDistanceKm: z
     .number()
@@ -70,12 +66,7 @@ export const flightInputSchema = z.object({
     .max(MAX_MANUAL_DISTANCE_KM)
     .nullable()
     .optional(),
-  departureTerminal: nullableText,
-  departureGate: nullableText,
-  arrivalTerminal: nullableText,
-  arrivalGate: nullableText,
-  departureRunway: nullableText,
-  arrivalRunway: nullableText,
+  ...mapNames(AIRPORT_DETAIL_NAMES, () => nullableText),
   flightNumber: nullableText,
   aircraftReg: nullableText,
   note: z.string().max(MAX_NOTE_LENGTH).nullable().optional().default(null),

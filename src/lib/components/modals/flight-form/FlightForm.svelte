@@ -14,7 +14,7 @@
     DateTimeField,
   } from '#lib/components/form-fields/index.ts';
   import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
-  import { isSameAirportRoute } from '#lib/utils/flight-distance.ts';
+  import { isSameAirportRoute } from '#lib/flight/distance.ts';
   import type { FlightFormData } from '#lib/zod/flight.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 

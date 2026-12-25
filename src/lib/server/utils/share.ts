@@ -16,7 +16,6 @@ import type {
   FlightPassenger,
   PublicShare,
 } from '#lib/db/types.ts';
-import { ShareFlightSelections } from '#lib/db/types.ts';
 import { generateRandomString } from '#lib/server/utils/random.ts';
 import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
@@ -24,10 +23,10 @@ import {
   toFlightTrackInput,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
-import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
+import type { shareSchema } from '#lib/zod/share.ts';
 
 type SharedPassenger = Pick<
   FlightPassenger,
@@ -63,37 +62,6 @@ interface SanitizedFlight {
   aircraft?: Aircraft | null;
   track?: FlightTrackInput;
 }
-
-// Zod schemas for input validation
-export const shareCreateSchema = z
-  .object({
-    slug: z.string().optional(),
-    expiresAt: z.date().optional(),
-  })
-  .merge(baseShareSchema)
-  .extend({ flightSelection: z.enum(ShareFlightSelections).optional() });
-
-export const shareUpdateSchema = z.object({
-  id: z.number(),
-  slug: z.string().optional(),
-  expiresAt: z.date().optional(),
-  showMap: z.boolean().optional(),
-  showStats: z.boolean().optional(),
-  showFlightList: z.boolean().optional(),
-  flightSelection: z.enum(ShareFlightSelections).optional(),
-  dateFrom: z.string().optional(),
-  dateTo: z.string().optional(),
-  showFlightNumbers: z.boolean().optional(),
-  showAirlines: z.boolean().optional(),
-  showAircraft: z.boolean().optional(),
-  showTimes: z.boolean().optional(),
-  showTracks: z.boolean().optional(),
-  showDates: z.boolean().optional(),
-  showSeat: z.boolean().optional(),
-});
-
-export type ShareCreateInput = z.infer<typeof shareCreateSchema>;
-export type ShareUpdateInput = z.infer<typeof shareUpdateSchema>;
 
 /**
  * Delete all expired shares from the database (global cleanup)
@@ -221,40 +189,6 @@ export const patchShare = async (
     .returningAll()
     .executeTakeFirst();
 };
-
-const conflictAsTrpc = async <T>(write: Promise<T>) => {
-  try {
-    return await write;
-  } catch (error) {
-    if (error instanceof ShareSlugTakenError)
-      throw new TRPCError({ code: 'CONFLICT', message: error.message });
-    throw error;
-  }
-};
-
-/**
- * Create a new share
- */
-export async function createShare(userId: string, input: ShareCreateInput) {
-  return conflictAsTrpc(
-    insertShare(userId, {
-      ...input,
-      expiresAt: input.expiresAt ?? null,
-      dateFrom: input.dateFrom || null,
-      dateTo: input.dateTo || null,
-    }),
-  );
-}
-
-/**
- * Update an existing share
- */
-export async function updateShare(userId: string, input: ShareUpdateInput) {
-  const { id, ...updates } = input;
-  const updated = await conflictAsTrpc(patchShare(userId, id, updates));
-  if (!updated) throw new TRPCError({ code: 'NOT_FOUND' });
-  return updated;
-}
 
 /**
  * Delete a share

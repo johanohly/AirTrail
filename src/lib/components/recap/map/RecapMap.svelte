@@ -7,7 +7,7 @@
 
   import type { MapHover } from '#lib/components/map/AirportsArcsLayer.svelte';
   import { MapCredits, AirportsArcsLayer } from '#lib/components/map/index.ts';
-  import type { FlightScope } from '#lib/flight-scope.ts';
+  import type { FlightScope } from '#lib/flight/scope.ts';
   import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
   import {
     getConfiguredAppMapStyleUrl,

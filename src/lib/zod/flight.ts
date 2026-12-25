@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 import { FlightDatePrecisions, SeatClasses, SeatTypes } from '#lib/db/types.ts';
 import {
+  AIRPORT_DETAIL_NAMES,
+  airportDetailLabel,
+  mapNames,
   MAX_FLIGHT_TEXT_LENGTH,
   MAX_GUEST_NAME_LENGTH,
   MAX_NOTE_LENGTH,
@@ -11,8 +14,8 @@ import { flightAirportSchema } from '#lib/zod/airport.ts';
 import { aircraftSchema } from '#lib/zod/aircraft.ts';
 import { airlineSchema } from '#lib/zod/airline.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
-import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
-import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/flight/distance.ts';
+import { flightReasonSchema } from '#lib/flight/reasons.ts';
 
 const regex24h = /^([01]?\d|2[0-3])(?::|\.|)[0-5]\d(?:\s?(?:am|pm))?$/i;
 const regex12hLike = /^\d{1,2}(?::|\.|)\d{2}\s?(?:am|pm)$/i;
@@ -165,16 +168,13 @@ export const flightOptionalInformationSchema = z.object({
     .max(MAX_MANUAL_DISTANCE_KM, 'Distance is too long')
     .nullable()
     .optional(),
-  departureTerminal: z
-    .string()
-    .max(MAX_FLIGHT_TEXT_LENGTH)
-    .nullable()
-    .optional(),
-  departureGate: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
-  arrivalTerminal: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
-  arrivalGate: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
-  departureRunway: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
-  arrivalRunway: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
+  ...mapNames(AIRPORT_DETAIL_NAMES, (name) =>
+    z
+      .string()
+      .max(MAX_FLIGHT_TEXT_LENGTH, `${airportDetailLabel(name)} is too long`)
+      .nullable()
+      .optional(),
+  ),
 });
 
 export const flightCustomFieldsSchema = z.object({

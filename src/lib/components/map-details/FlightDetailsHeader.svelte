@@ -12,7 +12,7 @@
     buildFlightSideTimes,
     timingClass,
     type FlightSideTimes,
-  } from '#lib/utils/flight-timing.ts';
+  } from '#lib/flight/timing.ts';
   import {
     formatFlightDate,
     getPreferences,

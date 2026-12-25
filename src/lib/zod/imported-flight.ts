@@ -7,14 +7,18 @@ import {
   type CreateFlight,
 } from '#lib/db/types.ts';
 import {
+  AIRPORT_DETAIL_NAMES,
+  airportDetailLabel,
+  FLIGHT_TIME_NAMES,
+  mapNames,
   MAX_FLIGHT_TEXT_LENGTH,
   MAX_GUEST_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_SEAT_NUMBER_LENGTH,
 } from '#lib/flight/fields.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
-import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
-import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/flight/distance.ts';
+import { flightReasonSchema } from '#lib/flight/reasons.ts';
 
 const text = (field: string, max = MAX_FLIGHT_TEXT_LENGTH) =>
   z.string().max(max, `${field} is too long`).nullable().default(null);
@@ -44,14 +48,7 @@ export const importedFlightSchema = z.object({
   datePrecision: z.enum(FlightDatePrecisions).default('day'),
   from: airport,
   to: airport,
-  departure: time,
-  arrival: time,
-  departureScheduled: time,
-  arrivalScheduled: time,
-  takeoffScheduled: time,
-  takeoffActual: time,
-  landingScheduled: time,
-  landingActual: time,
+  ...mapNames(FLIGHT_TIME_NAMES, () => time),
   duration: z.number().int().nullable().default(null),
   manualDistance: z
     .number()
@@ -59,12 +56,7 @@ export const importedFlightSchema = z.object({
     .max(MAX_MANUAL_DISTANCE_KM)
     .nullable()
     .optional(),
-  departureTerminal: text('Departure terminal'),
-  departureGate: text('Departure gate'),
-  arrivalTerminal: text('Arrival terminal'),
-  arrivalGate: text('Arrival gate'),
-  departureRunway: text('Departure runway'),
-  arrivalRunway: text('Arrival runway'),
+  ...mapNames(AIRPORT_DETAIL_NAMES, (name) => text(airportDetailLabel(name))),
   flightNumber: text('Flight number'),
   aircraftReg: text('Aircraft registration'),
   note: text('Note', MAX_NOTE_LENGTH),

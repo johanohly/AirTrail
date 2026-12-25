@@ -36,7 +36,7 @@
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
+  } from '#lib/flight/time-view.ts';
   import {
     flightScopeState,
     openModalsState,
@@ -56,7 +56,7 @@
   } from '#lib/stats/aggregations.ts';
   import type { PunctualityGroupKey } from '#lib/stats/punctuality.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
-  import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+  import { isCompletedFlight } from '#lib/flight/timeline.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import { round } from '#lib/utils/number.ts';
   import {

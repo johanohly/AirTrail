@@ -12,10 +12,6 @@ import {
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessFlight } from '#lib/server/authorization/flight.ts';
 import {
-  CustomFieldValidationError,
-  persistEntityCustomFields,
-} from '#lib/server/utils/custom-fields.ts';
-import {
   CUSTOM_FIELD_ENTITY_TYPES,
   CUSTOM_FIELD_KEY_PATTERN,
   CUSTOM_FIELD_TYPES,
@@ -54,11 +50,6 @@ const definitionInputSchema = z.object({
   validationJson: validationSchema.nullable().optional(),
 });
 
-const valueInputSchema = z.object({
-  fieldId: z.number().int(),
-  value: z.any().nullable(),
-});
-
 const badRequest = (message: string): never => {
   throw new TRPCError({ code: 'BAD_REQUEST', message });
 };
@@ -74,7 +65,6 @@ async function assertEntityAccess(
   entityType: EntityType,
   entityId: string,
   authorization: AuthorizationContext,
-  action: 'read' | 'update',
 ) {
   if (entityType === 'flight') {
     const flightId = Number(entityId);
@@ -92,7 +82,7 @@ async function assertEntityAccess(
       throw new TRPCError({ code: 'NOT_FOUND' });
     }
 
-    if (!(await canAccessFlight(authorization, action, flightId))) {
+    if (!(await canAccessFlight(authorization, 'read', flightId))) {
       throw new TRPCError({ code: 'NOT_FOUND' });
     }
     return;
@@ -111,10 +101,7 @@ async function assertEntityAccess(
       .executeTakeFirst();
 
     if (!passenger) throw new TRPCError({ code: 'NOT_FOUND' });
-    const flightAction = action === 'update' ? 'passengers.manage' : 'read';
-    if (
-      !(await canAccessFlight(authorization, flightAction, passenger.flightId))
-    ) {
+    if (!(await canAccessFlight(authorization, 'read', passenger.flightId))) {
       throw new TRPCError({ code: 'NOT_FOUND' });
     }
     return;
@@ -233,12 +220,7 @@ export const customFieldRouter = router({
   getEntityValues: authedProcedure
     .input(z.object({ entityType: entityTypeSchema, entityId: z.string() }))
     .query(async ({ ctx: { authorization }, input }) => {
-      await assertEntityAccess(
-        input.entityType,
-        input.entityId,
-        authorization,
-        'read',
-      );
+      await assertEntityAccess(input.entityType, input.entityId, authorization);
 
       const rows = await db
         .selectFrom('customFieldValue as v')
@@ -261,40 +243,5 @@ export const customFieldRouter = router({
         .execute();
 
       return rows;
-    }),
-
-  setEntityValues: authedProcedure
-    .input(
-      z.object({
-        entityType: entityTypeSchema,
-        entityId: z.string(),
-        values: z.array(valueInputSchema),
-      }),
-    )
-    .mutation(async ({ ctx: { authorization }, input }) => {
-      await assertEntityAccess(
-        input.entityType,
-        input.entityId,
-        authorization,
-        'update',
-      );
-      try {
-        await db.transaction().execute(async (trx) => {
-          await persistEntityCustomFields(trx, {
-            entityType: input.entityType,
-            entityId: input.entityId,
-            values: input.values,
-          });
-        });
-      } catch (e) {
-        if (e instanceof CustomFieldValidationError) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: e.message,
-          });
-        }
-        throw e;
-      }
-      return true;
     }),
 });

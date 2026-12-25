@@ -20,7 +20,7 @@
   import {
     flightReasonOptions,
     flightReasonLabel,
-  } from '#lib/utils/flight-reasons.ts';
+  } from '#lib/flight/reasons.ts';
   import { cn, toTitleCase } from '#lib/utils/index.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
   import type { flightSchema } from '#lib/zod/flight.ts';

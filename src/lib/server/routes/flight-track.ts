@@ -6,7 +6,7 @@ import {
   DEFAULT_FLIGHT_SCOPE,
   flightScopeSchema,
   resolveFlightScope,
-} from '#lib/flight-scope.ts';
+} from '#lib/flight/scope.ts';
 import { authedProcedure, router } from '#lib/server/trpc.ts';
 import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
@@ -19,7 +19,7 @@ import {
   canAccessFlight,
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
-import { fillTrackTimes } from '#lib/server/utils/track-event-times.ts';
+import { fillTrackTimes } from '#lib/server/flight/backfill-track-times.ts';
 
 const parseTrackRow = (
   row: {

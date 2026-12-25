@@ -2,17 +2,17 @@ import {
   normalizeRoute,
   routeMatchesEndpoints,
   type Route,
-} from '#lib/components/flight-filters/types.ts';
+} from '#lib/flight/route.ts';
 import type {
   ClientAppConfig,
   FullAppConfig,
 } from '#lib/server/utils/config.ts';
-import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight-scope.ts';
+import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight/scope.ts';
 import {
   readFlightTimeView,
   writeFlightTimeView,
   type FlightTimeView,
-} from '#lib/flight-time-view.ts';
+} from '#lib/flight/time-view.ts';
 import {
   mapPreferences,
   type RouteDisplayMode,

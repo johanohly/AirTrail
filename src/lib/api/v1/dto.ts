@@ -1,4 +1,5 @@
 import type { Selectable } from 'kysely';
+import { pickAirportDetails } from '#lib/flight/fields.ts';
 import type {
   custom_field_definition,
   public_share,
@@ -12,7 +13,7 @@ import type {
   FlightPassenger,
   User,
 } from '#lib/db/types.ts';
-import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
+import { resolveFlightDistance } from '#lib/flight/distance.ts';
 
 export const toAirportDto = (airport: Airport | null) =>
   airport
@@ -105,12 +106,7 @@ export const toFlightDto = (
   landingActual: flight.landingActual,
   duration: flight.duration,
   ...toFlightDistanceDto(flight),
-  departureTerminal: flight.departureTerminal,
-  departureGate: flight.departureGate,
-  arrivalTerminal: flight.arrivalTerminal,
-  arrivalGate: flight.arrivalGate,
-  departureRunway: flight.departureRunway,
-  arrivalRunway: flight.arrivalRunway,
+  ...pickAirportDetails(flight),
   flightNumber: flight.flightNumber,
   aircraftReg: flight.aircraftReg,
   note: flight.note,

@@ -4,37 +4,34 @@ import { z } from 'zod';
 import { authedProcedure, permissionProcedure, router } from '../trpc';
 
 import { db } from '#lib/db/index.ts';
-import type { CreateFlight } from '#lib/db/types.ts';
 import {
   DEFAULT_FLIGHT_SCOPE,
   flightScopeSchema,
   resolveFlightScope,
-} from '#lib/flight-scope.ts';
+} from '#lib/flight/scope.ts';
 import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
-import { moveFlight } from '#lib/server/utils/flight-move.ts';
+import { moveFlight } from '#lib/server/flight/move-flight.ts';
+import { createManyFlights } from '#lib/server/flight/import-flights.ts';
 import {
-  createFlight,
-  createManyFlights,
   deleteFlight,
   getFlight,
   listFlights,
   listFlightsInScope,
   listGuestNames,
-} from '#lib/server/utils/flight.ts';
-import { getAircraftFromReg } from '#lib/server/utils/flight-lookup/aerodatabox.ts';
-import { findFlights } from '#lib/server/utils/flight-lookup/flight-lookup.ts';
-import { validateFlightImportPermissions } from '#lib/server/utils/flight-import.ts';
+} from '#lib/server/flight/flight-queries.ts';
+import { getAircraftFromReg } from '#lib/server/flight/lookup/aerodatabox.ts';
+import { findFlights } from '#lib/server/flight/lookup/flight-lookup.ts';
+import { validateFlightImportPermissions } from '#lib/server/flight/import-matching.ts';
 import { findDateOrderError } from '#lib/server/flight/date-order.ts';
 import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
-import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
+import { resolveFlightDistance } from '#lib/flight/distance.ts';
 import { generateBackup, serializeBackup } from '#lib/server/utils/backup.ts';
 import { hasPermission } from '#lib/server/authorization/authorize.ts';
 import {
   canAccessFlight,
   canAccessFlights,
-  canCreateFlight,
   canExportFlights,
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
@@ -204,18 +201,6 @@ export const flightRouter = router({
       await db.deleteFrom('flight').where('id', 'in', idsToDelete).execute();
     },
   ),
-  create: authedProcedure
-    .input(z.custom<CreateFlight>())
-    .mutation(async ({ ctx: { authorization }, input }) => {
-      if (!canCreateFlight(authorization, input.passengers)) {
-        throw new TRPCError({ code: 'FORBIDDEN' });
-      }
-      const dateError = findDateOrderError(input);
-      if (dateError) {
-        throw new Error(dateError.message);
-      }
-      await createFlight(input);
-    }),
   createMany: authedProcedure
     .input(
       z.object({

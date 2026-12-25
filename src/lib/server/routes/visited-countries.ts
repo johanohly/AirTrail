@@ -4,7 +4,7 @@ import { permissionProcedure, router } from '../trpc';
 
 import { db } from '#lib/db/index.ts';
 import { VisitedCountryStatus } from '#lib/db/types.ts';
-import { listFlights } from '#lib/server/utils/flight.ts';
+import { listFlights } from '#lib/server/flight/flight-queries.ts';
 import {
   countryCodesFromFlights,
   isKnownCountryCode,

@@ -2,8 +2,11 @@ import { tz, TZDate } from '@date-fns/tz';
 import { addDays, differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
-import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { FlightPassenger } from '#lib/db/types.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { parseCsv } from '#lib/utils/index.ts';
 import { getAircraftByName } from '#lib/utils/data/aircraft.ts';
@@ -13,7 +16,7 @@ import {
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
 
@@ -147,31 +150,20 @@ export const processFlightyFile = async (
   input: string,
   options: PlatformOptions,
 ) => {
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
-
   const { rows: data, skipped } = parseCsv(input, FlightyFlight);
-  if (data.length === 0) {
-    return {
-      flights: [],
-      unknowns: { airports: {}, airlines: {}, aircraft: {} },
-      exportedUsers: [],
-      skippedRows: skipped.length,
-    };
-  }
-
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const unknownAircraft: Record<string, number[]> = {};
+  const collector = createFlightCollector();
 
   for (const row of data) {
-    const mappedFrom = options.airportMapping?.[row.from];
-    const mappedTo = options.airportMapping?.[row.to];
-    const from = mappedFrom ?? (await getAirportByIata(row.from));
-    const to = mappedTo ?? (await getAirportByIata(row.to));
+    const from = await findMapped(
+      options.airportMapping,
+      row.from,
+      getAirportByIata,
+    );
+    const to = await findMapped(
+      options.airportMapping,
+      row.to,
+      getAirportByIata,
+    );
 
     const departureScheduled = parseFlightyTime(
       row.gate_departure_scheduled,
@@ -221,17 +213,20 @@ export const processFlightyFile = async (
     let airlineIcao: string | undefined;
     if (row.airline) {
       airlineIcao = row.airline.trim().toUpperCase();
-      const mappedAirline = options.airlineMapping?.[airlineIcao];
-      airline = mappedAirline || null;
-      airline ??= (await getAirlineByIcao(airlineIcao)) ?? null;
-      airline ??= (await getAirlineByIata(airlineIcao)) ?? null;
+      airline = await findMapped(
+        options.airlineMapping,
+        airlineIcao,
+        async (code) =>
+          (await getAirlineByIcao(code)) ?? (await getAirlineByIata(code)),
+      );
     }
 
     const aircraftName = row.aircraft_type_name?.trim() || null;
-    const aircraft = aircraftName
-      ? (options.aircraftMapping?.[aircraftName] ??
-        (await getAircraftByName(aircraftName)))
-      : null;
+    const aircraft = await findMapped(
+      options.aircraftMapping,
+      aircraftName,
+      getAircraftByName,
+    );
 
     const flightNumber =
       row.airline && row.flight
@@ -240,77 +235,44 @@ export const processFlightyFile = async (
 
     const date = departure.toISOString().split('T')[0]!;
 
-    const flightIndex = flights.length;
-
-    if (!from) {
-      unknownAirports[row.from] ??= [];
-      unknownAirports[row.from]!.push(flightIndex);
-    }
-    if (!to) {
-      unknownAirports[row.to] ??= [];
-      unknownAirports[row.to]!.push(flightIndex);
-    }
-    if (!airline && airlineIcao) {
-      unknownAirlines[airlineIcao] ??= [];
-      unknownAirlines[airlineIcao]!.push(flightIndex);
-    }
-    if (!aircraft && aircraftName) {
-      unknownAircraft[aircraftName] ??= [];
-      unknownAircraft[aircraftName]!.push(flightIndex);
-    }
-
-    flights.push({
-      date,
-      from: from || null,
-      to: to || null,
-      departure: departure.toISOString(),
-      arrival: arrival.toISOString(),
-      departureScheduled: departureScheduled
-        ? departureScheduled.toISOString()
-        : null,
-      arrivalScheduled: arrivalScheduled
-        ? arrivalScheduled.toISOString()
-        : null,
-      takeoffScheduled: takeoffScheduled
-        ? takeoffScheduled.toISOString()
-        : null,
-      takeoffActual: takeoffActual ? takeoffActual.toISOString() : null,
-      landingScheduled: landingScheduled
-        ? landingScheduled.toISOString()
-        : null,
-      landingActual: landingActual ? landingActual.toISOString() : null,
-      datePrecision: 'day',
-      departureTerminal: row.dep_terminal,
-      departureGate: row.dep_gate,
-      arrivalTerminal: row.arr_terminal,
-      arrivalGate: row.arr_gate,
-      duration,
-      flightNumber,
-      note: buildNotes(row),
-      airline,
-      aircraft,
-      aircraftReg: row.tail_number ? row.tail_number.substring(0, 10) : null,
-      passengers: [
-        {
-          userId,
+    collector.add(
+      {
+        date,
+        from,
+        to,
+        departure,
+        arrival,
+        departureScheduled,
+        arrivalScheduled,
+        takeoffScheduled,
+        takeoffActual,
+        landingScheduled,
+        landingActual,
+        departureTerminal: row.dep_terminal,
+        departureGate: row.dep_gate,
+        arrivalTerminal: row.arr_terminal,
+        arrivalGate: row.arr_gate,
+        duration,
+        flightNumber,
+        note: buildNotes(row),
+        airline,
+        aircraft,
+        aircraftReg: row.tail_number ? row.tail_number.substring(0, 10) : null,
+        passenger: {
           seat: mapSeatType(row.seat_type),
           seatClass: mapSeatClass(row.cabin_class),
           seatNumber: row.seat ? row.seat.substring(0, 5) : null,
-          guestName: null,
           flightReason: mapFlightReason(row.flight_reason),
         },
-      ],
-    });
+      },
+      {
+        from: row.from,
+        to: row.to,
+        airline: airlineIcao,
+        aircraft: aircraftName,
+      },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: unknownAircraft,
-    },
-    exportedUsers: [],
-    skippedRows: skipped.length,
-  };
+  return collector.result({ skippedRows: skipped.length });
 };

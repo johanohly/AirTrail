@@ -8,7 +8,7 @@ import {
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
 import type { TrackFillField } from '#lib/api/v1/fill-report.ts';
-import { fillFlightTimesFromTrackWithConnection } from '#lib/server/utils/flight.ts';
+import { fillFlightTimesFromTrackWithConnection } from '#lib/server/flight/track-times.ts';
 import { requireFlightScope } from '../access';
 import type { ApiPrincipal } from '../principal';
 

@@ -1,18 +1,17 @@
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import {
-  type CreateFlight,
-  FlightReasons,
-  SeatClasses,
-  SeatTypes,
-} from '#lib/db/types.ts';
+import { FlightReasons, SeatClasses, SeatTypes } from '#lib/db/types.ts';
 import {
   MAX_FLIGHT_TEXT_LENGTH,
   MAX_GUEST_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_SEAT_NUMBER_LENGTH,
 } from '#lib/flight/fields.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByIcao } from '#lib/utils/data/airlines.ts';
@@ -112,7 +111,7 @@ export const processLegacyAirTrailData = async (
     throw new Error(result.error.message);
   }
 
-  const flights: CreateFlight[] = [];
+  const collector = createFlightCollector();
   const data = result.data;
   const dataUsers = data.users.reduce<
     Record<
@@ -127,8 +126,6 @@ export const processLegacyAirTrailData = async (
     acc[user.id] = user;
     return acc;
   }, {});
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
   for (const rawFlight of data.flights) {
     const { seats, flightReason: _flightReason, ...legacyFlight } = rawFlight;
     const passengers = seats.map((seat) => {
@@ -168,60 +165,41 @@ export const processLegacyAirTrailData = async (
       });
     }
 
-    const mappedFrom = options.airportMapping?.[rawFlight.from.code];
-    const mappedTo = options.airportMapping?.[rawFlight.to.code];
-    const from = mappedFrom ?? (await getAirportByIcao(rawFlight.from.code));
-    const to = mappedTo ?? (await getAirportByIcao(rawFlight.to.code));
+    const from = await findMapped(
+      options.airportMapping,
+      rawFlight.from.code,
+      getAirportByIcao,
+    );
+    const to = await findMapped(
+      options.airportMapping,
+      rawFlight.to.code,
+      getAirportByIcao,
+    );
 
-    let airline = null;
-    if (rawFlight.airline) {
-      const mappedAirline = options.airlineMapping?.[rawFlight.airline];
-      airline = mappedAirline || (await getAirlineByIcao(rawFlight.airline));
-    }
+    const airline = await findMapped(
+      options.airlineMapping,
+      rawFlight.airline,
+      getAirlineByIcao,
+    );
 
-    const flightIndex = flights.length;
-
-    if (!from) {
-      (unknownAirports[rawFlight.from.code] ??= []).push(flightIndex);
-    }
-    if (!to) {
-      (unknownAirports[rawFlight.to.code] ??= []).push(flightIndex);
-    }
-    if (!airline && rawFlight.airline) {
-      (unknownAirlines[rawFlight.airline] ??= []).push(flightIndex);
-    }
-
-    flights.push({
-      ...legacyFlight,
-      // Legacy format doesn't support scheduled/actual datetime fields
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: 'day',
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      airline,
-      aircraft: rawFlight.aircraft
-        ? await getAircraftByIcao(rawFlight.aircraft)
-        : null,
-      from: from || null,
-      to: to || null,
-      passengers,
-    });
+    collector.add(
+      {
+        ...legacyFlight,
+        airline,
+        aircraft: rawFlight.aircraft
+          ? await getAircraftByIcao(rawFlight.aircraft)
+          : null,
+        from,
+        to,
+        passengers,
+      },
+      {
+        from: rawFlight.from.code,
+        to: rawFlight.to.code,
+        airline: rawFlight.airline,
+      },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers: [],
-  };
+  return collector.result();
 };

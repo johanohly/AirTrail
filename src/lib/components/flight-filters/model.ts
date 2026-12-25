@@ -18,14 +18,16 @@ import {
   type OptionFilter,
   type OptionFilterId,
 } from './definitions';
+import { routeMatchesEndpoints } from '#lib/flight/route.ts';
 import {
   hasTempFilters,
-  routeMatchesEndpoints,
+  type TempFilters,
+} from '#lib/flight/drill-down-filters.ts';
+import {
   type FlightFilters,
   type MultiOptionFilterOperator,
   type OptionFilterOperator,
   type OptionFilterState,
-  type TempFilters,
 } from './types';
 
 import type { FilterModel, FiltersState } from '#lib/primitives/index.ts';

@@ -33,17 +33,16 @@
     hasFlightFilters,
   } from '#lib/components/flight-filters/model.ts';
   import TimeViewTabs from '#lib/components/flight-filters/TimeViewTabs.svelte';
+  import { routeMatchesEndpoints, type Route } from '#lib/flight/route.ts';
   import {
     hasTempFilters as hasActiveTempFilters,
-    routeMatchesEndpoints,
-    type FlightFilters,
-    type Route,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import * as Popover from '#lib/components/ui/popover/index.ts';
-  import type { NavigateFlights } from '#lib/flight-navigation.ts';
-  import type { FlightTimeView } from '#lib/flight-time-view.ts';
-  import { includeFocusedRouteOnMap } from '#lib/flight-visibility.ts';
+  import type { NavigateFlights } from '#lib/flight/navigation.ts';
+  import type { FlightTimeView } from '#lib/flight/time-view.ts';
+  import { includeFocusedRouteOnMap } from '#lib/flight/visibility.ts';
   import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
   import {
     getAppMapImages,

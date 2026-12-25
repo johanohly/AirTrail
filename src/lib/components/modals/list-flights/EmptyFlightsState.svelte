@@ -7,7 +7,7 @@
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
+  } from '#lib/flight/time-view.ts';
   import { emptyFlightsKind } from './empty-flights-state';
 
   type PreviewAirport = {

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { FlightPassenger } from '#lib/db/types.ts';
 import { MAX_NOTE_LENGTH } from '#lib/flight/fields.ts';
+import { createFlightCollector } from '#lib/import/flight-collector.ts';
 import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
 import type { PlatformOptions, ProcessResult } from '#lib/import/model.ts';
 import { parseCsv } from '#lib/utils/index.ts';
@@ -17,7 +17,7 @@ import {
   getAirportByIcao,
 } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 // "2013-02-01 10:30:00" (local airport time)
 const LOCAL_DATE_TIME_REGEX =
@@ -257,31 +257,13 @@ const buildNote = (row: LogMyTripRow, divertedFrom: string | null) => {
     : note;
 };
 
-const addUnknown = (
-  records: Record<string, number[]>,
-  key: string,
-  flightIndex: number,
-) => {
-  const indices = records[key] ?? [];
-  records[key] = indices;
-  indices.push(flightIndex);
-};
-
 export const processLogMyTripFile = async (
   input: string,
   options: PlatformOptions,
 ): Promise<ProcessResult> => {
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
-
   const { rows: data, skipped } = parseCsv(input, LogMyTripFlight);
 
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const unknownAircraft: Record<string, number[]> = {};
+  const collector = createFlightCollector();
   let droppedRows = 0;
 
   for (const row of data) {
@@ -371,72 +353,42 @@ export const processLogMyTripFile = async (
       );
     }
 
-    const flightIndex = flights.length;
-
-    if (!from) addUnknown(unknownAirports, fromKey, flightIndex);
-    if (!to) addUnknown(unknownAirports, toKey, flightIndex);
-    if (!airline && airlineKey) {
-      addUnknown(unknownAirlines, airlineKey, flightIndex);
-    }
-    if (!aircraft && row.aircraft) {
-      addUnknown(unknownAircraft, row.aircraft, flightIndex);
-    }
-
-    flights.push({
-      date,
-      from: from || null,
-      to: to || null,
-      departure: departure ? departure.toISOString() : null,
-      arrival: arrival ? arrival.toISOString() : null,
-      departureScheduled: departureScheduled
-        ? departureScheduled.toISOString()
-        : null,
-      arrivalScheduled: arrivalScheduled
-        ? arrivalScheduled.toISOString()
-        : null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: 'day',
-      departureTerminal: row.departure_terminal?.substring(0, 10) ?? null,
-      departureGate: row.departure_gate?.substring(0, 10) ?? null,
-      arrivalTerminal: row.arrival_terminal?.substring(0, 10) ?? null,
-      arrivalGate: row.arrival_gate?.substring(0, 10) ?? null,
-      duration,
-      flightNumber: normalizeFlightNumber(row.operated_as),
-      note: buildNote(
-        row,
-        diverted ? plannedArrival?.name || plannedKey : null,
-      ),
-      airline,
-      aircraft,
-      aircraftReg: row.tail_number ? row.tail_number.substring(0, 10) : null,
-      passengers: [
-        {
-          userId,
+    collector.add(
+      {
+        date,
+        from,
+        to,
+        departure,
+        arrival,
+        departureScheduled,
+        arrivalScheduled,
+        departureTerminal: row.departure_terminal?.substring(0, 10) ?? null,
+        departureGate: row.departure_gate?.substring(0, 10) ?? null,
+        arrivalTerminal: row.arrival_terminal?.substring(0, 10) ?? null,
+        arrivalGate: row.arrival_gate?.substring(0, 10) ?? null,
+        duration,
+        flightNumber: normalizeFlightNumber(row.operated_as),
+        note: buildNote(
+          row,
+          diverted ? plannedArrival?.name || plannedKey : null,
+        ),
+        airline,
+        aircraft,
+        aircraftReg: row.tail_number ? row.tail_number.substring(0, 10) : null,
+        passenger: {
           seat: mapValue(SEAT_TYPE_MAP, row.seat_type, null),
           seatClass: mapValue(SEAT_CLASS_MAP, row.flight_class, null),
           seatNumber: row.seat_number ? row.seat_number.substring(0, 5) : null,
-          guestName: null,
           flightReason: mapValue(
             FLIGHT_REASON_MAP,
             row.flight_reason,
             row.flight_reason ? 'other' : null,
           ),
         },
-      ],
-    });
+      },
+      { from: fromKey, to: toKey, airline: airlineKey, aircraft: row.aircraft },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: unknownAircraft,
-    },
-    exportedUsers: [],
-    skippedRows: skipped.length + droppedRows,
-  };
+  return collector.result({ skippedRows: skipped.length + droppedRows });
 };

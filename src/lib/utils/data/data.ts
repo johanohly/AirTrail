@@ -1,7 +1,7 @@
 import { TZDate } from '@date-fns/tz';
 import { isAfter } from 'date-fns';
 
-import { resolveFlightTimeline } from './flight-timeline';
+import { resolveFlightTimeline } from '#lib/flight/timeline.ts';
 
 import { page } from '$app/state';
 import type { Airport, Flight, FlightPassenger } from '#lib/db/types.ts';
@@ -12,7 +12,7 @@ import {
   greatCircleDistance,
   resolveFlightDistance,
   type FlightDistanceSource,
-} from '#lib/utils/flight-distance.ts';
+} from '#lib/flight/distance.ts';
 
 type ExcludedType<T, U> = {
   [P in keyof T as P extends keyof U ? never : P]: T[P];

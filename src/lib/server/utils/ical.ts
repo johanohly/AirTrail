@@ -3,10 +3,7 @@ import { createHash } from 'node:crypto';
 import { TZDate } from '@date-fns/tz';
 
 import type { Flight } from '#lib/db/types.ts';
-import {
-  airportDetailParts,
-  type AirportDetails,
-} from '#lib/utils/airport-details.ts';
+import { airportDetailParts } from '#lib/flight/fields.ts';
 
 /**
  * Options controlling the generated feed.
@@ -196,16 +193,14 @@ const segmentLine = (
   kind: 'Departs' | 'Arrives',
   airport: CalendarFlight['from'],
   shownIso: string | null,
-  details: AirportDetails,
+  details: string[],
 ): string => {
   const time = shownIso && airport ? localDateTime(shownIso, airport.tz) : null;
   const zoneLabel = airport && isKnownZone(airport.tz) ? 'local' : 'UTC';
   const timePart = time ? ` ${time} ${zoneLabel}` : '';
   const label = airport ? airportLabel(airport) : null;
   const labelPart = label ? ` — ${label}` : '';
-  const extrasPart = airportDetailParts(details)
-    .map((value) => ` · ${value}`)
-    .join('');
+  const extrasPart = details.map((value) => ` · ${value}`).join('');
   return `${kind}:${timePart}${labelPart}${extrasPart}`;
 };
 
@@ -258,7 +253,7 @@ const scheduleBlock = (
   airport: CalendarFlight['from'],
   shownIso: string | null,
   extras: string | null,
-  details: AirportDetails,
+  details: string[],
   allDay: boolean,
 ): string =>
   [
@@ -340,11 +335,7 @@ const description = (
         'Takeoff',
         flight.from,
       ),
-      {
-        terminal: flight.departureTerminal,
-        gate: flight.departureGate,
-        runway: flight.departureRunway,
-      },
+      airportDetailParts(flight, 'departure'),
       allDay,
     ),
   );
@@ -361,11 +352,7 @@ const description = (
         'Landing',
         flight.to,
       ),
-      {
-        terminal: flight.arrivalTerminal,
-        gate: flight.arrivalGate,
-        runway: flight.arrivalRunway,
-      },
+      airportDetailParts(flight, 'arrival'),
       allDay,
     ),
   );

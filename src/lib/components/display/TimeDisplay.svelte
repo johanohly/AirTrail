@@ -12,7 +12,7 @@
   import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
   import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
-  import type { TimingSummary } from '#lib/utils/flight-timing.ts';
+  import type { TimingSummary } from '#lib/flight/timing.ts';
   import {
     formatCompactDate,
     formatDate,

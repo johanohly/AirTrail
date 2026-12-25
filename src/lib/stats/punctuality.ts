@@ -7,7 +7,7 @@ import {
 } from './aggregations';
 
 import type { FlightData } from '#lib/utils/index.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
 import { Duration } from '#lib/utils/datetime/index.ts';
 
 /**

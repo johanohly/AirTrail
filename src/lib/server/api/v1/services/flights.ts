@@ -5,14 +5,14 @@ import type { flightInputSchema } from '#lib/api/v1/schemas.ts';
 import { flightScope, flightScopeOwnership } from '#lib/api/v1/scopes.ts';
 import { db } from '#lib/db/index.ts';
 import type { CreateFlight, DatabaseConnection } from '#lib/db/types.ts';
-import { resolveFlightScope, type FlightScope } from '#lib/flight-scope.ts';
+import { resolveFlightScope, type FlightScope } from '#lib/flight/scope.ts';
 import { generateBackup } from '#lib/server/utils/backup.ts';
 import {
   getFlight as loadFlight,
   listFlightsInScope,
-  saveFlightAggregate,
-  withTrackEventTimes,
-} from '#lib/server/utils/flight.ts';
+} from '#lib/server/flight/flight-queries.ts';
+import { saveFlightAggregate } from '#lib/server/flight/save-flight.ts';
+import { withTrackEventTimes } from '#lib/server/flight/track-times.ts';
 import { computeCompletedFlightStatsSummary } from '#lib/stats/summary.ts';
 import {
   apiFlightWriter,

@@ -2,7 +2,7 @@ import type { Kysely } from 'kysely';
 
 import type { DB } from '#lib/db/schema';
 import { db } from '#lib/db/index.ts';
-import type { FlightScope } from '#lib/flight-scope.ts';
+import type { FlightScope } from '#lib/flight/scope.ts';
 import { hasPermission } from './authorize';
 import type { AuthorizationContext } from './context';
 

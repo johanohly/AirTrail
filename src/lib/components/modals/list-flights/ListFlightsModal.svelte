@@ -39,13 +39,13 @@
   import { page as appPage } from '$app/state';
   import type { Airport } from '#lib/db/types.ts';
   import { AirlineIcon, TimeDisplay } from '#lib/components/display/index.ts';
+  import { routeMatchesEndpoints } from '#lib/flight/route.ts';
   import {
     clearTempFilters as clearTempFilterValues,
     hasTempFilters as hasActiveTempFilters,
-    routeMatchesEndpoints,
-    type FlightFilters,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { hasFlightFilters } from '#lib/components/flight-filters/model.ts';
   import {
     AddFlightModal,
@@ -62,13 +62,13 @@
     Separator,
   } from '#lib/components/ui/separator/index.ts';
   import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-  import type { NavigateFlights } from '#lib/flight-navigation.ts';
+  import type { NavigateFlights } from '#lib/flight/navigation.ts';
   import {
     FLIGHT_TIME_VIEW_COPY,
     matchesTimeView,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
-  import { canShowFlightOnMap } from '#lib/flight-visibility.ts';
+  } from '#lib/flight/time-view.ts';
+  import { canShowFlightOnMap } from '#lib/flight/visibility.ts';
   import {
     appConfig,
     flightAddedState,
@@ -90,11 +90,8 @@
     listMoveOptions,
     type MoveDirection,
     type MoveOptions,
-  } from '#lib/utils/data/flight-order.ts';
-  import {
-    buildFlightSideTimes,
-    timingClass,
-  } from '#lib/utils/flight-timing.ts';
+  } from '#lib/flight/order.ts';
+  import { buildFlightSideTimes, timingClass } from '#lib/flight/timing.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import {
     formatFlightDate,
