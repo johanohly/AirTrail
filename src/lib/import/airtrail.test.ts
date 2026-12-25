@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { processAirTrailFile } from './airtrail';
 
+import { flightInputSchema } from '#lib/api/v1/schemas.ts';
 import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
+import {
+  MAX_FLIGHT_TEXT_LENGTH,
+  MAX_GUEST_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_SEAT_NUMBER_LENGTH,
+} from '#lib/flight/fields.ts';
 
 const {
   getAirportByIcao,
@@ -149,6 +156,58 @@ describe('processAirTrailFile', () => {
         displayName: 'John Local',
       },
     ]);
+  });
+
+  it('restores the longest values the API can store', async () => {
+    const text = 'x'.repeat(MAX_FLIGHT_TEXT_LENGTH);
+    const longest = {
+      flightNumber: text,
+      aircraftReg: text,
+      departureTerminal: text,
+      arrivalRunway: text,
+      note: 'x'.repeat(MAX_NOTE_LENGTH),
+      duration: 0,
+    };
+    const guest = {
+      ...seat,
+      userId: null,
+      guestName: 'x'.repeat(MAX_GUEST_NAME_LENGTH),
+      seatNumber: 'x'.repeat(MAX_SEAT_NUMBER_LENGTH),
+    };
+    expect(
+      flightInputSchema.safeParse({
+        ...longest,
+        date: '2024-06-14',
+        fromId: 1,
+        toId: 1,
+        passengers: [guest],
+      }).success,
+    ).toBe(true);
+
+    const { flights } = await processAirTrailFile(
+      JSON.stringify({
+        schemaVersion: BACKUP_SCHEMA_VERSION,
+        users: exportedUsers,
+        flights: [
+          {
+            ...flightBase,
+            ...longest,
+            from: airportObject('EKCH'),
+            to: airportObject('EIDW'),
+            airline: null,
+            aircraft: null,
+            passengers: [seat, guest],
+          },
+        ],
+      }),
+      { ...baseOptions, userMapping: { 'export-user': 'local-user' } },
+    );
+
+    expect(flights[0]).toMatchObject(longest);
+    expect(flights[0]!.passengers[1]).toMatchObject({
+      guestName: guest.guestName,
+      seatNumber: guest.seatNumber,
+    });
   });
 
   it('imports later v3 JSON exports with nested airport, airline, and aircraft objects', async () => {

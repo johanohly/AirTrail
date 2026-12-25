@@ -99,7 +99,7 @@ const airTrailFlightSchema = z.preprocess(
       takeoffActual: dateTimePrimitive,
       landingScheduled: dateTimePrimitive,
       landingActual: dateTimePrimitive,
-      duration: z.number().int().positive().nullable(),
+      duration: z.number().int().nonnegative().nullable(),
       airline: airlineRefSchema,
       aircraft: aircraftRefSchema,
       track: flightTrackInputSchema.nullable().optional(),

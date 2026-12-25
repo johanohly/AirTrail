@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
 import { FlightDatePrecisions, SeatClasses, SeatTypes } from '#lib/db/types.ts';
+import {
+  MAX_FLIGHT_TEXT_LENGTH,
+  MAX_GUEST_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_SEAT_NUMBER_LENGTH,
+} from '#lib/flight/fields.ts';
 import { flightAirportSchema } from '#lib/zod/airport.ts';
 import { aircraftSchema } from '#lib/zod/aircraft.ts';
 import { airlineSchema } from '#lib/zod/airline.ts';
@@ -102,9 +108,15 @@ export const flightPassengerInformationSchema = z.object({
     .object({
       id: z.number().int().positive().optional(),
       userId: z.string().nullable(),
-      guestName: z.string().max(50, 'Guest name is too long').nullable(),
+      guestName: z
+        .string()
+        .max(MAX_GUEST_NAME_LENGTH, 'Guest name is too long')
+        .nullable(),
       seat: z.enum(SeatTypes).nullable(),
-      seatNumber: z.string().max(5, 'Seat number is too long').nullable(), // 12A-1 for example
+      seatNumber: z
+        .string()
+        .max(MAX_SEAT_NUMBER_LENGTH, 'Seat number is too long')
+        .nullable(),
       seatClass: z.enum(SeatClasses).nullable(),
       flightReason: flightReasonSchema.default(null),
       customFields: z.record(z.string(), z.unknown()).default({}),
@@ -134,13 +146,16 @@ export const flightPassengerInformationSchema = z.object({
 export const flightOptionalInformationSchema = z.object({
   id: z.number().optional(), // Only for editing an existing flight
   airline: airlineSchema.nullable(),
-  flightNumber: z.string().max(10, 'Flight number is too long').nullable(), // should cover all cases
+  flightNumber: z
+    .string()
+    .max(MAX_FLIGHT_TEXT_LENGTH, 'Flight number is too long')
+    .nullable(),
   aircraft: aircraftSchema.nullable(),
   aircraftReg: z
     .string()
-    .max(10, 'Aircraft registration is too long')
+    .max(MAX_FLIGHT_TEXT_LENGTH, 'Aircraft registration is too long')
     .nullable(),
-  note: z.string().max(1000, 'Note is too long').nullable(),
+  note: z.string().max(MAX_NOTE_LENGTH, 'Note is too long').nullable(),
   /** Kilometres, whatever unit the form shows it in. */
   manualDistance: z
     .number()
@@ -148,12 +163,16 @@ export const flightOptionalInformationSchema = z.object({
     .max(MAX_MANUAL_DISTANCE_KM, 'Distance is too long')
     .nullable()
     .optional(),
-  departureTerminal: z.string().max(10).nullable().optional(),
-  departureGate: z.string().max(10).nullable().optional(),
-  arrivalTerminal: z.string().max(10).nullable().optional(),
-  arrivalGate: z.string().max(10).nullable().optional(),
-  departureRunway: z.string().max(10).nullable().optional(),
-  arrivalRunway: z.string().max(10).nullable().optional(),
+  departureTerminal: z
+    .string()
+    .max(MAX_FLIGHT_TEXT_LENGTH)
+    .nullable()
+    .optional(),
+  departureGate: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
+  arrivalTerminal: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
+  arrivalGate: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
+  departureRunway: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
+  arrivalRunway: z.string().max(MAX_FLIGHT_TEXT_LENGTH).nullable().optional(),
 });
 
 export const flightCustomFieldsSchema = z.object({
