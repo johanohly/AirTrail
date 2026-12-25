@@ -132,6 +132,8 @@ export type MapSettingsFormData = z.infer<typeof mapSettingsFormSchema>;
 
 export const dataConfigSchema = z.object({
   lastSynced: z.string().nullable(),
+  /** Set once `backfillDurations` has gone through every flight. */
+  durationsFilled: z.boolean().optional(),
 });
 
 export const appConfigSchema = z.object({

@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { z } from 'zod';
 
 import * as env from '$app/env/private';
@@ -79,6 +80,18 @@ export class AppConfig {
     this.#appConfig = newConfig;
     this.configured = mapSetValues(this.#appConfig);
     return true;
+  }
+
+  /*
+   * Writes this one field, because `set` writes the whole cached config and
+   * would undo settings another instance saved while the backfill ran.
+   */
+  async markDurationsFilled() {
+    await sql`
+      update app_config
+      set config = jsonb_set(config, '{data,durationsFilled}', 'true')
+    `.execute(db);
+    await this.get({ withCache: false });
   }
 
   async load() {
