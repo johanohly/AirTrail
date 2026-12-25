@@ -6,7 +6,6 @@ import { z } from 'zod';
 
 import { db } from '#lib/db/index.ts';
 import {
-  createFlightPrimitive,
   createFlightPrimitiveWithConnection,
   createManyFlightsPrimitive,
   getFlightPrimitive,
@@ -16,7 +15,6 @@ import {
   listGuestNamesPrimitive,
   PassengerResolutionError,
   resolveFlightPassengerChanges,
-  updateFlightPrimitive,
   updateFlightPrimitiveWithConnection,
   upsertFlightTrackPrimitiveWithConnection,
 } from '#lib/db/queries.ts';
@@ -153,10 +151,6 @@ export const listFlightsInScope = async (scope: ResolvedFlightScope) =>
 
 export const getFlight = async (id: number) => {
   return await getFlightPrimitive(db, id);
-};
-
-export const createFlight = async (data: CreateFlight) => {
-  return await createFlightPrimitive(db, data);
 };
 
 type RunwayTimes = Pick<
@@ -803,10 +797,6 @@ export const validateAndSaveFlight = async (
 
 export const deleteFlight = async (id: number) => {
   return await db.deleteFrom('flight').where('id', '=', id).executeTakeFirst();
-};
-
-export const updateFlight = async (id: number, data: CreateFlight) => {
-  return await updateFlightPrimitive(db, id, data);
 };
 
 /**

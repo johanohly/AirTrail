@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { authedProcedure, permissionProcedure, router } from '../trpc';
 
 import { db } from '#lib/db/index.ts';
-import type { CreateFlight } from '#lib/db/types.ts';
 import {
   DEFAULT_FLIGHT_SCOPE,
   flightScopeSchema,
@@ -14,7 +13,6 @@ import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.t
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/utils/flight-move.ts';
 import {
-  createFlight,
   createManyFlights,
   deleteFlight,
   getFlight,
@@ -34,7 +32,6 @@ import { hasPermission } from '#lib/server/authorization/authorize.ts';
 import {
   canAccessFlight,
   canAccessFlights,
-  canCreateFlight,
   canExportFlights,
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
@@ -204,18 +201,6 @@ export const flightRouter = router({
       await db.deleteFrom('flight').where('id', 'in', idsToDelete).execute();
     },
   ),
-  create: authedProcedure
-    .input(z.custom<CreateFlight>())
-    .mutation(async ({ ctx: { authorization }, input }) => {
-      if (!canCreateFlight(authorization, input.passengers)) {
-        throw new TRPCError({ code: 'FORBIDDEN' });
-      }
-      const dateError = findDateOrderError(input);
-      if (dateError) {
-        throw new Error(dateError.message);
-      }
-      await createFlight(input);
-    }),
   createMany: authedProcedure
     .input(
       z.object({

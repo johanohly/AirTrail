@@ -173,26 +173,6 @@ const persistEntry = async (
     .execute();
 };
 
-export const persistEntityCustomFields = async (
-  db: Kysely<DB>,
-  {
-    entityType,
-    entityId,
-    values,
-  }: {
-    entityType: EntityType;
-    entityId: string;
-    values?: IncomingValues;
-  },
-) => {
-  const plan = await prepareEntityCustomFieldPlan(db, {
-    entityType,
-    entities: [{ entityId, values }],
-  });
-  validateEntityCustomFieldPlan(plan);
-  await persistEntityCustomFieldPlan(db, plan, [entityId]);
-};
-
 type PlannedCustomFieldEntity = {
   changed: boolean;
   mergedValues: Map<number, unknown>;

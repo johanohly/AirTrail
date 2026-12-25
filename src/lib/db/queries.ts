@@ -228,30 +228,9 @@ export const getFlightPrimitive = async (db: Kysely<DB>, id: number) => {
     .executeTakeFirst();
 };
 
-export const createFlightPrimitive = async (
-  db: Kysely<DB>,
-  data: CreateFlight,
-) => {
-  return await db.transaction().execute(async (trx) => {
-    const result = await createFlightPrimitiveWithConnection(trx, data);
-    return result.flightId;
-  });
-};
-
-export const updateFlightPrimitive = async (
-  db: Kysely<DB>,
-  id: number,
-  data: CreateFlight,
-) => {
-  await db
-    .transaction()
-    .execute(async (trx) => updateFlightPrimitiveWithConnection(trx, id, data));
-};
-
-/* Flight input reaches these primitives through `z.custom`, which checks
- * nothing at runtime, so whatever the client sent is spread into the row. The
- * server owns `id` and `sortKey`: an id chosen ahead of the shared sequence
- * makes other users' inserts fail on the primary key. */
+/* The rest of a flight is spread into its row, but the server owns `id` and
+ * `sortKey`: an id chosen ahead of the shared sequence makes other users'
+ * inserts fail on the primary key. */
 const withoutServerColumns = <T extends object>(data: T) => {
   const {
     id: _id,

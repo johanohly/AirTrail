@@ -1,13 +1,7 @@
 import { TRPCError } from '@trpc/server';
-import { sql } from 'kysely';
 import { z } from 'zod';
 
-import {
-  authedProcedure,
-  permissionProcedure,
-  publicProcedure,
-  router,
-} from '../trpc';
+import { authedProcedure, permissionProcedure, router } from '../trpc';
 
 import { db } from '#lib/db/index.ts';
 import { hasPermission } from '#lib/server/authorization/authorize.ts';
@@ -42,17 +36,6 @@ export const userRouter = router({
         .execute();
       return true;
     }),
-  me: authedProcedure.query(({ ctx: { user } }) => {
-    return user;
-  }),
-  isSetup: publicProcedure.query(async () => {
-    const users = await db
-      .selectFrom('user')
-      .select(sql`1`.as('exists'))
-      .limit(1)
-      .execute();
-    return users.length > 0;
-  }),
   delete: authedProcedure.input(z.string()).mutation(async ({ ctx, input }) => {
     return await db.transaction().execute(async (trx) => {
       const currentAuthorization = await loadLockedAuthorizationContext(
