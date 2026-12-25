@@ -210,7 +210,6 @@
             .filter((user) => user.mappedUserId)
             .map((user) => [user.id, user.mappedUserId!]),
         );
-        files = null;
         importing = false;
         step = 4;
         return;

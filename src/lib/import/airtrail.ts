@@ -9,7 +9,7 @@ import {
 import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
 import { createFlightCollector } from '#lib/import/flight-collector.ts';
 import {
-  isLegacyAirTrailFile,
+  legacyFlightSchema,
   processLegacyAirTrailData,
 } from '#lib/import/legacy-airtrail.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
@@ -31,7 +31,6 @@ import {
   flightOptionalInformationSchema,
   flightPassengerSchema,
 } from '#lib/zod/flight.ts';
-import { usernameSchema } from '#lib/zod/user.ts';
 
 const dateTimePrimitive = z
   .string()
@@ -116,15 +115,19 @@ const airTrailFlightSchema = z.preprocess(
 );
 
 const AirTrailFile = z.object({
-  flights: airTrailFlightSchema
-    .array()
-    .min(1, 'At least one flight is required'),
+  flights: z.unknown().array().min(1, 'At least one flight is required'),
+  // Not the sign-up rules: single sign-on has stored names that break them.
   users: z
     .object({
-      id: z.string().min(3),
-      username: usernameSchema,
-      displayName: z.string().min(3),
+      id: z.string(),
+      username: z.string(),
+      displayName: z.string(),
     })
+    // Other names stay as they are, or a second restore adds the guest again.
+    .transform((user) => ({
+      ...user,
+      displayName: user.displayName.trim() ? user.displayName : user.username,
+    }))
     .array()
     .min(1, 'At least one user is required'),
 });
@@ -181,6 +184,23 @@ const resolveAircraft = async (aircraft: AircraftRef) => {
   return null;
 };
 
+const parseFlights = <T>(flights: unknown[], schema: z.ZodType<T>) => {
+  const valid: T[] = [];
+  const skipped: { index: number; error: z.ZodError }[] = [];
+  for (const [index, flight] of flights.entries()) {
+    const result = schema.safeParse(flight);
+    if (result.success) valid.push(result.data);
+    else skipped.push({ index, error: result.error });
+  }
+  return { valid, skipped };
+};
+
+const warnSkipped = (skipped: { index: number; error: z.ZodError }[]) => {
+  for (const { index, error } of skipped) {
+    console.warn(`Skipping flight ${index + 1}: `, error);
+  }
+};
+
 export const processAirTrailFile = async (
   input: string,
   options: PlatformOptions,
@@ -210,15 +230,27 @@ export const processAirTrailFile = async (
 
   const result = AirTrailFile.safeParse(parsed);
   if (!result.success) {
-    // Exports from before v3 have no schema version and a different shape.
-    if (schemaVersion === undefined && isLegacyAirTrailFile(parsed)) {
-      return processLegacyAirTrailData(parsed, options);
-    }
     throw new Error(result.error.message);
   }
 
+  const { users, flights } = result.data;
+  const { valid, skipped } = parseFlights(flights, airTrailFlightSchema);
+  // Exports from before v3 have no schema version and a different shape.
+  if (schemaVersion === undefined && skipped.length > 0) {
+    const legacy = parseFlights(flights, legacyFlightSchema);
+    if (legacy.valid.length > valid.length) {
+      warnSkipped(legacy.skipped);
+      const imported = await processLegacyAirTrailData(
+        { users, flights: legacy.valid },
+        options,
+      );
+      return { ...imported, skippedRows: legacy.skipped.length };
+    }
+  }
+  warnSkipped(skipped);
+
   const collector = createFlightCollector();
-  const data = result.data;
+  const data = { users, flights: valid };
   const dataUsers = data.users.reduce<
     Record<
       string,
@@ -329,5 +361,5 @@ export const processAirTrailFile = async (
     );
   }
 
-  return collector.result({ exportedUsers });
+  return collector.result({ exportedUsers, skippedRows: skipped.length });
 };
