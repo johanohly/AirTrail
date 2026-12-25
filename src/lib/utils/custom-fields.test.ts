@@ -4,6 +4,7 @@ import type { CustomFieldDefinition } from './custom-fields';
 import {
   validateCustomFieldDefinition,
   validateCustomFieldValue,
+  withDefaults,
 } from './custom-fields';
 
 const definition = (
@@ -119,5 +120,27 @@ describe('validateCustomFieldDefinition', () => {
         definition({ fieldType: 'text', validationJson: { regex: '[' } }),
       ),
     ).toBe('Regex pattern is invalid');
+  });
+});
+
+describe('withDefaults', () => {
+  const fields = [
+    definition({ id: 1, defaultValue: 'Standard' }),
+    definition({ id: 2, defaultValue: null }),
+  ];
+
+  it('fills in only fields without a value', () => {
+    expect(withDefaults(fields, {})).toEqual({ 1: 'Standard' });
+    expect(withDefaults(fields, { 1: 'Vegan' })).toEqual({ 1: 'Vegan' });
+  });
+
+  it('keeps a field the user cleared empty', () => {
+    expect(withDefaults(fields, { 1: null })).toEqual({ 1: null });
+  });
+
+  it('leaves the values it was given alone', () => {
+    const values = {};
+    withDefaults(fields, values);
+    expect(values).toEqual({});
   });
 });

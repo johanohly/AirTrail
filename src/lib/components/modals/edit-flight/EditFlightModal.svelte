@@ -68,6 +68,7 @@
     if (!open) return;
 
     let cancelled = false;
+    let customFieldsLoaded = false;
     passengerCustomFieldsLoading = true;
 
     (async () => {
@@ -116,6 +117,7 @@
           }),
           { taint: 'untaint' },
         );
+        customFieldsLoaded = true;
         const track = await api.flightTrack.get.query(flight.id);
         if (cancelled) return;
         const loadedTrack = track ? toFlightTrackInput(track) : undefined;
@@ -125,6 +127,10 @@
         });
       } catch (e) {
         console.error(e);
+        // Without its track the flight can still be edited: saving keeps it.
+        if (cancelled || customFieldsLoaded) return;
+        toast.error("Couldn't load the flight");
+        open = false;
       } finally {
         if (!cancelled) passengerCustomFieldsLoading = false;
       }
