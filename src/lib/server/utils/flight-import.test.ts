@@ -124,6 +124,11 @@ describe('matchImportedFlights', () => {
     expect(match(file, [trip('me', { note: 'edited' })])).toEqual([0, null]);
   });
 
+  it('matches a flight known only by its year after it was edited', () => {
+    const edited = trip('me', { departure: '1998-01-01T00:00:00.000Z' });
+    expect(match([trip('me')], [edited])).toEqual([0]);
+  });
+
   it('matches every flight when the same file is imported again', () => {
     const file = [
       trip('me', { note: 'spring' }),
@@ -149,7 +154,8 @@ describe('matchImportedFlights', () => {
   });
 
   it('compares times by the moment, not by how they are written', () => {
-    const at = (departure: string) => trip('me', { departure });
+    const at = (departure: string) =>
+      trip('me', { datePrecision: 'day', departure });
     const stored = [at('2024-03-05T10:00:00.000+00:00')];
     expect(match([at('2024-03-05T10:00:00.000Z')], stored)).toEqual([0]);
     expect(match([at('2024-03-05T11:00:00.000Z')], stored)).toEqual([null]);
