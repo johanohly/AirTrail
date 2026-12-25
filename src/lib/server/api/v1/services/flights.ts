@@ -11,6 +11,7 @@ import {
   getFlight as loadFlight,
   listFlightsInScope,
 } from '#lib/server/flight/flight-queries.ts';
+import { flightDuration } from '#lib/server/flight/flight-duration.ts';
 import { saveFlightAggregate } from '#lib/server/flight/save-flight.ts';
 import { withTrackEventTimes } from '#lib/server/flight/track-times.ts';
 import { computeCompletedFlightStatsSummary } from '#lib/stats/summary.ts';
@@ -28,6 +29,9 @@ import {
 } from './flight-page';
 
 type FlightInput = z.infer<typeof flightInputSchema>;
+
+/** The most seconds the duration column holds, about 68 years. */
+const MAX_DURATION = 2 ** 31 - 1;
 
 /*
  * Which flights a list, export or stats call may see: the credential needs
@@ -133,8 +137,19 @@ const resolveReferences = async (
     manualDistanceKm,
     ...rest
   } = input;
+  const duration =
+    input.duration ??
+    flightDuration({
+      from,
+      to,
+      departure: input.departure ? new Date(input.departure) : null,
+      arrival: input.arrival ? new Date(input.arrival) : null,
+    });
+  if (duration !== null && duration > MAX_DURATION)
+    throw new ApiOperationError('validation_failed', 'Duration is too long');
   return {
     ...rest,
+    duration,
     manualDistance: manualDistanceKm,
     from,
     to,
@@ -152,6 +167,8 @@ const saveFlight = async (
     id,
     values: withTrackEventTimes(await resolveReferences(db, input)),
     customFields: input.customFields,
+    durationEstimated:
+      input.duration === null && !(input.departure && input.arrival),
   });
 
 export const createFlight = (principal: ApiPrincipal, input: FlightInput) =>
