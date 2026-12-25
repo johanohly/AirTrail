@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
-import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { FlightPassenger } from '#lib/db/types.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { parseCsv } from '#lib/utils/index.ts';
 import { getAircraftByName } from '#lib/utils/data/aircraft.ts';
@@ -111,98 +114,50 @@ export const processJetLoversFile = async (
   input: string,
   options: PlatformOptions,
 ) => {
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
-
   const { rows: data, skipped } = parseCsv(input, JetLoversFlight);
-  if (data.length === 0) {
-    return {
-      flights: [],
-      unknowns: { airports: {}, airlines: {}, aircraft: {} },
-      exportedUsers: [],
-      skippedRows: skipped.length,
-    };
-  }
-
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
+  const collector = createFlightCollector();
 
   for (const row of data) {
     const fromCode = row.from.trim().toUpperCase();
     const toCode = row.to.trim().toUpperCase();
 
-    const mappedFrom = options.airportMapping?.[fromCode];
-    const mappedTo = options.airportMapping?.[toCode];
-    const from = mappedFrom ?? (await getAirportByIata(fromCode));
-    const to = mappedTo ?? (await getAirportByIata(toCode));
+    const from = await findMapped(
+      options.airportMapping,
+      fromCode,
+      getAirportByIata,
+    );
+    const to = await findMapped(
+      options.airportMapping,
+      toCode,
+      getAirportByIata,
+    );
 
     const { airline, airlineKey } = await lookupAirline(row, options);
     const aircraft = row.aircraft
       ? await getAircraftByName(row.aircraft)
       : null;
     const flightNumber = row.flightnum?.replace('*', '') ?? null;
-    const flightIndex = flights.length;
-
-    if (!from) {
-      unknownAirports[fromCode] ??= [];
-      unknownAirports[fromCode].push(flightIndex);
-    }
-    if (!to) {
-      unknownAirports[toCode] ??= [];
-      unknownAirports[toCode].push(flightIndex);
-    }
-    if (!airline && airlineKey) {
-      unknownAirlines[airlineKey] ??= [];
-      unknownAirlines[airlineKey].push(flightIndex);
-    }
-
-    flights.push({
-      date: row.date,
-      from: from || null,
-      to: to || null,
-      departure: null,
-      arrival: null,
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: 'day',
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      duration: null,
-      flightNumber: flightNumber ? flightNumber.substring(0, 10) : null,
-      note: null,
-      airline,
-      aircraft,
-      aircraftReg: row.aircraft_reg ? row.aircraft_reg.substring(0, 10) : null,
-      passengers: [
-        {
-          userId,
+    collector.add(
+      {
+        date: row.date,
+        from,
+        to,
+        flightNumber: flightNumber ? flightNumber.substring(0, 10) : null,
+        airline,
+        aircraft,
+        aircraftReg: row.aircraft_reg
+          ? row.aircraft_reg.substring(0, 10)
+          : null,
+        passenger: {
           seat: mapSeatType(row.seat_type),
           seatClass: mapSeatClass(row.class),
           seatNumber: row.seat ? row.seat.substring(0, 5) : null,
-          guestName: null,
           flightReason: mapFlightReason(row.reason),
         },
-      ],
-    });
+      },
+      { from: fromCode, to: toCode, airline: airlineKey },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers: [],
-    skippedRows: skipped.length,
-  };
+  return collector.result({ skippedRows: skipped.length });
 };

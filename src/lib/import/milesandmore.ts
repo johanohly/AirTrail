@@ -2,8 +2,8 @@ import { tz } from '@date-fns/tz';
 import { format, isMatch } from 'date-fns';
 import { z } from 'zod';
 
-import { page } from '$app/state';
-import type { Airport, CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { Airport, FlightPassenger } from '#lib/db/types.ts';
+import { createFlightCollector } from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
@@ -622,11 +622,6 @@ export const processMilesAndMoreFile = async (
   input: string,
   options: PlatformOptions,
 ) => {
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
-
   let parsed: unknown;
   try {
     parsed = JSON.parse(input);
@@ -643,10 +638,7 @@ export const processMilesAndMoreFile = async (
     'legs' in trip ? completeConnection(trip, resolved.airports) : [trip],
   );
 
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const unknownAircraft: Record<string, number[]> = {};
+  const collector = createFlightCollector();
 
   for (const segment of segments) {
     const from = resolved.airports.get(segment.origin) ?? null;
@@ -673,66 +665,31 @@ export const processMilesAndMoreFile = async (
       arrival = null;
     }
 
-    const flightIndex = flights.length;
-
-    for (const code of segment.route ?? [segment.origin, segment.destination]) {
-      if (resolved.airports.get(code)) continue;
-      unknownAirports[code] ??= [];
-      unknownAirports[code].push(flightIndex);
-    }
-    if (!airline && segment.airline) {
-      unknownAirlines[segment.airline] ??= [];
-      unknownAirlines[segment.airline]!.push(flightIndex);
-    }
-    if (!aircraft && aircraftKey) {
-      unknownAircraft[aircraftKey] ??= [];
-      unknownAircraft[aircraftKey]!.push(flightIndex);
-    }
-
-    flights.push({
-      date: segment.date,
-      from: from || null,
-      to: to || null,
-      departure: departure ? departure.toISOString() : null,
-      arrival: arrival ? arrival.toISOString() : null,
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: 'day',
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      duration: segment.duration,
-      note: segment.note,
-      aircraft,
-      aircraftReg: null,
-      airline: airline || null,
-      flightNumber: segment.flightNumber.substring(0, 10) || null,
-      passengers: [
-        {
-          userId,
-          seat: null,
-          seatNumber: null,
+    collector.add(
+      {
+        date: segment.date,
+        from,
+        to,
+        departure,
+        arrival,
+        duration: segment.duration,
+        note: segment.note,
+        aircraft,
+        airline,
+        flightNumber: segment.flightNumber.substring(0, 10) || null,
+        passenger: {
           seatClass: segment.seatClass,
-          guestName: null,
-          flightReason: null,
         },
-      ],
-    });
+      },
+      {
+        from: segment.origin,
+        to: segment.destination,
+        stops: segment.route?.filter((code) => !resolved.airports.get(code)),
+        airline: segment.airline,
+        aircraft: aircraftKey,
+      },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: unknownAircraft,
-    },
-    exportedUsers: [],
-    skippedRows,
-  };
+  return collector.result({ skippedRows });
 };

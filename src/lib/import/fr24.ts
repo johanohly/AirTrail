@@ -2,12 +2,11 @@ import { tz } from '@date-fns/tz/tz';
 import { addDays, addSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
-import { page } from '$app/state';
-import type {
-  CreateFlight,
-  FlightDatePrecision,
-  FlightPassenger,
-} from '#lib/db/types.ts';
+import type { FlightDatePrecision, FlightPassenger } from '#lib/db/types.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { parseCsv } from '#lib/utils/index.ts';
@@ -155,15 +154,7 @@ export const processFR24File = async (
 ) => {
   const { rows: data, skipped } = parseCsv(content, FR24Flight);
 
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
-
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const unknownAircraft: Record<string, number[]> = {};
+  const collector = createFlightCollector();
   let droppedRows = 0;
   for (const row of data) {
     const normalizedDate = normalizeFR24Date(row.date);
@@ -174,10 +165,16 @@ export const processFR24File = async (
       continue;
     }
 
-    const mappedFrom = options.airportMapping?.[fromCode];
-    const mappedTo = options.airportMapping?.[toCode];
-    const from = mappedFrom ?? (await getAirportByIcao(fromCode));
-    const to = mappedTo ?? (await getAirportByIcao(toCode));
+    const from = await findMapped(
+      options.airportMapping,
+      fromCode,
+      getAirportByIcao,
+    );
+    const to = await findMapped(
+      options.airportMapping,
+      toCode,
+      getAirportByIcao,
+    );
 
     if (
       normalizedDate.datePrecision !== 'day' ||
@@ -230,90 +227,52 @@ export const processFR24File = async (
 
     const airlineCodes = row.airline ? extractAirline(row.airline) : null;
     const airlineKey = airlineCodes ? getAirlineMappingKey(airlineCodes) : null;
-    const mappedAirline = airlineKey
-      ? options.airlineMapping?.[airlineKey]
-      : undefined;
-    const airline =
-      mappedAirline ||
-      (airlineCodes
-        ? await getAirlineByCodes(
+    const airline = airlineCodes
+      ? await findMapped(options.airlineMapping, airlineKey, () =>
+          getAirlineByCodes(
             airlineCodes.icao,
             airlineCodes.iata,
             airlineCodes.name,
-          )
-        : null);
+          ),
+        )
+      : null;
 
     const rawAircraft = row.aircraft ? extractAircraftICAO(row.aircraft) : null;
-    const mappedAircraft = rawAircraft
-      ? options.aircraftMapping?.[rawAircraft]
-      : undefined;
-    const aircraft =
-      mappedAircraft ||
-      (rawAircraft ? (await getAircraftByIcao(rawAircraft)) || null : null);
+    const aircraft = await findMapped(
+      options.aircraftMapping,
+      rawAircraft,
+      getAircraftByIcao,
+    );
 
-    const flightIndex = flights.length;
-
-    if (!from) {
-      unknownAirports[fromCode] ??= [];
-      unknownAirports[fromCode].push(flightIndex);
-    }
-    if (!to) {
-      unknownAirports[toCode] ??= [];
-      unknownAirports[toCode].push(flightIndex);
-    }
-    if (!airline && airlineKey) {
-      unknownAirlines[airlineKey] ??= [];
-      unknownAirlines[airlineKey].push(flightIndex);
-    }
-    if (!aircraft && rawAircraft) {
-      unknownAircraft[rawAircraft] ??= [];
-      unknownAircraft[rawAircraft].push(flightIndex);
-    }
-
-    flights.push({
-      date: normalizedDate.date,
-      from: from || null,
-      to: to || null,
-      departure: departure ? departure.toISOString() : null,
-      arrival: arrival ? arrival.toISOString() : null,
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: normalizedDate.datePrecision,
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      duration,
-      note: row.note,
-      aircraft,
-      aircraftReg: row.registration,
-      airline,
-      flightNumber: row.flight_number,
-      passengers: [
-        {
-          userId,
+    collector.add(
+      {
+        date: normalizedDate.date,
+        from,
+        to,
+        departure,
+        arrival,
+        datePrecision: normalizedDate.datePrecision,
+        duration,
+        note: row.note,
+        aircraft,
+        aircraftReg: row.registration,
+        airline,
+        flightNumber: row.flight_number,
+        passenger: {
           seat: seatType,
           seatNumber: row.seat_number,
           seatClass,
-          guestName: null,
           flightReason,
         },
-      ],
-    });
+      },
+      {
+        from: fromCode,
+        to: toCode,
+        airline: airlineKey,
+        aircraft: rawAircraft,
+      },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: unknownAircraft,
-    },
-    exportedUsers: [],
-    skippedRows: skipped.length + droppedRows,
-  };
+  return collector.result({ skippedRows: skipped.length + droppedRows });
 };

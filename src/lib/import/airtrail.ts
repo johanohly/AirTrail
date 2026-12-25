@@ -1,14 +1,13 @@
 import { z } from 'zod';
 
 import { page } from '$app/state';
-import { pickAirportDetails } from '#lib/flight/fields.ts';
 import {
   FlightDatePrecisions,
   type Airline,
   type Airport,
-  type CreateFlight,
 } from '#lib/db/types.ts';
 import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
+import { createFlightCollector } from '#lib/import/flight-collector.ts';
 import {
   isLegacyAirTrailFile,
   processLegacyAirTrailData,
@@ -218,7 +217,7 @@ export const processAirTrailFile = async (
     throw new Error(result.error.message);
   }
 
-  const flights: CreateFlight[] = [];
+  const collector = createFlightCollector();
   const data = result.data;
   const dataUsers = data.users.reduce<
     Record<
@@ -264,17 +263,6 @@ export const processAirTrailFile = async (
     };
   });
 
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const addUnknownFlightIndex = (
-    records: Record<string, number[]>,
-    key: string,
-    flightIndex: number,
-  ) => {
-    const flightIndexes = records[key] ?? [];
-    records[key] = flightIndexes;
-    flightIndexes.push(flightIndex);
-  };
   const rawFlights =
     options.importMode === 'restore'
       ? data.flights
@@ -287,8 +275,6 @@ export const processAirTrailFile = async (
         );
 
   for (const rawFlight of rawFlights) {
-    const flightIndex = flights.length;
-
     const passengers = rawFlight.passengers.map((rawPassenger) => {
       const { customFields: _exportOnlyCustomFields, ...passenger } =
         rawPassenger;
@@ -330,41 +316,18 @@ export const processAirTrailFile = async (
     );
     const aircraft = await resolveAircraft(rawFlight.aircraft);
 
-    if (!from) {
-      addUnknownFlightIndex(unknownAirports, fromCode, flightIndex);
-    }
-    if (!to) {
-      addUnknownFlightIndex(unknownAirports, toCode, flightIndex);
-    }
-    if (!airline && airlineCode) {
-      addUnknownFlightIndex(unknownAirlines, airlineCode, flightIndex);
-    }
-
-    flights.push({
-      ...rawFlight,
-      departureScheduled: rawFlight.departureScheduled ?? null,
-      arrivalScheduled: rawFlight.arrivalScheduled ?? null,
-      takeoffScheduled: rawFlight.takeoffScheduled ?? null,
-      takeoffActual: rawFlight.takeoffActual ?? null,
-      landingScheduled: rawFlight.landingScheduled ?? null,
-      landingActual: rawFlight.landingActual ?? null,
-      ...pickAirportDetails(rawFlight),
-      from: from || null,
-      to: to || null,
-      airline,
-      aircraft,
-      track: rawFlight.track,
-      passengers,
-    });
+    collector.add(
+      {
+        ...rawFlight,
+        from,
+        to,
+        airline,
+        aircraft,
+        passengers,
+      },
+      { from: fromCode, to: toCode, airline: airlineCode },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers,
-  };
+  return collector.result({ exportedUsers });
 };
