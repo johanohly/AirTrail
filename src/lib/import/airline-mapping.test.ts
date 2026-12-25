@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
+import { airlineCodeOf } from './airline-mapping';
 import { processFR24File } from './fr24';
 import { processLogMyTripFile } from './logmytrip';
 import type { PlatformOptions } from './model';
@@ -98,5 +99,27 @@ describe.each(formats)('$name airline mappings', ({ process, content }) => {
     expect(mapped.flights[0]?.airline).toEqual(airBerlin);
     expect(mapped.flights[1]?.airline).toBeNull();
     expect(mapped.unknowns.airlines).toEqual({ 'Fly Air41 (/BER)': [1] });
+  });
+});
+
+describe('airlineCodeOf', () => {
+  it.each([
+    ['SK909', 'SK'],
+    ['SK 909', 'SK'],
+    ['SL*1508', 'SL'],
+    ['sk-909', 'SK'],
+    ['U28003', 'U2'],
+    ['U2 8003', 'U2'],
+    ['B61234', 'B6'],
+    ['6E123', '6E'],
+    ['EZY8003', 'EZY'],
+    ['SAS123', 'SAS'],
+    ['N512AB', null],
+    ['909', null],
+    ['SK', null],
+    ['', null],
+    [null, null],
+  ])('reads %s as %s', (flightNumber, code) => {
+    expect(airlineCodeOf(flightNumber)).toBe(code);
   });
 });
