@@ -92,14 +92,14 @@ vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
   persistEntityCustomFieldPlan: async () => {},
 }));
 
+const { createManyFlights } = await import('./import-flights');
+const { saveFlightAggregate, validateAndSaveFlight } =
+  await import('./save-flight');
 const {
-  createManyFlights,
   fillFlightTimesFromTrackWithConnection,
   planTrackTimes,
-  saveFlightAggregate,
-  validateAndSaveFlight,
   withTrackEventTimes,
-} = await import('./flight');
+} = await import('./track-times');
 
 const role = (...permissions: Permission[]): AuthorizationContext => ({
   userId: 'me',

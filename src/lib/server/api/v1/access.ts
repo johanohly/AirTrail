@@ -14,7 +14,7 @@ import {
   canAccessResolvedOwnership,
   flightOwnership,
 } from '#lib/server/authorization/flight.ts';
-import type { FlightWriter } from '#lib/server/utils/flight.ts';
+import type { FlightWriter } from '#lib/server/flight/save-flight.ts';
 import { ApiOperationError } from './errors';
 import { principalHasScope, type ApiPrincipal } from './principal';
 

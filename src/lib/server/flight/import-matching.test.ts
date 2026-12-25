@@ -10,7 +10,7 @@ import {
   getMissingImportPassengers,
   matchImportedFlights,
   validateFlightImportPermissions,
-} from './flight-import';
+} from './import-matching';
 
 const authorization = (
   permissions: Permission[],

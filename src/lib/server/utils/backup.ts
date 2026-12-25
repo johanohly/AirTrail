@@ -6,7 +6,7 @@ import {
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
 import { omit } from '#lib/utils/other.ts';
-import { listFlightsInScope } from '#lib/server/utils/flight.ts';
+import { listFlightsInScope } from '#lib/server/flight/flight-queries.ts';
 import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
 import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
 

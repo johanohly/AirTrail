@@ -14,7 +14,7 @@ import {
   isFutureLookupResult,
 } from '#lib/flight-lookup/fetched-times.ts';
 import { getStoredFlightLookupDate } from '#lib/flight-lookup/lookup-date.ts';
-import { flightDuration } from '#lib/server/utils/flight.ts';
+import { flightDuration } from '../flight-duration';
 import {
   ORDERED_TIME_FIELDS,
   planFill,

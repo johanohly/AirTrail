@@ -10,9 +10,9 @@ import { generateBackup } from '#lib/server/utils/backup.ts';
 import {
   getFlight as loadFlight,
   listFlightsInScope,
-  saveFlightAggregate,
-  withTrackEventTimes,
-} from '#lib/server/utils/flight.ts';
+} from '#lib/server/flight/flight-queries.ts';
+import { saveFlightAggregate } from '#lib/server/flight/save-flight.ts';
+import { withTrackEventTimes } from '#lib/server/flight/track-times.ts';
 import { computeCompletedFlightStatsSummary } from '#lib/stats/summary.ts';
 import {
   apiFlightWriter,

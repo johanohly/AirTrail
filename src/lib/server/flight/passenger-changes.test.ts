@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CreateFlightPassenger } from '#lib/db/types.ts';
-import { passengerRecordsChanged } from './flight';
+import { passengerRecordsChanged } from './passenger-changes';
 
 const passenger = (
   userId: string | null,

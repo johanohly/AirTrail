@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Flight } from '#lib/db/types.ts';
 
-import { findDuplicateFlights } from './flight-duplicates';
+import { findDuplicateFlights } from './find-duplicates';
 
 let nextId = 1;
 const flight = (values: Partial<Flight> = {}) =>

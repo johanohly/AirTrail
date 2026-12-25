@@ -29,8 +29,10 @@ vi.mock('#lib/server/utils/airport.ts', () => ({
   getAirportByIata: async () => airport,
 }));
 
-vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#lib/server/utils/flight.ts')>()),
+vi.mock('#lib/server/flight/save-flight.ts', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('#lib/server/flight/save-flight.ts')
+  >()),
   saveFlightAggregate: mocks.saveFlightAggregate,
 }));
 
