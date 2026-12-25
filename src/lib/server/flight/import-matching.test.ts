@@ -49,34 +49,14 @@ const userSeat = (userId: string): CreateFlight['passengers'][number] => ({
 });
 
 describe('getMissingImportPassengers', () => {
-  it('preserves same-name guests with different seat details', () => {
-    const incoming = [
-      guestSeat('Guest Passenger', '12A'),
-      guestSeat('Guest Passenger', '12B'),
-    ];
-
-    expect(getMissingImportPassengers([], incoming)).toEqual(incoming);
-  });
-
-  it('only skips the guest seat already on the flight', () => {
-    const existing = [guestSeat('Guest Passenger', '12A')];
-    const missing = getMissingImportPassengers(existing, [
-      ...existing,
-      guestSeat('Guest Passenger', '12B'),
-    ]);
-
-    expect(missing).toEqual([guestSeat('Guest Passenger', '12B')]);
-  });
-
-  it('preserves the number of identical guest rows', () => {
-    const guest = guestSeat('Guest Passenger', '12A');
-
-    expect(getMissingImportPassengers([guest], [guest, guest])).toEqual([
-      guest,
-    ]);
-    expect(getMissingImportPassengers([guest, guest], [guest, guest])).toEqual(
-      [],
-    );
+  it('does not add a stored guest again when the seat differs', () => {
+    const other = guestSeat('Other Guest', '14C');
+    expect(
+      getMissingImportPassengers(
+        [guestSeat('Guest Passenger', '14C')],
+        [guestSeat('Guest Passenger', '12A'), other],
+      ),
+    ).toEqual([other]);
   });
 
   it('deduplicates repeated passengers for the same local user', () => {

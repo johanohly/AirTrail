@@ -30,16 +30,14 @@ type FlightImportPassenger = Pick<
   'userId' | 'guestName' | 'seat' | 'seatNumber' | 'seatClass'
 >;
 
-const flightImportPassengerKey = (passenger: FlightImportPassenger) =>
-  passenger.userId
-    ? JSON.stringify(['user', passenger.userId])
-    : JSON.stringify([
-        'guest',
-        passenger.guestName,
-        passenger.seat,
-        passenger.seatNumber,
-        passenger.seatClass,
-      ]);
+/** A flight holds each user and each guest name once. */
+const passengerKey = ({
+  userId,
+  guestName,
+}: {
+  userId?: string | null;
+  guestName?: string | null;
+}) => (userId ? `user:${userId}` : `guest:${guestName}`);
 
 export const getMissingImportPassengers = <
   Passenger extends FlightImportPassenger,
@@ -47,32 +45,13 @@ export const getMissingImportPassengers = <
   existingPassengers: readonly FlightImportPassenger[],
   incomingPassengers: readonly Passenger[],
 ): Passenger[] => {
-  const remainingExisting = new Map<string, number>();
-  for (const passenger of existingPassengers) {
-    const key = flightImportPassengerKey(passenger);
-    remainingExisting.set(key, (remainingExisting.get(key) ?? 0) + 1);
-  }
-
-  const seenIncomingUsers = new Set<string>();
-  const missingPassengers: Passenger[] = [];
-  for (const passenger of incomingPassengers) {
-    const key = flightImportPassengerKey(passenger);
-
-    if (passenger.userId) {
-      if (seenIncomingUsers.has(key)) continue;
-      seenIncomingUsers.add(key);
-    }
-
-    const remaining = remainingExisting.get(key) ?? 0;
-    if (remaining > 0) {
-      remainingExisting.set(key, remaining - 1);
-      continue;
-    }
-
-    missingPassengers.push(passenger);
-  }
-
-  return missingPassengers;
+  const seen = new Set(existingPassengers.map(passengerKey));
+  return incomingPassengers.filter((passenger) => {
+    const key = passengerKey(passenger);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 };
 
 // The same moment is stored as `...00Z` or `...00.000+00:00` depending on what
@@ -100,9 +79,7 @@ const signature = (f: CreateFlight | Flight) =>
   ].join('|');
 
 const passengerNames = (f: CreateFlight | Flight) =>
-  f.passengers.map((p) =>
-    p.userId ? `user:${p.userId}` : `guest:${p.guestName}`,
-  );
+  f.passengers.map(passengerKey);
 
 // An exact order: a locale comparison calls some different names equal.
 const byText = (a: string, b: string) => {

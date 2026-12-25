@@ -411,6 +411,100 @@ describe('processAirTrailFile', () => {
     expect(result.exportedUsers).toEqual([]);
   });
 
+  it('restores users whose names break the sign-up rules', async () => {
+    const users = [
+      ...exportedUsers,
+      { id: 'sso-user', username: 'jane@example.com', displayName: ' ' },
+      { id: 'bo', username: 'bo', displayName: 'Bo ' },
+    ];
+    const { exportedUsers: found, flights } = await processAirTrailFile(
+      JSON.stringify({
+        schemaVersion: BACKUP_SCHEMA_VERSION,
+        users,
+        flights: [
+          {
+            ...flightBase,
+            from: airportObject('EKCH'),
+            to: airportObject('EIDW'),
+            airline: null,
+            aircraft: null,
+            passengers: [seat, { ...seat, userId: 'sso-user' }],
+          },
+        ],
+      }),
+      baseOptions,
+    );
+
+    // A blank name would be invisible.
+    expect(found[1]).toMatchObject({
+      username: 'jane@example.com',
+      displayName: 'jane@example.com',
+    });
+    expect(found[2]).toMatchObject({ username: 'bo', displayName: 'Bo ' });
+    expect(flights[0]!.passengers[1]!.guestName).toBe('jane@example.com');
+  });
+
+  describe('flights it cannot read', () => {
+    const current = {
+      ...flightBase,
+      from: airportObject('EKCH'),
+      to: airportObject('EIDW'),
+      airline: null,
+      aircraft: null,
+    };
+    const beforeV3 = {
+      date: '2023-03-02',
+      from: { code: 'EKCH' },
+      to: { code: 'EIDW' },
+      departure: null,
+      arrival: null,
+      duration: null,
+      airline: 'SAS',
+      flightNumber: 'SK123',
+      aircraft: null,
+      aircraftReg: null,
+      flightReason: null,
+      note: null,
+      seats: [
+        {
+          userId: 'export-user',
+          guestName: null,
+          seat: null,
+          seatNumber: null,
+          seatClass: null,
+        },
+      ],
+    };
+
+    it.each([
+      ['a backup', { schemaVersion: BACKUP_SCHEMA_VERSION }, current],
+      ['a v3.0 export', {}, current],
+      ['a pre-v3 export', {}, beforeV3],
+    ])('are skipped and counted in %s', async (_, file, flight) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const result = await processAirTrailFile(
+        JSON.stringify({
+          ...file,
+          users: exportedUsers,
+          flights: [
+            { ...flight, from: null },
+            flight,
+            { ...flight, duration: -100 },
+          ],
+        }),
+        baseOptions,
+      );
+
+      expect(result.flights).toHaveLength(1);
+      expect(result.skippedRows).toBe(2);
+      expect(warn.mock.calls.map(([message]) => message)).toEqual([
+        'Skipping flight 1: ',
+        'Skipping flight 3: ',
+      ]);
+      warn.mockRestore();
+    });
+  });
+
   it('rejects exports from a newer backup format', async () => {
     const content = JSON.stringify({
       schemaVersion: BACKUP_SCHEMA_VERSION + 1,
