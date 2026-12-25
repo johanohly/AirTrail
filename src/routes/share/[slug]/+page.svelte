@@ -5,6 +5,7 @@
   import { writable } from 'svelte/store';
 
   import { page } from '$app/state';
+  import { pickAirportDetails } from '#lib/flight/fields.ts';
   import { createDefaultFilters } from '#lib/components/flight-filters/model.ts';
   import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { Map } from '#lib/components/map/index.ts';
@@ -29,12 +30,7 @@
     return {
       ...flight,
       sortKey: null,
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      departureRunway: null,
-      arrivalRunway: null,
+      ...pickAirportDetails({}),
       flightNumber: flight.flightNumber ?? null,
       aircraftReg: flight.aircraftReg ?? null,
       note: null,

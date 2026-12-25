@@ -8,6 +8,7 @@ import {
   type FlightLookupResultItem,
 } from './flight-lookup';
 
+import { AIRPORT_DETAIL_NAMES } from '#lib/flight/fields.ts';
 import type { Airport, Flight } from '#lib/db/types.ts';
 import {
   getFetchedSources,
@@ -75,15 +76,7 @@ const TIME_FIELDS = [
   'landingActual',
 ] as const;
 
-const TEXT_FIELDS = [
-  'aircraftReg',
-  'departureTerminal',
-  'departureGate',
-  'arrivalTerminal',
-  'arrivalGate',
-  'departureRunway',
-  'arrivalRunway',
-] as const;
+const TEXT_FIELDS = ['aircraftReg', ...AIRPORT_DETAIL_NAMES] as const;
 
 type TimeField = (typeof TIME_FIELDS)[number];
 type TextField = (typeof TEXT_FIELDS)[number];

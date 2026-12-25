@@ -12,6 +12,7 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
+  import type { AirportDetails } from '#lib/flight/fields.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
@@ -67,7 +68,7 @@
   const { form: formData } = form;
 
   // Result type after parsing - uses TZDate for timezone-aware dates
-  type LookupResult = {
+  type LookupResult = Partial<AirportDetails> & {
     from: FlightFormData['from'];
     to: FlightFormData['to'];
     departure: TZDate | null;
@@ -79,12 +80,6 @@
     airline: FlightFormData['airline'];
     aircraft: FlightFormData['aircraft'];
     aircraftReg?: FlightFormData['aircraftReg'];
-    departureTerminal?: FlightFormData['departureTerminal'];
-    departureGate?: FlightFormData['departureGate'];
-    arrivalTerminal?: FlightFormData['arrivalTerminal'];
-    arrivalGate?: FlightFormData['arrivalGate'];
-    departureRunway?: FlightFormData['departureRunway'];
-    arrivalRunway?: FlightFormData['arrivalRunway'];
     takeoffActual?: TZDate | null;
     landingActual?: TZDate | null;
   };

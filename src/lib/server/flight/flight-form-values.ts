@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { findDateOrderError } from './date-order';
 import { flightDuration } from './flight-duration';
 
+import { pickAirportDetails } from '#lib/flight/fields.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
 import {
   isBeforeEpoch,
@@ -56,12 +57,6 @@ export const flightValuesFromForm = (
     aircraftReg,
     airline,
     note,
-    departureTerminal,
-    departureGate,
-    arrivalTerminal,
-    arrivalGate,
-    departureRunway,
-    arrivalRunway,
     customFields = {},
     track,
   } = data;
@@ -93,12 +88,7 @@ export const flightValuesFromForm = (
       takeoffActual: null,
       landingScheduled: null,
       landingActual: null,
-      departureTerminal: departureTerminal ?? null,
-      departureGate: departureGate ?? null,
-      arrivalTerminal: arrivalTerminal ?? null,
-      arrivalGate: arrivalGate ?? null,
-      departureRunway: departureRunway ?? null,
-      arrivalRunway: arrivalRunway ?? null,
+      ...pickAirportDetails(data),
       date: toCanonicalDate(data.departure),
       datePrecision,
       flightNumber,
@@ -241,12 +231,7 @@ export const flightValuesFromForm = (
       ? toUtc(landingScheduled).toISOString()
       : null,
     landingActual: landingActual ? toUtc(landingActual).toISOString() : null,
-    departureTerminal: departureTerminal ?? null,
-    departureGate: departureGate ?? null,
-    arrivalTerminal: arrivalTerminal ?? null,
-    arrivalGate: arrivalGate ?? null,
-    departureRunway: departureRunway ?? null,
-    arrivalRunway: arrivalRunway ?? null,
+    ...pickAirportDetails(data),
     date: toCanonicalDate(primaryDepartureDate!),
     datePrecision,
     flightNumber,

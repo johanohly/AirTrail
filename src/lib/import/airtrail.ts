@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { page } from '$app/state';
+import { pickAirportDetails } from '#lib/flight/fields.ts';
 import {
   FlightDatePrecisions,
   type Airline,
@@ -347,12 +348,7 @@ export const processAirTrailFile = async (
       takeoffActual: rawFlight.takeoffActual ?? null,
       landingScheduled: rawFlight.landingScheduled ?? null,
       landingActual: rawFlight.landingActual ?? null,
-      departureTerminal: rawFlight.departureTerminal ?? null,
-      departureGate: rawFlight.departureGate ?? null,
-      arrivalTerminal: rawFlight.arrivalTerminal ?? null,
-      arrivalGate: rawFlight.arrivalGate ?? null,
-      departureRunway: rawFlight.departureRunway ?? null,
-      arrivalRunway: rawFlight.arrivalRunway ?? null,
+      ...pickAirportDetails(rawFlight),
       from: from || null,
       to: to || null,
       airline,

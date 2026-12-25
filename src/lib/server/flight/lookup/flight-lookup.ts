@@ -7,6 +7,7 @@ import {
   getFlightRoute as getAerodataboxFlightRoute,
 } from './aerodatabox';
 
+import type { AirportDetails } from '#lib/flight/fields.ts';
 import type { Airport, Aircraft, Airline } from '#lib/db/types.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { appConfig } from '#lib/server/utils/config.ts';
@@ -26,7 +27,7 @@ export type FlightLookupOptions = FlightLookupProviderOptions & {
   preferredRoute?: FlightRoutePreference;
 };
 
-export type FlightLookupResultItem = {
+export type FlightLookupResultItem = Partial<AirportDetails> & {
   from: Airport;
   to: Airport;
   departure?: TZDate | null;
@@ -36,12 +37,6 @@ export type FlightLookupResultItem = {
   airline?: Airline | null;
   aircraft?: Aircraft | null;
   aircraftReg?: string | null;
-  departureTerminal?: string | null;
-  departureGate?: string | null;
-  arrivalTerminal?: string | null;
-  arrivalGate?: string | null;
-  departureRunway?: string | null;
-  arrivalRunway?: string | null;
   takeoffActual?: TZDate | null;
   landingActual?: TZDate | null;
 };
