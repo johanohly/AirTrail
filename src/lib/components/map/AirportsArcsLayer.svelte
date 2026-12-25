@@ -32,10 +32,10 @@
     type TempFilters,
   } from '#lib/components/flight-filters/types.ts';
   import type { NavigateFlights } from '#lib/flight-navigation.ts';
+  import { getRouteKey } from '#lib/flight/route.ts';
   import {
     buildArcFrequencyPercentileByRoute,
     buildFlightTrackPaths,
-    getRouteKey,
     routeMatchesArc,
     selectDrawnRoutes,
     type FlightTrackPath,

@@ -29,7 +29,7 @@ import { airlineSchema } from '#lib/zod/airline.ts';
 import { flightAirportSchema } from '#lib/zod/airport.ts';
 import {
   flightOptionalInformationSchema,
-  flightPassengerInformationSchema,
+  flightPassengerSchema,
 } from '#lib/zod/flight.ts';
 import { usernameSchema } from '#lib/zod/user.ts';
 
@@ -99,7 +99,7 @@ const airTrailFlightSchema = z.preprocess(
       takeoffActual: dateTimePrimitive,
       landingScheduled: dateTimePrimitive,
       landingActual: dateTimePrimitive,
-      duration: z.number().int().positive().nullable(),
+      duration: z.number().int().nonnegative().nullable(),
       airline: airlineRefSchema,
       aircraft: aircraftRefSchema,
       track: flightTrackInputSchema.nullable().optional(),
@@ -107,7 +107,12 @@ const airTrailFlightSchema = z.preprocess(
     .merge(
       flightOptionalInformationSchema.omit({ airline: true, aircraft: true }),
     )
-    .merge(flightPassengerInformationSchema),
+    // Unlike the form, a backup can hold a flight with only guests.
+    .extend({
+      passengers: flightPassengerSchema
+        .array()
+        .min(1, 'Add at least one passenger'),
+    }),
 );
 
 const AirTrailFile = z.object({

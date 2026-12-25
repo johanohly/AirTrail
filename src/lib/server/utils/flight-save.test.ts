@@ -170,6 +170,27 @@ beforeEach(() => {
   });
 });
 
+describe('times in the wrong order', () => {
+  const backwards = values([passenger('me')], {
+    departure: '2025-06-15T12:00:00.000Z',
+    arrival: '2025-06-15T10:00:00.000Z',
+  });
+
+  it.each([
+    ['created', create, 'flight.create.own'],
+    ['updated', update, 'flight.update.own'],
+  ] as const)(
+    'are refused on a flight being %s',
+    async (_, save, permission) => {
+      await expect(save(writer(role(permission)), backwards)).rejects.toThrow(
+        'Arrival must be after departure',
+      );
+      expect(mocks.createFlightPrimitiveWithConnection).not.toHaveBeenCalled();
+      expect(mocks.updateFlightPrimitiveWithConnection).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe('creating a flight', () => {
   it('needs only create.own for a flight with just the caller', async () => {
     const w = writer(role('flight.create.own'));

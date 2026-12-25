@@ -21,11 +21,12 @@ import {
   listFlights,
   listFlightsInScope,
   listGuestNames,
-  validateFlightDates,
 } from '#lib/server/utils/flight.ts';
 import { getAircraftFromReg } from '#lib/server/utils/flight-lookup/aerodatabox.ts';
 import { findFlights } from '#lib/server/utils/flight-lookup/flight-lookup.ts';
 import { validateFlightImportPermissions } from '#lib/server/utils/flight-import.ts';
+import { findDateOrderError } from '#lib/server/flight/date-order.ts';
+import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
 import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
 import { generateBackup, serializeBackup } from '#lib/server/utils/backup.ts';
@@ -209,25 +210,28 @@ export const flightRouter = router({
       if (!canCreateFlight(authorization, input.passengers)) {
         throw new TRPCError({ code: 'FORBIDDEN' });
       }
-      const dateError = validateFlightDates(input);
+      const dateError = findDateOrderError(input);
       if (dateError) {
-        throw new Error(dateError);
+        throw new Error(dateError.message);
       }
       await createFlight(input);
     }),
   createMany: authedProcedure
     .input(
       z.object({
-        flights: z.custom<CreateFlight[]>(),
+        flights: z.array(importedFlightSchema),
         dedupe: z.boolean().optional(),
         mode: z.enum(['personal', 'restore']).default('personal'),
       }),
     )
     .mutation(async ({ ctx: { authorization }, input }) => {
       for (const flight of input.flights) {
-        const dateError = validateFlightDates(flight);
+        const dateError = findDateOrderError(flight);
         if (dateError) {
-          throw new Error(dateError);
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: dateError.message,
+          });
         }
       }
       const permissionError = validateFlightImportPermissions(

@@ -1,5 +1,5 @@
 import type { TZDate } from '@date-fns/tz';
-import { differenceInSeconds, isBefore, parseISO } from 'date-fns';
+import { differenceInSeconds, parseISO } from 'date-fns';
 import { type Insertable, sql } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -62,6 +62,10 @@ import {
   type MissingFlightReferenceUpdate,
   type FlightImportMode,
 } from '#lib/server/utils/flight-import.ts';
+import {
+  findDateOrderError,
+  FlightDateOrderError,
+} from '#lib/server/flight/date-order.ts';
 import { distanceBetween } from '#lib/utils/index.ts';
 import {
   estimateFlightDuration,
@@ -72,14 +76,6 @@ import {
 } from '#lib/utils/datetime/index.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
 import type { flightSchema } from '#lib/zod/flight.ts';
-
-const assertDateOrder = (
-  start: Date | null | undefined,
-  end: Date | null | undefined,
-): boolean => {
-  if (!start || !end) return true;
-  return !isBefore(end, start);
-};
 
 type PassengerRecord = Pick<
   CreateFlight['passengers'][number],
@@ -132,40 +128,6 @@ export const passengerRecordsChanged = (
     canonicalPassengerRecords(existing),
     canonicalPassengerRecords(resolvedIncoming),
   );
-};
-
-export const validateFlightDates = (flight: CreateFlight): string | null => {
-  const pairs: [string | null, string | null, string][] = [
-    [flight.departure, flight.arrival, 'Arrival must be after departure'],
-    [
-      flight.departureScheduled,
-      flight.arrivalScheduled,
-      'Scheduled arrival must be after scheduled departure',
-    ],
-    [
-      flight.takeoffScheduled,
-      flight.landingScheduled,
-      'Scheduled landing must be after scheduled takeoff',
-    ],
-    [
-      flight.takeoffActual,
-      flight.landingActual,
-      'Actual landing must be after actual takeoff',
-    ],
-  ];
-
-  for (const [start, end, message] of pairs) {
-    if (
-      !assertDateOrder(
-        start ? parseISO(start) : null,
-        end ? parseISO(end) : null,
-      )
-    ) {
-      return message;
-    }
-  }
-
-  return null;
 };
 
 export const listFlightsQuery = (userId: string) => {
@@ -430,6 +392,7 @@ export const sessionFlightWriter = (
  * the legacy API, v1 REST and MCP. Role denials throw AuthorizationError and
  * credential denials come from `writer.requireScope`, so every surface enforces
  * the same rules against the same `plan.passengersChanged` the write uses.
+ * Times in the wrong order throw FlightDateOrderError.
  */
 export const saveFlightAggregate = async (
   { authorization, requireScope }: FlightWriter,
@@ -445,6 +408,13 @@ export const saveFlightAggregate = async (
     durationEstimated?: boolean;
   },
 ): Promise<number> => {
+  const dateOrderError = findDateOrderError(values);
+  if (dateOrderError)
+    throw new FlightDateOrderError(
+      dateOrderError.field,
+      dateOrderError.message,
+    );
+
   // A null track deletes the stored one, so any track in the payload is a write.
   if (values.track !== undefined) requireScope('tracks.write');
 
@@ -740,31 +710,6 @@ export const flightValuesFromForm = (
   if (landingActualResult.error) return landingActualResult.error;
   const landingActual = landingActualResult.value;
 
-  if (!assertDateOrder(departure, arrival)) {
-    return pathError('arrival', 'Arrival must be after departure');
-  }
-
-  if (!assertDateOrder(departureScheduled, arrivalScheduled)) {
-    return pathError(
-      'arrivalScheduled',
-      'Scheduled arrival must be after scheduled departure',
-    );
-  }
-
-  if (!assertDateOrder(takeoffScheduled, landingScheduled)) {
-    return pathError(
-      'landingScheduled',
-      'Scheduled landing must be after scheduled takeoff',
-    );
-  }
-
-  if (!assertDateOrder(takeoffActual, landingActual)) {
-    return pathError(
-      'landingActual',
-      'Actual landing must be after actual takeoff',
-    );
-  }
-
   const duration = flightDuration({ from, to, departure, arrival });
 
   const values = {
@@ -804,6 +749,11 @@ export const flightValuesFromForm = (
     track,
     manualDistance,
   };
+
+  const dateOrderError = findDateOrderError(values);
+  if (dateOrderError) {
+    return pathError(dateOrderError.field, dateOrderError.message);
+  }
 
   return {
     values,

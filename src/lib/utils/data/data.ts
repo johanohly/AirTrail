@@ -5,6 +5,7 @@ import { resolveFlightTimeline } from './flight-timeline';
 
 import { page } from '$app/state';
 import type { Airport, Flight, FlightPassenger } from '#lib/db/types.ts';
+import { getRouteKey } from '#lib/flight/route.ts';
 import { toTitleCase } from '#lib/utils/index.ts';
 import { nowIn } from '#lib/utils/datetime/index.ts';
 import {
@@ -85,9 +86,7 @@ export const prepareFlightArcData = (data: FlightData[]) => {
   data.forEach((flight) => {
     if (!flight.from || !flight.to) return;
 
-    const key = [flight.from.name, flight.to.name]
-      .sort((a, b) => a.localeCompare(b))
-      .join('-');
+    const key = getRouteKey(flight.from.id, flight.to.id);
     routeMap[key] ??= {
       distance: greatCircleDistance(flight.from, flight.to)!,
       from: flight.from,
@@ -142,7 +141,7 @@ export const prepareVisitedAirports = (data: FlightData[]) => {
     if (!flight[direction]) return;
 
     const airport = flight[direction];
-    let visit = visited.find((v) => v.name === airport.name);
+    let visit = visited.find((v) => v.id === airport.id);
     if (!visit) {
       visit = {
         ...airport,

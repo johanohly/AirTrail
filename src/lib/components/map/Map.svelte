@@ -57,9 +57,9 @@
   } from '#lib/map/camera-controller.ts';
   import {
     buildFitShape,
-    getRouteKey,
     hasFallbackFlightArcs,
   } from '#lib/map/flight-layer-data.ts';
+  import { getRouteKey } from '#lib/flight/route.ts';
   import { bottomObstructionInset } from '#lib/map/map-obstructions.ts';
   import { extendPolarColors } from '#lib/map/polar-background.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
@@ -449,11 +449,7 @@
         }
       } else {
         // route or flight — both fit a single great-circle arc between two
-        // airports, resolved by airport ID straight from the flights. The
-        // deduplicated arc list (allFlightArcs) is keyed by airport *name*, so
-        // two distinct airport pairs sharing a name collapse into one arc under
-        // the first pair's IDs; an ID lookup there would miss the second pair
-        // and leave the map unfocused.
+        // airports.
         const arc = (() => {
           if (selection.type === 'flight') {
             const f = flights.find((fl) => fl.id === selection.flightId);

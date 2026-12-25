@@ -439,8 +439,14 @@
         <PlatformTabs bind:platform />
       </Card>
     </div>
+    <div class="mt-4 flex justify-end">
+      <Button onclick={() => (step = 2)}>Next</Button>
+    </div>
+  {:else if step === 2}
+    <!-- Not shown while choosing a source: it would resize the window under a
+         press on Next, and the click would miss. -->
     {#if platform.value === 'airtrail'}
-      <Alert.Root variant="info" class="mt-2">
+      <Alert.Root variant="info" class="mb-4">
         <Info />
         <Alert.Description>
           Custom field values are included in the export for reference, but are
@@ -452,7 +458,7 @@
         </Alert.Description>
       </Alert.Root>
     {:else if platform.value === 'milesandmore'}
-      <Alert.Root variant="info" class="mt-2">
+      <Alert.Root variant="info" class="mb-4">
         <Info />
         <Alert.Description>
           Download your trip history from lufthansa.com with a short snippet in
@@ -466,10 +472,6 @@
         </Alert.Description>
       </Alert.Root>
     {/if}
-    <div class="mt-4 flex justify-end">
-      <Button onclick={() => (step = 2)}>Next</Button>
-    </div>
-  {:else if step === 2}
     <FileStep
       bind:files
       {fileError}

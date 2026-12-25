@@ -82,6 +82,11 @@ const instant = (value: string | null | undefined) => {
   return Number.isNaN(time) ? (value ?? '') : time;
 };
 
+// Saving a flight known only by its month or year in the form stores its first
+// day as the departure, where an import leaves it empty.
+const departure = (f: CreateFlight | Flight) =>
+  (f.datePrecision ?? 'day') === 'day' ? instant(f.departure) : '';
+
 const signature = (f: CreateFlight | Flight) =>
   [
     f.date ?? '',
@@ -90,7 +95,7 @@ const signature = (f: CreateFlight | Flight) =>
     f.to?.id ?? '',
     f.flightNumber ?? '',
     f.aircraftReg ?? '',
-    instant(f.departure),
+    departure(f),
     instant(f.arrival),
   ].join('|');
 

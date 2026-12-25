@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { page } from '$app/state';
 import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import { MAX_NOTE_LENGTH } from '#lib/flight/fields.ts';
 import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
 import type { PlatformOptions, ProcessResult } from '#lib/import/model.ts';
 import { parseCsv } from '#lib/utils/index.ts';
@@ -17,8 +18,6 @@ import {
 } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
 import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
-
-const MAX_NOTE_LENGTH = 1000;
 
 // "2013-02-01 10:30:00" (local airport time)
 const LOCAL_DATE_TIME_REGEX =

@@ -6,12 +6,23 @@ import {
   ShareFlightSelections,
   VisitedCountryStatus,
 } from '#lib/db/types.ts';
+import {
+  MAX_FLIGHT_TEXT_LENGTH,
+  MAX_GUEST_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_SEAT_NUMBER_LENGTH,
+} from '#lib/flight/fields.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
 import { isKnownCountryCode } from '#lib/utils/data/countries.ts';
 import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
 import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
 
-const nullableText = z.string().max(500).nullable().optional().default(null);
+const nullableText = z
+  .string()
+  .max(MAX_FLIGHT_TEXT_LENGTH)
+  .nullable()
+  .optional()
+  .default(null);
 const nullableDateTime = z
   .string()
   .datetime({ offset: true })
@@ -23,9 +34,15 @@ export const passengerInputSchema = z
   .object({
     id: z.number().int().positive().optional(),
     userId: z.string().min(1).nullable().default(null),
-    guestName: z.string().trim().min(1).max(100).nullable().default(null),
+    guestName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_GUEST_NAME_LENGTH)
+      .nullable()
+      .default(null),
     seat: z.enum(SeatTypes).nullable().default(null),
-    seatNumber: z.string().max(20).nullable().default(null),
+    seatNumber: z.string().max(MAX_SEAT_NUMBER_LENGTH).nullable().default(null),
     seatClass: z.enum(SeatClasses).nullable().default(null),
     flightReason: flightReasonSchema.default(null),
     customFields: z.record(z.string(), z.unknown()).optional(),
@@ -61,7 +78,7 @@ export const flightInputSchema = z.object({
   arrivalRunway: nullableText,
   flightNumber: nullableText,
   aircraftReg: nullableText,
-  note: z.string().max(10_000).nullable().optional().default(null),
+  note: z.string().max(MAX_NOTE_LENGTH).nullable().optional().default(null),
   fromId: z.number().int().positive(),
   toId: z.number().int().positive(),
   aircraftId: z.number().int().positive().nullable().optional().default(null),
