@@ -216,7 +216,6 @@
           <Form.FieldErrors />
         </Form.Field>
       {:else}
-        <input type="hidden" name="roleId" bind:value={$formData.roleId} />
         <div class="grid gap-2 pt-1">
           <Form.Label>Role</Form.Label>
           <Input value={user?.roleName ?? 'No role'} disabled />

@@ -162,7 +162,6 @@
   bind:this={root}
   class="book"
   class:single
-  class:opened
   style:--fold="{fold}px"
   style:--w="{width}px"
   style:--h="{height}px"
@@ -182,8 +181,6 @@
     role="group"
     aria-label={pageLabel}
     data-book
-    data-turned={position}
-    data-busy={dragging ? '' : undefined}
     onpointerdown={gestures.pointerDown}
     onpointermove={gestures.pointerMove}
     onpointerup={gestures.pointerUp}
@@ -299,7 +296,6 @@
     position: relative;
     width: calc(var(--w) * 2);
     margin: 0 auto;
-    --ink: #173e38;
   }
   .book.single {
     width: var(--w);
@@ -361,7 +357,6 @@
     translate: -50% -50%;
     pointer-events: none;
     z-index: 5;
-    max-width: none;
   }
   .single .page-turn-host {
     left: calc(var(--fold) * -1);

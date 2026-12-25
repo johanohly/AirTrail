@@ -10,7 +10,7 @@ import { airportSourceSchema } from '#lib/zod/airport.ts';
 import { airportContinent } from './continent';
 import { getAirportTimezone, withBoundedGeoTzCache } from './timezone';
 
-export const BATCH_SIZE = 1000;
+const BATCH_SIZE = 1000;
 const AIRPORT_SOURCE_URL =
   'https://davidmegginson.github.io/ourairports-data/airports.csv';
 const ICAO_RE = /^[A-Z]{4}$/;
@@ -158,19 +158,8 @@ export const updateAirports = async () => {
     created,
     updated,
     removed: safeToRemove.length,
-    retained: removedAirports.length - safeToRemove.length,
     time: Date.now() - start,
   };
-};
-
-export const fetchAirports = async (): Promise<InsertAirport[]> => {
-  const airports: InsertAirport[] = [];
-
-  await forEachFetchedAirport((airport) => {
-    airports.push(airport);
-  });
-
-  return airports;
 };
 
 const forEachFetchedAirport = async (

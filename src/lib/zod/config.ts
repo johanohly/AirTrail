@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 import { MAP_PROVIDERS, PROTOMAPS_SOURCE_KINDS } from '#lib/map/basemap.ts';
 
-export const DEFAULT_PROTOMAPS_ASSETS_BASE_URL =
+const DEFAULT_PROTOMAPS_ASSETS_BASE_URL =
   'https://protomaps.github.io/basemaps-assets';
 
-export const AERODATABOX_ENDPOINTS = ['rapidapi', 'direct'] as const;
+const AERODATABOX_ENDPOINTS = ['rapidapi', 'direct'] as const;
 export type AeroDataBoxEndpoint = (typeof AERODATABOX_ENDPOINTS)[number];
 
 const nullableTrimmedString = z
@@ -130,7 +130,7 @@ export const mapSettingsFormSchema = z.object({
 });
 export type MapSettingsFormData = z.infer<typeof mapSettingsFormSchema>;
 
-export const dataConfigSchema = z.object({
+const dataConfigSchema = z.object({
   lastSynced: z.string().nullable(),
 });
 

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { ChevronRight } from '@o7/icon/lucide';
-  import type { ClassValue } from 'clsx';
   import { slide } from 'svelte/transition';
 
   import { Collapsible, type WithoutChild } from '#lib/primitives/index.ts';
@@ -10,7 +9,6 @@
     title: string;
     subtitle?: string;
     disabled?: boolean;
-    className?: ClassValue[];
   };
 
   let {

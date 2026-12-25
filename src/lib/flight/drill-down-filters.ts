@@ -4,14 +4,12 @@ import type { Route } from './route';
 export type TempFilters = {
   departureAirports: string[];
   arrivalAirports: string[];
-  airportsEither: string[];
   routes: Route[];
 };
 
 export const createDefaultTempFilters = (): TempFilters => ({
   departureAirports: [],
   arrivalAirports: [],
-  airportsEither: [],
   routes: [],
 });
 
@@ -20,7 +18,6 @@ export function hasTempFilters(tempFilters: TempFilters | undefined): boolean {
     tempFilters &&
     (tempFilters.departureAirports.length > 0 ||
       tempFilters.arrivalAirports.length > 0 ||
-      tempFilters.airportsEither.length > 0 ||
       tempFilters.routes.length > 0)
   );
 }
@@ -28,7 +25,6 @@ export function hasTempFilters(tempFilters: TempFilters | undefined): boolean {
 export function clearTempFilters(tempFilters: TempFilters): void {
   tempFilters.departureAirports = [];
   tempFilters.arrivalAirports = [];
-  tempFilters.airportsEither = [];
   tempFilters.routes = [];
 }
 

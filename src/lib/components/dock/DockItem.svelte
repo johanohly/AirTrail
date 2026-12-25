@@ -26,11 +26,7 @@
     return val - bounds.x - bounds.width / 2;
   });
 
-  let widthSync = useTransform(
-    distanceCalc,
-    [-dockContext.distance, 0, dockContext.distance],
-    [38, dockContext.magnification, 38],
-  );
+  let widthSync = useTransform(distanceCalc, [-140, 0, 140], [38, 60, 38]);
 
   let width = useSpring(widthSync, {
     mass: 0.1,

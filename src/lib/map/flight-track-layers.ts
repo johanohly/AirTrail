@@ -34,7 +34,7 @@ export type RenderableFlightTrackRun = FlightTrackRun & {
   displayPath: [number, number][];
 };
 
-export type FlightTrackLayerData = {
+type FlightTrackLayerData = {
   paths: RenderableFlightTrackPath[];
   solidRuns: RenderableFlightTrackRun[];
   estimatedRuns: RenderableFlightTrackRun[];

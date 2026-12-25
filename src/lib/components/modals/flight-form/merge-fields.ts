@@ -70,7 +70,7 @@ export type LookupResultLike = Partial<AirportDetails> & {
   landingActual?: TZDate | null;
 };
 
-export type MergePlan = {
+type MergePlan = {
   states: MergeFieldState[];
   buildPatch: (choices: MergeChoices) => Partial<FlightFormData>;
 };
@@ -435,13 +435,6 @@ export function buildTrackTimesMergePlan(args: {
     eventTimeDescriptors(current, detected, formatTime),
     () => current,
   );
-}
-
-/** Build just the display/conflict state when no patch is needed. */
-export function buildMergeFieldStates(
-  args: Parameters<typeof buildMergePlan>[0],
-): MergeFieldState[] {
-  return buildMergePlan(args).states;
 }
 
 /** A field is a conflict when both sides have a differing value. */

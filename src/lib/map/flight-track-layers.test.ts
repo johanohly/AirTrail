@@ -184,7 +184,7 @@ describe('flight track layers', () => {
     const trackPaths = buildFlightTrackPaths(
       [{ id: 7, from: { id: 1 }, to: { id: 2 } }] as FlightData[],
       [{ from: { id: 1 }, to: { id: 2 } }] as FlightArc[],
-      [{ flightId: 7, coordinates, pointCount: 2 }] as FlightTrackRow[],
+      [{ flightId: 7, coordinates }] as FlightTrackRow[],
     );
 
     const data = prepareFlightTrackLayerData(trackPaths, 'standard');

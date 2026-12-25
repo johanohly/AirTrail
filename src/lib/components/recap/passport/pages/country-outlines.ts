@@ -12,8 +12,8 @@ import type { PassportAirport } from '#lib/components/recap/passport/passport-ye
 
 import { outlineData } from './outline-data';
 
-export type Spot = { stop: PassportAirport; x: number; y: number };
-export type Outline = {
+type Spot = { stop: PassportAirport; x: number; y: number };
+type Outline = {
   d: string;
   spots: Spot[];
   /** Too small to have a coast at this size, so it is drawn as dots. */

@@ -47,7 +47,6 @@
   .book > span {
     position: absolute;
     inset: 0;
-    display: block;
     border-radius: 2px var(--r) var(--r) 2px;
     overflow: hidden;
   }
@@ -64,7 +63,6 @@
     box-shadow: 0 0 0 0.5px #8f7a4a88;
   }
   .front :global(svg) {
-    display: block;
     width: 100%;
     height: 100%;
   }

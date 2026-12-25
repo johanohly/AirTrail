@@ -8,7 +8,6 @@ describe('country registry', () => {
     expect(countryFromAlpha2('XK')).toMatchObject({
       name: 'Kosovo',
       alpha2: 'XK',
-      alpha3: 'XKX',
       continent: 'Europe',
     });
   });
@@ -17,7 +16,6 @@ describe('country registry', () => {
     expect(countryFromAlpha2('PS')).toMatchObject({
       name: 'Palestine',
       alpha2: 'PS',
-      alpha3: 'PSE',
       continent: 'Asia',
     });
   });

@@ -5,9 +5,7 @@ import { toTitleCase } from '#lib/utils/string.ts';
 
 export type BuiltinFlightReason = (typeof FlightReasons)[number];
 
-export const isBuiltinFlightReason = (
-  reason: string,
-): reason is BuiltinFlightReason =>
+const isBuiltinFlightReason = (reason: string): reason is BuiltinFlightReason =>
   FlightReasons.some((builtin) => builtin === reason);
 
 export const customFlightReasonsSchema = z

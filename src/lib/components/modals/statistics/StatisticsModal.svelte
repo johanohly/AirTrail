@@ -544,7 +544,6 @@
     bind:this={scrollEl}
     class="h-full min-h-0 overflow-y-auto p-6"
     inert={drillDownOpen}
-    data-testid="statistics-scroll"
   >
     <div
       class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3"

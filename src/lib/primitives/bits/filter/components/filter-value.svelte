@@ -15,19 +15,14 @@
 		useFilterItemContext,
 	} from "../filter.svelte.js";
 	import {
-		isBooleanColumn,
 		isDateColumn,
 		isMultiOptionColumn,
-		isNumberColumn,
 		isOptionColumn,
-		isTextColumn,
 	} from "../type-guards.js";
 	import FilterValueDisplay from "./filter-value-display.svelte";
-	import FilterTextEditor from "./filter-text-editor.svelte";
-	import FilterNumberEditor from "./filter-number-editor.svelte";
 	import FilterDateEditor from "./filter-date-editor.svelte";
 	import FilterOptionEditor from "./filter-option-editor.svelte";
-	import type { Column, DurationUnit, FilterModel } from "../types.js";
+	import type { Column, FilterModel } from "../types.js";
 
 	let {
 		filter: filterProp,
@@ -80,18 +75,6 @@
 			"Filter.Value requires filter/column/actions/strategy props or must be used within Filter.Item"
 		);
 	})()}
-{:else if isBooleanColumn(column)}
-	{#if childProp}
-		{@render childProp({ props: triggerProps })}
-	{:else}
-		<button bind:this={ref} {...triggerProps}>
-			{#if children}
-				{@render children()}
-			{:else}
-				<FilterValueDisplay {filter} {column} {locale} {entityName} />
-			{/if}
-		</button>
-	{/if}
 {:else}
 	<Root bind:open onOpenChange={handleOpenChange}>
 		<Trigger>
@@ -112,20 +95,11 @@
 		</Trigger>
 		<Portal>
 			<Content align="start" sideOffset={8}>
-				{#if isTextColumn(column)}
-					<FilterTextEditor column={column as Column<unknown, "text">} {actions} />
-				{:else if isDateColumn(column)}
+				{#if isDateColumn(column)}
 					<FilterDateEditor
 						filter={filter as FilterModel<"date">}
 						column={column as Column<unknown, "date">}
 						{actions}
-					/>
-				{:else if isNumberColumn(column)}
-					<FilterNumberEditor
-						column={column as Column<unknown, "number">}
-						{actions}
-						baseUnit={(column.meta as { number?: { unit?: DurationUnit } } | undefined)
-							?.number?.unit}
 					/>
 				{:else if isOptionColumn(column) || isMultiOptionColumn(column)}
 					<FilterOptionEditor

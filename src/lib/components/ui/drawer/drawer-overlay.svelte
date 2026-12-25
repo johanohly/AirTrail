@@ -15,13 +15,6 @@
   }: WithoutChildrenOrChild<DialogPrimitive.OverlayProps> = $props();
 
   const state = getDrawerState();
-
-  $effect(() => {
-    state.overlayNode = ref instanceof HTMLElement ? ref : null;
-    return () => {
-      state.overlayNode = null;
-    };
-  });
 </script>
 
 <DialogPrimitive.Overlay

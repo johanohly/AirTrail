@@ -12,7 +12,6 @@
     FlightForm,
     flightToFormValues,
   } from '#lib/components/modals/flight-form/index.ts';
-  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
     ModalBreadcrumbHeader,
@@ -27,14 +26,10 @@
 
   let {
     flight,
-    triggerDisabled = false,
     open = $bindable(false),
-    showTrigger = true,
   }: {
     flight: FlightData;
-    triggerDisabled?: boolean;
     open?: boolean;
-    showTrigger?: boolean;
   } = $props();
 
   // If preferences resolve to 12-hour time, we display the time in *a* 12-hour
@@ -195,18 +190,6 @@
   );
   const { form: formData, enhance, submitting, tainted } = form;
 </script>
-
-{#if showTrigger}
-  <Button
-    variant="outline"
-    size="icon"
-    onclick={() => (open = true)}
-    disabled={triggerDisabled}
-    data-testid="edit-flight-button"
-  >
-    <SquarePen size={16} />
-  </Button>
-{/if}
 
 <Modal
   bind:open

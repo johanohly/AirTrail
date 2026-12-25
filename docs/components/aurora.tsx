@@ -11,36 +11,24 @@ const anims = [
   ["-4s", "11s"],
   ["-6s", "12s"],
 ];
-const opacity = [
-  "opacity-10",
-  "opacity-20",
-  "opacity-30",
-  "opacity-40",
-  "opacity-50",
-  "opacity-60",
-  "opacity-70",
-  "opacity-80",
-  "opacity-90",
-  "opacity-100",
-];
+const OPACITY_LEVELS = 10;
 const margins = ["0", "0.3rem", "1rem"];
 
-function bandOpacity(i: number, bands: number, levels: number) {
+function bandOpacity(i: number, bands: number) {
   if (i < bands / 2) {
     return Math.ceil(i / 2);
   }
-  if (bands - i < levels) {
+  if (bands - i < OPACITY_LEVELS) {
     return bands - i;
   }
-  return Math.floor((Math.random() * levels) / 2 + levels / 2);
+  return Math.floor((Math.random() * OPACITY_LEVELS) / 2 + OPACITY_LEVELS / 2);
 }
 
 interface AuroraProps {
   bands: number;
-  className?: string;
 }
 
-const Aurora: React.FC<AuroraProps> = ({ className = "", bands }) => (
+const Aurora: React.FC<AuroraProps> = ({ bands }) => (
   <>
     <style>
       {`
@@ -110,9 +98,9 @@ const Aurora: React.FC<AuroraProps> = ({ className = "", bands }) => (
           }
         `}
     </style>
-    <div className={`aurora ${className}`}>
+    <div className="aurora">
       {Array.from({ length: bands }).map((_, i) => {
-        const opacityI = bandOpacity(i, bands, opacity.length);
+        const opacityI = bandOpacity(i, bands);
         const anim = Math.floor(Math.random() * anims.length);
         return (
           <div

@@ -1,7 +1,7 @@
 import type { PickingInfo } from '@deck.gl/core';
 import type { Map as MaplibreMap, Popup as MaplibrePopup } from 'maplibre-gl';
 
-export type MapPointerPixel = { x: number; y: number };
+type MapPointerPixel = { x: number; y: number };
 
 export type DeckPointerEvent = {
   offsetCenter?: MapPointerPixel;

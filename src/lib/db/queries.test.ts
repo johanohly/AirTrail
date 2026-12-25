@@ -8,10 +8,10 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import {
-  createFlightPrimitiveWithConnection,
+  createFlightPrimitive,
   createManyFlightsPrimitive,
   resolveFlightPassengerChanges,
-  updateFlightPrimitiveWithConnection,
+  updateFlightPrimitive,
 } from './queries';
 import type { DB } from './schema';
 import type { CreateFlight, CreateFlightPassenger } from './types';
@@ -111,7 +111,7 @@ describe('flight writes', () => {
 
   it('ignores a client id when creating a flight', async () => {
     const { db, flightWrite } = recordingDb();
-    await createFlightPrimitiveWithConnection(db, clientFlight);
+    await createFlightPrimitive(db, clientFlight);
 
     expect(flightWrite().sql.split(' values ')[0]).not.toMatch(/"id"/);
     expect(flightWrite().parameters).not.toContain(999999);
@@ -129,7 +129,7 @@ describe('flight writes', () => {
 
   it('keeps the flight id when updating a flight', async () => {
     const { db, flightWrite } = recordingDb();
-    await updateFlightPrimitiveWithConnection(db, 7, clientFlight);
+    await updateFlightPrimitive(db, 7, clientFlight);
 
     expect(flightWrite().sql.split(' where ')[0]).not.toMatch(/"id"/);
     expect(flightWrite().parameters).not.toContain(999999);

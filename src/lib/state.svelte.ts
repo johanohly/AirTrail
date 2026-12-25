@@ -55,7 +55,7 @@ export type SettingsTabId =
   | 'users'
   | 'oauth';
 
-export type OpenModalsState = {
+type OpenModalsState = {
   addFlight: boolean;
   listFlights: boolean;
   statistics: boolean;
@@ -211,15 +211,9 @@ export const scopeSeatUserId = (currentUserId: string | undefined) => {
 };
 
 export const versionState = $state<{
-  currentVersion: string;
   latestVersion: string | null;
   newReleases: Array<{ name: string; body: string }>;
-  isChecking: boolean;
-  alreadyChecked: boolean;
 }>({
-  currentVersion: '',
   latestVersion: null,
   newReleases: [],
-  isChecking: false,
-  alreadyChecked: false,
 });

@@ -48,17 +48,13 @@
 
     loading = true;
     try {
-      const success = await api.visitedCountries.save.mutate({
+      await api.visitedCountries.save.mutate({
         code: countryData.alpha2,
         status,
         note: note ?? undefined,
       });
-      if (success) {
-        await trpc.visitedCountries.list.utils.invalidate();
-        open = false;
-      } else {
-        toast.error('Failed to save');
-      }
+      await trpc.visitedCountries.list.utils.invalidate();
+      open = false;
     } catch (error) {
       console.error(error);
       toast.error('Failed to save');

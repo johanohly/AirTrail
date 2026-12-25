@@ -48,8 +48,7 @@
     if (key === activeKey) return;
     pendingKey = key;
     try {
-      const ok = await api.user.updatePreferences.mutate(preset.values);
-      if (!ok) throw new Error('No rows updated');
+      await api.user.updatePreferences.mutate(preset.values);
       await refreshAll();
       toast.success(`Applied ${preset.label} preset`);
       onApplied?.(key, preset.values);
