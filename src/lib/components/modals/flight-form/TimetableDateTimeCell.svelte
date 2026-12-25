@@ -2,6 +2,7 @@
   import type { TZDate } from '@date-fns/tz';
   import { type DateValue, parseDate, Time } from '@internationalized/date';
   import { CalendarDays } from '@o7/icon/lucide';
+  import { watch } from 'runed';
   import type { SuperForm } from 'sveltekit-superforms';
   import { z } from 'zod';
 
@@ -131,9 +132,28 @@
     pairToDisplay(defaultDate, defaultTime, airportTz, editTz),
   );
 
+  // The day of departure as the departure cells show it. A departure with a
+  // time comes first, as a day alone can't be converted to another zone.
+  const departureDay = $derived.by(() => {
+    const fields = dateField.endsWith('Scheduled')
+      ? (['departureScheduled', 'departure'] as const)
+      : (['departure', 'departureScheduled'] as const);
+    const field =
+      fields.find((name) => $formData[name] && $formData[`${name}Time`]) ??
+      fields.find((name) => $formData[name]);
+    if (!field) return null;
+    const departureTz = $formData.from?.tz ?? fallbackTimezone;
+    return pairToDisplay(
+      $formData[field],
+      $formData[`${field}Time`],
+      departureTz,
+      resolveFlightEditTimeZone(prefs, departureTz),
+    ).date;
+  });
+
   const applyDefaultDate = () => {
     if (dateValue) return;
-    const fallback = defaultPair.date;
+    const fallback = defaultPair.date ?? departureDay;
     if (fallback) {
       const fallbackDate = dateValueFromISO(fallback);
       dateValue = fallbackDate;
@@ -141,6 +161,18 @@
       validateField(dateField);
     }
   };
+
+  // A time typed before there was a departure gets its date here, while the
+  // zone it was typed in is still known.
+  watch(
+    () => departureDay,
+    (day, previousDay) => {
+      if (day && !previousDay && getValue(timeField) && !getValue(dateField)) {
+        applyDefaultDate();
+      }
+    },
+    { lazy: true },
+  );
 
   const applyDefaultDateTime = () => {
     if (!dateValue) {

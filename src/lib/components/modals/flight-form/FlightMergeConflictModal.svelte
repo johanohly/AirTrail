@@ -20,7 +20,7 @@
     open?: boolean;
     /** Conflicting fields the user must resolve. */
     fields: MergeField[];
-    /** Fetched values applied automatically because they didn't conflict. */
+    /** Fetched values for fields that were empty, applied automatically. */
     applied: MergeField[];
     onResolve: (choices: MergeChoices) => void;
     onCancel: () => void;
