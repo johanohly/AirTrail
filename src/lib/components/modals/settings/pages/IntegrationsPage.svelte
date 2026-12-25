@@ -51,44 +51,31 @@
       onError: toastSaveError,
     },
   );
-  const { form: formData, enhance } = form;
+  const { form: formData, enhance, tainted } = form;
 
-  let savedKey: string | null = $state(null);
-  let savedEndpoint: AeroDataBoxEndpoint = $state('rapidapi');
-  let savedOpenAipKey: string | null = $state(null);
-  let savedAircraftPhotosEnabled: boolean = $state(false);
+  // An empty key field clears the stored key, so nothing can be saved until the
+  // stored settings are in the form.
+  let loaded = $state(false);
 
   onMount(async () => {
     try {
       const res = await fetch('/api/integrations/config/get');
-      if (res.ok) {
-        const data = await res.json();
-        savedKey = data.aeroDataBoxKey ?? null;
-        savedEndpoint = data.aeroDataBoxEndpoint;
-        savedOpenAipKey = data.openAipKey ?? null;
-        savedAircraftPhotosEnabled = data.aircraftPhotosEnabled ?? false;
-        $formData.aeroDataBoxKey = savedKey ?? '';
-        $formData.aeroDataBoxEndpoint = savedEndpoint;
-        $formData.openAipKey = savedOpenAipKey ?? '';
-        $formData.aircraftPhotosEnabled = savedAircraftPhotosEnabled;
-      }
-    } catch (e) {
-      // ignore
+      if (!res.ok) throw new Error(res.statusText);
+      const config: Infer<typeof integrationsConfigSchema> = await res.json();
+      form.reset({
+        newState: {
+          ...config,
+          aeroDataBoxKey: config.aeroDataBoxKey ?? '',
+          openAipKey: config.openAipKey ?? '',
+        },
+      });
+      loaded = true;
+    } catch {
+      toast.error("Couldn't load the integration settings");
     }
   });
 
-  const changes = $derived.by(() => {
-    const current = $formData.aeroDataBoxKey ?? '';
-    const base = savedKey ?? '';
-    const currentOpenAip = $formData.openAipKey ?? '';
-    const baseOpenAip = savedOpenAipKey ?? '';
-    return (
-      current !== base ||
-      $formData.aeroDataBoxEndpoint !== savedEndpoint ||
-      currentOpenAip !== baseOpenAip ||
-      $formData.aircraftPhotosEnabled !== savedAircraftPhotosEnabled
-    );
-  });
+  const changes = $derived(form.isTainted($tainted));
 </script>
 
 <PageHeader
@@ -241,7 +228,7 @@
       </Form.Field>
     </Locked>
 
-    <Form.Button disabled={!changes}>Save</Form.Button>
+    <Form.Button disabled={!loaded || !changes}>Save</Form.Button>
   </form>
 </PageHeader>
 
