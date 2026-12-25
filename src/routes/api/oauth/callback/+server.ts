@@ -133,11 +133,7 @@ export const POST: RequestHandler = async ({
   if (user && user.roleAssignmentSource === 'oauth') {
     const resolved = await resolveOAuthRole(profile, idTokenClaims);
     if (resolved.mode === 'on_login' && user.roleId !== resolved.roleId) {
-      const remappedUser = await updateOAuthManagedUserRole(
-        user.id,
-        resolved.roleId,
-      );
-      if (remappedUser) user = remappedUser;
+      await updateOAuthManagedUserRole(user.id, resolved.roleId);
     }
   }
 

@@ -53,13 +53,15 @@ export const toAircraftDto = (aircraft: Aircraft | null) =>
       }
     : null;
 
-export const toUserDto = (user: User) => ({
+export const toUserDto = (
+  user: Pick<User, 'id' | 'username' | 'displayName'>,
+) => ({
   id: user.id,
   username: user.username,
   displayName: user.displayName,
 });
 
-export const toPassengerDto = (passenger: FlightPassenger) => ({
+const toPassengerDto = (passenger: FlightPassenger) => ({
   id: passenger.id,
   user: passenger.user && {
     id: passenger.user.id,
@@ -91,7 +93,7 @@ const toFlightDistanceDto = (flight: Flight) => {
 
 export const toFlightDto = (
   flight: Flight,
-  track: FlightTrackSummary | null = null,
+  track: FlightTrackSummary | null,
 ) => ({
   id: flight.id,
   date: flight.date,

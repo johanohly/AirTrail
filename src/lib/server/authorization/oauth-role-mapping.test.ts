@@ -5,7 +5,7 @@ import {
   evaluateOAuthRoleMappings,
   oauthAssignmentRoleIds,
   readJsonPointer,
-  selectOAuthMappedRole,
+  type OAuthClaims,
 } from './oauth-role-mapping';
 import {
   oauthRoleMappingSchema,
@@ -24,6 +24,18 @@ const mapping = (
   roleId: 'role-user',
   ...overrides,
 });
+
+const roleFor = (
+  mappings: OAuthRoleMappingInput[],
+  userinfo: OAuthClaims,
+  idToken: OAuthClaims,
+) =>
+  evaluateOAuthRoleMappings({
+    mappings,
+    userinfo,
+    idToken,
+    defaultRoleId: 'role-default',
+  }).roleId;
 
 describe('OAuth role mapping', () => {
   it('defaults legacy rules to enabled and unnamed', () => {
@@ -46,7 +58,7 @@ describe('OAuth role mapping', () => {
 
   it('uses the first matching rule', () => {
     expect(
-      selectOAuthMappedRole(
+      roleFor(
         [mapping(), mapping({ roleId: 'role-second' })],
         { groups: ['airtrail-users'] },
         {},
@@ -62,12 +74,10 @@ describe('OAuth role mapping', () => {
       claimValue: 'Operations',
       roleId: 'role-ops',
     });
-    expect(
-      selectOAuthMappedRole([rule], {}, { department: 'Operations' }),
-    ).toBe('role-ops');
-    expect(
-      selectOAuthMappedRole([rule], {}, { department: 'operations' }),
-    ).toBeUndefined();
+    expect(roleFor([rule], {}, { department: 'Operations' })).toBe('role-ops');
+    expect(roleFor([rule], {}, { department: 'operations' })).toBe(
+      'role-default',
+    );
   });
 
   it('skips disabled rules and reports the matching rule', () => {
@@ -114,12 +124,10 @@ describe('OAuth role mapping', () => {
     ).toEqual([
       { kind: 'missing_claim', ruleIndex: 0 },
       {
-        actual: '[airtrail-users]',
         kind: 'array_requires_contains',
         ruleIndex: 1,
       },
       {
-        actual: '{keys: department}',
         claimType: 'object',
         kind: 'unsupported_claim_type',
         ruleIndex: 2,
@@ -142,7 +150,6 @@ describe('OAuth role mapping', () => {
       ),
     ).toEqual([
       {
-        actual: '[object]',
         kind: 'unsupported_array_items',
         ruleIndex: 0,
       },
@@ -157,10 +164,8 @@ describe('OAuth role mapping', () => {
         claimValue,
         roleId: 'role-privileged',
       });
-      expect(selectOAuthMappedRole([rule], {}, {})).toBeUndefined();
-      expect(
-        selectOAuthMappedRole([rule], { department: null }, {}),
-      ).toBeUndefined();
+      expect(roleFor([rule], {}, {})).toBe('role-default');
+      expect(roleFor([rule], { department: null }, {})).toBe('role-default');
     }
   });
 

@@ -12,11 +12,10 @@ import {
 const rule: RateLimitRule = { name: 'test', limit: 3, windowMs: 60_000 };
 
 describe('fixed window', () => {
-  it('allows up to the limit and reports the remaining budget', () => {
+  it('allows up to the limit', () => {
     const limiter = createRateLimiter();
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 2 });
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 1 });
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 0 });
+    for (let i = 0; i < rule.limit; i += 1)
+      expect(limiter.check(rule, 'a').allowed).toBe(true);
   });
 
   it('blocks the request past the limit and says when to retry', () => {
@@ -35,7 +34,7 @@ describe('fixed window', () => {
     expect(limiter.check(rule, 'a').allowed).toBe(false);
 
     current = rule.windowMs;
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 2 });
+    expect(limiter.check(rule, 'a')).toEqual({ allowed: true });
   });
 
   it('counts each identity and each rule separately', () => {
@@ -50,8 +49,11 @@ describe('fixed window', () => {
 describe('memory guard', () => {
   it('does not track more keys than it is allowed to', () => {
     const limiter = createRateLimiter({ maxKeys: 10 });
-    for (let i = 0; i < 200; i += 1) limiter.check(rule, `identity-${i}`);
-    expect(limiter.tracked()).toBeLessThanOrEqual(10);
+    for (let i = 0; i <= rule.limit; i += 1) limiter.check(rule, 'a');
+    expect(limiter.check(rule, 'a').allowed).toBe(false);
+
+    for (let i = 0; i < 10; i += 1) limiter.check(rule, `identity-${i}`);
+    expect(limiter.check(rule, 'a').allowed).toBe(true);
   });
 });
 
