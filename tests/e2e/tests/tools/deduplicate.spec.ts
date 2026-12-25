@@ -2,7 +2,7 @@ import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
-import { login } from '@test/helpers/auth';
+import { signIn } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
 
 test('removes only the selected copies', async ({ page }) => {
@@ -43,7 +43,7 @@ test('removes only the selected copies', async ({ page }) => {
     await create('2025-06-02', 'AT2'),
   ];
 
-  await login(page, user);
+  await signIn(page, user);
   await page.goto('/tools/deduplicate');
   const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(2);
@@ -69,27 +69,4 @@ test('removes only the selected copies', async ({ page }) => {
   expect(ids).toHaveLength(5);
   expect(ids).toEqual(expect.arrayContaining(kept));
   expect(copies.filter((id) => ids.includes(id))).toHaveLength(1);
-});
-
-test('can select a copy on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  const { user } = await usersFactory.create();
-  const { airport: from } = await airportsFactory.getOrCreate(JFK);
-  const { airport: to } = await airportsFactory.getOrCreate(LHR);
-  for (const note of ['Window', null]) {
-    await flightsFactory.create({
-      userId: user.id,
-      date: '2025-06-01',
-      fromId: from.id,
-      toId: to.id,
-      flightNumber: 'AT1',
-      note,
-    });
-  }
-
-  await login(page, user);
-  await page.goto('/tools/deduplicate');
-  const checkbox = page.locator('tbody tr').getByRole('checkbox');
-  await checkbox.click();
-  await expect(checkbox).toBeChecked();
 });

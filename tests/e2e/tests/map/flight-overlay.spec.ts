@@ -2,7 +2,14 @@ import { usersFactory } from '@test/factories/users';
 import { login } from '@test/helpers/auth';
 import { expect, test } from '@test/index';
 
-test('releases the flight overlay when leaving the map', async ({ page }) => {
+// A trace keeps every element it recorded, so nothing would be released.
+test.use({ trace: 'off' });
+
+// Browsers allow only a few WebGL contexts, so a leaked one breaks the map
+// after some navigating.
+test('the flight overlay is released when leaving the map', async ({
+  page,
+}) => {
   const { user } = await usersFactory.create();
   await login(page, user);
 
@@ -18,12 +25,9 @@ test('releases the flight overlay when leaving the map', async ({ page }) => {
   await expect(overlay).toHaveCount(0);
 
   await expect
-    .poll(
-      async () => {
-        await page.requestGC();
-        return canvas.evaluate((ref) => ref.deref() === undefined);
-      },
-      { timeout: 5000 },
-    )
+    .poll(async () => {
+      await page.requestGC();
+      return canvas.evaluate((ref) => ref.deref() === undefined);
+    })
     .toBe(true);
 });

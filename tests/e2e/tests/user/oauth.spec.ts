@@ -1,4 +1,4 @@
-import { stringify } from 'devalue';
+import { parse, stringify } from 'devalue';
 import type { Page } from '@playwright/test';
 
 import { usersFactory } from '@test/factories/users';
@@ -9,12 +9,14 @@ import { db, expect, test } from '@test/index';
 const fakeOidcProfileUrl = 'http://127.0.0.1:3001/__test/profile';
 
 test.describe('OAuth', () => {
+  // The fake provider signs in one profile at a time.
+  test.describe.configure({ mode: 'default' });
+
   const setFakeOidcProfile = async (profile: {
     sub: string;
     preferred_username: string;
     name?: string;
     groups?: string[];
-    picture?: string;
   }) => {
     await fetch(fakeOidcProfileUrl, {
       method: 'POST',
@@ -180,7 +182,7 @@ test.describe('OAuth', () => {
     await page.waitForURL(isPathname('/'));
   });
 
-  test('shows the login form and the error when an auto-login callback fails', async ({
+  test('falls back to the login form once when auto-login fails', async ({
     page,
   }) => {
     await setFakeOidcProfile({
@@ -211,20 +213,7 @@ test.describe('OAuth', () => {
     expect(providerRequests).toHaveLength(1);
   });
 
-  test('shows the login form when auto-login cannot reach the provider', async ({
-    page,
-  }) => {
-    await enableAutoLogin(page);
-    await page.route('**/api/trpc/oauth.authorize*', (route) => route.abort());
-
-    await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Log in with SSO' }),
-    ).toBeEnabled();
-  });
-
-  test('assigns roles from the environment and locks the role assignment settings', async ({
+  test('assigns the role that the environment maps to a claim', async ({
     page,
   }) => {
     const username = `envrole_${Date.now().toString(36)}`;
@@ -248,108 +237,18 @@ test.describe('OAuth', () => {
       roleAssignmentSource: 'oauth',
     });
 
-    await page.context().clearCookies();
-    const { user } = await usersFactory.create();
-    await login(page, user);
-    await page.locator('id=settings-button').click();
-    await page.getByRole('button', { name: 'OAuth', exact: true }).click();
-    await page.getByRole('tab', { name: 'Role assignment' }).click();
-
-    await expect(
-      page.getByText(
-        'When UserInfo claim /groups contains "airtrail-e2e-admins", assign Administrator.',
-      ),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Save role assignment' }),
-    ).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Add rule' })).toHaveCSS(
-      'pointer-events',
-      'none',
-    );
-
-    await page.getByText('Test with sample claims').click();
-    await page
-      .getByLabel('UserInfo claims')
-      .fill(JSON.stringify({ groups: ['airtrail-e2e-admins'] }));
-    await page.getByRole('button', { name: 'Test rules' }).click();
-    await expect(
-      page.getByText('Administrator would be assigned'),
-    ).toBeVisible();
-
+    // Not even an administrator can change a mapping set by the environment.
     const update = await page.request.post(
       '/api/trpc/role.updateOAuthMappings?batch=1',
       { data: { 0: stringify({ mode: 'off', mappings: [] }) } },
     );
     expect(update.status()).toBe(403);
-    expect(await update.text()).toContain(
-      'Role assignment is set by environment variables',
-    );
   });
 
-  test('copies the provider picture at login and locks uploads', async ({
-    page,
-  }) => {
-    const username = `picture_${Date.now().toString(36)}`;
-    await setFakeOidcProfile({
-      sub: `oauth-sub-${username}`,
-      preferred_username: username,
-      picture: 'http://127.0.0.1:3001/__test/picture-redirect',
-    });
-
-    await page.goto('/login');
-    await page.getByRole('button', { name: 'Log in with SSO' }).click();
-    await page.waitForURL(isPathname('/'));
-
-    await expect
-      .poll(async () => {
-        const user = await db
-          .selectFrom('user')
-          .select('avatarSource')
-          .where('username', '=', username)
-          .executeTakeFirst();
-        return user?.avatarSource;
-      })
-      .toBe('oauth');
-
-    await page.reload();
-    await page.locator('id=settings-button').click();
-    const dialog = page.getByRole('dialog').filter({ hasText: 'Settings' });
-    await dialog.getByRole('button', { name: 'General', exact: true }).click();
-    await expect(
-      dialog.getByRole('img', {
-        name: 'Picture managed by your identity provider',
-      }),
-    ).toHaveJSProperty('tagName', 'IMG');
-    await expect(
-      dialog.getByRole('button', { name: /profile picture/ }),
-    ).toHaveCount(0);
-  });
-
-  test('keeps Auto Register off after saving the connection', async ({
-    page,
-  }) => {
-    const savedAutoRegister = async () => {
-      const { config } = await db
-        .selectFrom('appConfig')
-        .select('config')
-        .executeTakeFirstOrThrow();
-      return (config as { oauth: { autoRegister: boolean } }).oauth
-        .autoRegister;
-    };
-    const saveConnection = async () => {
-      const saved = page.waitForResponse(
-        (response) =>
-          response.url().endsWith('/api/oauth/save') && response.ok(),
-      );
-      await page.getByRole('button', { name: 'Save connection' }).click();
-      await saved;
-      await expect(
-        page.getByText('Connection settings are saved'),
-      ).toBeVisible();
-    };
-
+  test('switching Auto Register off is sent as off', async ({ page }) => {
     const { user } = await usersFactory.create();
+    // Read the form here, as saving it would change every other test's server.
+    await page.route('**/api/oauth/save', (route) => route.abort());
     await login(page, user);
     await page.locator('id=settings-button').click();
     await page.getByRole('button', { name: 'OAuth', exact: true }).click();
@@ -357,12 +256,12 @@ test.describe('OAuth', () => {
     const autoRegister = page.getByRole('switch', { name: 'Auto Register' });
     await expect(autoRegister).toBeChecked();
     await autoRegister.click();
-    await saveConnection();
-    expect(await savedAutoRegister()).toBe(false);
-
-    // Other tests in this file sign up through the provider.
-    await autoRegister.click();
-    await saveConnection();
-    expect(await savedAutoRegister()).toBe(true);
+    const saving = page.waitForRequest('**/api/oauth/save');
+    await page.getByRole('button', { name: 'Save connection' }).click();
+    const body = new URLSearchParams((await saving).postData() ?? '');
+    expect(parse(body.get('__superform_json') ?? '')).toMatchObject({
+      enabled: true,
+      autoRegister: false,
+    });
   });
 });

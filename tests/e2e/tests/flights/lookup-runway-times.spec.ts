@@ -60,7 +60,6 @@ test.describe('Flight lookup', () => {
     );
 
     await login(page, user);
-    await page.goto('/');
     const modal = await openAddFlightModal(page);
     await modal.getByLabel('Flight Number').fill('SK1213');
     await modal.getByRole('button', { name: 'Search' }).click();

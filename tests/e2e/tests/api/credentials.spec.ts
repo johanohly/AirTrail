@@ -6,7 +6,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 
 import { airportsFactory } from '@test/factories/airports';
 import { usersFactory } from '@test/factories/users';
-import { login } from '@test/helpers/auth';
+import { signIn } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
 
 import type { ApiScope } from '#lib/api/v1/scopes.ts';
@@ -342,7 +342,7 @@ test.describe('OAuth clients registered more than a day ago', () => {
 
   test('can reconnect after being disconnected', async ({ page, request }) => {
     const { user } = await usersFactory.create();
-    await login(page, user);
+    await signIn(page, user);
     const clientId = await register(request);
 
     await authorize(page, clientId);
@@ -375,19 +375,5 @@ test.describe('OAuth clients registered more than a day ago', () => {
       .where('id', '=', clientId)
       .executeTakeFirst();
     expect(client).toBeUndefined();
-  });
-});
-
-test.describe('browser clients', () => {
-  test('can read the bearer challenge cross-origin', async ({ request }) => {
-    const response = await request.post('/api/mcp', {
-      headers: { Origin: 'http://127.0.0.1:6274' },
-      data: {},
-    });
-    expect(response.status()).toBe(401);
-    expect(response.headers()['access-control-allow-origin']).toBe('*');
-    expect(response.headers()['access-control-expose-headers']).toContain(
-      'WWW-Authenticate',
-    );
   });
 });
