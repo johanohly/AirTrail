@@ -14,6 +14,7 @@ import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
 import { applyOAuthRoleMappingEnv } from '#lib/server/authorization/oauth-role-mapping-env.ts';
 import { demoMode, isPublicDemo } from '#lib/server/demo/mode.ts';
 import { seedDemo } from '#lib/server/demo/seed.ts';
+import { backfillDurations } from '#lib/server/flight/backfill-durations.ts';
 import { validateAirlineIcons } from '#lib/server/utils/airline.ts';
 import { isSetup } from '#lib/server/utils/auth.ts';
 import { backfillTrackDistances } from '#lib/server/utils/track-distance.ts';
@@ -58,6 +59,9 @@ export const init: ServerInit = async () => {
   await syncAirlineIcons({ onlyIfNoIcons: true });
   backfillTrackDistances().catch((err) =>
     console.error('Error measuring flight track distances:', err),
+  );
+  backfillDurations().catch((err) =>
+    console.error('Error filling in missing flight durations:', err),
   );
 
   if (demoMode() !== 'off' && !(await isSetup())) {

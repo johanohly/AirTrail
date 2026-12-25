@@ -12,14 +12,14 @@ export const flightDuration = ({
   departure,
   arrival,
 }: {
-  from: DurationAirport;
-  to: DurationAirport;
+  from: DurationAirport | null;
+  to: DurationAirport | null;
   departure?: Date | null;
   arrival?: Date | null;
 }): number | null => {
   if (departure && arrival) return differenceInSeconds(arrival, departure);
   // Between the same airport there is no distance to estimate from.
-  if (from.id === to.id) return null;
+  if (!from || !to || from.id === to.id) return null;
   return estimateFlightDuration(
     distanceBetween(
       { lon: from.lon, lat: from.lat },
