@@ -448,3 +448,8 @@ export function buildMergeFieldStates(
 export function isConflict(state: MergeFieldState): boolean {
   return state.currentPresent && state.fetchedPresent && !state.equal;
 }
+
+/** A field is added when only the fetched side has a value. */
+export function isAdded(state: MergeFieldState): boolean {
+  return state.fetchedPresent && !state.currentPresent;
+}

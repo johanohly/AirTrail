@@ -1,11 +1,14 @@
 import { uneval } from 'devalue';
 
 import { airportsFactory } from '@test/factories/airports';
+import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
+import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { latestFlightFor } from '@test/helpers/flight-db';
+import { isoInstant, latestFlightFor } from '@test/helpers/flight-db';
 import {
   openAddFlightModal,
+  openEditFlightModal,
   submitFlightForm,
 } from '@test/helpers/flight-form';
 import { db, expect, test } from '@test/index';
@@ -79,5 +82,61 @@ test.describe('Flight lookup', () => {
     expect(new Date(saved.landingActual!).toISOString()).toBe(
       '2026-12-12T13:48:00.000Z',
     );
+  });
+
+  test('settles conflicts before anything is saved', async ({ page }) => {
+    const { user } = await usersFactory.create();
+    const { airport: from } = await airportsFactory.getOrCreate(JFK);
+    const { airport: to } = await airportsFactory.getOrCreate(LHR);
+    await flightsFactory.create({
+      userId: user.id,
+      date: '2026-12-10',
+      fromId: from.id,
+      toId: to.id,
+      flightNumber: 'BA178',
+      departure: '2026-12-10T13:00:00.000Z',
+    });
+
+    const result = (day: string) => ({
+      from,
+      to,
+      departure: `2026-12-${day}T13:20:00.000Z`,
+      departureTz: from.tz,
+      arrival: `2026-12-${day}T20:20:00.000Z`,
+      arrivalTz: to.tz,
+      departureScheduled: null,
+      arrivalScheduled: null,
+      departureGate: 'B42',
+      airline: null,
+      aircraft: null,
+      aircraftReg: null,
+    });
+    await page.route('**/api/trpc/flight.lookup*', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify([
+          { result: { data: uneval([result('10'), result('11')]) } },
+        ]),
+      }),
+    );
+
+    await login(page, user);
+    const modal = await openEditFlightModal(page);
+    await modal.getByRole('button', { name: 'Search' }).click();
+    await modal.getByRole('button', { name: 'JFK → LHR' }).first().click();
+
+    const conflicts = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Resolve data conflicts' });
+    // The list of filled in values leaves out the airports, which matched.
+    await expect(conflicts.getByText('B42')).toBeVisible();
+    await expect(conflicts.getByText('Departure airport')).toBeHidden();
+    await conflicts.getByRole('button', { name: 'Apply' }).click();
+    await expect(conflicts).toBeHidden();
+
+    await modal.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Flight updated successfully')).toHaveCount(1);
+    const { departure } = await latestFlightFor(user.id, from.id, to.id);
+    expect(isoInstant(departure)).toBe('2026-12-10T13:20:00.000Z');
   });
 });

@@ -120,19 +120,21 @@ export const flightValuesFromForm = (
     );
   }
 
-  let departure: TZDate | undefined;
-  if (data.departure) {
-    try {
-      departure = data.departureTime
-        ? mergeTimeWithDate(data.departure, data.departureTime, from.tz)
-        : undefined;
-    } catch {
-      return pathError('departureTime', 'Invalid time format');
-    }
-  }
+  // A time typed without a date is on the day of departure.
+  const actualDay = primaryDepartureDate;
+  const scheduledDay = data.departureScheduled ?? data.departure;
+
+  const departureResult = parseDateTimeField(
+    actualDay,
+    data.departureTime,
+    from.tz,
+    'departureTime',
+  );
+  if (departureResult.error) return departureResult.error;
+  const departure = departureResult.value;
 
   const departureScheduledResult = parseDateTimeField(
-    data.departureScheduled,
+    scheduledDay,
     data.departureScheduledTime,
     from.tz,
     'departureScheduledTime',
@@ -141,7 +143,7 @@ export const flightValuesFromForm = (
   const departureScheduled = departureScheduledResult.value;
 
   const takeoffScheduledResult = parseDateTimeField(
-    data.takeoffScheduled,
+    data.takeoffScheduled ?? scheduledDay,
     data.takeoffScheduledTime,
     from.tz,
     'takeoffScheduledTime',
@@ -150,7 +152,7 @@ export const flightValuesFromForm = (
   const takeoffScheduled = takeoffScheduledResult.value;
 
   const takeoffActualResult = parseDateTimeField(
-    data.takeoffActual,
+    data.takeoffActual ?? actualDay,
     data.takeoffActualTime,
     from.tz,
     'takeoffActualTime',
@@ -168,22 +170,17 @@ export const flightValuesFromForm = (
     return pathError('arrival', 'Cannot have arrival date without time');
   }
 
-  if (data.arrivalTime && !data.arrival) {
-    data.arrival = data.departure;
-  }
-
-  let arrival: TZDate | undefined;
-  try {
-    arrival =
-      data.arrival && data.arrivalTime
-        ? mergeTimeWithDate(data.arrival, data.arrivalTime, to.tz)
-        : undefined;
-  } catch {
-    return pathError('arrivalTime', 'Invalid time format');
-  }
+  const arrivalResult = parseDateTimeField(
+    data.arrival ?? actualDay,
+    data.arrivalTime,
+    to.tz,
+    'arrivalTime',
+  );
+  if (arrivalResult.error) return arrivalResult.error;
+  const arrival = arrivalResult.value;
 
   const arrivalScheduledResult = parseDateTimeField(
-    data.arrivalScheduled,
+    data.arrivalScheduled ?? scheduledDay,
     data.arrivalScheduledTime,
     to.tz,
     'arrivalScheduledTime',
@@ -192,7 +189,7 @@ export const flightValuesFromForm = (
   const arrivalScheduled = arrivalScheduledResult.value;
 
   const landingScheduledResult = parseDateTimeField(
-    data.landingScheduled,
+    data.landingScheduled ?? scheduledDay,
     data.landingScheduledTime,
     to.tz,
     'landingScheduledTime',
@@ -201,7 +198,7 @@ export const flightValuesFromForm = (
   const landingScheduled = landingScheduledResult.value;
 
   const landingActualResult = parseDateTimeField(
-    data.landingActual,
+    data.landingActual ?? actualDay,
     data.landingActualTime,
     to.tz,
     'landingActualTime',

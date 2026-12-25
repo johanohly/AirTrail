@@ -7,6 +7,7 @@ import {
   buildMergePlan,
   buildTrackTimesMergePlan,
   isConflict,
+  isAdded,
   type FormatTime,
   type LookupResultLike,
   type MergeFieldKey,
@@ -123,6 +124,22 @@ describe('buildMergeFieldStates', () => {
     expect(gate.currentPresent).toBe(true);
     expect(gate.fetchedPresent).toBe(false);
     expect(isConflict(gate)).toBe(false);
+  });
+
+  it('counts only previously empty fields as added', () => {
+    const from = airport(1, 'EHAM', 'AMS');
+    const states = build(
+      baseForm({ from, to: airport(2, 'EGLL', 'LHR') }),
+      baseResult({
+        from,
+        to: airport(3, 'EGKK', 'LGW'),
+        aircraftReg: 'PH-BXA',
+      }),
+    );
+
+    expect(states.filter(isAdded).map((state) => state.key)).toEqual([
+      'aircraftReg',
+    ]);
   });
 
   it('applies fetched-only fields without a conflict', () => {

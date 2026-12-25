@@ -5,6 +5,7 @@ import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
 import { login } from '@test/helpers/auth';
+import { fillTimeField } from '@test/helpers/datetime';
 import { isoInstant } from '@test/helpers/flight-db';
 import { openEditFlightModal } from '@test/helpers/flight-form';
 import { expect, test } from '@test/index';
@@ -80,16 +81,39 @@ test('cleared times are removed and retyped ones kept', async ({ page }) => {
   await departureScheduled.press('Backspace');
   await departureScheduled.pressSequentially('12');
 
+  // Typed without a date, so it lands on the day of departure.
+  await modal
+    .locator('.grid')
+    .filter({ has: page.getByText('Landing', { exact: true }) })
+    .filter({ visible: true })
+    .last()
+    .getByRole('button')
+    .last()
+    .click();
+  const landing = page
+    .locator('[data-popover-content]')
+    .filter({ hasText: 'Landing time' });
+  await expect(landing.locator('[data-segment]').first()).toBeFocused();
+  await fillTimeField(landing, '2:50 pm');
+  await page.keyboard.press('Escape');
+
   await modal.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Flight updated successfully')).toBeVisible();
 
   const saved = await db
     .selectFrom('flight')
-    .select(['departure', 'arrival', 'departureScheduled', 'arrivalScheduled'])
+    .select([
+      'departure',
+      'arrival',
+      'departureScheduled',
+      'arrivalScheduled',
+      'landingActual',
+    ])
     .where('id', '=', flight.id)
     .executeTakeFirstOrThrow();
   expect(saved.departure).toBeNull();
   expect(saved.arrival).toBeNull();
   expect(isoInstant(saved.departureScheduled)).toBe('2026-12-12T11:00:00.000Z');
   expect(isoInstant(saved.arrivalScheduled)).toBe('2026-12-12T15:00:00.000Z');
+  expect(isoInstant(saved.landingActual)).toBe('2026-12-12T14:50:00.000Z');
 });

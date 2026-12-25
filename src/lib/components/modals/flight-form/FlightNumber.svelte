@@ -34,6 +34,7 @@
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
     buildMergePlan,
+    isAdded,
     isConflict,
     type MergeChoices,
     type MergeField,
@@ -159,17 +160,14 @@
       fetchedDisplay,
     });
     const conflicts = states.filter(isConflict);
-    // Non-conflicting fetched values that will be applied automatically.
-    const applied = states.filter((s) => s.fetchedPresent && !isConflict(s));
-    // Fields the lookup actually added (previously empty), i.e. genuinely new data.
-    const newDataCount = applied.filter((s) => !s.currentPresent).length;
+    const added = states.filter(isAdded);
 
     let choices: MergeChoices = {};
     if (conflicts.length > 0) {
       const resolved = await new Promise<MergeChoices | null>((resolve) => {
         mergeState = {
           fields: conflicts.map(toField),
-          applied: applied.map(toField),
+          applied: added.map(toField),
           resolve,
         };
       });
@@ -191,7 +189,7 @@
 
     if (conflicts.length > 0) {
       toast.success('Flight found — fetched data conflicts with local data');
-    } else if (newDataCount > 0) {
+    } else if (added.length > 0) {
       toast.success('Flight found — merged new data with no conflicts');
     } else {
       toast.info('Flight found — no new data to add');
@@ -355,6 +353,7 @@
         {@const primaryDate = getPrimaryDate(r)}
         {@const isFlightToday = primaryDate && isToday(primaryDate)}
         <button
+          type="button"
           onclick={() => applyLookupResult(r)}
           disabled={isApplying}
           class="group w-full rounded-lg border bg-card p-3 text-left transition-all hover:border-primary hover:shadow-sm active:scale-[0.98] {isFlightToday
