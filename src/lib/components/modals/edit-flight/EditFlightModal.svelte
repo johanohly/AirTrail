@@ -22,6 +22,7 @@
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { type FlightData } from '#lib/utils/index.ts';
   import { isUsingAmPm } from '#lib/utils/datetime/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let {
@@ -183,6 +184,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;

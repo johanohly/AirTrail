@@ -14,6 +14,7 @@
   import * as Select from '#lib/components/ui/select/index.ts';
   import { Switch } from '#lib/components/ui/switch/index.ts';
   import { appConfig } from '#lib/state.svelte.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import {
     type AeroDataBoxEndpoint,
     integrationsConfigSchema,
@@ -47,6 +48,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance } = form;
