@@ -2,7 +2,7 @@ import { derived, type Readable } from 'svelte/store';
 
 const TYPING_PAUSE_MS = 450;
 
-type SearchState<T> = { results: T[]; loading: boolean };
+type SearchState<T> = { results: T[]; loading: boolean; failed?: boolean };
 
 /*
  * The results for the text in a combobox, searched once per text. A failed
@@ -40,7 +40,7 @@ export const entitySearch = <T>({
         return;
       }
 
-      update((state) => ({ ...state, loading: true }));
+      update(({ results }) => ({ results, loading: true }));
       let current = true;
       const search = async () => {
         try {
@@ -49,7 +49,7 @@ export const entitySearch = <T>({
           if (current) set({ results, loading: false });
         } catch (error) {
           console.error('Search failed', error);
-          if (current) set({ results: [], loading: false });
+          if (current) set({ results: [], loading: false, failed: true });
         }
       };
       // A value that was already there when the list opened needs no pause.

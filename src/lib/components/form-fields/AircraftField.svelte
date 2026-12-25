@@ -154,6 +154,13 @@
                 Start typing to search...
               {/if}
             </li>
+          {:else if $search.failed}
+            <li
+              class="relative cursor-pointer scroll-my-2 rounded-md p-2
+        bg-popover dark:bg-dark-1 border"
+            >
+              Search failed
+            </li>
           {:else if isAdmin}
             <button
               onclick={() => {

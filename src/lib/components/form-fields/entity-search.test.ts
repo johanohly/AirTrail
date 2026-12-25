@@ -8,7 +8,10 @@ const setup = (query: (text: string) => Promise<string[]>) => {
   const inputValue = writable('');
   const touchedInput = writable(false);
   const cache = new Map<string, string[]>();
-  let state = { results: [] as string[], loading: false };
+  let state: { results: string[]; loading: boolean; failed?: boolean } = {
+    results: [],
+    loading: false,
+  };
   entitySearch({
     states: { open, inputValue, touchedInput },
     query,
@@ -94,7 +97,11 @@ describe('entitySearch', () => {
     search.type('JFK');
     await vi.advanceTimersByTimeAsync(1000);
 
-    expect(search.state()).toEqual({ results: [], loading: false });
+    expect(search.state()).toEqual({
+      results: [],
+      loading: false,
+      failed: true,
+    });
   });
 
   it.each(['type', 'openWith'] as const)(
@@ -109,7 +116,7 @@ describe('entitySearch', () => {
       search[start]('SAS');
       await vi.advanceTimersByTimeAsync(10_000);
       expect(query).toHaveBeenCalledTimes(1);
-      expect(search.state()).toEqual({ results: [], loading: false });
+      expect(search.state()).toMatchObject({ results: [], failed: true });
 
       search.type('SA');
       await vi.advanceTimersByTimeAsync(10_000);

@@ -164,6 +164,12 @@
                 {compact ? 'Type to search' : 'Start typing to search...'}
               {/if}
             </li>
+          {:else if $search.failed}
+            <li
+              class="relative cursor-default scroll-my-2 rounded-md p-2 bg-popover dark:bg-dark-1 border text-sm text-muted-foreground"
+            >
+              Search failed
+            </li>
           {:else if onCreateNew}
             <button
               onclick={() => {
