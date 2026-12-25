@@ -149,7 +149,7 @@ jobs:
 
       - name: Build the app and install the browser
         run: |
-          bun run playwright install --only-shell chromium > browser.log 2>&1 &
+          node_modules/.bin/playwright install --only-shell chromium > browser.log 2>&1 &
           browser=$!
           PRECOMPRESS=false bun run build
           wait "$browser" || { cat browser.log; exit 1; }
