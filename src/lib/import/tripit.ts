@@ -1,6 +1,7 @@
 import { differenceInSeconds, format } from 'date-fns';
 
 import type { Airline } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
 import {
   createFlightCollector,
   findMapped,
@@ -99,7 +100,7 @@ const unescapeText = (s: string) =>
   s.replace(/\\n/g, '\n').replace(/\\,/g, ',');
 
 const FLIGHT_SUMMARY_REGEX =
-  /^(?<flight>[A-Z]{1,3}\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
+  /^(?<flight>(?:[A-Z]{1,3}|[A-Z]\d|\d[A-Z])\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
 
 export const processTripItFile = async (
   input: string,
@@ -183,7 +184,7 @@ export const processTripItFile = async (
       getAirportByIata,
     );
 
-    const airlineIata = flightNumber.replace(/\d+.*/, '');
+    const airlineIata = airlineCodeOf(flightNumber);
     const mappedAirline = airlineIata
       ? options.airlineMapping?.[airlineIata]
       : undefined;

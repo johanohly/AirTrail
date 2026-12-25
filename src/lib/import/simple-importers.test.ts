@@ -16,10 +16,11 @@ const { airports, airlines } = vi.hoisted(() => ({
     CPH: { id: 1, icao: 'EKCH', tz: 'Europe/Copenhagen', lat: 55.6, lon: 12.6 },
     JFK: { id: 2, icao: 'KJFK', tz: 'America/New_York', lat: 40.6, lon: -73.8 },
   } as Record<string, { id: number; icao: string }>,
-  airlines: { SK: { id: 3, icao: 'SAS' } } as Record<
-    string,
-    { id: number; icao: string }
-  >,
+  airlines: {
+    SK: { id: 3, icao: 'SAS' },
+    U2: { id: 5, icao: 'EZY' },
+    '6E': { id: 6, icao: 'IGO' },
+  } as Record<string, { id: number; icao: string }>,
 }));
 const byIcao = (values: Record<string, { icao: string }>, icao: string) =>
   Object.values(values).find((value) => value.icao === icao) ?? null;
@@ -135,4 +136,41 @@ it('holds back a flight whose airport is left blank', async () => {
   );
   expect(flights[1]!.to).toBeNull();
   expect(unknowns.airports).toEqual({ '': [1] });
+});
+
+describe('airline codes with a digit', () => {
+  const tripItWith = (flight: string) => tripIt.replaceAll('SK909', flight);
+  const jetLogWith = (flight: string) =>
+    jetLog.replace('SAS,OY-KBO,SK909', `,OY-KBO,${flight}`);
+
+  it.each([
+    ['TripIt', processTripItFile, tripItWith('U28003'), 5],
+    ['TripIt', processTripItFile, tripItWith('U2123'), 5],
+    ['TripIt', processTripItFile, tripItWith('6E123'), 6],
+    ['JetLog', processJetLogFile, jetLogWith('U28003'), 5],
+    ['JetLog', processJetLogFile, jetLogWith('EZY8003'), 5],
+    ['JetLog', processJetLogFile, jetLogWith('SK 909'), 3],
+  ])('%s finds the airline', async (_, process, file, id) => {
+    const { flights } = await process(file, options);
+    expect(flights).toHaveLength(2);
+    expect(flights[0]!.airline).toMatchObject({ id });
+  });
+
+  it('uses the mapping of a code JetLog only has in the flight number', async () => {
+    const file = jetLogWith('ZZ12');
+    const { unknowns } = await processJetLogFile(file, options);
+    expect(unknowns.airlines).toEqual({ ZZ: [0, 1] });
+
+    const { flights } = await processJetLogFile(file, mapped);
+    expect(flights[0]!.airline).toEqual({ id: 8 });
+  });
+});
+
+it('reads an App in the Air flight with a one-digit number', async () => {
+  const { flights } = await processAITAFile(
+    aita.replace('SK;909', 'SK;8'),
+    options,
+  );
+  expect(flights).toHaveLength(2);
+  expect(flights[0]!.flightNumber).toBe('SK8');
 });

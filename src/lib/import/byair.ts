@@ -3,6 +3,7 @@ import { addDays, differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
 import type { FlightPassenger } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
 import {
   createFlightCollector,
   findMapped,
@@ -223,22 +224,18 @@ export const processByAirFile = async (
         ? differenceInSeconds(durationTo, durationFrom)
         : null;
 
-    // Extract airline code from flight code (e.g., "SK501" -> "SK", "SL*1508" -> "SL")
     let airline = null;
-    let airlineCode: string | undefined;
+    let airlineCode: string | null = null;
     let flightNumber = row.flight_code;
 
-    if (options.airlineFromFlightNumber && row.flight_code) {
-      const match = row.flight_code.match(/^([A-Z]{2,3})\*?\d/);
-      if (match?.[1]) {
-        airlineCode = match[1];
-        airline = await findMapped(
-          options.airlineMapping,
-          airlineCode,
-          async (code) =>
-            (await getAirlineByIata(code)) ?? (await getAirlineByIcao(code)),
-        );
-      }
+    if (options.airlineFromFlightNumber) {
+      airlineCode = airlineCodeOf(row.flight_code);
+      airline = await findMapped(
+        options.airlineMapping,
+        airlineCode,
+        async (code) =>
+          (await getAirlineByIata(code)) ?? (await getAirlineByIcao(code)),
+      );
     }
 
     // Clean up flight number: remove asterisk from codeshare notation (e.g., "SL*1508" -> "SL1508")
