@@ -112,6 +112,7 @@ describe('importing flights', () => {
     ['a date that is not a date', { date: 'yesterday' }],
     ['a time without a timezone', { departure: '2025-06-15 10:00' }],
     ['an airport without an id', { from: { name: 'Heathrow' } }],
+    ['a flight without an airport', { to: null }],
     ['no passengers', { passengers: [] }],
     ['an unknown seat', { passengers: [{ ...passenger, seat: 'roof' }] }],
     ['an arrival before the departure', { arrival: '2025-06-15T09:00:00Z' }],

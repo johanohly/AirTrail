@@ -23,7 +23,7 @@ const id = z.number().int().positive();
 
 // The timezone dates the takeoff and landing found in a track. Everything else
 // about an airport comes from the database.
-const airport = z.object({ id, tz: z.string() }).nullable();
+const airport = z.object({ id, tz: z.string() }, 'Both airports are required');
 const reference = z.object({ id }).nullable().default(null);
 
 const passenger = z.object({
