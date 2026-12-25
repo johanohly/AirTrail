@@ -71,7 +71,6 @@
   import { canShowFlightOnMap } from '#lib/flight/visibility.ts';
   import {
     appConfig,
-    flightAddedState,
     flightListFocusState,
     flightScopeState,
     setFlightTimeView,
@@ -290,12 +289,6 @@
 
   // Add flight state
   let addFlightOpen = $state(false);
-
-  $effect(() => {
-    if (flightAddedState.added && addFlightOpen) {
-      addFlightOpen = false;
-    }
-  });
 
   $effect(() => {
     if (!open || flightListFocusState.request === handledFocusRequest) return;

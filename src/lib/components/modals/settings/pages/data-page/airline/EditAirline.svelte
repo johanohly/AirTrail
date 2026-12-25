@@ -16,6 +16,7 @@
   import { Label } from '#lib/components/ui/label/index.ts';
   import type { Airline } from '#lib/db/types.ts';
   import { trpc } from '#lib/trpc/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { airlineSchema } from '#lib/zod/airline.ts';
 
   let {
@@ -44,6 +45,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { enhance, submitting, tainted } = form;
