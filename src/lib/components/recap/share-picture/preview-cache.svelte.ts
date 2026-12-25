@@ -18,7 +18,7 @@ export const createPreviewCache = (
   const remember = (image: Blob) => pictures.set(key, image);
   let failed = $state<string>();
   const loading = $derived(
-    supported() !== false && online.current && failed !== key,
+    supported() !== false && !!online.current && failed !== key,
   );
   $effect(() => {
     if (online.current) failed = undefined;

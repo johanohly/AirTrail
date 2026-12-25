@@ -21,7 +21,7 @@ import {
   listFlightBaseQuery,
   upsertFlightTrackPrimitive,
 } from '#lib/db/queries.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { CreateFlight, Flight } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts';

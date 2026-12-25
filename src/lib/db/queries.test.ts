@@ -4,6 +4,8 @@ import {
   PostgresAdapter,
   PostgresIntrospector,
   PostgresQueryCompiler,
+  type CompiledQuery,
+  type QueryResult,
 } from 'kysely';
 import { describe, expect, it } from 'vitest';
 
@@ -64,12 +66,12 @@ describe('flight writes', () => {
   const recordingDb = () => {
     const queries: { sql: string; parameters: readonly unknown[] }[] = [];
     const connection = {
-      executeQuery: async (query: {
-        sql: string;
-        parameters: readonly unknown[];
-      }) => {
+      // The caller names the row type, so any rows a fake returns are asserted.
+      executeQuery: async <R>(
+        query: CompiledQuery,
+      ): Promise<QueryResult<R>> => {
         queries.push(query);
-        return { rows: [{ id: 1 }], numAffectedRows: 1n };
+        return { rows: [{ id: 1 }] as R[], numAffectedRows: 1n };
       },
       streamQuery: () => {
         throw new Error('Not supported');

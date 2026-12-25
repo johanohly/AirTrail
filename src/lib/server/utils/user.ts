@@ -1,7 +1,7 @@
 import type { Kysely } from 'kysely';
 import type { z } from 'zod';
 
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { PageUser, User } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { db } from '#lib/db/index.ts';
@@ -33,7 +33,7 @@ export const publicUserQuery = (db: Kysely<DB>) =>
     ]);
 
 export const toPageUser = (
-  user: User,
+  user: User & Pick<PageUser, 'hasPassword'>,
   authorization: AuthorizationContext,
   syncPicture: boolean,
 ): PageUser => ({

@@ -48,7 +48,7 @@ export class PageTurnRenderer {
   private readonly grid: WebGLVertexArrayObject;
   private readonly spots = new Map<string, WebGLUniformLocation | null>();
   private readonly anisotropy: EXT_texture_filter_anisotropic | null;
-  private readonly count = 0;
+  private readonly count: number;
   private width = 0;
   private height = 0;
 
