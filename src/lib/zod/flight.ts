@@ -103,28 +103,30 @@ export const flightDateTimeSchema = z.object({
   landingActualTime: timePrimitive,
 });
 
+export const flightPassengerSchema = z
+  .object({
+    id: z.number().int().positive().optional(),
+    userId: z.string().nullable(),
+    guestName: z
+      .string()
+      .max(MAX_GUEST_NAME_LENGTH, 'Guest name is too long')
+      .nullable(),
+    seat: z.enum(SeatTypes).nullable(),
+    seatNumber: z
+      .string()
+      .max(MAX_SEAT_NUMBER_LENGTH, 'Seat number is too long')
+      .nullable(),
+    seatClass: z.enum(SeatClasses).nullable(),
+    flightReason: flightReasonSchema.default(null),
+    customFields: z.record(z.string(), z.unknown()).default({}),
+  })
+  .refine((data) => data.userId ?? data.guestName, {
+    message: 'Select a user or add a guest name',
+    path: ['userId'],
+  });
+
 export const flightPassengerInformationSchema = z.object({
-  passengers: z
-    .object({
-      id: z.number().int().positive().optional(),
-      userId: z.string().nullable(),
-      guestName: z
-        .string()
-        .max(MAX_GUEST_NAME_LENGTH, 'Guest name is too long')
-        .nullable(),
-      seat: z.enum(SeatTypes).nullable(),
-      seatNumber: z
-        .string()
-        .max(MAX_SEAT_NUMBER_LENGTH, 'Seat number is too long')
-        .nullable(),
-      seatClass: z.enum(SeatClasses).nullable(),
-      flightReason: flightReasonSchema.default(null),
-      customFields: z.record(z.string(), z.unknown()).default({}),
-    })
-    .refine((data) => data.userId ?? data.guestName, {
-      message: 'Select a user or add a guest name',
-      path: ['userId'],
-    })
+  passengers: flightPassengerSchema
     .array()
     .min(1, 'Add at least one passenger')
     .refine((data) => data.some((passenger) => passenger.userId), {

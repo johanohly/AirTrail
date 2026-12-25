@@ -210,6 +210,30 @@ describe('processAirTrailFile', () => {
     });
   });
 
+  it('restores a flight with only guests', async () => {
+    const { flights } = await processAirTrailFile(
+      JSON.stringify({
+        schemaVersion: BACKUP_SCHEMA_VERSION,
+        users: exportedUsers,
+        flights: [
+          {
+            ...flightBase,
+            from: airportObject('EKCH'),
+            to: airportObject('EIDW'),
+            airline: null,
+            aircraft: null,
+            passengers: [{ ...seat, userId: null, guestName: 'Guest' }],
+          },
+        ],
+      }),
+      { ...baseOptions, importMode: 'restore' },
+    );
+
+    expect(flights[0]!.passengers).toMatchObject([
+      { userId: null, guestName: 'Guest' },
+    ]);
+  });
+
   it('imports later v3 JSON exports with nested airport, airline, and aircraft objects', async () => {
     const content = JSON.stringify({
       schemaVersion: BACKUP_SCHEMA_VERSION,
