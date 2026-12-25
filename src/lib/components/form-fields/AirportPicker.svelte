@@ -5,6 +5,8 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
+  import { entitySearch } from './entity-search';
+
   import type { Airport } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
   import { cn, toTitleCase } from '#lib/utils/index.ts';
@@ -63,72 +65,10 @@
     }
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  const debounce = (callback: () => void) => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(callback, 450);
-  };
-
-  let airports: Airport[] = $state([]);
-  let loading = $state(false);
-  let requestId = 0;
-
-  const fetchAirports = async (query: string, currentRequestId: number) => {
-    const key = query.toLowerCase();
-    const results = await api.autocomplete.airport.query(query);
-    airportSearchCache.set(key, results);
-    if (currentRequestId === requestId && $inputValue === query) {
-      airports = results;
-      loading = false;
-    }
-  };
-
-  $effect(() => {
-    if ($touchedInput && $inputValue !== '') {
-      const query = $inputValue;
-      const key = query.toLowerCase();
-      const cached = airportSearchCache.get(key);
-      if (cached) {
-        airports = cached;
-        loading = false;
-        return;
-      }
-      requestId += 1;
-      const currentRequestId = requestId;
-      loading = true;
-      debounce(async () => {
-        await fetchAirports(query, currentRequestId);
-      });
-    } else if ($inputValue === '' || !$open) {
-      airports = [];
-      loading = false;
-    }
-  });
-
-  // Ensure results are repopulated when the input is focused/opened with a prefilled value
-  $effect(() => {
-    if ($open && !$touchedInput && $inputValue !== '') {
-      const query = $inputValue;
-      const key = query.toLowerCase();
-      const cached = airportSearchCache.get(key);
-      if (cached) {
-        airports = cached;
-        loading = false;
-        return;
-      }
-      requestId += 1;
-      const currentRequestId = requestId;
-      loading = true;
-      (async () => {
-        try {
-          await fetchAirports(query, currentRequestId);
-        } finally {
-          if (currentRequestId === requestId) {
-            loading = false;
-          }
-        }
-      })();
-    }
+  const search = entitySearch({
+    states: { open, inputValue, touchedInput },
+    query: (text) => api.autocomplete.airport.query(text),
+    cache: airportSearchCache,
   });
 </script>
 
@@ -164,18 +104,18 @@
         tabindex="0"
         use:autoAnimate
       >
-        {#each airports as airport (airport.id)}
+        {#each $search.results as airport (airport.id)}
           <li
             use:melt={$option({
               value: airport,
               label: airport.name,
-              disabled: loading,
+              disabled: $search.loading,
             })}
             class={cn(
               'relative cursor-pointer scroll-my-2 rounded-md p-2 dark:bg-dark-1 border data-highlighted:bg-zinc-300 dark:data-highlighted:bg-dark-2',
               'transition-[filter]',
               {
-                'pointer-events-none blur-xs': loading,
+                'pointer-events-none blur-xs': $search.loading,
               },
             )}
           >
@@ -207,11 +147,11 @@
             </div>
           </li>
         {:else}
-          {#if loading || !$inputValue}
+          {#if $search.loading || !$inputValue}
             <li
               class="relative cursor-default scroll-my-2 rounded-md p-2 bg-popover dark:bg-dark-1 border text-sm text-muted-foreground"
             >
-              {#if loading}
+              {#if $search.loading}
                 {compact ? 'Searching...' : 'Searching airports...'}
               {:else}
                 {compact ? 'Type to search' : 'Start typing to search...'}

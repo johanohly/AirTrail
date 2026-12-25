@@ -5,6 +5,8 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
+  import { entitySearch } from './entity-search';
+
   import { AirlineIcon } from '#lib/components/display/index.ts';
   import type { Airline } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
@@ -62,57 +64,10 @@
     }
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  const debounce = (callback: () => void) => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(callback, 450);
-  };
-
-  let airlines: Airline[] = $state([]);
-  let loading = $state(false);
-
-  $effect(() => {
-    if ($touchedInput && $inputValue !== '' && !loading) {
-      const key = $inputValue.toLowerCase();
-      const cached = airlineSearchCache.get(key);
-      if (cached) {
-        airlines = cached;
-        return;
-      }
-      const query = $inputValue;
-      debounce(async () => {
-        loading = true;
-        try {
-          airlines = await api.autocomplete.airline.query(query);
-          airlineSearchCache.set(key, airlines);
-        } finally {
-          loading = false;
-        }
-      });
-    } else if (!loading && ($inputValue === '' || !$open)) {
-      airlines = [];
-    }
-  });
-
-  // Ensure results are repopulated when the input is focused/opened with a prefilled value
-  $effect(() => {
-    if ($open && !$touchedInput && $inputValue !== '' && !loading) {
-      const key = $inputValue.toLowerCase();
-      const cached = airlineSearchCache.get(key);
-      if (cached) {
-        airlines = cached;
-        return;
-      }
-      loading = true;
-      (async () => {
-        try {
-          airlines = await api.autocomplete.airline.query($inputValue);
-          airlineSearchCache.set(key, airlines);
-        } finally {
-          loading = false;
-        }
-      })();
-    }
+  const search = entitySearch({
+    states: { open, inputValue, touchedInput },
+    query: (text) => api.autocomplete.airline.query(text),
+    cache: airlineSearchCache,
   });
 </script>
 
@@ -163,7 +118,7 @@
         tabindex="0"
         use:autoAnimate
       >
-        {#each airlines as airline (airline.id)}
+        {#each $search.results as airline (airline.id)}
           <li
             use:melt={$option({
               value: airline,
@@ -199,11 +154,11 @@
             </div>
           </li>
         {:else}
-          {#if loading || !$inputValue}
+          {#if $search.loading || !$inputValue}
             <li
               class="relative cursor-default scroll-my-2 rounded-md p-2 bg-popover dark:bg-dark-1 border text-sm text-muted-foreground"
             >
-              {#if loading}
+              {#if $search.loading}
                 {compact ? 'Searching...' : 'Searching airlines...'}
               {:else}
                 {compact ? 'Type to search' : 'Start typing to search...'}
