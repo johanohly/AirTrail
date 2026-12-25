@@ -33,6 +33,8 @@ The exact configuration format depends on the MCP client.
 
 OAuth is the recommended option. AirTrail supports dynamic client registration, the authorization code flow with PKCE, refresh tokens, and protected-resource discovery. The consent screen pre-selects exactly the scopes the client requested. The user can approve those, widen the grant to anything else their role allows, or narrow it further before approving.
 
+AirTrail tells clients to request read access only. To let an assistant add or change data, choose **Full access** or select the extra permissions on the consent screen. For an app that is already connected, revoke its access under **Settings → Security → Connected apps**, then connect it again.
+
 Clients without OAuth support can use a personal API key. Create one under **Settings → Security → API Keys**, select only the scopes the client needs, and send it as a bearer token:
 
 ```json

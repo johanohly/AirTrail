@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { extractWWWAuthenticateParams } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
@@ -176,9 +177,12 @@ describe('routes', () => {
     const registered = API_OPERATIONS[
       operation!.operationId as keyof typeof API_OPERATIONS
     ] as ApiOperation;
-    expect(response.headers.get('WWW-Authenticate')).toContain(
-      `scope="${registered.requires.join(' ')}"`,
-    );
+    expect(extractWWWAuthenticateParams(response)).toMatchObject({
+      scope: registered.requires.join(' '),
+      resourceMetadataUrl: new URL(
+        'https://airtrail.example/.well-known/oauth-protected-resource/api/v1',
+      ),
+    });
   });
 });
 
