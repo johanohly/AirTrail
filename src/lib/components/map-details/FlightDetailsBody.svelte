@@ -19,7 +19,7 @@
     type FlightData,
   } from '#lib/utils/index.ts';
   import type { FlightPassenger } from '#lib/db/types.ts';
-  import { averageSpeedKmh } from '#lib/stats/records.ts';
+  import { averageSpeed } from '#lib/stats/records.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import {
     convertDistance,
@@ -53,10 +53,7 @@
     flight.duration ? Duration.fromSeconds(flight.duration).toString() : null,
   );
 
-  const avgSpeedLabel = $derived.by(() => {
-    const speed = averageSpeedKmh(flight);
-    return speed === null ? null : formatSpeed(speed, prefs);
-  });
+  const avgSpeed = $derived(averageSpeed(flight));
 
   const seatLabel = $derived(formatSeatForUser(flight, seatUserId));
 
@@ -125,7 +122,12 @@
     if (distanceLabel)
       r.push({ label: 'Distance', value: distanceLabel, hint: distanceHint });
     if (durationLabel) r.push({ label: 'Duration', value: durationLabel });
-    if (avgSpeedLabel) r.push({ label: 'Avg. speed', value: avgSpeedLabel });
+    if (avgSpeed)
+      r.push({
+        label: 'Avg. speed',
+        value: formatSpeed(avgSpeed.kmh, prefs),
+        hint: avgSpeed.basis === 'air' ? 'in the air' : 'gate to gate',
+      });
     if (seatLabel) r.push({ label: 'Seat', value: seatLabel });
     if (departureDetails)
       r.push({ label: 'Departure', value: departureDetails });
