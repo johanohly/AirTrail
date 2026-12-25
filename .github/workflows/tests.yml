@@ -4,25 +4,27 @@ on:
   push:
     branches:
       - main
-    paths:
+    paths: &paths
       - 'src/**'
+      - 'static/**'
+      - 'prisma/**'
+      - 'tests/**'
       - 'docker/**'
       - 'scripts/data/**'
       - 'package.json'
       - 'bun.lock'
+      - 'vite.config.ts'
+      - 'playwright.config.ts'
+      - 'tsconfig.json'
+      - '.env.example'
+      - '.prettierrc'
+      - '.prettierignore'
       - '.dockerignore'
       - '.github/workflows/tests.yml'
   pull_request:
     branches:
       - main
-    paths:
-      - 'src/**'
-      - 'docker/**'
-      - 'scripts/data/**'
-      - 'package.json'
-      - 'bun.lock'
-      - '.dockerignore'
-      - '.github/workflows/tests.yml'
+    paths: *paths
   workflow_dispatch:
 
 permissions:
@@ -33,8 +35,56 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A squash-merged pull request that was up to date with main leaves main with
+  # exactly the files its own run tested, so there is nothing left to find out.
+  already-tested:
+    name: 'Already Tested'
+    if: github.event_name == 'push'
+    timeout-minutes: 2
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      result: ${{ steps.compare.outputs.result }}
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@91182cccc01eb5e619899d80e4e971d6181294a7 # v2.10.1
+        with:
+          egress-policy: audit
+
+      - name: Compare with the pull request
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          tree() {
+            local commit=$1
+            gh api "$repo/git/commits/$commit" --jq .tree.sha
+          }
+
+          result=false
+          head=$(gh api "$repo/commits/$GITHUB_SHA/pulls" \
+            --jq "map(select(.merge_commit_sha == \"$GITHUB_SHA\"))[0].head.sha // empty")
+          if [[ "$MESSAGE" == "chore: version v"* ]]; then
+            # Only changes the version in package.json.
+            result=true
+          elif [ -n "$head" ] && [ "$(tree "$GITHUB_SHA")" = "$(tree "$head")" ]; then
+            passed=$(gh api "$repo/actions/workflows/tests.yml/runs?event=pull_request&status=success&head_sha=$head" --jq .total_count)
+            if [ "$passed" -gt 0 ]; then result=true; fi
+          fi
+          echo "Already tested: $result" >> "$GITHUB_STEP_SUMMARY"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
   unit:
     name: 'Unit Tests'
+    needs: already-tested
+    # Runs when the check above was skipped or failed, too.
+    if: ${{ !cancelled() && needs.already-tested.outputs.result != 'true' }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
 
@@ -45,8 +95,6 @@ jobs:
           egress-policy: audit
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
@@ -55,15 +103,26 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Check formatting
+        run: |
+          bun run lint || {
+            echo "::error::Some files are not formatted correctly. Please run 'bun run format' to fix them."
+            exit 1
+          }
+
       - name: Test airport overlay trimming
+        if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s scripts/data -p 'test_trim_*.py'
 
       - name: Run tests
+        if: ${{ !cancelled() }}
         run: bun test:unit
 
   e2e:
     name: 'E2E Tests'
-    timeout-minutes: 30
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.result != 'true' }}
+    timeout-minutes: 10
     runs-on: ${{ github.repository == 'johanohly/AirTrail' && 'ubicloud-standard-4' || 'ubuntu-latest' }}
 
     steps:
@@ -73,55 +132,39 @@ jobs:
           egress-policy: audit
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - name: Start the database
+        run: |
+          sed 's/password@db/password@localhost/' .env.example > .env
+          # Pulls and starts while the app builds.
+          docker compose -f docker/development/compose.yml up -d > db.log 2>&1 &
+
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@4bc047ad259df6fc24a6c9b0f9a0cb08cf17fbe5 # v2
 
-      - name: Set up env
-        run: cp .env.example .env && sed -i 's/password@db/password@localhost/' .env
-
-      - name: Cache dependencies
-        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
-        id: cache-dependencies
-        with:
-          path: node_modules
-          key: packages-${{ hashFiles('bun.lock') }}
-
       - name: Install dependencies
-        if: steps.cache-dependencies.outputs.cache-hit != 'true'
         run: bun install --frozen-lockfile
 
-      - name: Build the app
-        run: bun run build
-
-      - name: Start Services
-        run: bun run dx:up
-
-      - name: Cache playwright
-        id: cache-playwright
-        uses: actions/cache@d4323d4df104b026a6aa633fdb11d772146be0bf # v4.2.2
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('bun.lock') }}
-          restore-keys: playwright-
-
-      - name: Install playwright
-        if: steps.cache-playwright.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps chromium
+      - name: Build the app and install the browser
+        run: |
+          node_modules/.bin/playwright install --only-shell chromium > browser.log 2>&1 &
+          browser=$!
+          PRECOMPRESS=false bun run build
+          wait "$browser" || { cat browser.log; exit 1; }
 
       - name: Create the database
-        run: bun run db:migrate-dev
-
-      - name: Seed the database
-        run: bun run db:seed
+        run: |
+          timeout 60 bash -c 'until docker compose -f docker/development/compose.yml exec -T db pg_isready -h localhost -U airtrail; do sleep 0.5; done' || { cat db.log; exit 1; }
+          node --env-file=.env docker/migrate.js
 
       - name: Run Playwright tests
         run: bun run test:e2e
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         with:
           name: test-results
-          path: '${{github.workspace}}/test-results/*'
+          path: test-results/
           retention-days: 7

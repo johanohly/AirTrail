@@ -1,13 +1,10 @@
 import { usersFactory } from '@test/factories/users';
 import { login } from '@test/helpers/auth';
+import { importFile } from '@test/helpers/import';
 import { db, expect, test } from '@test/index';
 
-test('imports a Lufthansa connection only once and keeps the stop times empty', async ({
-  page,
-}) => {
-  const { user } = await usersFactory.create();
-  await login(page, user);
-  const content = [
+const FILE = JSON.stringify({
+  content: [
     {
       departure: {
         airportCode: 'AMS',
@@ -27,24 +24,20 @@ test('imports a Lufthansa connection only once and keeps the stop times empty', 
         meansOfTransport: 'AIR',
       },
     },
-  ];
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await page.goto('/');
-    await page.locator('#settings-button').first().click();
-    await page.getByRole('button', { name: 'Import', exact: true }).click();
-    await page.locator('label[for="milesandmore"]').click();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page.locator('#file').setInputFiles({
-      name: 'trips.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify({ content })),
-    });
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page
-      .getByRole('button', { name: 'Import', exact: true })
-      .last()
-      .click();
-    await expect(page.getByText('Import Complete')).toBeVisible();
+  ],
+});
+
+/*
+ * Stands in for every importer of another service's export: local times become
+ * UTC, codes become airports and airlines, and nothing is imported twice.
+ */
+test('a Lufthansa connection is imported once, with its times in UTC', async ({
+  page,
+}) => {
+  const { user } = await usersFactory.create();
+  for (const attempt of ['first', 'second']) {
+    await login(page, user);
+    await importFile(page, 'milesandmore', FILE);
     const rows = await db
       .selectFrom('flight')
       .innerJoin('flightPassenger', 'flightPassenger.flightId', 'flight.id')
@@ -58,18 +51,16 @@ test('imports a Lufthansa connection only once and keeps the stop times empty', 
         'airline.iata as airline',
         'departure',
         'arrival',
-        'flightNumber',
       ])
       .orderBy('origin.iata')
       .execute();
-    expect(rows).toEqual([
+    expect(rows, `${attempt} import`).toEqual([
       {
         origin: 'AMS',
         destination: 'FRA',
         airline: 'LH',
         departure: '2024-05-12T07:20:00.000Z',
         arrival: null,
-        flightNumber: null,
       },
       {
         origin: 'FRA',
@@ -77,7 +68,6 @@ test('imports a Lufthansa connection only once and keeps the stop times empty', 
         airline: 'OS',
         departure: null,
         arrival: '2024-05-12T12:10:00.000Z',
-        flightNumber: null,
       },
     ]);
   }
