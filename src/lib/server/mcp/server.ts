@@ -326,7 +326,8 @@ export const createMcpServer = (principal: ApiPrincipal) => {
   tool(
     'api-v1-update-share',
     {
-      description: 'Replace a public share',
+      description:
+        'Replace a public share. Leave out slug, flightSelection, dateFrom and dateTo to keep the link and the flights it shows; other fields you leave out return to their defaults.',
       inputSchema: shareInputSchema.extend(idInput),
     },
     'Unable to update share',

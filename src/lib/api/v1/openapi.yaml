@@ -692,6 +692,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
     delete:
       tags: [Personal data]
       operationId: api-v1-delete-share
@@ -1878,7 +1880,9 @@ components:
           minLength: 1
           maxLength: 50
           pattern: ^[a-zA-Z0-9_-]+$
-          description: Public URL slug. Generated when omitted.
+          description: >-
+            Public URL slug. When omitted or null, a new share gets a random
+            one and an update keeps the current one.
         expiresAt:
           type: [string, 'null']
           format: date-time
@@ -1893,13 +1897,24 @@ components:
           enum: [all, past, upcoming, custom]
           description: >-
             Which flights the share includes. dateFrom and dateTo only apply to
-            custom. When omitted, a request with dateFrom or dateTo uses custom.
+            custom. When omitted, a request with dateFrom or dateTo uses
+            custom. Without dates, a new share uses all and an update keeps the
+            current selection. An update can't end in a custom range without
+            dates unless the share already showed every flight. Use all for
+            that.
         dateFrom:
           type: [string, 'null']
           format: date
+          description: >-
+            First day of a custom range. An update that omits it keeps the
+            current one, and null removes it. A custom range with neither date
+            set includes every flight.
         dateTo:
           type: [string, 'null']
           format: date
+          description: >-
+            Last day of a custom range. Omitting it or sending null works as for
+            dateFrom.
         showFlightNumbers:
           type: boolean
         showAirlines:
