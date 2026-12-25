@@ -15,7 +15,7 @@ import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByCodes } from '#lib/utils/data/airlines.ts';
 import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const FR24_AIRPORT_REGEX = /\(([a-zA-Z0-9]{3})\/(?<ICAO>[a-zA-Z]{4})\)/;
 const FR24_SEAT_TYPE_MAP: Record<string, FlightPassenger['seat']> = {

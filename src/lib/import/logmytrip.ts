@@ -17,7 +17,7 @@ import {
   getAirportByIcao,
 } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 // "2013-02-01 10:30:00" (local airport time)
 const LOCAL_DATE_TIME_REGEX =

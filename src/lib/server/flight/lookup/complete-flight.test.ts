@@ -8,7 +8,7 @@ import {
   isConflict,
 } from '#lib/components/modals/flight-form/merge-fields.ts';
 import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
-import { getFetchedSources } from '#lib/flight-lookup/fetched-times.ts';
+import { getFetchedSources } from '#lib/flight/lookup/fetched-times.ts';
 
 const mocks = vi.hoisted(() => ({
   getFlightRoute: vi.fn(),

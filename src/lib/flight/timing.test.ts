@@ -1,12 +1,12 @@
 import { TZDate } from '@date-fns/tz';
 import { describe, expect, it } from 'vitest';
 
-import type { FlightData } from './data/data';
+import type { FlightData } from '#lib/utils/data/data.ts';
 import {
   buildFlightSideTimes,
   buildTimingSummary,
   resolveTimingStatus,
-} from './flight-timing';
+} from './timing';
 
 import type { Flight } from '#lib/db/types.ts';
 

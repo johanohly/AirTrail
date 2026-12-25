@@ -9,10 +9,7 @@
   import SwipeableFlightRow from './SwipeableFlightRow.svelte';
 
   import type { FlightData } from '#lib/utils/index.ts';
-  import type {
-    MoveDirection,
-    MoveOptions,
-  } from '#lib/utils/data/flight-order.ts';
+  import type { MoveDirection, MoveOptions } from '#lib/flight/order.ts';
   import { cn } from '#lib/utils/index.ts';
 
   let {

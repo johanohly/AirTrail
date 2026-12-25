@@ -22,7 +22,7 @@ import {
   getAirportByIcao,
 } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const OPENFLIGHTS_RAW_BASE_URL =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data';

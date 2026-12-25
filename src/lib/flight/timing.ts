@@ -1,4 +1,4 @@
-import type { FlightData } from './data/data';
+import type { FlightData } from '#lib/utils/data/data.ts';
 
 import type { Airport } from '#lib/db/types.ts';
 import { parseLocalizeISO } from '#lib/utils/datetime/index.ts';

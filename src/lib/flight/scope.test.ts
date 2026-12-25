@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  parseFlightScopeSearchParams,
-  resolveFlightScope,
-} from './flight-scope';
+import { parseFlightScopeSearchParams, resolveFlightScope } from './scope';
 
 describe('flight scope', () => {
   it('requires a user for user scope', () => {

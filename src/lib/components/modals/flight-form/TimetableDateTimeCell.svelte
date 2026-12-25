@@ -18,7 +18,7 @@
     mergeTimeWithDate,
   } from '#lib/utils/datetime/index.ts';
   import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
-  import { compareTiming } from '#lib/utils/flight-timing.ts';
+  import { compareTiming } from '#lib/flight/timing.ts';
   import {
     formatCompactDate,
     formatDateWithWeekday,

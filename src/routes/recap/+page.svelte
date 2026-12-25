@@ -9,7 +9,7 @@
   import { recapUrl, selectedYear } from '#lib/components/recap/recap-url.ts';
   import SharePictureFallback from '#lib/components/recap/share-picture/SharePictureFallback.svelte';
   import { createPreviewCache } from '#lib/components/recap/share-picture/preview-cache.svelte.ts';
-  import type { FlightScope } from '#lib/flight-scope.ts';
+  import type { FlightScope } from '#lib/flight/scope.ts';
   import { initMapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import { buildYear, completedLog, yearsIn } from '#lib/recap/recap-year.ts';
   import { shareData } from '#lib/recap/share-data.ts';

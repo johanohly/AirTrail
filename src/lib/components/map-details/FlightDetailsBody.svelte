@@ -27,7 +27,7 @@
     formatSpeed,
   } from '#lib/utils/preferences/index.ts';
   import type { Preferences } from '#lib/zod/user.ts';
-  import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
+  import { flightReasonLabel } from '#lib/flight/reasons.ts';
 
   let {
     flight,

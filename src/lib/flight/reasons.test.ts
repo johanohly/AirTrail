@@ -4,7 +4,7 @@ import {
   customFlightReasonsSchema,
   flightReasonLabel,
   flightReasonOptions,
-} from './flight-reasons';
+} from './reasons';
 
 describe('flight reasons', () => {
   it('lists built-ins first, then your own reasons, then Other', () => {

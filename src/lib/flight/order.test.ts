@@ -6,7 +6,7 @@ import {
   moveBucket,
   orderNewestFirst,
   planMove,
-} from './flight-order';
+} from './order';
 
 import type { Airport, Flight } from '#lib/db/types.ts';
 

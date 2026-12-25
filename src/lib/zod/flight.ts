@@ -11,8 +11,8 @@ import { flightAirportSchema } from '#lib/zod/airport.ts';
 import { aircraftSchema } from '#lib/zod/aircraft.ts';
 import { airlineSchema } from '#lib/zod/airline.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
-import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
-import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/flight/distance.ts';
+import { flightReasonSchema } from '#lib/flight/reasons.ts';
 
 const regex24h = /^([01]?\d|2[0-3])(?::|\.|)[0-5]\d(?:\s?(?:am|pm))?$/i;
 const regex12hLike = /^\d{1,2}(?::|\.|)\d{2}\s?(?:am|pm)$/i;

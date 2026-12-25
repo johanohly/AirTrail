@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { readFlightLink, stripFlightLink } from './flight-link';
+import { readFlightLink, stripFlightLink } from './link';
 
 const stubLocation = (search: string, hash = '') => {
   vi.stubGlobal('window', { location: { pathname: '/', search, hash } });

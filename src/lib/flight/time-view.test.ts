@@ -5,7 +5,7 @@ import {
   matchesTimeView,
   readFlightTimeView,
   writeFlightTimeView,
-} from './flight-time-view';
+} from './time-view';
 
 import type { Airport, Flight } from '#lib/db/types.ts';
 

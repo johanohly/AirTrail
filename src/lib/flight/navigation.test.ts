@@ -1,16 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createFlightNavigator,
-  planFlightNavigation,
-} from './flight-navigation';
+import { createFlightNavigator, planFlightNavigation } from './navigation';
 import {
   canShowFlightOnMap,
   includeFocusedFlightInList,
   includeFocusedRouteOnMap,
-} from './flight-visibility';
+} from './visibility';
 
-import { createDefaultTempFilters } from '#lib/components/flight-filters/types.ts';
+import { createDefaultTempFilters } from './drill-down-filters';
 
 const flight = (id: number, from: number | null, to: number | null) => ({
   id,

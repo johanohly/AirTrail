@@ -11,7 +11,7 @@ import {
   getAirlineByName,
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const nullTransformer = (value: string) => {
   const trimmed = value.trim();

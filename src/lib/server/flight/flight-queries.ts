@@ -6,7 +6,7 @@ import {
   listFlightPrimitive,
   listGuestNamesPrimitive,
 } from '#lib/db/queries.ts';
-import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
+import type { ResolvedFlightScope } from '#lib/flight/scope.ts';
 
 export const listFlightsQuery = (userId: string) => {
   return listFlightBaseQuery(db, userId);

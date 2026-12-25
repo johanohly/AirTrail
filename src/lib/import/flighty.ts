@@ -13,7 +13,7 @@ import {
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
 

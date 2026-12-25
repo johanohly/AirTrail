@@ -13,8 +13,8 @@ import {
   MAX_SEAT_NUMBER_LENGTH,
 } from '#lib/flight/fields.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
-import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
-import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/flight/distance.ts';
+import { flightReasonSchema } from '#lib/flight/reasons.ts';
 
 const text = (field: string, max = MAX_FLIGHT_TEXT_LENGTH) =>
   z.string().max(max, `${field} is too long`).nullable().default(null);

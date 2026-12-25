@@ -23,10 +23,12 @@
   } from './model';
   import {
     hasTempFilters as hasActiveTempFilters,
+    type TempFilters,
+  } from '#lib/flight/drill-down-filters.ts';
+  import {
     type FlightFilters,
     type MultiOptionFilterOperator,
     type OptionFilterOperator,
-    type TempFilters,
   } from './types';
 
   import { page } from '$app/state';

@@ -23,8 +23,8 @@ import {
   toFlightTrackInput,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
 import type { shareSchema } from '#lib/zod/share.ts';
 

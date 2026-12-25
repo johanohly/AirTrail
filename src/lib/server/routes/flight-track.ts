@@ -6,7 +6,7 @@ import {
   DEFAULT_FLIGHT_SCOPE,
   flightScopeSchema,
   resolveFlightScope,
-} from '#lib/flight-scope.ts';
+} from '#lib/flight/scope.ts';
 import { authedProcedure, router } from '#lib/server/trpc.ts';
 import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {

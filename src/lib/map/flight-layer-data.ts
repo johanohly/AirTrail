@@ -1,7 +1,4 @@
-import {
-  routeMatchesEndpoints,
-  type Route,
-} from '#lib/components/flight-filters/types.ts';
+import { routeMatchesEndpoints, type Route } from '#lib/flight/route.ts';
 import {
   toFlightTrackSamples,
   type FlightTrackRow,

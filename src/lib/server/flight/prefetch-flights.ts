@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 
-import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight-scope.ts';
+import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight/scope.ts';
 import { canListFlights } from '#lib/server/authorization/flight.ts';
 import { trpcServer } from '#lib/server/server.ts';
 

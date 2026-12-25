@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSameAirportRoute, resolveFlightDistance } from './flight-distance';
+import { isSameAirportRoute, resolveFlightDistance } from './distance';
 
 const CPH = { lat: 55.618, lon: 12.656 };
 const ARN = { lat: 59.652, lon: 17.919 };

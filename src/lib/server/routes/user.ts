@@ -15,7 +15,7 @@ import { createApiKey } from '#lib/server/utils/auth.ts';
 import { updateUserPreferences } from '#lib/server/utils/user.ts';
 import { updatePreferencesSchema } from '#lib/zod/user.ts';
 import { grantableSubset } from '#lib/api/v1/scopes.ts';
-import { customFlightReasonsSchema } from '#lib/utils/flight-reasons.ts';
+import { customFlightReasonsSchema } from '#lib/flight/reasons.ts';
 
 export const userRouter = router({
   flightReasons: authedProcedure.query(async ({ ctx }) => {

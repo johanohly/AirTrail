@@ -1,4 +1,4 @@
-import { distanceBetween } from './distance';
+import { distanceBetween } from '#lib/utils/distance.ts';
 
 /** Once around the Earth, a generous limit for a distance entered by hand. */
 export const MAX_MANUAL_DISTANCE_KM = 40_075;

@@ -4,10 +4,8 @@
   import Filters from './Filters.svelte';
   import MobileFiltersModal from './MobileFiltersModal.svelte';
 
-  import type {
-    FlightFilters,
-    TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  import type { TempFilters } from '#lib/flight/drill-down-filters.ts';
+  import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { hasFlightFilters } from '#lib/components/flight-filters/model.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { isMediumScreen } from '#lib/utils/size.ts';

@@ -53,7 +53,7 @@ import {
   CUSTOM_FIELD_TYPES,
   type FieldType,
 } from '#lib/utils/custom-fields.ts';
-import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
+import { flightReasonLabel } from '#lib/flight/reasons.ts';
 
 /*
  * Every flight filter is one entry in `FILTER_DEFINITIONS`. The entry says

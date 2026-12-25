@@ -1,11 +1,11 @@
+import { type Route } from './route';
 import {
   createDefaultTempFilters,
   setTempArrivalAirport,
   setTempDepartureAirport,
   setTempRoute,
-  type Route,
   type TempFilters,
-} from '#lib/components/flight-filters/types.ts';
+} from './drill-down-filters';
 
 export type FlightListFocus =
   | { type: 'flight'; flightId: number }

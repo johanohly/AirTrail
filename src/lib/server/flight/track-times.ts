@@ -5,7 +5,7 @@ import {
 } from '#lib/api/v1/fill-report.ts';
 import { getFlightPrimitive } from '#lib/db/queries.ts';
 import type { CreateFlight, DatabaseConnection } from '#lib/db/types.ts';
-import { planFill } from '#lib/merge/fill-plan.ts';
+import { planFill } from '#lib/flight/fill-plan.ts';
 import {
   resolveStoredTrackEventTimes,
   type StoredEventFlight,

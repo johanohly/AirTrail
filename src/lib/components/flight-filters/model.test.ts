@@ -27,9 +27,9 @@ import {
 } from './model';
 import {
   createDefaultTempFilters,
-  type FlightFilters,
   type TempFilters,
-} from './types';
+} from '#lib/flight/drill-down-filters.ts';
+import { type FlightFilters } from './types';
 
 import type { FlightCustomFieldValue } from '#lib/db/types.ts';
 import type { FiltersState } from '#lib/primitives/index.ts';

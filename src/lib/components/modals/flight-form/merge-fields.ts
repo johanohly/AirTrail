@@ -1,13 +1,13 @@
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
 
-import type { FetchedSources } from '#lib/flight-lookup/fetched-times.ts';
+import type { FetchedSources } from '#lib/flight/lookup/fetched-times.ts';
 import {
   ORDERED_TIME_FIELDS,
   planFill,
   toMinute,
   type FillInput,
-} from '#lib/merge/fill-plan.ts';
+} from '#lib/flight/fill-plan.ts';
 import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 

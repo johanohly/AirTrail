@@ -6,7 +6,7 @@ import {
   type PermissionSubject,
 } from '#lib/authorization/permissions.ts';
 import type { AccessPlacement } from '#lib/authorization/access-presentation.ts';
-import type { FlightScope } from '#lib/flight-scope.ts';
+import type { FlightScope } from '#lib/flight/scope.ts';
 
 /*
  * Scopes that are exactly a permission. Their description and placement come

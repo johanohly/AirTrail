@@ -12,7 +12,7 @@ import type {
   FlightPassenger,
   User,
 } from '#lib/db/types.ts';
-import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
+import { resolveFlightDistance } from '#lib/flight/distance.ts';
 
 export const toAirportDto = (airport: Airport | null) =>
   airport

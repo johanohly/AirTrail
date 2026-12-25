@@ -12,14 +12,14 @@ import type { Airport, Flight } from '#lib/db/types.ts';
 import {
   getFetchedSources,
   isFutureLookupResult,
-} from '#lib/flight-lookup/fetched-times.ts';
-import { getStoredFlightLookupDate } from '#lib/flight-lookup/lookup-date.ts';
+} from '#lib/flight/lookup/fetched-times.ts';
+import { getStoredFlightLookupDate } from '#lib/flight/lookup/lookup-date.ts';
 import { flightDuration } from '../flight-duration';
 import {
   ORDERED_TIME_FIELDS,
   planFill,
   toMinute,
-} from '#lib/merge/fill-plan.ts';
+} from '#lib/flight/fill-plan.ts';
 import {
   type FillReport,
   type LookupOverwriteField,

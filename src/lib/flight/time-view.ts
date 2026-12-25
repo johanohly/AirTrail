@@ -1,5 +1,5 @@
 import type { Flight } from '#lib/db/types.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { isCompletedFlight } from './timeline';
 
 export const FLIGHT_TIME_VIEWS = ['all', 'upcoming', 'past'] as const;
 

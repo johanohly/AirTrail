@@ -1,4 +1,4 @@
-import type { FlightTimeView } from '#lib/flight-time-view.ts';
+import type { FlightTimeView } from '#lib/flight/time-view.ts';
 
 export type EmptyFlightsKind = 'none' | 'temp' | 'filters' | 'time-view';
 

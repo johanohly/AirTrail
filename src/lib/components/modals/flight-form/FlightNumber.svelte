@@ -19,8 +19,8 @@
   import {
     getFetchedSources,
     isFutureLookupResult,
-  } from '#lib/flight-lookup/fetched-times.ts';
-  import { getLookupDate } from '#lib/flight-lookup/lookup-date.ts';
+  } from '#lib/flight/lookup/fetched-times.ts';
+  import { getLookupDate } from '#lib/flight/lookup/lookup-date.ts';
   import { appConfig } from '#lib/state.svelte.ts';
   import { api } from '#lib/trpc/index.ts';
   import {

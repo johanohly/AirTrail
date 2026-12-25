@@ -12,7 +12,7 @@ import {
   type MergeFieldKey,
   type MergeFieldState,
 } from './merge-fields';
-import { getFetchedSources } from '#lib/flight-lookup/fetched-times.ts';
+import { getFetchedSources } from '#lib/flight/lookup/fetched-times.ts';
 import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 

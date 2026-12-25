@@ -1,10 +1,10 @@
 import type { Flight } from '#lib/db/types.ts';
 import { distanceBetween, type FlightData } from '#lib/utils/index.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
 import {
   isCompletedFlight,
   resolveFlightTimeline,
-} from '#lib/utils/data/flight-timeline.ts';
+} from '#lib/flight/timeline.ts';
 
 /** Ground time under which two legs still read as one trip rather than two. */
 export const MAX_LAYOVER_HOURS = 12;
