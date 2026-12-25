@@ -74,7 +74,7 @@
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <EditAirport {airport} />
+            <EditAirport {airport} onAirportUpdate={fetchAirports} />
             <Confirm
               onConfirm={async () => deleteAirport(airport.id)}
               title="Remove Airport"

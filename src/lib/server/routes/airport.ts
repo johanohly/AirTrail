@@ -44,6 +44,7 @@ export const airportRouter = router({
       .selectFrom('airport')
       .selectAll()
       .where('custom', '=', true)
+      .orderBy('id')
       .execute();
 
     return {
