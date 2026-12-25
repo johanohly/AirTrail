@@ -7,6 +7,7 @@ import { db, expect, test } from '@test/index';
 import type { Insertable } from 'kysely';
 
 import type { DB } from '#lib/db/schema';
+import { hashSha256 } from '#lib/server/utils/hash.ts';
 import { transformer } from '#lib/trpc/transformer.ts';
 
 const createShare = async (
@@ -115,4 +116,43 @@ test('a share stops at its flight selection and its expiry', async ({
   const response = await queryShare(request, expired);
   expect(response.status()).toBe(404);
   expect(await response.text()).not.toContain('2024-03-01');
+});
+
+test('a share made over the API with only dates stays within them', async ({
+  request,
+}) => {
+  const { user } = await usersFactory.create();
+  const { airport: from } = await airportsFactory.getOrCreate(JFK);
+  const { airport: to } = await airportsFactory.getOrCreate(LHR);
+  for (const date of ['2023-06-01', '2024-06-01', '2025-06-01']) {
+    await flightsFactory.create({
+      userId: user.id,
+      date,
+      fromId: from.id,
+      toId: to.id,
+    });
+  }
+  const key = `key_${crypto.randomUUID()}`;
+  await db
+    .insertInto('apiKey')
+    .values({
+      name: 'e2e',
+      userId: user.id,
+      key: hashSha256(key),
+      scopes: ['shares.write'],
+    })
+    .execute();
+
+  // Without a flight selection, the dates must not be ignored.
+  const created = await request.post('/api/v1/shares', {
+    headers: { Authorization: `Bearer ${key}` },
+    data: { dateFrom: '2024-01-01', dateTo: '2024-12-31' },
+  });
+  expect(created.status()).toBe(201);
+  const { data } = await created.json();
+
+  const payload = await (await queryShare(request, data.slug)).text();
+  expect(payload).toContain('2024-06-01');
+  expect(payload).not.toContain('2023-06-01');
+  expect(payload).not.toContain('2025-06-01');
 });
