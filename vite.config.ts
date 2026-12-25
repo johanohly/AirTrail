@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { preprocessMeltUI, sequence } from '@melt-ui/pp';
 import { o7Icon } from '@o7/icon/vite';
 import adapter from '@sveltejs/adapter-node';
@@ -202,6 +203,11 @@ const meltUI = preprocessMeltUI();
 export default defineConfig({
   resolve: {
     dedupe: ['@internationalized/date', 'maplibre-gl'],
+  },
+  test: {
+    // Hundreds of files behind one entry point, which every test file would
+    // load one by one.
+    deps: { optimizer: { ssr: { enabled: true, include: ['date-fns'] } } },
   },
   plugins: [
     o7Icon(),
