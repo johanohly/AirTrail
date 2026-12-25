@@ -156,7 +156,7 @@
     new Set(
       filteredFlights
         .filter((f) => f.from && f.to)
-        .flatMap((f) => [f.from!.name, f.to!.name]),
+        .flatMap((f) => [f.from!.id, f.to!.id]),
     ).size,
   );
   let countriesCount = $derived(
@@ -284,7 +284,7 @@
         airports = new Set(
           filteredFlights
             .filter((f) => f.from && f.to)
-            .flatMap((f) => [f.from!.name, f.to!.name]),
+            .flatMap((f) => [f.from!.id, f.to!.id]),
         ).size;
         countriesCount = visitedCountries.filter(wasVisited).length;
       }, 200);

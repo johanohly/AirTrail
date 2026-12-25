@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { prepareFlightArcData, prepareFlightData } from './data';
+import {
+  prepareFlightArcData,
+  prepareFlightData,
+  prepareVisitedAirports,
+} from './data';
 
 import type { Airport, Flight } from '#lib/db/types.ts';
 
@@ -48,5 +52,31 @@ describe('prepareFlightArcData', () => {
 
       expect(arc?.exclusivelyFuture).toBe(false);
     }
+  });
+});
+
+describe('airports that share a name', () => {
+  const azores = airport(10, 'Santa Maria Airport', 36.97, -25.17);
+  const brazil = airport(11, 'Santa Maria Airport', -29.71, -53.69);
+  const flights = prepareFlightData([
+    { ...flight(1, PAST), to: azores },
+    { ...flight(2, PAST), to: brazil },
+  ]);
+
+  it('are drawn as separate airports', () => {
+    expect(
+      prepareVisitedAirports(flights).map(({ id, arrivals }) => [id, arrivals]),
+    ).toEqual([
+      [LHR.id, 0],
+      [azores.id, 1],
+      [brazil.id, 1],
+    ]);
+  });
+
+  it('are reached by separate routes', () => {
+    expect(prepareFlightArcData(flights).map(({ to }) => to.id)).toEqual([
+      azores.id,
+      brazil.id,
+    ]);
   });
 });
