@@ -13,6 +13,7 @@
 
   import { page } from '$app/state';
   import type { AirportDetails } from '#lib/flight/fields.ts';
+  import { AeroDataBoxCredit } from '#lib/components/display/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
@@ -87,6 +88,8 @@
 
   let lookupResults: LookupResult[] | null = $state(null);
   let isSearching = $state(false);
+  // Stays after the result is applied, since the form then shows its data.
+  let showsLookupData = $state(false);
   let isApplying = $state(false);
 
   // When set, the merge-conflict picker is shown; `resolve` returns the user's
@@ -263,6 +266,7 @@
       return;
     }
 
+    showsLookupData = true;
     if (results.length === 1 && results[0]) {
       applyLookupResult(results[0]);
       return;
@@ -330,6 +334,9 @@
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />
+  {#if showsLookupData}
+    <AeroDataBoxCredit />
+  {/if}
 </Form.Field>
 
 {#if lookupResults && lookupResults.length > 1}
