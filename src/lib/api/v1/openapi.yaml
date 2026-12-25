@@ -643,6 +643,10 @@ paths:
       security:
         - bearerAuth: [shares.write]
       summary: Create a public share
+      description: >-
+        Unless the request says otherwise, a new share includes all flights,
+        never expires, and shows only the map, flight numbers, airlines and
+        dates.
       requestBody:
         required: true
         content:
@@ -670,7 +674,9 @@ paths:
       operationId: api-v1-update-share
       security:
         - bearerAuth: [shares.write]
-      summary: Replace a public share
+      summary: Update a public share
+      description: >-
+        Changes the fields in the request. Fields left out stay as they are.
       requestBody:
         required: true
         content:
@@ -1886,6 +1892,8 @@ components:
         expiresAt:
           type: [string, 'null']
           format: date-time
+          description: >-
+            When the link stops working. Null means never.
         showMap:
           type: boolean
         showStats:
@@ -1923,8 +1931,10 @@ components:
           type: boolean
         showTimes:
           type: boolean
+          description: Turning showDates off turns this off too.
         showTracks:
           type: boolean
+          description: Turning showMap off turns this off too.
         showDates:
           type: boolean
         showSeat:

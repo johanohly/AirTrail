@@ -319,7 +319,11 @@ export const createMcpServer = (principal: ApiPrincipal) => {
   );
   tool(
     'api-v1-create-share',
-    { description: 'Create a public share', inputSchema: shareInputSchema },
+    {
+      description:
+        'Create a public share. Unless told otherwise it includes all flights, never expires, and shows only the map, flight numbers, airlines and dates.',
+      inputSchema: shareInputSchema,
+    },
     'Unable to create share',
     (input) => createShare(principal, input),
   );
@@ -327,7 +331,7 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-update-share',
     {
       description:
-        'Replace a public share. Leave out slug, flightSelection, dateFrom and dateTo to keep the link and the flights it shows; other fields you leave out return to their defaults.',
+        'Update a public share. Fields you leave out stay as they are. Send expiresAt as null to remove the expiry date.',
       inputSchema: shareInputSchema.extend(idInput),
     },
     'Unable to update share',

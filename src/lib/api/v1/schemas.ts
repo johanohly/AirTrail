@@ -89,6 +89,11 @@ export const visitedCountryInputSchema = z.object({
   note: z.string().max(1000).nullable().optional().default(null),
 });
 
+/*
+ * For creating and updating a share. A new share gets its defaults from the
+ * database columns, because a `.default()` here would also reset the field on
+ * every update that leaves it out.
+ */
 export const shareInputSchema = z.object({
   slug: z
     .string()
@@ -97,26 +102,19 @@ export const shareInputSchema = z.object({
     .max(50)
     .regex(/^[a-zA-Z0-9_-]+$/)
     .nullable()
-    .optional()
-    .default(null),
-  expiresAt: z
-    .string()
-    .datetime({ offset: true })
-    .nullable()
-    .optional()
-    .default(null),
-  showMap: z.boolean().default(true),
-  showStats: z.boolean().default(false),
-  showFlightList: z.boolean().default(false),
+    .optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+  showMap: z.boolean().optional(),
+  showStats: z.boolean().optional(),
+  showFlightList: z.boolean().optional(),
   flightSelection: z.enum(ShareFlightSelections).optional(),
-  // No default: an update that leaves a date out keeps it, and null clears it.
   dateFrom: z.string().date().nullable().optional(),
   dateTo: z.string().date().nullable().optional(),
-  showFlightNumbers: z.boolean().default(true),
-  showAirlines: z.boolean().default(true),
-  showAircraft: z.boolean().default(false),
-  showTimes: z.boolean().default(false),
-  showTracks: z.boolean().default(false),
-  showDates: z.boolean().default(true),
-  showSeat: z.boolean().default(false),
+  showFlightNumbers: z.boolean().optional(),
+  showAirlines: z.boolean().optional(),
+  showAircraft: z.boolean().optional(),
+  showTimes: z.boolean().optional(),
+  showTracks: z.boolean().optional(),
+  showDates: z.boolean().optional(),
+  showSeat: z.boolean().optional(),
 });
