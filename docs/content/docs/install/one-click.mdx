@@ -31,9 +31,11 @@ bash <(curl -fsSL https://raw.githubusercontent.com/JohanOhly/AirTrail/main/scri
 
 It will:
 
+- ask for the full URL you will open AirTrail at, including `http://` or `https://`
 - create an `airtrail` directory and download `docker-compose.yml` and `.env` into it
-- generate a random database password and write it to both `DB_PASSWORD` and `DB_URL`
-- ask for the URL you will open AirTrail at and save it as `ORIGIN`
+- save the URL as `ORIGIN`, and a random database password in both `DB_PASSWORD` and `DB_URL`
 - start AirTrail with `docker compose up -d`
+
+If `airtrail/.env` or the database of an earlier installation already exists, the script stops without changing anything.
 
 When it finishes, follow the [post-installation](/docs/install/post-installation) steps. The resulting installation is a normal Docker Compose setup, so [updating](/docs/install/updating) and [backups](/docs/administration/backup) work the same way.
