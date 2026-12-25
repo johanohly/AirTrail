@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AeroDataBoxCredit } from '#lib/components/display/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
@@ -158,9 +159,14 @@
     {/if}
   </ModalBody>
   <div class="flex items-center justify-between gap-3 px-6 pb-4">
-    <p class="text-xs text-muted-foreground">
-      Any values not listed will be left unchanged.
-    </p>
+    <div class="flex flex-col gap-0.5">
+      <p class="text-xs text-muted-foreground">
+        Any values not listed will be left unchanged.
+      </p>
+      {#if source === 'lookup'}
+        <AeroDataBoxCredit />
+      {/if}
+    </div>
     <div class="flex gap-2">
       <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
       <Button onclick={apply}>Apply</Button>
