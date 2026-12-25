@@ -6,6 +6,13 @@ on:
     - cron: '45 1 * * 0'
   push:
     branches: ['main']
+    # The files a push can change the score with. The weekly run covers the rest.
+    paths:
+      - '.github/**'
+      - '**/Dockerfile'
+      - '**/*.Dockerfile'
+      - '**/bun.lock'
+      - 'SECURITY.md'
 
 # Declare default permissions as read only.
 permissions: read-all

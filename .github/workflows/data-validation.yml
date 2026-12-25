@@ -5,16 +5,16 @@ on:
     paths:
       - 'data/**'
       - 'scripts/data/**'
-      - 'package.json'
       - 'bun.lock'
+      - '.github/workflows/data-validation.yml'
   push:
     branches:
       - main
     paths:
       - 'data/**'
       - 'scripts/data/**'
-      - 'package.json'
       - 'bun.lock'
+      - '.github/workflows/data-validation.yml'
 
 permissions:
   contents: read
@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          # The summary compares with the merge base.
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@4bc047ad259df6fc24a6c9b0f9a0cb08cf17fbe5 # v2
 
       - name: Install dependencies
@@ -98,23 +100,9 @@ jobs:
           echo "## ✅ Icon Validation" >> $GITHUB_STEP_SUMMARY
           echo "All icons match airline IDs." >> $GITHUB_STEP_SUMMARY
 
-  summary:
-    runs-on: ubuntu-latest
-    needs: validate
-    if: always() && github.event_name == 'pull_request'
-    steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@91182cccc01eb5e619899d80e4e971d6181294a7 # v2.10.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-
       - name: Generate change summary
         id: changes
+        if: always() && github.event_name == 'pull_request'
         run: |
           BASE_SHA=$(git merge-base ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
           HEAD_SHA=${{ github.event.pull_request.head.sha }}
@@ -161,8 +149,9 @@ jobs:
           } >> $GITHUB_OUTPUT
 
       - name: Build PR comment
+        if: always() && github.event_name == 'pull_request'
         env:
-          VALIDATION_RESULT: ${{ needs.validate.result }}
+          VALIDATION_RESULT: ${{ job.status }}
           AIRLINES_ADDED: ${{ steps.changes.outputs.airlines_added }}
           AIRLINES_REMOVED: ${{ steps.changes.outputs.airlines_removed }}
           AIRCRAFT_ADDED: ${{ steps.changes.outputs.aircraft_added }}
@@ -226,6 +215,7 @@ jobs:
           NODE
 
       - name: Upload PR comment artifact
+        if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: data-validation-comment
