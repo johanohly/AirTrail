@@ -233,7 +233,9 @@ export default defineConfig({
             warning.filename ?? '',
           ),
       },
-      adapter: adapter(),
+      // Compressing the assets takes nearly as long as the rest of the build,
+      // so CI skips it for the build it only tests.
+      adapter: adapter({ precompress: process.env.PRECOMPRESS !== 'false' }),
       // `'*'` turns off SvelteKit's origin check, which is reimplemented in
       // src/hooks.server.ts so the OAuth token/revoke endpoints can accept
       // form-encoded POSTs from non-browser clients, which send no Origin
