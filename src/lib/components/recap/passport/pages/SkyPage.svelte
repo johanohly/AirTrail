@@ -6,6 +6,7 @@
     PAPER,
   } from '#lib/components/recap/passport/passport-design.ts';
   import { skyLegs } from '#lib/components/recap/passport/passport-layout.ts';
+  import { recapName } from '#lib/components/recap/recap-url.ts';
   import { MONTHS } from '#lib/recap/recap-year.ts';
 
   import PageFrame from './PageFrame.svelte';
@@ -65,7 +66,7 @@
   {no}
   {share}
   left={part === 'left'}
-  title="The sky you flew through"
+  title={recapName() ? 'The sky on the way' : 'The sky you flew through'}
 >
   {#snippet children(b)}
     {@const bands = flightBands(b.y + 10, b.h - 44)}

@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 
-import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight/scope.ts';
+import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight/scope.ts';
 import { canListFlights } from '#lib/server/authorization/flight.ts';
 import { trpcServer } from '#lib/server/server.ts';
 
@@ -20,12 +20,15 @@ export const hydratePrefetched = (event: RequestEvent) => ({
  * load on the client: this load runs on every navigation to these pages, and
  * tracks are most of the bytes.
  */
-export const prefetchFlightPageData = async (event: RequestEvent) => {
+export const prefetchFlightPageData = async (
+  event: RequestEvent,
+  scope: FlightScope = DEFAULT_FLIGHT_SCOPE,
+) => {
   if (
     event.locals.authorization &&
-    canListFlights(event.locals.authorization, DEFAULT_FLIGHT_SCOPE)
+    canListFlights(event.locals.authorization, scope)
   ) {
-    await trpcServer.flight.list.ssr({ scope: 'mine' });
+    await trpcServer.flight.list.ssr(scope);
   }
   return hydratePrefetched(event);
 };

@@ -1,7 +1,11 @@
 <script lang="ts">
   import { ArrowLeft, Download, Share } from '@o7/icon/lucide';
 
-  import { recapUrl } from '#lib/components/recap/recap-url.ts';
+  import {
+    recapQuery,
+    recapUrl,
+    whose,
+  } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
@@ -90,11 +94,13 @@
   <header class="flex h-14 flex-none items-center gap-1 px-2 sm:px-6">
     <Button
       variant="ghost"
-      href="?year={data.label}"
+      href={recapQuery(data.label)}
       class="text-muted-foreground px-2.5"
-      aria-label="Back to your year"
+      aria-label="Back to {whose('your')} year"
     >
-      <ArrowLeft size={18} /><span class="max-sm:hidden">Your year</span>
+      <ArrowLeft size={18} /><span class="max-w-[40vw] truncate max-sm:hidden">
+        {whose()} year
+      </span>
     </Button>
     <span
       class="text-muted-foreground/60 text-sm max-sm:hidden"
@@ -133,7 +139,7 @@
         />
       {:else}
         <p class="text-muted-foreground text-sm" role="status">
-          Drawing your map
+          Drawing {whose('your')} map
         </p>
       {/if}
     </div>
@@ -141,7 +147,7 @@
       <Tabs.Root
         value={story ? 'story' : 'post'}
         onValueChange={(v) =>
-          goto(`?year=${data.label}&view=share&size=${v}`, {
+          goto(recapQuery(data.label, { view: 'share', size: v }), {
             shallow: true,
             replace: true,
           })}
@@ -202,8 +208,8 @@
         </Button>
       </div>
       <p class="text-muted-foreground text-sm text-pretty">
-        Shows your routes, new airports and totals. No names, dates or flight
-        numbers.
+        Shows {whose('your')} routes, new airports and totals. No names, dates or
+        flight numbers.
       </p>
       <p class="text-sm" role="status">{message}</p>
     </div>

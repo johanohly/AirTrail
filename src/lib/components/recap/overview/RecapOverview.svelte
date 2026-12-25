@@ -12,6 +12,12 @@
 
   import RecapMap from '#lib/components/recap/map/RecapMap.svelte';
   import { recapScene } from '#lib/components/recap/map/recap-scene.ts';
+  import {
+    recapName,
+    recapPerson,
+    recapQuery,
+    whose,
+  } from '#lib/components/recap/recap-url.ts';
   import ReplayFinishedPicture from '#lib/components/recap/replay/ReplayFinishedPicture.svelte';
   import ReplayTimeline from '#lib/components/recap/replay/ReplayTimeline.svelte';
   import { createReplay } from '#lib/components/recap/replay/replay.svelte.ts';
@@ -30,6 +36,7 @@
   } from '#lib/utils/preferences/index.ts';
   import type { Preferences } from '#lib/zod/user.ts';
 
+  import PersonSelect from './PersonSelect.svelte';
   import RecapHighlights from './RecapHighlights.svelte';
   import YearSelect from './YearSelect.svelte';
 
@@ -51,6 +58,7 @@
     sofar: boolean;
   } = $props();
   const label = $derived(year.label);
+  const personId = $derived(recapPerson()?.id);
   const geometry = $derived(data.geometry);
   const unit = $derived(distanceUnitLabel(prefs));
   const distance = (km: number) =>
@@ -72,7 +80,7 @@
     chosen = null;
   };
   $effect(() => {
-    void label;
+    void [label, personId];
     return reset;
   });
   let timeline = $state<HTMLElement>();
@@ -116,7 +124,7 @@
 
   let yearMap = $state<RecapMap>();
   const map = $derived(yearMap?.instance());
-  const href = $derived(`?year=${label}&view=share`);
+  const href = $derived(recapQuery(label, { view: 'share' }));
   $effect(() => {
     if (!map || !replay.finished) return;
     const listener = map.on('movestart', (event) => {
@@ -147,7 +155,9 @@
           >
             <ArrowLeft />
           </Button>
-          <span class="text-muted-foreground text-sm">Your year</span>
+          <span class="text-muted-foreground truncate text-sm">
+            {whose()} year
+          </span>
           {#if canMap}<Button
               variant="outline"
               size="sm"
@@ -158,9 +168,12 @@
             </Button>{/if}
         </div>
         <h1 class="sr-only">{year.label} in flights</h1>
-        <YearSelect {label} {years} />
+        <div class="mt-3 flex items-center gap-4">
+          <YearSelect {label} {years} />
+          <PersonSelect {label} />
+        </div>
         <p class="mt-3 text-sm leading-snug text-pretty">
-          {summary(year)}{sofar ? ' So far.' : ''}
+          {summary(year, recapName())}{sofar ? ' So far.' : ''}
         </p>
       </div>
 
@@ -235,7 +248,7 @@
     </div>
   </section>
   <section class="more" aria-label="Passport">
-    {#key year.label}
+    {#key `${personId} ${label}`}
       {#await import('#lib/components/recap/passport/PassportSection.svelte') then module}
         {@const PassportSection = module.default}
         <PassportSection {year} {prefs} {distance} soFar={sofar} />

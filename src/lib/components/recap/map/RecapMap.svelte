@@ -3,11 +3,11 @@
   import { mode } from 'mode-watcher';
   import type { Snippet } from 'svelte';
   import { MapLibre, GeoJSON, LineLayer, SymbolLayer } from 'svelte-maplibre';
-  import { writable } from 'svelte/store';
+  import { toStore } from 'svelte/store';
 
   import type { MapHover } from '#lib/components/map/AirportsArcsLayer.svelte';
   import { MapCredits, AirportsArcsLayer } from '#lib/components/map/index.ts';
-  import type { FlightScope } from '#lib/flight/scope.ts';
+  import { recapPerson, recapScope } from '#lib/components/recap/recap-url.ts';
   import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
   import {
     getConfiguredAppMapStyleUrl,
@@ -52,9 +52,8 @@
   } = $props();
   // The flight layer dims what isn't selected on the home map.
   closeMapDetails();
-  const query = trpc.flightTrack.list.query(
-    writable<FlightScope>({ scope: 'mine' }),
-  );
+  const scope = $derived(recapScope(recapPerson()));
+  const query = trpc.flightTrack.list.query(toStore(() => scope));
   const ids = $derived(new Set(flights.map((f) => f.id)));
   const tracks = $derived(
     ($query.data ?? []).filter((t) => ids.has(t.flightId)),

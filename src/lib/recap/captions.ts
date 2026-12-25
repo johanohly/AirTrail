@@ -35,14 +35,15 @@ export const airportName = (year: RecapYear, place: RecapAirport) =>
     ? `${place.city} ${place.code}`
     : place.city;
 
-const airportSummary = (airports: number, fresh: number) => {
+const airportSummary = (airports: number, fresh: number, name = 'you') => {
   if (!airports) return '';
-  if (airports === 1) return `One airport${fresh ? ', new to you' : ''}.`;
-  return `${airports} airports, ${fresh} of them new to you.`;
+  if (airports === 1) return `One airport${fresh ? `, new to ${name}` : ''}.`;
+  return `${airports} airports, ${fresh} of them new to ${name}.`;
 };
-export const summary = (year: RecapYear) => {
+/** `name` is whose year it is, if not the reader's own. */
+export const summary = (year: RecapYear, name?: string) => {
   const fresh = year.fresh.length;
-  if (!year.base) return airportSummary(year.stops.length, fresh);
+  if (!year.base) return airportSummary(year.stops.length, fresh, name);
   const trips = year.trips.filter((t) => !t.homecoming);
   // A trip can also begin at an airport you reached by other means.
   const from = trips.every((t) => year.isBase(t.legs[0]!.from))
@@ -53,10 +54,10 @@ export const summary = (year: RecapYear) => {
     if (!dest) return `One trip${from}.`;
     if (dest.id === year.base.id) return `One round trip${from}.`;
     const isNew = year.fresh.some((s) => s.id === dest.id);
-    return `One trip${from}, to ${airportName(year, dest)}.${isNew ? ' It was your first time landing there.' : ''}`;
+    return `One trip${from}, to ${airportName(year, dest)}.${isNew ? ` It was ${name ? `${name}'s` : 'your'} first time landing there.` : ''}`;
   }
   const start = `${word(trips.length)} trips${from}`;
-  if (!fresh) return `${start}, all to airports you knew.`;
+  if (!fresh) return `${start}, all to airports ${name ?? 'you'} knew.`;
   const countries = year.newCountries
     ? ` and ${count(year.newCountries, 'new country', 'new countries')}`
     : '';

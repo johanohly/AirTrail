@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowRight } from '@o7/icon/lucide';
 
+  import { whose } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
 
   import { openOffline } from './picture-options';
@@ -34,9 +35,10 @@
       <span class="year">{label}</span>
     {/if}
   </span>
-  <span class="flex-1 text-left">
-    <strong class="block tracking-tight">
-      Your {label}
+  <span class="min-w-0 flex-1 text-left">
+    <strong class="line-clamp-2 tracking-tight break-words">
+      {whose()}
+      {label}
       {sofar ? 'so far' : 'picture'}
     </strong>
     <span class="block font-normal opacity-85">Ready to post or save</span>
