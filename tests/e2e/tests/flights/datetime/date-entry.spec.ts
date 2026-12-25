@@ -1,13 +1,16 @@
 import type { Locator } from '@playwright/test';
 import { airportsFactory } from '@test/factories/airports';
+import { flightsFactory } from '@test/factories/flights';
+import { preferencesFactory } from '@test/factories/preferences';
 import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { fillDateField } from '@test/helpers/datetime';
-import { latestFlightFor } from '@test/helpers/flight-db';
+import { fillDateField, fillTimeField } from '@test/helpers/datetime';
+import { isoInstant, latestFlightFor } from '@test/helpers/flight-db';
 import {
   datetimeField,
   openAddFlightModal,
+  openEditFlightModal,
   pickAirport,
   submitFlightForm,
 } from '@test/helpers/flight-form';
@@ -64,4 +67,40 @@ test('a flight can be saved with only its month and year', async ({ page }) => {
   const flight = await latestFlightFor(user.id, from.id, to.id);
   expect(flight.date).toBe('1997-06-01');
   expect(flight.datePrecision).toBe('month');
+});
+
+test('typing over parts of a date or time keeps the rest', async ({ page }) => {
+  const { user } = await usersFactory.create();
+  await preferencesFactory.set(user.id, {
+    timeFormat: '12h',
+    dateFormat: 'iso',
+    flightTimeDisplay: 'airport',
+  });
+  const { airport: from } = await airportsFactory.getOrCreate(JFK);
+  const { airport: to } = await airportsFactory.getOrCreate(LHR);
+  // Leaves JFK at 9:30 PM.
+  await flightsFactory.create({
+    userId: user.id,
+    date: '2024-01-15',
+    fromId: from.id,
+    toId: to.id,
+    departure: '2024-01-16T02:30:00.000Z',
+  });
+  await login(page, user);
+
+  const modal = await openEditFlightModal(page);
+  const departure = datetimeField(modal, 'departure');
+  await fillTimeField(departure, '08:45');
+  const day = departure.locator('[data-segment="day"]');
+  await day.focus();
+  await day.press('Backspace');
+  await day.press('Backspace');
+  await day.pressSequentially('17');
+  await expectDate(departure, '2024-01-17');
+  await modal.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Flight updated successfully')).toBeVisible();
+
+  const flight = await latestFlightFor(user.id, from.id, to.id);
+  // 8:45 PM in New York.
+  expect(isoInstant(flight.departure)).toBe('2024-01-18T01:45:00.000Z');
 });

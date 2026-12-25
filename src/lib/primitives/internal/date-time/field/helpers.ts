@@ -58,6 +58,7 @@ type CreateContentObjProps = SharedContentProps & {
 
 type CreateContentArrProps = SharedContentProps & {
 	contentObj: SegmentContentObj;
+	segmentValues: SegmentValueObj;
 };
 
 /**
@@ -190,11 +191,29 @@ function createContentObj(props: CreateContentObjProps) {
 }
 
 function createContentArr(props: CreateContentArrProps) {
-	const { granularity, dateRef, formatter, contentObj, hideTimeZone, hourCycle } = props;
-	const parts = formatter.toParts(dateRef, getOptsByGranularity(granularity, hourCycle));
+	const { granularity, dateRef, formatter, contentObj, segmentValues, hideTimeZone, hourCycle } =
+		props;
+	const opts = getOptsByGranularity(granularity, hourCycle);
+	const parts = formatter.toParts(dateRef, opts);
+
+	// `dateRef` is the placeholder until every segment is filled, so the day period has
+	// to be formatted from the segments instead. The typed hour comes first because the
+	// `dayPeriod` segment is synced as "AM" in locales that don't write it as "AM"/"PM".
+	let dayPeriodParts = parts;
+	if ("hour" in segmentValues && segmentValues.dayPeriod && "hour" in dateRef) {
+		const hour =
+			segmentValues.hour ?? setDayPeriodOfHour(`${dateRef.hour}`, segmentValues.dayPeriod);
+		dayPeriodParts = formatter.toParts(dateRef.set({ hour: Number.parseInt(hour) }), opts);
+	}
+	const dayPeriod = dayPeriodParts.find((part) => part.type === "dayPeriod")?.value;
+
 	const segmentContentArr = parts
 		.map((part) => {
-			const defaultParts = ["literal", "dayPeriod", "timeZoneName", null];
+			if (part.type === "dayPeriod") {
+				return { part: part.type, value: dayPeriod };
+			}
+
+			const defaultParts = ["literal", "timeZoneName", null];
 
 			if (defaultParts.includes(part.type) || !isSegmentPart(part.type)) {
 				return {
@@ -491,4 +510,30 @@ export function getDefaultHourCycle(locale: string): 12 | 24 {
 	const hourPart = parts.find((part) => part.type === "hour");
 
 	return hourPart?.value === "1" ? 12 : 24;
+}
+
+export function get24HourValueFromTypedHour(hour: string, dayPeriod: "AM" | "PM"): string {
+	const parsedHour = Number.parseInt(hour);
+	if (Number.isNaN(parsedHour)) return hour;
+	if (dayPeriod === "AM") {
+		return parsedHour === 12 ? "0" : `${parsedHour}`;
+	}
+	return parsedHour < 12 ? `${parsedHour + 12}` : `${parsedHour}`;
+}
+
+/**
+ * Moves a 24-hour hour segment value into the given day period. The result is zero
+ * padded, like the values synced from a complete date or time.
+ */
+export function setDayPeriodOfHour(hour: string, dayPeriod: "AM" | "PM"): string {
+	const hourInPeriod = (Number.parseInt(hour) % 12) + (dayPeriod === "PM" ? 12 : 0);
+	return `${hourInPeriod}`.padStart(2, "0");
+}
+
+export function getTypedHourFrom24HourValue(hour: string | null): string | null {
+	if (hour === null) return hour;
+	const parsedHour = Number.parseInt(hour);
+	if (Number.isNaN(parsedHour)) return hour;
+	if (parsedHour === 0) return "12";
+	return parsedHour > 12 ? `${parsedHour - 12}` : hour;
 }
