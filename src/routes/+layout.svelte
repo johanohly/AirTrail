@@ -33,7 +33,9 @@
     if (!showStamps || openModalsState.addFlight) dismissStampCard();
   });
 
-  $effect(() => {
+  // Before the page is created: a map that starts without these settings loads a
+  // second style as soon as they arrive.
+  $effect.pre(() => {
     if (data.appConfig) {
       appConfig.config = data.appConfig.config;
       appConfig.configured = data.appConfig.configured;
