@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Airport, Flight } from '#lib/db/types.ts';
 import { prepareFlightData } from '#lib/utils/data/data.ts';
 
-import { buildYear, completedLog, yearsIn } from './recap-year';
+import { buildYear, completedLog, yearOrLatest, yearsIn } from './recap-year';
 import { shareData } from './share-data';
 import { totals } from './totals';
 
@@ -47,6 +47,12 @@ describe('yearly recap', () => {
     expect(yearsIn(log([f]))).toEqual([2025]);
     expect(buildYear(log([f]), 2024)).toBeNull();
     expect(log([flight(2, { passengers: [] })])).toEqual([]);
+  });
+
+  it('opens the latest year for someone who did not fly in the one asked for', () => {
+    expect(yearOrLatest([2026, 2024], 2024)).toBe(2024);
+    expect(yearOrLatest([2026, 2024], 2025)).toBe(2026);
+    expect(yearOrLatest([], 2025)).toBe(2025);
   });
 
   it('keeps duplicates, incomplete flights and partial dates without guessing a day or duration', () => {

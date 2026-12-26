@@ -52,6 +52,10 @@ export const completedLog = (
 export const yearsIn = (log: FlightData[]) =>
   [...new Set(log.map((f) => f.date!.getFullYear()))].sort((a, b) => b - a);
 
+/** The year asked for, or the latest one if it has no flights. */
+export const yearOrLatest = (years: number[], label: number) =>
+  years.includes(label) ? label : (years[0] ?? label);
+
 const DAY = 86_400_000;
 
 /** Days until the next departure, whole ones where either time is unknown. */

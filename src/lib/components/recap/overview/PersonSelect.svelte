@@ -9,7 +9,13 @@
     recapUrl,
   } from '#lib/components/recap/recap-url.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
+  import {
+    completedLog,
+    yearOrLatest,
+    yearsIn,
+  } from '#lib/recap/recap-year.ts';
   import { trpc } from '#lib/trpc/index.ts';
+  import { prepareFlightData } from '#lib/utils/index.ts';
   import { goto } from '$app/navigation';
 
   let { label }: { label: number } = $props();
@@ -33,13 +39,19 @@
   const open = async (id: string) => {
     const chosen = people.find((user) => user.id === id);
     if (!chosen) return;
+    const scope = recapScope(chosen);
     opening = id;
     // Offline, a request would wait for the connection to come back.
-    if (navigator.onLine)
-      await trpc.flight.list.utils.prefetch(recapScope(chosen));
+    if (navigator.onLine) await trpc.flight.list.utils.prefetch(scope);
     if (opening !== id) return;
     opening = null;
-    await goto(recapQuery(label, {}, chosen), { shallow: true });
+    const flights = trpc.flight.list.utils.getData(scope) ?? [];
+    const years = yearsIn(
+      completedLog(prepareFlightData(flights), id, new Date()),
+    );
+    await goto(recapQuery(yearOrLatest(years, label), {}, chosen), {
+      shallow: true,
+    });
   };
 </script>
 
@@ -54,9 +66,11 @@
       <span class="truncate">{person.displayName}</span>
       {#if opening}<LoaderCircle class="animate-spin" />{/if}
     </Select.Trigger>
-    <Select.Content>
+    <Select.Content collisionPadding={16} class="max-w-[calc(100vw-2rem)]">
       {#each people as { id, displayName } (id)}
-        <Select.Item value={id} label={displayName} />
+        <Select.Item value={id} label={displayName}>
+          <div class="truncate">{displayName}</div>
+        </Select.Item>
       {/each}
     </Select.Content>
   </Select.Root>

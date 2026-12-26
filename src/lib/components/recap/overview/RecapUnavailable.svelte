@@ -23,7 +23,9 @@
   <div class="mt-3 flex items-center gap-4">
     <YearSelect
       {label}
-      years={years.includes(label) ? years : [label, ...years]}
+      years={years.includes(label)
+        ? years
+        : [label, ...years].sort((a, b) => b - a)}
     />
     <PersonSelect {label} />
   </div>
