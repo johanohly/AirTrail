@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
+  import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
   import type { Airport } from '#lib/db/types.ts';
   import { codeForAirport } from '#lib/stats/aggregations.ts';
   import {
@@ -34,6 +35,11 @@
   const byDistance = $derived(distanceRecords(flights));
   const byDuration = $derived(durationRecords(flights));
   const bySpeed = $derived(speedRecords(flights));
+  const speedHelp = $derived(
+    bySpeed.basis === 'air'
+      ? 'Average speed from takeoff to landing. Only flights with both actual times are compared.'
+      : 'Average speed from gate to gate, including taxiing. Once most flights have both an actual takeoff and landing time, it uses those instead.',
+  );
   const byLatitude = $derived(latitudeRecords(flights));
   const byZones = $derived(timeZoneRecord(flights));
 
@@ -75,6 +81,7 @@
   headline: Snippet,
   detail: string,
   onclick: (() => void) | undefined,
+  help?: string,
 )}
   {#snippet content()}
     <div class="text-[13px] text-muted-foreground">{label}</div>
@@ -85,22 +92,42 @@
     </div>
     <div class="truncate text-[13px] text-muted-foreground">{detail}</div>
   {/snippet}
-  {#if onclick}
-    <button
-      type="button"
-      class="-mx-2 min-w-0 rounded px-2 py-1 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring"
-      {onclick}
-    >
+  <div class="relative min-w-0">
+    {#if onclick}
+      <button
+        type="button"
+        class="-mx-2 block w-[calc(100%+1rem)] rounded px-2 py-1 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring"
+        {onclick}
+      >
+        {@render content()}
+      </button>
+    {:else}
       {@render content()}
-    </button>
-  {:else}
-    <div class="min-w-0">
-      {@render content()}
-    </div>
-  {/if}
+    {/if}
+    {#if help}
+      <!-- Beside the label, but outside the card's button, which can't hold
+           another. The hidden label keeps its place. -->
+      <div
+        class={[
+          'pointer-events-none absolute left-0 flex items-center gap-1 text-[13px]',
+          onclick ? 'top-1' : 'top-0',
+        ]}
+      >
+        <span class="invisible" aria-hidden="true">{label}</span>
+        <span class="pointer-events-auto flex">
+          <HelpTooltip text={help} />
+        </span>
+      </div>
+    {/if}
+  </div>
 {/snippet}
 
-{#snippet flightCard(label: string, flight: FlightData, detail: string)}
+{#snippet flightCard(
+  label: string,
+  flight: FlightData,
+  detail: string,
+  help?: string,
+)}
   {#snippet headline()}
     {@render flag(flight.from?.country)}
     {@render flag(flight.to?.country)}
@@ -111,6 +138,7 @@
     headline,
     detail,
     onOpenFlight && (() => onOpenFlight(flight.id)),
+    help,
   )}
 {/snippet}
 
@@ -153,6 +181,7 @@
         bySpeed.highest.flight,
         formatSpeed(bySpeed.highest.value, prefs),
       ),
+      speedHelp,
     )}
   {/if}
   {#if byDistance.lowest}
@@ -180,6 +209,7 @@
         bySpeed.lowest.flight,
         formatSpeed(bySpeed.lowest.value, prefs),
       ),
+      speedHelp,
     )}
   {/if}
   {#if byLatitude.north}

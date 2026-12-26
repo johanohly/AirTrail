@@ -29,23 +29,61 @@ const highestAndLowest = (
 export const distanceRecords = (flights: FlightData[]) =>
   highestAndLowest(flights, (flight) => flight.distance || null);
 
-/** The flights with the most and least time in the air, in seconds. */
+/** The flights with the longest and shortest duration, in seconds. */
 export const durationRecords = (flights: FlightData[]) =>
   highestAndLowest(flights, (flight) => flight.duration);
 
-/**
- * A flight's average ground speed in km/h, or null when it has no measured
- * one. Without both recorded times the duration is estimated from the
- * distance, so a speed derived from it would carry no information.
- */
-export const averageSpeedKmh = (flight: FlightData): number | null =>
-  flight.departure && flight.arrival && flight.distance && flight.duration
-    ? (flight.distance * 3600) / flight.duration
+/** What a speed is measured over: takeoff to landing, or gate to gate. */
+export type SpeedBasis = 'air' | 'gate';
+
+const kmPerHour = (km: number | null, seconds: number | null) =>
+  km && seconds && seconds > 0 ? (km * 3600) / seconds : null;
+
+const airSpeed = ({ distance, takeoffActual, landingActual }: FlightData) =>
+  takeoffActual && landingActual
+    ? kmPerHour(
+        distance,
+        (Date.parse(landingActual) - Date.parse(takeoffActual)) / 1000,
+      )
     : null;
 
-/** The flights with the highest and lowest measured average ground speed. */
-export const speedRecords = (flights: FlightData[]) =>
-  highestAndLowest(flights, averageSpeedKmh);
+/**
+ * Without both recorded gate times the duration is estimated from the
+ * distance, so a speed derived from it would carry no information.
+ */
+const gateSpeed = ({ distance, departure, arrival, duration }: FlightData) =>
+  departure && arrival ? kmPerHour(distance, duration) : null;
+
+/**
+ * A flight's average ground speed in km/h, or null when it has no measured
+ * one. It covers takeoff to landing when both actual times are known, and
+ * otherwise gate to gate, which taxiing makes slower.
+ */
+export const averageSpeed = (
+  flight: FlightData,
+): { kmh: number; basis: SpeedBasis } | null => {
+  const air = airSpeed(flight);
+  if (air !== null) return { kmh: air, basis: 'air' };
+
+  const gate = gateSpeed(flight);
+  return gate !== null ? { kmh: gate, basis: 'gate' } : null;
+};
+
+/**
+ * The flights with the highest and lowest measured average ground speed. The
+ * two bases don't compare, as taxiing would make a gate-to-gate flight the
+ * slowest. Speeds in the air only count once most flights have one, so that a
+ * few of them don't push every other flight out of the records.
+ */
+export const speedRecords = (flights: FlightData[]) => {
+  const speeds = flights.map(averageSpeed).filter((speed) => speed !== null);
+  const inAir = speeds.filter(({ basis }) => basis === 'air').length;
+  const basis: SpeedBasis = inAir > speeds.length / 2 ? 'air' : 'gate';
+  return {
+    ...highestAndLowest(flights, basis === 'air' ? airSpeed : gateSpeed),
+    basis,
+  };
+};
 
 /** A time zone's UTC offset in hours at a moment, or null if unknowable. */
 const offsetOf = (timeZone: string, at: Date): number | null => {

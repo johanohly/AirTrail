@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  averageSpeed,
   distanceRecords,
   durationRecords,
   latitudeRecords,
@@ -57,6 +58,43 @@ describe('distance and duration records', () => {
   });
 });
 
+const airborne = (base: FlightData, minutes: number) =>
+  ({
+    ...base,
+    takeoffActual: '2026-06-01T08:20:00.000Z',
+    landingActual: new Date(
+      Date.parse('2026-06-01T08:20:00.000Z') + minutes * 60_000,
+    ).toISOString(),
+  }) as FlightData;
+
+describe('average speed', () => {
+  it('measures takeoff to landing over gate to gate', () => {
+    expect(averageSpeed(airborne(flight(300, 4800), 40))).toEqual({
+      kmh: 450,
+      basis: 'air',
+    });
+  });
+
+  it('needs no gate times when the takeoff and landing are known', () => {
+    expect(averageSpeed(airborne(flight(300, 4800, false), 40))).toEqual({
+      kmh: 450,
+      basis: 'air',
+    });
+  });
+
+  it('falls back to gate to gate without a usable time in the air', () => {
+    const gate = { kmh: 225, basis: 'gate' };
+    const landingMissing = {
+      ...airborne(flight(300, 4800), 40),
+      landingActual: null,
+    } as FlightData;
+
+    expect(averageSpeed(flight(300, 4800))).toEqual(gate);
+    expect(averageSpeed(landingMissing)).toEqual(gate);
+    expect(averageSpeed(airborne(flight(300, 4800), -40))).toEqual(gate);
+  });
+});
+
 describe('speed records', () => {
   it('ranks by ground speed, skipping flights missing a value', () => {
     // 1000 km in 2h is 500 km/h; 500 km in 4h is 125 km/h.
@@ -70,6 +108,7 @@ describe('speed records', () => {
     expect(speedRecords(flights)).toEqual({
       highest: { flight: flights[0], value: 500 },
       lowest: { flight: flights[1], value: 125 },
+      basis: 'gate',
     });
   });
 
@@ -80,10 +119,35 @@ describe('speed records', () => {
     expect(speedRecords([recorded, estimated])).toEqual({
       highest: { flight: recorded, value: 500 },
       lowest: { flight: recorded, value: 500 },
+      basis: 'gate',
     });
     expect(speedRecords([estimated])).toEqual({
       highest: null,
       lowest: null,
+      basis: 'gate',
+    });
+  });
+
+  it('ranks only flights with a speed in the air once most have one', () => {
+    const slow = airborne(flight(300, 4800), 40);
+    const fast = airborne(flight(1000, 7200), 75);
+    const taxiing = flight(300, 7200);
+
+    expect(speedRecords([taxiing, slow, fast])).toEqual({
+      highest: { flight: fast, value: 800 },
+      lowest: { flight: slow, value: 450 },
+      basis: 'air',
+    });
+  });
+
+  it('ranks every flight gate to gate until most have a speed in the air', () => {
+    const tracked = airborne(flight(1000, 7200), 75);
+    const taxiing = flight(300, 7200);
+
+    expect(speedRecords([taxiing, tracked])).toEqual({
+      highest: { flight: tracked, value: 500 },
+      lowest: { flight: taxiing, value: 150 },
+      basis: 'gate',
     });
   });
 });
