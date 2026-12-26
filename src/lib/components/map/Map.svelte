@@ -71,11 +71,14 @@
     type OpenAipTheme,
   } from '#lib/map/openaip.ts';
   import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
+  import { RAINVIEWER_LAYER_ID } from '#lib/map/rainviewer.ts';
   import {
+    bindLayersBelowLabels,
     bindRuntimeMapImages,
     bindStyleLayerVisibility,
     supportsMapWebGL,
   } from '#lib/map/runtime.ts';
+  import { TIME_OF_DAY_LAYER_ID_PREFIX } from '#lib/map/time-of-day.ts';
   import {
     appConfig,
     flightScopeState,
@@ -120,6 +123,9 @@
   const showTimeView = $derived(timeView !== undefined && flights.length > 0);
 
   let map: MapLibreMap | undefined = $state.raw(undefined);
+  // A style that replaces one still loading must not be a diff: the map library
+  // would drop the layers added in between.
+  let loaded = $state(false);
   let cameraController: MapCameraController | undefined = $state.raw(undefined);
   // Hover cards would open over these panels while the pointer crosses the
   // map on its way to them, so map hover pauses while either is open.
@@ -508,6 +514,15 @@
   $effect(() => {
     if (map) return exposeRenderState(map);
   });
+  $effect(() => {
+    if (!map) return;
+    return bindLayersBelowLabels(
+      map,
+      (id) =>
+        id === RAINVIEWER_LAYER_ID ||
+        id.startsWith(TIME_OF_DAY_LAYER_ID_PREFIX),
+    );
+  });
 
   onMount(() => {
     canRenderMap = supportsMapWebGL();
@@ -536,12 +551,13 @@
       requestAutomaticFit();
     }}
     bind:map
+    bind:loaded
     {style}
     {projection}
     dragRotate={mapRotationEnabled}
     pitchWithRotate={false}
     maxPitch={0}
-    diffStyleUpdates
+    diffStyleUpdates={loaded}
     class="relative h-full"
     attributionControl={false}
   >

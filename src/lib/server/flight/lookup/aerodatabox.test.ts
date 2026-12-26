@@ -184,7 +184,7 @@ describe('endpoint selection', () => {
     );
   });
 
-  it('getFlightRoute uses the RapidAPI gateway and date-range URL when no date is given', async () => {
+  it('getFlightRoute asks for the nearest date when no date is given', async () => {
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
       Response.json([]),
     );
@@ -195,8 +195,8 @@ describe('endpoint selection', () => {
     );
 
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toContain(
-      'https://aerodatabox.p.rapidapi.com/flights/number/SK728/',
+    expect(url).toBe(
+      'https://aerodatabox.p.rapidapi.com/flights/number/SK728?dateLocalRole=Both&withAircraftImage=false&withLocation=false',
     );
     expect(init).toEqual({ headers: { 'x-rapidapi-key': 'test-api-key' } });
   });

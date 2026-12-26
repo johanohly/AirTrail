@@ -17,7 +17,6 @@
     closeButtonDisabled = false,
     onClose,
     onOverlayClick,
-    overlayClass,
     overlayStyle,
     children,
     ...restProps
@@ -26,18 +25,13 @@
     closeButtonDisabled?: boolean;
     onClose?: () => void;
     onOverlayClick?: (event: MouseEvent) => void;
-    overlayClass?: string;
     overlayStyle?: string;
     children: Snippet;
   } = $props();
 </script>
 
 <Dialog.Portal>
-  <Dialog.Overlay
-    class={overlayClass}
-    style={overlayStyle}
-    onclick={onOverlayClick}
-  />
+  <Dialog.Overlay style={overlayStyle} onclick={onOverlayClick} />
   <DialogPrimitive.Content
     bind:ref
     class={cn(

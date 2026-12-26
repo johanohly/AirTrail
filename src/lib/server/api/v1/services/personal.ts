@@ -31,9 +31,11 @@ import type { ApiPrincipal } from '../principal';
 
 type ShareInput = z.infer<typeof shareInputSchema>;
 
-const shareValues = ({ expiresAt, ...input }: ShareInput) => ({
+const shareValues = ({ slug, expiresAt, ...input }: ShareInput) => ({
   ...input,
-  expiresAt: expiresAt ? new Date(expiresAt) : null,
+  // Every share has a slug, so null can't clear it: it means none was chosen.
+  slug: slug ?? undefined,
+  expiresAt: expiresAt == null ? expiresAt : new Date(expiresAt),
 });
 
 const shareError = (error: unknown): never => {
@@ -57,16 +59,9 @@ export const updateShare = async (
   id: number,
   input: ShareInput,
 ) => {
-  const row = await patchShare(
-    principal.user.id,
-    id,
-    {
-      ...shareValues(input),
-      // Every share has a slug, so an update without one keeps it.
-      slug: input.slug ?? undefined,
-    },
-    { checkRange: true },
-  ).catch(shareError);
+  const row = await patchShare(principal.user.id, id, shareValues(input), {
+    checkRange: true,
+  }).catch(shareError);
   if (!row) throw new ApiOperationError('not_found', 'Share not found');
   return toShareDto(row);
 };

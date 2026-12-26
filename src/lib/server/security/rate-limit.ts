@@ -19,14 +19,7 @@ export type RateLimitRule = {
 };
 
 export type RateLimitResult =
-  | { allowed: true; remaining: number }
-  | { allowed: false; retryAfterSeconds: number };
-
-export type RateLimiter = {
-  check: (rule: RateLimitRule, identity: string) => RateLimitResult;
-  /** Tracked windows, for tests and diagnostics. */
-  tracked: () => number;
-};
+  { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
 type Window = { count: number; resetAt: number };
 
@@ -34,7 +27,7 @@ const DEFAULT_MAX_KEYS = 10_000;
 
 export const createRateLimiter = (
   options: { maxKeys?: number; now?: () => number } = {},
-): RateLimiter => {
+) => {
   const maxKeys = options.maxKeys ?? DEFAULT_MAX_KEYS;
   const now = options.now ?? Date.now;
   const windows = new Map<string, Window>();
@@ -66,7 +59,7 @@ export const createRateLimiter = (
     const window = windows.get(key);
     if (!window || window.resetAt <= currentTime) {
       windows.set(key, { count: 1, resetAt: currentTime + rule.windowMs });
-      return { allowed: true, remaining: rule.limit - 1 };
+      return { allowed: true };
     }
 
     window.count += 1;
@@ -78,10 +71,10 @@ export const createRateLimiter = (
           Math.ceil((window.resetAt - currentTime) / 1000),
         ),
       };
-    return { allowed: true, remaining: rule.limit - window.count };
+    return { allowed: true };
   };
 
-  return { check, tracked: () => windows.size };
+  return { check };
 };
 
 export const rateLimiter = createRateLimiter();
@@ -129,9 +122,8 @@ export const checkRateLimit = (
   key?: string,
 ): RateLimitResult => {
   // The e2e suite signs in from one address far faster than any person would.
-  if (DISABLE_RATE_LIMITS === 'true')
-    return { allowed: true, remaining: rule.limit };
+  if (DISABLE_RATE_LIMITS === 'true') return { allowed: true };
   const identity = clientIdentity(event.getClientAddress);
-  if (identity === null) return { allowed: true, remaining: rule.limit };
+  if (identity === null) return { allowed: true };
   return rateLimiter.check(rule, key ? `${identity}:${key}` : identity);
 };

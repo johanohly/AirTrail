@@ -9,8 +9,9 @@
   import { page } from '$app/state';
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
+  import { entitySearch } from './entity-search';
+
   import * as Form from '#lib/components/ui/form/index.ts';
-  import type { Aircraft } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
   import type { flightSchema } from '#lib/zod/flight.ts';
   import CreateAircraft from '#lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
@@ -71,56 +72,10 @@
     }
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-
-  const debounce = (callback: () => void) => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(callback, 450);
-  };
-
-  let aircraft: Aircraft[] = $state([]);
-  let loading = $state(false);
-
-  $effect(() => {
-    if ($touchedInput && $inputValue !== '' && !loading) {
-      const key = $inputValue.toLowerCase();
-      const cached = aircraftSearchCache.get(key);
-      if (cached) {
-        aircraft = cached;
-        return;
-      }
-
-      loading = true;
-      debounce(async () => {
-        aircraft = await api.autocomplete.aircraft.query($inputValue);
-        aircraftSearchCache.set(key, aircraft);
-        loading = false;
-      });
-    } else if (!loading && ($inputValue === '' || !$open)) {
-      aircraft = [];
-    }
-  });
-
-  // Ensure results are repopulated when the input is focused/opened with a prefilled value
-  $effect(() => {
-    if ($open && !$touchedInput && $inputValue !== '' && !loading) {
-      const key = $inputValue.toLowerCase();
-      const cached = aircraftSearchCache.get(key);
-      if (cached) {
-        aircraft = cached;
-        return;
-      }
-
-      loading = true;
-      (async () => {
-        try {
-          aircraft = await api.autocomplete.aircraft.query($inputValue);
-          aircraftSearchCache.set(key, aircraft);
-        } finally {
-          loading = false;
-        }
-      })();
-    }
+  const search = entitySearch({
+    states: { open, inputValue, touchedInput },
+    query: (text) => api.autocomplete.aircraft.query(text),
+    cache: aircraftSearchCache,
   });
 
   const isAdmin = $derived(
@@ -174,7 +129,7 @@
         class="flex max-h-full flex-col gap-1 overflow-y-auto bg-popover text-card-foreground"
         tabindex="0"
       >
-        {#each aircraft as entry (entry.id)}
+        {#each $search.results as entry (entry.id)}
           <li
             use:melt={$option({
               value: entry,
@@ -188,16 +143,23 @@
             </div>
           </li>
         {:else}
-          {#if loading || !$inputValue}
+          {#if $search.loading || !$inputValue}
             <li
               class="relative cursor-pointer scroll-my-2 rounded-md p-2
         bg-popover dark:bg-dark-1 border"
             >
-              {#if loading}
+              {#if $search.loading}
                 Loading aircraft...
               {:else}
                 Start typing to search...
               {/if}
+            </li>
+          {:else if $search.failed}
+            <li
+              class="relative cursor-pointer scroll-my-2 rounded-md p-2
+        bg-popover dark:bg-dark-1 border"
+            >
+              Search failed
             </li>
           {:else if isAdmin}
             <button

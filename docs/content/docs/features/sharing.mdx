@@ -113,6 +113,8 @@ Shares can also be managed with the [v1 REST API](/docs/api/getting-started) or 
 | `PUT`    | `/api/v1/shares/{id}` | `shares.write` |
 | `DELETE` | `/api/v1/shares/{id}` | `shares.write` |
 
-Both scopes require the `flight.share.own` permission. The API takes the same fields as the form, with two differences: `expiresAt` is an ISO 8601 date-time instead of a duration option, and a random slug is generated when you create a share without `slug`. `PUT` replaces the share: most fields you leave out return to their defaults, including `expiresAt`.
+Both scopes require the `flight.share.own` permission. The API takes the same fields as the form, with two differences: `expiresAt` is an ISO 8601 date-time instead of a duration option, and a random slug is generated when you create a share without `slug`.
 
-The link and the flights a share includes are kept instead. An update without `slug` keeps the link, and one without `flightSelection`, `dateFrom`, and `dateTo` keeps the same flights. In a custom range you can send one date and keep the other, or remove one by sending `null`. Dates sent without `flightSelection` turn the share into a custom range. To drop the range, set `flightSelection` to `all`, `past`, or `upcoming`. An update that would leave a custom range without any dates is rejected, so that a public link never opens up by accident.
+`PUT` changes only the fields you send. Everything you leave out stays as it is, including the link, the expiry date, and what the page shows. To remove the expiry date, send `expiresAt` as `null`. To hide something, set its field to `false`. Turning `showMap` off also turns `showTracks` off, and turning `showDates` off also turns `showTimes` off.
+
+In a custom range you can send one date and keep the other, or remove one by sending `null`. Dates sent without `flightSelection` turn the share into a custom range. To drop the range, set `flightSelection` to `all`, `past`, or `upcoming`. An update that would leave a custom range without any dates is rejected, so that a public link never opens up by accident.

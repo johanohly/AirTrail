@@ -10,6 +10,7 @@ vi.mock('#lib/db/index.ts', () => {
   const find = (exceptId = false) => {
     const query = {
       select: () => query,
+      selectAll: () => query,
       where: (_column: string, operator: string) =>
         operator === '!=' ? find(true) : query,
       forUpdate: () => query,
@@ -19,6 +20,8 @@ vi.mock('#lib/db/index.ts', () => {
   };
   const query = {
     set: (values: Record<string, unknown>) => {
+      if (Object.values(values).every((value) => value === undefined))
+        throw new Error('syntax error: nothing to set');
       for (const [column, value] of Object.entries(values))
         if (value !== undefined) mocks.stored[column] = value;
       return query;
@@ -54,15 +57,83 @@ beforeEach(() => {
   mocks.stored = { id: 1, slug: 'trip', showMap: true, ...june };
 });
 
-describe('updating a share through the API', () => {
-  it.each([{}, { slug: null }])('keeps the link for %j', async (body) => {
-    expect((await update(body)).slug).toBe('trip');
+/*
+ * `stored` differs from what a new share gets, so that a reset shows. Sending
+ * one field changes that field, and what `also` says follows from it.
+ */
+const fields: Record<
+  keyof typeof shareInputSchema.shape,
+  { stored: unknown; sent: unknown; also?: object }
+> = {
+  slug: { stored: 'trip', sent: 'summer' },
+  expiresAt: { stored: new Date('2027-01-01T00:00:00Z'), sent: null },
+  showMap: { stored: true, sent: false, also: { showTracks: false } },
+  showStats: { stored: true, sent: false },
+  showFlightList: { stored: true, sent: false },
+  flightSelection: {
+    stored: 'custom',
+    sent: 'past',
+    also: { dateFrom: null, dateTo: null },
+  },
+  dateFrom: { stored: '2026-06-01', sent: '2026-06-10' },
+  dateTo: { stored: '2026-06-30', sent: '2026-06-20' },
+  showFlightNumbers: { stored: false, sent: true },
+  showAirlines: { stored: false, sent: true },
+  showAircraft: { stored: true, sent: false },
+  showTimes: { stored: true, sent: false },
+  showTracks: { stored: true, sent: false },
+  showDates: { stored: true, sent: false, also: { showTimes: false } },
+  showSeat: { stored: true, sent: false },
+};
+
+describe('the fields an update leaves out', () => {
+  const stored = Object.fromEntries(
+    Object.entries(fields).map(([field, value]) => [field, value.stored]),
+  );
+  beforeEach(() => {
+    mocks.stored = { id: 1, ...stored };
   });
 
-  it('changes the link when a slug is given', async () => {
-    expect((await update({ slug: 'summer' })).slug).toBe('summer');
+  it('have no default in the schema, which would reset them', () => {
+    expect(shareInputSchema.parse({})).toEqual({});
+    expect(Object.keys(fields).sort()).toEqual(
+      Object.keys(shareInputSchema.shape).sort(),
+    );
   });
 
+  it.each(Object.entries(fields))(
+    'stay the same when only %s is sent',
+    async (field, { sent, also }) => {
+      expect(await update({ [field]: sent })).toMatchObject({
+        ...stored,
+        [field]: sent,
+        ...also,
+      });
+    },
+  );
+
+  it.each([{}, { slug: null }])('stay the same for %j', async (body) => {
+    expect(await update(body)).toMatchObject(stored);
+  });
+
+  // The map and dates are on for a new share, so a reset would show here.
+  it.each([
+    ['showMap', 'showTracks'],
+    ['showDates', 'showTimes'],
+  ])('keep %s off, and %s off when it is on again', async (parent, child) => {
+    await update({ [parent]: false });
+    expect(await update({ showStats: false })).toMatchObject({
+      [parent]: false,
+      [child]: false,
+    });
+    expect(await update({ [parent]: true })).toMatchObject({
+      [parent]: true,
+      [child]: false,
+    });
+  });
+});
+
+describe('updating the flights a share includes', () => {
   it.each([
     [{ showStats: true }, june],
     [{ flightSelection: 'custom' }, june],

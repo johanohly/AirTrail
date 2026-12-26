@@ -150,6 +150,20 @@ test('a share made over the API with only dates stays within them', async ({
   });
   expect(created.status()).toBe(201);
   const { data } = await created.json();
+  // The database decides what a new share shows.
+  expect(data).toMatchObject({
+    expiresAt: null,
+    showMap: true,
+    showStats: false,
+    showFlightList: false,
+    showFlightNumbers: true,
+    showAirlines: true,
+    showAircraft: false,
+    showTimes: false,
+    showTracks: false,
+    showDates: true,
+    showSeat: false,
+  });
 
   const payload = await (await queryShare(request, data.slug)).text();
   expect(payload).toContain('2024-06-01');

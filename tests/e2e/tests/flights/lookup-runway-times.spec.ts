@@ -66,6 +66,9 @@ test.describe('Flight lookup', () => {
     const modal = await openAddFlightModal(page);
     await modal.getByLabel('Flight Number').fill('SK1213');
     await modal.getByRole('button', { name: 'Search' }).click();
+    // Searched without a date, so the day has to be confirmed first.
+    await expect(modal.getByText('Check the date')).toBeVisible();
+    await modal.getByRole('button', { name: 'CPH → AAL' }).click();
     await expect(page.getByText(/merged new data/i)).toBeVisible();
 
     await submitFlightForm(page, modal);

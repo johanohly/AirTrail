@@ -30,7 +30,7 @@ const principal = (
       roleAssignmentSource: 'local',
       permissions: new Set(permissions),
     },
-    credential: { kind: 'apiKey', keyId: 1, scopes: new Set(scopes) },
+    credential: { kind: 'apiKey', scopes: new Set(scopes) },
   }) as unknown as ApiPrincipal;
 
 beforeEach(() => flightOwnership.mockReset());
@@ -75,6 +75,8 @@ describe('requireFlightScope', () => {
   it('accepts the .own scope on a flight the caller is on', async () => {
     flightOwnership.mockResolvedValue('own');
     const caller = principal(['flight.update.own'], ['flight.update.own']);
-    await expect(requireFlightScope(caller, 'update', 1)).resolves.toBe('own');
+    await expect(
+      requireFlightScope(caller, 'update', 1),
+    ).resolves.toBeUndefined();
   });
 });

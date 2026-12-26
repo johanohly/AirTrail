@@ -77,7 +77,6 @@
     drawerSnapPoints={[0.55, 0.95]}
     shouldScaleBackground={false}
     class="glass-pane h-[95vh] rounded-t-2xl outline-none"
-    overlayClass="pointer-events-none bg-black/30"
     onOpenChange={(v) => onOpenChange?.(v)}
   >
     <div

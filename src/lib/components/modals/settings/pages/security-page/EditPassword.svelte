@@ -16,7 +16,7 @@
   import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { editPasswordSchema } from '#lib/zod/user.ts';
 
-  let open = false;
+  let open = $state(false);
 
   const form = superForm(
     defaults<Infer<typeof editPasswordSchema>>(zod(editPasswordSchema)),
