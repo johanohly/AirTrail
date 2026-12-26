@@ -5,6 +5,8 @@
   import { writable } from 'svelte/store';
   import { fly } from 'svelte/transition';
 
+  import { entitySearch } from './entity-search';
+
   import type { Aircraft } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
   import { cn } from '#lib/utils/index.ts';
@@ -61,57 +63,10 @@
     }
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  const debounce = (callback: () => void) => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(callback, 450);
-  };
-
-  let results: Aircraft[] = $state([]);
-  let loading = $state(false);
-
-  $effect(() => {
-    if ($touchedInput && $inputValue !== '' && !loading) {
-      const key = $inputValue.toLowerCase();
-      const cached = aircraftSearchCache.get(key);
-      if (cached) {
-        results = cached;
-        return;
-      }
-      const query = $inputValue;
-      debounce(async () => {
-        loading = true;
-        try {
-          results = await api.autocomplete.aircraft.query(query);
-          aircraftSearchCache.set(key, results);
-        } finally {
-          loading = false;
-        }
-      });
-    } else if (!loading && ($inputValue === '' || !$open)) {
-      results = [];
-    }
-  });
-
-  // Ensure results are repopulated when the input is focused/opened with a prefilled value
-  $effect(() => {
-    if ($open && !$touchedInput && $inputValue !== '' && !loading) {
-      const key = $inputValue.toLowerCase();
-      const cached = aircraftSearchCache.get(key);
-      if (cached) {
-        results = cached;
-        return;
-      }
-      loading = true;
-      (async () => {
-        try {
-          results = await api.autocomplete.aircraft.query($inputValue);
-          aircraftSearchCache.set(key, results);
-        } finally {
-          loading = false;
-        }
-      })();
-    }
+  const search = entitySearch({
+    states: { open, inputValue, touchedInput },
+    query: (text) => api.autocomplete.aircraft.query(text),
+    cache: aircraftSearchCache,
   });
 </script>
 
@@ -162,7 +117,7 @@
         tabindex="0"
         use:autoAnimate
       >
-        {#each results as entry (entry.id)}
+        {#each $search.results as entry (entry.id)}
           <li
             use:melt={$option({
               value: entry,
@@ -191,15 +146,21 @@
             </div>
           </li>
         {:else}
-          {#if loading || !$inputValue}
+          {#if $search.loading || !$inputValue}
             <li
               class="relative cursor-default scroll-my-2 rounded-md p-2 bg-popover dark:bg-dark-1 border text-sm text-muted-foreground"
             >
-              {#if loading}
+              {#if $search.loading}
                 {compact ? 'Searching...' : 'Searching aircraft...'}
               {:else}
                 {compact ? 'Type to search' : 'Start typing to search...'}
               {/if}
+            </li>
+          {:else if $search.failed}
+            <li
+              class="relative cursor-default scroll-my-2 rounded-md p-2 bg-popover dark:bg-dark-1 border text-sm text-muted-foreground"
+            >
+              Search failed
             </li>
           {:else if onCreateNew}
             <button
