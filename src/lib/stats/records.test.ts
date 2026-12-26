@@ -128,7 +128,7 @@ describe('speed records', () => {
     });
   });
 
-  it('ranks only flights with a speed in the air once one has it', () => {
+  it('ranks only flights with a speed in the air once most have one', () => {
     const slow = airborne(flight(300, 4800), 40);
     const fast = airborne(flight(1000, 7200), 75);
     const taxiing = flight(300, 7200);
@@ -137,6 +137,17 @@ describe('speed records', () => {
       highest: { flight: fast, value: 800 },
       lowest: { flight: slow, value: 450 },
       basis: 'air',
+    });
+  });
+
+  it('ranks every flight gate to gate until most have a speed in the air', () => {
+    const tracked = airborne(flight(1000, 7200), 75);
+    const taxiing = flight(300, 7200);
+
+    expect(speedRecords([taxiing, tracked])).toEqual({
+      highest: { flight: tracked, value: 500 },
+      lowest: { flight: taxiing, value: 150 },
+      basis: 'gate',
     });
   });
 });

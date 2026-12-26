@@ -38,7 +38,7 @@
   const speedHelp = $derived(
     bySpeed.basis === 'air'
       ? 'Average speed from takeoff to landing. Only flights with both actual times are compared.'
-      : 'Average speed from gate to gate, including taxiing, as no flight here has both an actual takeoff and landing time. Add them to see the speed in the air.',
+      : 'Average speed from gate to gate, including taxiing. Once most flights have both an actual takeoff and landing time, it uses those instead.',
   );
   const byLatitude = $derived(latitudeRecords(flights));
   const byZones = $derived(timeZoneRecord(flights));
