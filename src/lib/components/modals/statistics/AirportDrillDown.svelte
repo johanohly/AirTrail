@@ -12,6 +12,7 @@
 
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
+  import { isCompletedFlight } from '#lib/flight/timeline.ts';
   import {
     codeForAirport,
     type FlightChartKey,
@@ -32,7 +33,6 @@
   import { distanceRecords, durationRecords } from '#lib/stats/records.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
   import { countryFromAlpha2 } from '#lib/utils/data/countries.ts';
-  import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import { formatDistance } from '#lib/utils/preferences/index.ts';
   import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
@@ -163,6 +163,8 @@
 
   const records = $derived.by(() => {
     const flown = flightsOf(visits);
+    // A single flight would be the longest and the shortest at once.
+    if (flown.length < 2) return [];
     const distance = distanceRecords(flown);
     const duration = durationRecords(flown);
     const inKm = (km: number) => formatDistance(km, prefs);
@@ -219,7 +221,7 @@
       <h3 class="mb-1.5 flex items-center gap-1 text-[13px] font-semibold">
         Punctuality
         <HelpTooltip
-          text="Late means more than {DELAY_THRESHOLD_MINUTES} minutes behind schedule. Taxi times are the median across your flights."
+          text="Late means more than {DELAY_THRESHOLD_MINUTES} minutes behind schedule. Late departures left here late, while “Delays by departing airport” counts flights that landed late. Taxi times are the median across your flights."
         />
       </h3>
       {#if taxiTimes.length > 0}
@@ -301,13 +303,9 @@
       ? entries
       : entries.slice(0, VISIBLE_ROWS)}
     {@const hidden = entries.length - visible.length}
-    <section class="mt-5" aria-label={title}>
-      <h3 class="mb-1.5 text-[13px] font-semibold">{title}</h3>
-      {#if entries.length === 0}
-        <p class="px-2 text-[13px] text-muted-foreground">
-          No {noun}s recorded
-        </p>
-      {:else}
+    {#if entries.length > 0}
+      <section class="mt-5" aria-label={title}>
+        <h3 class="mb-1.5 text-[13px] font-semibold">{title}</h3>
         {#if field === 'runway'}
           <RunwayCompass
             {entries}
@@ -373,8 +371,8 @@
             {/if}
           {/if}
         </div>
-      {/if}
-    </section>
+      </section>
+    {/if}
     {#if field === 'airline'}
       {@render punctualitySection()}
     {/if}

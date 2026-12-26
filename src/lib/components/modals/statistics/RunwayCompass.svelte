@@ -17,6 +17,10 @@
   const PARALLEL_GAP = 15;
 
   const runways = $derived(compassRunways(entries));
+  /* A name without a heading, like "09L/27R", has no arrow to highlight. */
+  const highlightedArrow = $derived(
+    runways.find(({ key }) => key === highlighted)?.key,
+  );
   const busiest = $derived(Math.max(...runways.map(({ count }) => count)));
   const headings = $derived([...new Set(runways.map((r) => r.heading))]);
   const description = $derived(
@@ -53,7 +57,7 @@
         transform="rotate({heading}) translate({side * PARALLEL_GAP})"
         class={[
           'text-primary transition-opacity',
-          highlighted && highlighted !== key && 'opacity-30',
+          highlightedArrow && highlightedArrow !== key && 'opacity-30',
         ]}
       >
         <title>{label}: {count}</title>
