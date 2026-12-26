@@ -103,7 +103,6 @@
           {/each}
         </Select.Content>
       </Select.Root>
-      <input name={props.name} type="hidden" value={$formData.expiryOption} />
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />
@@ -186,11 +185,6 @@
           {/each}
         </Select.Content>
       </Select.Root>
-      <input
-        name={props.name}
-        type="hidden"
-        value={$formData.flightSelection}
-      />
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />

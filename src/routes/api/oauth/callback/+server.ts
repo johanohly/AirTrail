@@ -14,7 +14,11 @@ import {
   resolveOAuthRole,
   updateOAuthManagedUserRole,
 } from '#lib/server/authorization/oauth-role-mapping.ts';
-import { createSession, getUserWithOAuthId } from '#lib/server/utils/auth.ts';
+import {
+  createSession,
+  getUserWithOAuthId,
+  isSetup,
+} from '#lib/server/utils/auth.ts';
 import { syncOAuthPicture } from '#lib/server/utils/avatar.ts';
 import { appConfig } from '#lib/server/utils/config.ts';
 import {
@@ -82,6 +86,13 @@ export const POST: RequestHandler = async ({
     );
   }
 
+  // Setup is what creates the owner, and it only runs while there are no
+  // users. A provider sign-in before it would register an ordinary user and
+  // close setup, leaving the instance without an owner.
+  if (!locals.user && !(await isSetup())) {
+    return error(409, 'Finish setting up AirTrail before signing in with SSO');
+  }
+
   const config = await appConfig.get();
   if (!config) {
     return error(500, 'Failed to load config');
@@ -133,11 +144,7 @@ export const POST: RequestHandler = async ({
   if (user && user.roleAssignmentSource === 'oauth') {
     const resolved = await resolveOAuthRole(profile, idTokenClaims);
     if (resolved.mode === 'on_login' && user.roleId !== resolved.roleId) {
-      const remappedUser = await updateOAuthManagedUserRole(
-        user.id,
-        resolved.roleId,
-      );
-      if (remappedUser) user = remappedUser;
+      await updateOAuthManagedUserRole(user.id, resolved.roleId);
     }
   }
 

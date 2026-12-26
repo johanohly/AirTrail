@@ -53,7 +53,7 @@ describe('processLegacyAirTrailData', () => {
           ],
         },
       ],
-    };
+    } satisfies Parameters<typeof processLegacyAirTrailData>[0];
 
     const { flights } = await processLegacyAirTrailData(data, options);
 

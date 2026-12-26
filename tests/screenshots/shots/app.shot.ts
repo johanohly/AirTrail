@@ -68,14 +68,6 @@ test('add-flight', async ({ page, openAs, waitForMap, capture }) => {
 });
 
 // Full-screen modals are captured with the whole viewport.
-test('flight-list', async ({ page, openAs, waitForMap, capture }) => {
-  await openAs('maya');
-  await waitForMap();
-  await page.getByTestId('list-flights-button').click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await capture('flight-list');
-});
-
 test('statistics', async ({ page, openAs, waitForMap, capture }) => {
   await openAs('maya');
   await waitForMap();

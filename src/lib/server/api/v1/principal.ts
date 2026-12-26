@@ -4,29 +4,21 @@ import {
   scopeSetCovers,
   type ApiScope,
 } from '#lib/api/v1/scopes.ts';
-import { publicUserFields, type User } from '#lib/db/types.ts';
+import { toUserDto } from '#lib/api/v1/dto.ts';
+import type { User } from '#lib/db/types.ts';
 import {
   loadAuthorizationContext,
   type AuthorizationContext,
 } from '#lib/server/authorization/context.ts';
 import { hashSha256 } from '#lib/server/utils/hash.ts';
 
-export type ApiCredential =
-  | {
-      kind: 'apiKey';
-      keyId: number;
-      scopes: ReadonlySet<ApiScope>;
-    }
-  | {
-      kind: 'oauth';
-      clientId: string;
-      grantId: string;
-      resource: string;
-      scopes: ReadonlySet<ApiScope>;
-    };
+export type ApiCredential = {
+  kind: 'apiKey' | 'oauth';
+  scopes: ReadonlySet<ApiScope>;
+};
 
 export type ApiPrincipal = {
-  user: User;
+  user: Pick<User, 'id' | 'username' | 'displayName'>;
   authorization: AuthorizationContext;
   credential: ApiCredential;
 };
@@ -37,33 +29,6 @@ const parseBearer = (request: Request) => {
   const match = /^Bearer[ \t]+([^ \t]+)$/i.exec(value);
   return match?.[1] ?? null;
 };
-
-/*
- * The columns that make up a `User`. `_NoUnselectedUserColumns` fails to
- * compile if a column is added to `User` without being selected here.
- */
-const userColumns = [
-  ...publicUserFields,
-  'oauthId',
-] as const satisfies readonly (keyof User)[];
-
-type AssertNever<T extends never> = T;
-type _NoUnselectedUserColumns = AssertNever<
-  Exclude<keyof User, (typeof userColumns)[number]>
->;
-
-const qualify = <const Fields extends readonly string[]>(fields: Fields) =>
-  fields.map((field) => `user.${field}`) as {
-    -readonly [K in keyof Fields]: `user.${Fields[K] & string}`;
-  };
-
-const userFields = qualify(userColumns);
-
-/** Projects only the user columns, so credential fields cannot ride along. */
-const toUser = (row: Record<string, unknown>): User =>
-  Object.fromEntries(
-    userColumns.map((column) => [column, row[column]]),
-  ) as unknown as User;
 
 /**
  * Resolves the bearer credential. OAuth access tokens are accepted only for the
@@ -82,9 +47,10 @@ export const authenticateApiPrincipal = async (
     .innerJoin('user', 'user.id', 'apiKey.userId')
     .select([
       'apiKey.id as keyId',
-      'apiKey.userId',
       'apiKey.scopes',
-      ...userFields,
+      'user.id as userId',
+      'user.username',
+      'user.displayName',
     ])
     .where('apiKey.key', '=', hash)
     .executeTakeFirst();
@@ -100,11 +66,10 @@ export const authenticateApiPrincipal = async (
       .execute();
 
     return {
-      user: toUser(apiKey),
+      user: toUserDto({ ...apiKey, id: apiKey.userId }),
       authorization,
       credential: {
         kind: 'apiKey',
-        keyId: apiKey.keyId,
         scopes: new Set(parseScopes(apiKey.scopes)),
       },
     };
@@ -115,12 +80,10 @@ export const authenticateApiPrincipal = async (
     .selectFrom('oauthAccessToken')
     .innerJoin('user', 'user.id', 'oauthAccessToken.userId')
     .select([
-      'oauthAccessToken.clientId',
-      'oauthAccessToken.userId',
-      'oauthAccessToken.grantId',
-      'oauthAccessToken.resource',
       'oauthAccessToken.scopes',
-      ...userFields,
+      'user.id as userId',
+      'user.username',
+      'user.displayName',
     ])
     .where('oauthAccessToken.tokenHash', '=', hash)
     .where('oauthAccessToken.resource', '=', resource)
@@ -133,13 +96,10 @@ export const authenticateApiPrincipal = async (
   if (!authorization) return null;
 
   return {
-    user: toUser(token),
+    user: toUserDto({ ...token, id: token.userId }),
     authorization,
     credential: {
       kind: 'oauth',
-      clientId: token.clientId,
-      grantId: token.grantId,
-      resource: token.resource,
       scopes: new Set(parseScopes(token.scopes)),
     },
   };

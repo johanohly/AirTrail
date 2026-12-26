@@ -101,7 +101,7 @@
 </script>
 
 <div
-  class={cn('overflow-hidden', className)}
+  class={cn('overflow-hidden motion-reduce:transition-none!', className)}
   style={transitionStyle}
   {...restProps}
 >

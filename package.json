@@ -21,9 +21,9 @@
     "format": "prettier --write \"{src,tests/e2e,tests/screenshots}/**/*.{js,ts,html,svelte,astro,css}\" --ignore-path ./.prettierignore",
     "test:unit": "vitest --run --dir src --passWithNoTests",
     "test:unit:watch": "vitest --watch --dir src --passWithNoTests",
-    "test:e2e": "start-server-and-test \"DISABLE_RATE_LIMITS=true OAUTH_ENABLED=true OAUTH_ALLOW_INSECURE_HTTP=true OAUTH_SYNC_PICTURE=true OAUTH_ISSUER_URL=http://127.0.0.1:3001/.well-known/openid-configuration OAUTH_CLIENT_ID=airtrail-e2e OAUTH_CLIENT_SECRET=airtrail-e2e OAUTH_TOKEN_ENDPOINT_AUTH_METHOD=client_secret_basic OAUTH_PROMPT=select_account OAUTH_ROLE_MAPPING_MODE=on_create OAUTH_ROLE_CLAIM=groups OAUTH_ROLE_MAPPINGS=airtrail-e2e-admins=Administrator bun run preview --port 3000\" http://localhost:3000 \"bunx playwright test\"",
+    "test:e2e": "playwright test",
     "pretest:e2e:dev": "bun scripts/other/confirm.js \"Are you sure you want to run e2e tests? This will reset your database (yes/no)\"",
-    "test:e2e:dev": "bun run db:reset && bunx playwright test && bun run db:reset",
+    "test:e2e:dev": "bun run db:reset && bun run test:e2e && bun run db:reset",
     "test:e2e:results": "bunx playwright show-report",
     "screenshots": "bun tests/screenshots/run.ts",
     "db:migrate-dev": "prisma migrate dev",
@@ -33,8 +33,8 @@
     "db:push": "prisma db push",
     "data:generate-airport-overlay": "bun scripts/data/generate-airport-overlay.js",
     "data:generate-country-tiles": "node scripts/data/generate-country-tiles.js",
-    "data:generate-airport-overlay:ubicloud": "bun scripts/data/ubicloud/build-airport-overlay-on-ubicloud.ts",
-    "data:publish-airport-overlay-image": "bun scripts/data/ubicloud/publish-airport-overlay-image.ts",
+    "data:generate-airport-overlay:ubicloud": "bash scripts/data/build-airport-overlay.sh",
+    "data:publish-airport-overlay-image": "bash scripts/data/publish-airport-overlay.sh",
     "data:format": "bun scripts/data/format-data.js",
     "data:check": "bun scripts/data/format-data.js --check",
     "data:validate": "bun scripts/data/validate-data.js",
@@ -123,11 +123,10 @@
     "postcss-load-config": "^6.0.1",
     "prettier": "^3.10.2",
     "prettier-plugin-svelte": "^4.2.0",
-    "prisma": "7.10.0",
+    "prisma": "7.10.1",
     "prisma-kysely": "3.2.2",
     "runed": "^0.38.0",
     "semver": "^7.8.6",
-    "start-server-and-test": "^3.0.13",
     "svelte": "^5.61.0",
     "svelte-check": "^4.8.0",
     "svelte-maplibre": "^2.1.0",
@@ -152,7 +151,10 @@
   },
   "overrides": {
     "lodash-es": "4.18.1",
-    "mysql2": "3.24.4"
+    "mysql2": "3.25.0",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "effect": "3.22.2"
   },
   "imports": {
     "#lib/*": "./src/lib/*"

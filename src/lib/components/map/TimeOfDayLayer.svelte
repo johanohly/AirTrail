@@ -9,19 +9,13 @@
     TIME_OF_DAY_LAYER_ID_PREFIX,
     TIME_OF_DAY_SEVERITIES,
     TIME_OF_DAY_SOURCE_ID,
-    type TimeOfDayProjection,
   } from '#lib/map/time-of-day.ts';
 
   const REFRESH_INTERVAL_MS = 60_000;
   const NIGHT_FILL = 'rgb(5, 8, 18)';
 
   let currentTime = $state(new Date());
-  const projection = $derived(
-    mapPreferences.projection === 'globe'
-      ? ('globe' satisfies TimeOfDayProjection)
-      : ('mercator' satisfies TimeOfDayProjection),
-  );
-  const data = $derived(createTimeOfDayGeoJson(currentTime, projection));
+  const data = $derived(createTimeOfDayGeoJson(currentTime));
   const isDarkMode = $derived(mode.current === 'dark');
   const isSatellite = $derived(mapPreferences.basemap === 'satellite');
   const fillOpacityScale = $derived.by(() => {

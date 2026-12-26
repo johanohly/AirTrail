@@ -15,7 +15,6 @@
     "undici": "7.30.5"
   },
   "dependencies": {
-    "@scalar/api-client-react": "2.0.80",
     "@tailwindcss/postcss": "^4.3.5",
     "fumadocs-core": "16.20.4",
     "fumadocs-mdx": "15.4.10",
@@ -30,18 +29,15 @@
     "react-dom": "19.3.1",
     "remark": "^15.0.1",
     "remark-rehype": "^11.1.2",
-    "shiki": "4.6.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@types/bun": "^1.4.5",
     "@types/mdast": "^4.0.4",
     "@types/mdx": "^2.0.14",
     "@types/node": "26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "ajv": "^8.20.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "ultracite": "8.3.2",

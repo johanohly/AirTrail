@@ -2,8 +2,8 @@ import { differenceInCalendarDays, getDayOfYear } from 'date-fns';
 
 import type { Airport } from '#lib/db/types.ts';
 import type { FlightData } from '#lib/utils/data/data.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 
 import { airportCity } from './airport-city';
 import { groupTrips, sameArea } from './trips';

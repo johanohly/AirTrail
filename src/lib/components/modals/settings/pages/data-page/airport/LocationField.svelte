@@ -37,7 +37,6 @@
 
   onDestroy(() => unregisterPmtiles?.());
 
-  let map: maplibregl.Map | undefined = $state(undefined);
   const style = $derived(
     getConfiguredAppMapStyleUrl(mode.current, appConfig.config?.map),
   );
@@ -74,7 +73,6 @@
   Location *
 </span>
 <MapLibre
-  bind:map
   onclick={markLocation}
   {style}
   {images}

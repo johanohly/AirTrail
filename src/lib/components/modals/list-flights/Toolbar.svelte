@@ -9,9 +9,9 @@
   import ResponsiveFilters from '#lib/components/flight-filters/ResponsiveFilters.svelte';
   import {
     clearTempFilters,
-    type FlightFilters,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import TimeViewTabs from '#lib/components/flight-filters/TimeViewTabs.svelte';
   import { Confirm } from '#lib/components/helpers/index.ts';
   import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
@@ -21,8 +21,8 @@
   import * as Popover from '#lib/components/ui/popover/index.ts';
   import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
-  import type { FlightScope } from '#lib/flight-scope.ts';
-  import type { FlightTimeView } from '#lib/flight-time-view.ts';
+  import type { FlightScope } from '#lib/flight/scope.ts';
+  import type { FlightTimeView } from '#lib/flight/time-view.ts';
   import { Portal } from '#lib/primitives/index.ts';
   import { flightScopeState, setFlightScope } from '#lib/state.svelte.ts';
   import { api } from '#lib/trpc/index.ts';

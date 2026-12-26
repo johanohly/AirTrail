@@ -1,4 +1,4 @@
-import { greatCircleDistance } from '#lib/utils/flight-distance.ts';
+import { greatCircleDistance } from '#lib/flight/distance.ts';
 
 import { airportName, list } from './captions';
 import { MONTHS } from './recap-year';

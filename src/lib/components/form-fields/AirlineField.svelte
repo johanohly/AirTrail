@@ -39,7 +39,7 @@
 
 <Form.Field {form} name="airline" class="flex flex-col">
   <Form.Control>
-    {#snippet children({ props })}
+    {#snippet children()}
       <Form.Label>Airline</Form.Label>
       <AirlinePicker
         value={pickerValue}
@@ -47,7 +47,6 @@
         onchange={(airline) => ($formData.airline = airline)}
         onCreateNew={isAdmin ? () => (createAirline = true) : undefined}
       />
-      <input hidden bind:value={$formData.airline} name={props.name} />
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />

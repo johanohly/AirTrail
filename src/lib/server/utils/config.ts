@@ -15,12 +15,8 @@ import {
 
 export type FullAppConfig = z.infer<typeof appConfigSchema>;
 export type ClientAppConfig = z.infer<typeof clientAppConfigSchema>;
-type ConfigPath<T> = T extends object
-  ? { [K in keyof T]: [K, ...ConfigPath<T[K]>] }[keyof T]
-  : [];
-type AppConfigPath = ConfigPath<FullAppConfig>;
 
-export class AppConfig {
+class AppConfig {
   #appConfig: FullAppConfig | null = null;
 
   // Whether a field has a value set. Useful in the frontend to know if a value is set even if the value itself is server-only.
@@ -36,12 +32,8 @@ export class AppConfig {
     };
   }
 
-  async get({ withCache = true } = {}) {
-    if (this.#appConfig && withCache) {
-      return this.#appConfig;
-    }
-
-    this.#appConfig = await this.load();
+  async get() {
+    this.#appConfig ??= await this.load();
     return this.#appConfig;
   }
 
@@ -68,13 +60,7 @@ export class AppConfig {
       map: this.#reviseMapConfig(currentConfig.map, parsedConfig.map),
     };
 
-    const result = await db
-      .updateTable('appConfig')
-      .set('config', newConfig)
-      .execute();
-    if (!result) {
-      return false;
-    }
+    await db.updateTable('appConfig').set('config', newConfig).execute();
 
     this.#appConfig = newConfig;
     this.configured = mapSetValues(this.#appConfig);
@@ -214,24 +200,6 @@ export class AppConfig {
     this.configured = mapSetValues(this.#appConfig);
 
     console.log('Loaded config from .env');
-  }
-
-  isEnvConfigured<Path extends AppConfigPath>(configPath: Path): boolean {
-    if (!this.envConfigured) {
-      return false;
-    }
-
-    let current: any = this.envConfigured;
-
-    for (const key of configPath) {
-      if (current && typeof current === 'object' && key in current) {
-        current = current[key];
-      } else {
-        return false;
-      }
-    }
-
-    return current === true;
   }
 }
 

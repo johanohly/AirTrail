@@ -7,7 +7,7 @@ import {
 } from '#lib/db/types.ts';
 import { FlightReasons } from '#lib/db/types.ts';
 import { type FlightData, toTitleCase } from '#lib/utils/index.ts';
-import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
+import { flightReasonLabel } from '#lib/flight/reasons.ts';
 
 // Keep custom labels distinct from the chart's synthetic buckets.
 const reasonBucketLabel = (reason: string) =>

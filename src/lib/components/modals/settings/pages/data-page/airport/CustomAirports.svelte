@@ -14,7 +14,6 @@
   import { api } from '#lib/trpc/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
   import { getErrorText } from '#lib/utils/error.ts';
-  import CreateAircraft from '#lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
 
   const {
     airports = $bindable([]),
@@ -74,7 +73,7 @@
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <EditAirport {airport} />
+            <EditAirport {airport} onAirportUpdate={fetchAirports} />
             <Confirm
               onConfirm={async () => deleteAirport(airport.id)}
               title="Remove Airport"

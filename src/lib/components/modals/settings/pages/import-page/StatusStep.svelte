@@ -3,8 +3,6 @@
 
   import UnknownMappingSection from './UnknownMappingSection.svelte';
 
-  import type { ImportFailure } from './';
-
   import { page } from '$app/state';
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import AircraftPicker from '#lib/components/form-fields/AircraftPicker.svelte';
@@ -18,6 +16,7 @@
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
   import { Separator } from '#lib/components/ui/separator/index.ts';
   import type { Airline, Airport, Aircraft } from '#lib/db/types.ts';
+  import type { ImportFailure } from '#lib/import/run-import.ts';
   import {
     createEmptyImportMappings,
     createEmptyImportUnknowns,

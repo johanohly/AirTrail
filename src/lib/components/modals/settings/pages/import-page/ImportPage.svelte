@@ -10,8 +10,6 @@
   import StatusStep from './StatusStep.svelte';
   import UserMappingStep from './UserMappingStep.svelte';
 
-  import type { ImportFailure } from './';
-
   import { page } from '$app/state';
   import { canRestoreAllFlights } from '#lib/authorization/permissions.ts';
   import * as Alert from '#lib/components/ui/alert/index.ts';
@@ -19,17 +17,18 @@
   import { Card } from '#lib/components/ui/card/index.ts';
   import { processFile } from '#lib/import/index.ts';
   import {
-    batchFlights,
     createEmptyImportMappings,
     createEmptyImportUnknowns,
-    getOutstandingUnknowns,
-    getPendingFlights,
     mergeImportMappings,
     type ImportMappings,
     type ImportUnknowns,
-    type IndexedFlight,
   } from '#lib/import/model.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
+  import {
+    importErrorMessage,
+    runImport,
+    type ImportFailure,
+  } from '#lib/import/run-import.ts';
   import {
     preloadStampCard,
     notifySaved,
@@ -41,7 +40,6 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { cn, pluralize } from '#lib/utils/index.ts';
-  import { getErrorText } from '#lib/utils/error.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
 
@@ -108,75 +106,9 @@
   const canImport = $derived(!!files?.[0] && !fileError);
   const createMany = trpc.flight.createMany.mutation();
 
-  const getImportErrorMessage = (
-    error: unknown,
-    fallback = 'Unknown import error',
-  ) => {
-    return getErrorText(error) || fallback;
-  };
-
   const refreshImportedFlights = async () => {
     await invalidateFlightData();
     flightAddedState.added = true;
-  };
-
-  const importBatch = async (
-    batch: IndexedFlight[],
-  ): Promise<{
-    inserted: number;
-    updated: number;
-    attached: number;
-    failures: ImportFailure[];
-  }> => {
-    if (!batch.length)
-      return { inserted: 0, updated: 0, attached: 0, failures: [] };
-
-    try {
-      const stats = await $createMany.mutateAsync({
-        flights: batch.map(({ flight }) => flight),
-        dedupe: dedupeImportedFlights,
-        mode: importMode,
-      });
-
-      return {
-        inserted: stats?.insertedFlights ?? 0,
-        updated: stats?.updatedFlights ?? 0,
-        attached: stats?.attachedPassengers ?? 0,
-        failures: [],
-      };
-    } catch (error) {
-      if (batch.length === 1) {
-        return {
-          inserted: 0,
-          updated: 0,
-          attached: 0,
-          failures: [
-            {
-              index: batch[0]!.index,
-              message: getImportErrorMessage(error),
-            },
-          ],
-        };
-      }
-
-      // Split along date and route groups where possible, so a retry doesn't
-      // separate look-alikes the server only tells apart within one request.
-      const middle = Math.floor(batch.length / 2);
-      const grouped = batchFlights(batch, Math.ceil(batch.length / 2));
-      const parts =
-        grouped.length > 1
-          ? grouped
-          : [batch.slice(0, middle), batch.slice(middle)];
-      const results = [];
-      for (const part of parts) results.push(await importBatch(part));
-
-      return {
-        inserted: results.reduce((sum, r) => sum + r.inserted, 0),
-        updated: results.reduce((sum, r) => sum + r.updated, 0),
-        attached: results.reduce((sum, r) => sum + r.attached, 0),
-        failures: results.flatMap((r) => r.failures),
-      };
-    }
   };
 
   const executeImport = async (mapping?: {
@@ -196,8 +128,7 @@
       userMapping: mapping?.userMapping,
     });
 
-    const { flights } = result;
-    if (!flights.length) {
+    if (!result.flights.length) {
       toast.info('No new flights to import');
       unknowns = result.unknowns;
       exportedUsers = result.exportedUsers;
@@ -211,44 +142,23 @@
       return;
     }
 
-    // Keep unresolved flights pending for review. Once the user continues,
-    // airlines and aircraft may remain empty, but airports still block import.
-    const nextUnknowns = result.unknowns;
-    const flightsToImport = getPendingFlights(
-      flights,
-      nextUnknowns,
-      handledFlightIndices,
-      {
-        allowUnknownAirlines: mapping?.allowUnmappedOptional,
-        allowUnknownAircraft: mapping?.allowUnmappedOptional,
-      },
-    );
-
     preloadStampCard();
-    // Send flights in batches to avoid exceeding the server body size limit
-    const BATCH_SIZE = 50;
-    let inserted = 0;
-    let updated = 0;
-    let attached = 0;
-    const failures: ImportFailure[] = [];
-    for (const batch of batchFlights(flightsToImport, BATCH_SIZE)) {
-      const result = await importBatch(batch);
-      inserted += result.inserted;
-      updated += result.updated;
-      attached += result.attached;
-      failures.push(...result.failures);
-      const failedIndices = new Set(
-        result.failures.map((failure) => failure.index),
-      );
-      for (const { index } of batch) {
-        if (!failedIndices.has(index)) handledFlightIndices.add(index);
-      }
-    }
+    const run = await runImport(result, {
+      handled: handledFlightIndices,
+      allowUnmappedOptional: mapping?.allowUnmappedOptional,
+      send: (flights) =>
+        $createMany.mutateAsync({
+          flights,
+          dedupe: dedupeImportedFlights,
+          mode: importMode,
+        }),
+    });
+    const { inserted, updated, attached, failures } = run;
     if (inserted > 0 || updated > 0 || attached > 0) {
       await refreshImportedFlights();
     }
 
-    unknowns = getOutstandingUnknowns(nextUnknowns, handledFlightIndices);
+    unknowns = run.unknowns;
     exportedUsers = result.exportedUsers;
     skippedRows = result.skippedRows ?? 0;
     importFailures = failures;
@@ -300,7 +210,6 @@
             .filter((user) => user.mappedUserId)
             .map((user) => [user.id, user.mappedUserId!]),
         );
-        files = null;
         importing = false;
         step = 4;
         return;
@@ -318,7 +227,7 @@
       importing = false;
       step = platform.value === 'airtrail' ? 5 : 4;
     } catch (error) {
-      toast.error(getImportErrorMessage(error, 'Failed to import file'));
+      toast.error(importErrorMessage(error, 'Failed to import file'));
       console.error(error);
       importing = false;
     }
@@ -331,7 +240,7 @@
       await executeImport({ userMapping: mapping });
       step = 5;
     } catch (error) {
-      toast.error(getImportErrorMessage(error, 'Failed to import file'));
+      toast.error(importErrorMessage(error, 'Failed to import file'));
       console.error(error);
     } finally {
       importing = false;
@@ -355,7 +264,7 @@
       return true;
     } catch (error) {
       toast.error(
-        getImportErrorMessage(error, 'Failed to import remaining flights'),
+        importErrorMessage(error, 'Failed to import remaining flights'),
       );
       console.error(error);
       return false;
@@ -439,8 +348,14 @@
         <PlatformTabs bind:platform />
       </Card>
     </div>
+    <div class="mt-4 flex justify-end">
+      <Button onclick={() => (step = 2)}>Next</Button>
+    </div>
+  {:else if step === 2}
+    <!-- Not shown while choosing a source: it would resize the window under a
+         press on Next, and the click would miss. -->
     {#if platform.value === 'airtrail'}
-      <Alert.Root variant="info" class="mt-2">
+      <Alert.Root variant="info" class="mb-4">
         <Info />
         <Alert.Description>
           Custom field values are included in the export for reference, but are
@@ -452,7 +367,7 @@
         </Alert.Description>
       </Alert.Root>
     {:else if platform.value === 'milesandmore'}
-      <Alert.Root variant="info" class="mt-2">
+      <Alert.Root variant="info" class="mb-4">
         <Info />
         <Alert.Description>
           Download your trip history from lufthansa.com with a short snippet in
@@ -466,10 +381,6 @@
         </Alert.Description>
       </Alert.Root>
     {/if}
-    <div class="mt-4 flex justify-end">
-      <Button onclick={() => (step = 2)}>Next</Button>
-    </div>
-  {:else if step === 2}
     <FileStep
       bind:files
       {fileError}

@@ -1,6 +1,6 @@
 import type { Flight } from '#lib/db/types.ts';
-import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { resolveFlightDistance } from '#lib/flight/distance.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 
 export { isCompletedFlight };
 

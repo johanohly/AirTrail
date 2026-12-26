@@ -5,7 +5,7 @@ import type { YearMapData } from '#lib/recap/map-data.ts';
 
 export type Point = [number, number];
 
-export type Path = {
+type Path = {
   points: Point[];
   /** Share of the way covered at each point. */
   progress: number[];

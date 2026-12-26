@@ -19,6 +19,13 @@
     onback?: () => void;
     onnext?: () => void;
   } = $props();
+
+  // Browsers report no change when the same file is picked again, even after it
+  // was edited, and refuse to read the version picked first.
+  const clearFile = (event: { currentTarget: HTMLInputElement }) => {
+    event.currentTarget.value = '';
+    files = null;
+  };
 </script>
 
 <div class="space-y-2">
@@ -41,6 +48,7 @@
   <p class="text-xs text-muted-foreground">Supported: CSV, TXT, JSON, ICS.</p>
 </div>
 <input
+  onclick={clearFile}
   onchange={validateFile}
   id="file"
   name="file"

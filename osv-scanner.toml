@@ -1,0 +1,11 @@
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+reason = "glob@11.1.0 is only used by build tools, not by the running app"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+reason = "minimatch@10.2.6 is only used by build and lint tools, not by the running app"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+reason = "minimatch@10.2.6 is only used by build and lint tools, not by the running app"

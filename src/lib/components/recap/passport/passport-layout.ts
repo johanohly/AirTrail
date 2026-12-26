@@ -247,9 +247,7 @@ export const describe = (page: Page, year: PassportYear): string => {
     case 'cover':
       return `Cover. Passport ${year.label}`;
     case 'endpaper':
-      return page.closing
-        ? 'Inside of the back cover'
-        : 'Inside of the cover, with the contents';
+      return 'Inside of the cover, with the contents';
     case 'blank':
       return 'Empty page';
     case 'photo': {

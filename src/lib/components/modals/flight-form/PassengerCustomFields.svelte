@@ -9,6 +9,7 @@
   import {
     normalizeOptions,
     type CustomFieldDefinition,
+    withDefaults,
   } from '#lib/utils/custom-fields.ts';
 
   let {
@@ -31,29 +32,13 @@
   let errors = $state<Record<number, string>>({});
   let wrapper = $state<HTMLDivElement>();
 
-  // Seed default values whenever definitions or values change.
-  // Only fills in fields that don't already have a value set.
-  $effect(() => {
-    if (!definitions.length) return;
-
-    let changed = false;
-    const next = { ...(values ?? {}) };
-    for (const def of definitions) {
-      if (def.defaultValue != null && !(def.id in next)) {
-        next[def.id] = def.defaultValue;
-        changed = true;
-      }
-    }
-    if (changed) {
-      values = next;
-    }
-  });
+  const shownValues = $derived(withDefaults(definitions, values));
 
   const errorCount = $derived(Object.keys(errors).length);
 
   const setCount = $derived(
     definitions.filter((def) => {
-      const v = (values ?? {})[def.id];
+      const v = shownValues[def.id];
       return (
         v !== undefined &&
         v !== null &&
@@ -85,7 +70,7 @@
    * If invalid, expands the section and shows per-field errors.
    */
   export function validate(): boolean {
-    errors = validateCustomFields(definitions, values ?? {});
+    errors = validateCustomFields(definitions, shownValues);
     if (errorCount > 0) {
       open = true;
       wrapper?.scrollIntoView({ block: 'nearest' });
@@ -142,7 +127,7 @@
             required={field.required}
             options={normalizeOptions(field.options)}
             error={errors[field.id] ?? ''}
-            value={(values ?? {})[field.id] ?? null}
+            value={shownValues[field.id] ?? null}
             onchange={(val) => setValue(field.id, val)}
           />
         {/each}

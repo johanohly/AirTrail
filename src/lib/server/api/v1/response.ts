@@ -4,6 +4,7 @@ import { PassengerResolutionError } from '#lib/db/queries.ts';
 import { AuthorizationError } from '#lib/server/authorization/authorize.ts';
 import { RoleOperationError } from '#lib/server/authorization/roles.ts';
 import { CustomFieldValidationError } from '#lib/server/utils/custom-fields.ts';
+import { FlightDateOrderError } from '#lib/server/flight/date-order.ts';
 import {
   ApiOperationError,
   apiV1Error,
@@ -59,6 +60,10 @@ export const asApiOperationError = (
     error instanceof PassengerResolutionError
   )
     return new ApiOperationError('validation_failed', error.message);
+  if (error instanceof FlightDateOrderError)
+    return new ApiOperationError('validation_failed', error.message, [
+      { code: 'custom', path: [error.field], message: error.message },
+    ]);
   if (error instanceof RoleOperationError)
     return new ApiOperationError(ROLE_ERROR_CODE[error.kind], error.message);
   if (error instanceof AuthorizationError)

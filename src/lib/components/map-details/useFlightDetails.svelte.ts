@@ -1,7 +1,7 @@
 import { buildFlightMilestones } from './flight-milestones';
 
 import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
-import type { NavigateFlights } from '#lib/flight-navigation.ts';
+import type { NavigateFlights } from '#lib/flight/navigation.ts';
 import { mapDetailsState, openRouteDetails } from '#lib/state.svelte.ts';
 import { type FlightData } from '#lib/utils/index.ts';
 import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';

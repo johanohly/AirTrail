@@ -13,7 +13,6 @@
   import { page } from '$app/state';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Calendar from '#lib/components/ui/calendar/index.ts';
-  import * as Form from '#lib/components/ui/form/index.ts';
   import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
   import { Portal } from '#lib/components/ui/popover/index.ts';
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
@@ -29,13 +28,11 @@
     startName,
     endName,
     label,
-    required = false,
   }: {
     form: SuperForm<T>;
     startName: StartName;
     endName: EndName;
     label: string;
-    required?: boolean;
   } = $props();
 
   const { value: startValue } = formFieldProxy<
@@ -142,7 +139,7 @@
   {minValue}
 >
   <DateRangePicker.Label class="text-sm font-medium">
-    {label}{required ? ' *' : ''}
+    {label}
   </DateRangePicker.Label>
   <div
     class={cn(
@@ -332,7 +329,3 @@
     </DateRangePicker.Content>
   </Portal>
 </DateRangePicker.Root>
-
-<!-- Hidden form inputs for form submission -->
-<input type="hidden" name={startName} value={$startValue ?? ''} />
-<input type="hidden" name={endName} value={$endValue ?? ''} />

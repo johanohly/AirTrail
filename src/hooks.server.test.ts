@@ -8,9 +8,9 @@ vi.mock('@sveltejs/kit/hooks', () => ({
   sequence:
     (...handlers: Handle[]): Handle =>
     ({ event, resolve }) =>
-      handlers.reduceRight<(e: RequestEvent) => ReturnType<Handle>>(
-        (next, handler) => (e) => handler({ event: e, resolve: next }),
-        resolve,
+      handlers.reduceRight<(e: RequestEvent) => Promise<Response>>(
+        (next, handler) => async (e) => handler({ event: e, resolve: next }),
+        async (e) => resolve(e),
       )(event),
 }));
 
@@ -19,6 +19,7 @@ vi.mock('#lib/server/authorization/context.ts', () => ({}));
 vi.mock('#lib/server/authorization/oauth-role-mapping-env.ts', () => ({}));
 vi.mock('#lib/server/demo/mode.ts', () => ({ isPublicDemo: () => false }));
 vi.mock('#lib/server/demo/seed.ts', () => ({}));
+vi.mock('#lib/server/flight/backfill-durations.ts', () => ({}));
 vi.mock('#lib/server/utils/airline.ts', () => ({}));
 vi.mock('#lib/server/utils/auth.ts', () => ({}));
 vi.mock('#lib/server/utils/track-distance.ts', () => ({}));

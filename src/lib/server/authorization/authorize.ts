@@ -3,7 +3,7 @@ import {
   isPermission,
   type Permission,
 } from '#lib/authorization/permissions.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { Transaction } from 'kysely';
 import {
   loadLockedAuthorizationContext,

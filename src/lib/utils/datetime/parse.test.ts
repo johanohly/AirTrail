@@ -111,6 +111,18 @@ describe('mergeTimeWithDate', () => {
     expect(result.getMinutes()).toBe(0);
   });
 
+  it('should read a time skipped by daylight saving with the offset before it', () => {
+    // New York jumps from 02:00 EST to 03:00 EDT, so 02:30 does not exist.
+    const result = mergeTimeWithDate('2024-03-10', '02:30', 'America/New_York');
+    expect(result.getTime()).toBe(Date.parse('2024-03-10T07:30:00Z'));
+  });
+
+  it('should take the first of a time that daylight saving repeats', () => {
+    // 01:30 comes twice in New York, first in EDT and an hour later in EST.
+    const result = mergeTimeWithDate('2024-11-03', '01:30', 'America/New_York');
+    expect(result.getTime()).toBe(Date.parse('2024-11-03T05:30:00Z'));
+  });
+
   it('should throw an error for invalid date format', () => {
     expect(() =>
       mergeTimeWithDate('10-10-2023', '10:30', 'America/New_York'),

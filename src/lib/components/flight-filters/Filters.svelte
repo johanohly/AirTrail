@@ -73,9 +73,9 @@
   } from './model';
   import {
     hasTempFilters as hasActiveTempFilters,
-    type FlightFilters,
     type TempFilters,
-  } from './types';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from './types';
 
   import { page } from '$app/state';
   import UserAvatar from '#lib/components/display/UserAvatar.svelte';
@@ -144,7 +144,6 @@
         userId: icon.userId,
         avatarHash: icon.avatarHash ?? null,
         size: props.size ?? 16,
-        animated: false,
         class: cn('airtrail-filter-user-avatar', props.class),
       });
 
@@ -311,7 +310,7 @@
   entityName="Flight"
   variant="clean"
 >
-  <Filter.Root
+  <div
     class="airtrail-filter-root"
     data-filter-layout={layout}
     data-filter-presentation={presentation}
@@ -329,7 +328,7 @@
         {@render filterActions()}
       </div>
     {/if}
-  </Filter.Root>
+  </div>
 </Filter.Provider>
 
 {#snippet filterMenu()}

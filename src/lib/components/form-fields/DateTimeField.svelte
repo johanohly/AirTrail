@@ -244,7 +244,7 @@
 {#if partialDateMode}
   <Form.Field {form} name={field}>
     <Form.Control>
-      {#snippet children({ props })}
+      {#snippet children()}
         <div
           class="grid gap-2 grid-cols-[minmax(96px,1fr)_minmax(0,1.4fr)] items-start"
         >
@@ -294,7 +294,6 @@
             </Select.Content>
           </Select.Root>
         </div>
-        <input hidden bind:value={$formData[field]} name={props.name} />
       {/snippet}
     </Form.Control>
     <Form.FieldErrors />
@@ -408,7 +407,6 @@
               </DateField.Input>
             </div>
           </DateField.Root>
-          <input hidden bind:value={$formData[field]} name={props.name} />
         {/snippet}
       </Form.Control>
       <Form.FieldErrors />
@@ -470,11 +468,6 @@
               'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
               'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
             )}
-          />
-          <input
-            hidden
-            bind:value={$formData[`${field}Time`]}
-            name={props.name}
           />
         {/snippet}
       </Form.Control>

@@ -12,7 +12,7 @@ type ConfirmOptions = {
   cancelText?: string;
 };
 
-export type Confirm = ConfirmOptions & ConfirmActions;
+type Confirm = ConfirmOptions & ConfirmActions;
 
 function createConfirmWrapper() {
   const confirm = writable<Confirm | undefined>();

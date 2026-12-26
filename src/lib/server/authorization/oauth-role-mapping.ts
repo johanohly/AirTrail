@@ -12,21 +12,20 @@ import type {
 
 export type OAuthClaims = Record<string, unknown>;
 
-export type OAuthRoleEvaluation =
+type OAuthRoleEvaluation =
   | { kind: 'matched'; roleId: string; ruleIndex: number }
   | { kind: 'fallback'; roleId: string };
 
-export type OAuthRoleRuleDiagnostic =
+type OAuthRoleRuleDiagnostic =
   | { kind: 'matched'; ruleIndex: number; actual: string }
   | { kind: 'disabled'; ruleIndex: number }
   | { kind: 'missing_claim'; ruleIndex: number }
-  | { kind: 'array_requires_contains'; ruleIndex: number; actual: string }
-  | { kind: 'unsupported_array_items'; ruleIndex: number; actual: string }
+  | { kind: 'array_requires_contains'; ruleIndex: number }
+  | { kind: 'unsupported_array_items'; ruleIndex: number }
   | {
       kind: 'unsupported_claim_type';
       ruleIndex: number;
       claimType: 'null' | 'object' | 'number' | 'boolean';
-      actual: string;
     }
   | { kind: 'value_mismatch'; ruleIndex: number; actual: string };
 
@@ -77,8 +76,6 @@ const matches = (
 };
 
 const summarizeClaim = (value: unknown): string => {
-  if (value === undefined) return '<missing>';
-  if (value === null) return '<null>';
   if (Array.isArray(value)) {
     const values = value
       .slice(0, 20)
@@ -86,10 +83,6 @@ const summarizeClaim = (value: unknown): string => {
         isComparableClaim(item) ? String(item).slice(0, 200) : typeof item,
       );
     return `[${values.join(', ')}${value.length > values.length ? ', …' : ''}]`;
-  }
-  if (typeof value === 'object') {
-    const keys = Object.keys(value);
-    return `{keys: ${keys.slice(0, 20).join(', ')}${keys.length > 20 ? ', …' : ''}}`;
   }
   return String(value).slice(0, 200);
 };
@@ -113,14 +106,13 @@ export const diagnoseOAuthRoleMappings = (
     const claims = mapping.claimSource === 'userinfo' ? userinfo : idToken;
     const actual = readJsonPointer(claims, mapping.claimPath);
     if (actual === undefined) return { kind: 'missing_claim', ruleIndex };
-    const actualSummary = summarizeClaim(actual);
     if (matches(actual, mapping.operator, mapping.claimValue)) {
-      return { kind: 'matched', ruleIndex, actual: actualSummary };
+      return { kind: 'matched', ruleIndex, actual: summarizeClaim(actual) };
     }
     if (mapping.operator === 'equals' && Array.isArray(actual)) {
       return actual.length === 0 || actual.some(isComparableClaim)
-        ? { kind: 'array_requires_contains', ruleIndex, actual: actualSummary }
-        : { kind: 'unsupported_array_items', ruleIndex, actual: actualSummary };
+        ? { kind: 'array_requires_contains', ruleIndex }
+        : { kind: 'unsupported_array_items', ruleIndex };
     }
     if (
       mapping.operator === 'contains' &&
@@ -128,11 +120,7 @@ export const diagnoseOAuthRoleMappings = (
       actual.length > 0 &&
       !actual.some(isComparableClaim)
     ) {
-      return {
-        kind: 'unsupported_array_items',
-        ruleIndex,
-        actual: actualSummary,
-      };
+      return { kind: 'unsupported_array_items', ruleIndex };
     }
     const supportedType =
       mapping.operator === 'equals'
@@ -145,35 +133,14 @@ export const diagnoseOAuthRoleMappings = (
         kind: 'unsupported_claim_type',
         ruleIndex,
         claimType: unsupportedClaimType(actual),
-        actual: actualSummary,
       };
     }
-    return { kind: 'value_mismatch', ruleIndex, actual: actualSummary };
+    return {
+      kind: 'value_mismatch',
+      ruleIndex,
+      actual: summarizeClaim(actual),
+    };
   });
-
-const findMatchingMappingIndex = (
-  mappings: readonly OAuthRoleMappingInput[],
-  userinfo: OAuthClaims,
-  idToken: OAuthClaims,
-) =>
-  mappings.findIndex((candidate) => {
-    if (!candidate.enabled) return false;
-    const claims = candidate.claimSource === 'userinfo' ? userinfo : idToken;
-    return matches(
-      readJsonPointer(claims, candidate.claimPath),
-      candidate.operator,
-      candidate.claimValue,
-    );
-  });
-
-export const selectOAuthMappedRole = (
-  mappings: readonly OAuthRoleMappingInput[],
-  userinfo: OAuthClaims,
-  idToken: OAuthClaims,
-) => {
-  const ruleIndex = findMatchingMappingIndex(mappings, userinfo, idToken);
-  return ruleIndex === -1 ? undefined : mappings[ruleIndex]!.roleId;
-};
 
 export const evaluateOAuthRoleMappings = ({
   mappings,
@@ -186,7 +153,15 @@ export const evaluateOAuthRoleMappings = ({
   idToken: OAuthClaims;
   defaultRoleId: string;
 }): OAuthRoleEvaluation => {
-  const ruleIndex = findMatchingMappingIndex(mappings, userinfo, idToken);
+  const ruleIndex = mappings.findIndex((candidate) => {
+    if (!candidate.enabled) return false;
+    const claims = candidate.claimSource === 'userinfo' ? userinfo : idToken;
+    return matches(
+      readJsonPointer(claims, candidate.claimPath),
+      candidate.operator,
+      candidate.claimValue,
+    );
+  });
   if (ruleIndex === -1) return { kind: 'fallback', roleId: defaultRoleId };
   return { kind: 'matched', roleId: mappings[ruleIndex]!.roleId, ruleIndex };
 };
@@ -307,8 +282,7 @@ export const updateOAuthManagedUserRole = async (
     .set({ roleId })
     .where('id', '=', userId)
     .where('roleAssignmentSource', '=', 'oauth')
-    .returningAll()
-    .executeTakeFirst();
+    .execute();
 
 export const replaceOAuthRoleSettings = async (
   mode: OAuthRoleMappingMode,

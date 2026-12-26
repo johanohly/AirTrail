@@ -7,7 +7,7 @@ export type TrackMetadata = {
   destinationCodes: string[];
 };
 
-export type TrackMismatch = {
+type TrackMismatch = {
   field: 'departure' | 'arrival' | 'flightNumber';
   label: string;
   track: string;

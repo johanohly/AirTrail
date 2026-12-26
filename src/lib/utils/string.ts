@@ -16,10 +16,6 @@ export const quantify = (count: number, singular: string, plural?: string) => {
   return `${count} ${pluralize(count, singular, plural)}`;
 };
 
-export const leq = (a: string, b: string) => {
-  return a.toLowerCase() === b.toLowerCase();
-};
-
 const RANDOM_STRING_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 // Bytes at or above this would favour the first characters, so they are skipped.
 const UNBIASED_BYTE_LIMIT = 256 - (256 % RANDOM_STRING_CHARS.length);

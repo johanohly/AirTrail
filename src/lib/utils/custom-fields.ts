@@ -59,11 +59,6 @@ export type CustomFieldDefinition = {
   validationJson: unknown;
 };
 
-export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
-  flight: 'Flight fields',
-  flight_passenger: 'Passenger fields',
-};
-
 export const isTextLike = (fieldType: string) =>
   fieldType === 'text' || fieldType === 'textarea';
 
@@ -97,6 +92,23 @@ export const isCustomFieldValueEmpty = (value: unknown) =>
   value === null ||
   value === '' ||
   (Array.isArray(value) && value.length === 0);
+
+/*
+ * The values with each missing one filled in from its field's default, for
+ * showing and checking a form. Only the values themselves are saved: the server
+ * adds the defaults, and only it knows whether one would replace a saved value.
+ */
+export const withDefaults = (
+  definitions: readonly Pick<CustomFieldDefinition, 'id' | 'defaultValue'>[],
+  values: Record<number, unknown> = {},
+): Record<number, unknown> => ({
+  ...Object.fromEntries(
+    definitions
+      .filter(({ defaultValue }) => defaultValue != null)
+      .map(({ id, defaultValue }) => [id, defaultValue]),
+  ),
+  ...values,
+});
 
 const parseValidation = (value: unknown): CustomFieldValidation | null => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;

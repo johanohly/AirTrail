@@ -15,40 +15,8 @@ import type {
 	RowRenderContext,
 	ScoredNode,
 	SearchMatch,
-	SeparatorDef,
 	SubmenuDef,
 } from "./types.js";
-import {
-	isDisplayGroupNode,
-	isDisplayRadioGroupNode,
-	isDisplaySeparatorNode,
-} from "./types.js";
-
-export function isItemDef<TMeta>(node: NodeDef<TMeta>): node is ItemDef<TMeta> {
-	return node.kind === "item";
-}
-
-export function isCheckboxItemDef<TMeta>(
-	node: NodeDef<TMeta>
-): node is CheckboxItemDef<TMeta> {
-	return node.kind === "checkbox-item";
-}
-
-export function isSubmenuDef<TMeta>(node: NodeDef<TMeta>): node is SubmenuDef<TMeta> {
-	return node.kind === "submenu";
-}
-
-export function isGroupDef<TMeta>(node: NodeDef<TMeta>): node is GroupDef<TMeta> {
-	return node.kind === "group";
-}
-
-export function isRadioGroupDef<TMeta>(node: NodeDef<TMeta>): node is RadioGroupDef<TMeta> {
-	return node.kind === "radio-group";
-}
-
-export function isSeparatorDef<TMeta>(node: NodeDef<TMeta>): node is SeparatorDef<TMeta> {
-	return node.kind === "separator";
-}
 
 interface FlattenOptions<TMeta> {
 	deep?: boolean;
@@ -639,31 +607,4 @@ export function filterNodes<TMeta>(options: FilterNodesOptions<TMeta>): {
 
 	if (groupSearchBehavior === "preserve") return filterNodesPreserve(options);
 	return filterNodesFlatten(options);
-}
-
-export function getNavigableIds<TMeta>(displayNodes: Array<DisplayNode<TMeta>>): string[] {
-	const ids: string[] = [];
-
-	for (const node of displayNodes) {
-		if (isDisplayGroupNode(node)) {
-			for (const item of node.items) {
-				if (!item.node.disabled) ids.push(item.node.id);
-			}
-		} else if (isDisplayRadioGroupNode(node)) {
-			for (const item of node.items) {
-				if (!item.node.disabled) ids.push(item.node.id);
-			}
-		} else if (!isDisplaySeparatorNode(node) && !node.node.disabled) {
-			ids.push(node.node.id);
-		}
-	}
-
-	return ids;
-}
-
-export function getDisplayNodeKey<TMeta>(node: DisplayNode<TMeta>, fallbackIndex = 0) {
-	if (isDisplayGroupNode(node)) return node.group.id;
-	if (isDisplayRadioGroupNode(node)) return node.radioGroup.id;
-	if (isDisplaySeparatorNode(node)) return node.separator.id ?? `separator-${fallbackIndex}`;
-	return [...node.context.breadcrumbs, node.node.id].join(".");
 }

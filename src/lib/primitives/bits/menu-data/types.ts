@@ -152,10 +152,6 @@ export function isDisplaySeparatorNode<TMeta>(
 	return "kind" in node && node.kind === "separator";
 }
 
-export function isDisplayRowNode<TMeta>(node: DisplayNode<TMeta>): node is DisplayRowNode<TMeta> {
-	return !("kind" in node);
-}
-
 export type GroupBehavior = "flatten" | "preserve";
 export type RadioGroupBehavior = "flatten" | "preserve" | "preserve-show-all";
 

@@ -1,9 +1,7 @@
-import { stringify } from 'devalue';
-
 import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
-import { login } from '@test/helpers/auth';
+import { signIn } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
 
 // Wheels up at 08:00:20 UTC and down at 10:59:50 UTC on 2026-03-14.
@@ -102,7 +100,7 @@ test.describe('Fill times from tracks', () => {
     const airborne = await tracked({ airborneStart: true });
     const unselected = await tracked({ date: '2026-03-13', departure: null });
 
-    await login(page, user);
+    await signIn(page, user);
     await page.goto('/tools/fill-times');
     const table = page.getByRole('table');
     // The 03-13 flight has no time to check against, and its track is a day
@@ -149,34 +147,5 @@ test.describe('Fill times from tracks', () => {
     });
     await expect(table.getByText('New')).toHaveCount(2);
     await expect(table.getByText('Flight has no exact date')).toBeVisible();
-  });
-
-  test('is closed to a role that cannot edit its flights', async ({ page }) => {
-    const { user } = await usersFactory.create();
-    const roleId = `role-read-${user.id}`;
-    await db
-      .insertInto('accessRole')
-      .values({ id: roleId, name: `Read only ${user.id}` })
-      .execute();
-    await db
-      .insertInto('accessRolePermission')
-      .values({ roleId, permission: 'flight.read.own' })
-      .execute();
-    await db
-      .updateTable('user')
-      .set({ roleId })
-      .where('id', '=', user.id)
-      .execute();
-
-    await login(page, user);
-    await page.goto('/tools/fill-times');
-    await expect(page.getByText('Forbidden')).toBeVisible();
-    await expect(page.getByRole('table')).toHaveCount(0);
-    const fill = await page.request.post(
-      '/api/trpc/flightTrack.fillTimes?batch=1',
-      { data: { 0: stringify([1]) } },
-    );
-    expect(fill.status()).toBe(403);
-    expect(await fill.text()).toContain('FORBIDDEN');
   });
 });

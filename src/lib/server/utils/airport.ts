@@ -44,11 +44,11 @@ export const findAirports = async (input: string): Promise<Airport[]> => {
   return await findAirportsPrimitive(db, input);
 };
 
-export const createAirport = async (data: CreateAirport) => {
+const createAirport = async (data: CreateAirport) => {
   await db.insertInto('airport').values(data).execute();
 };
 
-export const updateAirport = async (data: Airport) => {
+const updateAirport = async (data: Airport) => {
   const result = await db
     .updateTable('airport')
     .set(data)

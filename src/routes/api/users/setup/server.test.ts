@@ -1,3 +1,4 @@
+import type { CompiledQuery, QueryResult } from 'kysely';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -15,14 +16,17 @@ vi.mock('#lib/db/index.ts', async () => {
     PostgresQueryCompiler,
   } = await import('kysely');
   const connection = {
-    executeQuery: async ({ sql }: { sql: string }) => {
+    // The caller names the row type, so any rows a fake returns are asserted.
+    executeQuery: async <R>({
+      sql,
+    }: CompiledQuery): Promise<QueryResult<R>> => {
       mocks.queries.push(sql);
       if (sql.startsWith('select') && sql.includes('from "user"')) {
         // The existing users are legacy accounts: none is the owner and none
         // has the username being set up, so only an unfiltered lookup finds
         // them.
         if (sql.includes(' where ')) return { rows: [] };
-        return { rows: mocks.users.slice(0, 1) };
+        return { rows: mocks.users.slice(0, 1) as R[] };
       }
       if (sql.startsWith('insert into "user"')) {
         return { rows: [], numAffectedRows: 1n };

@@ -14,10 +14,8 @@ export {
   prepareFlightArcData,
   prepareVisitedAirports,
 } from './data/data';
-export { distanceBetween, linearClamped } from './distance';
-export { leq, toTitleCase, pluralize } from './string';
-export { formatNumber, formatDuration } from './number';
-export { sortAndFilterByMatch } from './search';
+export { distanceBetween } from './distance';
+export { toTitleCase, pluralize } from './string';
 export { isOAuthCallback } from './oauth';
 export * from './boolean';
 export * from './highlight';

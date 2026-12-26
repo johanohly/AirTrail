@@ -15,12 +15,15 @@
   import * as Form from '#lib/components/ui/form/index.ts';
   import type { Airport } from '#lib/db/types.ts';
   import { trpc } from '#lib/trpc/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { airportFormDefaults, airportSchema } from '#lib/zod/airport.ts';
 
   let {
     airport,
+    onAirportUpdate,
   }: {
     airport: Airport;
+    onAirportUpdate: () => Promise<void>;
   } = $props();
 
   let open = $state(false);
@@ -41,16 +44,21 @@
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
+            // Superforms resets to the values from mount, which would undo this
+            // save on the next one.
+            reset({ newState: form.data });
             trpc.flight.list.utils.invalidate();
+            onAirportUpdate();
             open = false;
             return void toast.success(form.message.text);
           }
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
-  const { enhance, submitting, tainted } = form;
+  const { enhance, submitting, tainted, reset } = form;
 </script>
 
 <Button variant="outline" size="icon" onclick={() => (open = true)}>

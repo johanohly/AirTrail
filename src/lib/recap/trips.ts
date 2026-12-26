@@ -1,4 +1,4 @@
-import { greatCircleDistance } from '#lib/utils/flight-distance.ts';
+import { greatCircleDistance } from '#lib/flight/distance.ts';
 
 import type { RecapAirport, RecapFlight, RecapTrip } from './types';
 

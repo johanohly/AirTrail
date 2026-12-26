@@ -5,39 +5,31 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '#lib/authorization/permissions.ts';
 
   import {
-    FlightAirportDetailsModal,
-    FlightCustomFieldsModal,
+    customFieldPayload,
+    FlightEditorFooter,
     FlightForm,
-    FlightTrackModal,
+    flightToFormValues,
   } from '#lib/components/modals/flight-form/index.ts';
-  import { Button } from '#lib/components/ui/button/index.ts';
-  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBreadcrumbHeader,
-    ModalFooter,
   } from '#lib/components/ui/modal/index.ts';
-  import { openModalsState } from '#lib/state.svelte.ts';
   import { toFlightTrackInput } from '#lib/track/schema.ts';
   import { api, trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { type FlightData } from '#lib/utils/index.ts';
-  import { decomposeToLocal, isUsingAmPm } from '#lib/utils/datetime/index.ts';
+  import { isUsingAmPm } from '#lib/utils/datetime/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let {
     flight,
-    triggerDisabled = false,
     open = $bindable(false),
-    showTrigger = true,
   }: {
     flight: FlightData;
-    triggerDisabled?: boolean;
     open?: boolean;
-    showTrigger?: boolean;
   } = $props();
 
   // If preferences resolve to 12-hour time, we display the time in *a* 12-hour
@@ -58,7 +50,7 @@
   let customFieldsDirty = $state(false);
   /** Field IDs that have values saved in the database for this flight. */
   let savedFieldIds = $state<Set<number>>(new Set());
-  let customFieldsModal = $state<ReturnType<typeof FlightCustomFieldsModal>>();
+  let footer = $state<ReturnType<typeof FlightEditorFooter>>();
   let flightForm = $state<ReturnType<typeof FlightForm>>();
   let passengerSavedFieldIds = $state<Record<number, Set<number>>>({});
   let passengerCustomFieldsLoading = $state(false);
@@ -67,25 +59,11 @@
   let loadedTrackJson = JSON.stringify(null);
   let trackChanged = true;
 
-  const toCustomFieldsPayload = (): Record<string, unknown> => {
-    const defs = $customFieldDefinitions.data ?? [];
-    const keyById = new Map(defs.map((d) => [d.id, d.key]));
-    const payload: Record<string, unknown> = {};
-
-    for (const [id, value] of Object.entries(customFieldValues)) {
-      const key = keyById.get(Number(id));
-      if (key) {
-        payload[key] = value;
-      }
-    }
-
-    return payload;
-  };
-
   $effect(() => {
     if (!open) return;
 
     let cancelled = false;
+    let customFieldsLoaded = false;
     passengerCustomFieldsLoading = true;
 
     (async () => {
@@ -134,6 +112,7 @@
           }),
           { taint: 'untaint' },
         );
+        customFieldsLoaded = true;
         const track = await api.flightTrack.get.query(flight.id);
         if (cancelled) return;
         const loadedTrack = track ? toFlightTrackInput(track) : undefined;
@@ -143,6 +122,10 @@
         });
       } catch (e) {
         console.error(e);
+        // Without its track the flight can still be edited: saving keeps it.
+        if (cancelled || customFieldsLoaded) return;
+        toast.error("Couldn't load the flight");
+        open = false;
       } finally {
         if (!cancelled) passengerCustomFieldsLoading = false;
       }
@@ -154,88 +137,9 @@
     };
   });
 
-  const fromTz = flight.from?.tz ?? 'UTC';
-  const toTz = flight.to?.tz ?? 'UTC';
-  const isPartialDate = flight.raw.datePrecision !== 'day';
-  const toFormDateAnchor = (value: string | null) => {
-    // Without a `dateStart`, the stored date doesn't exist.
-    return value && flight.dateStart
-      ? new Date(`${value.slice(0, 10)}T00:00:00.000Z`).toISOString()
-      : null;
-  };
-
-  const dep = isPartialDate
-    ? { date: null, time: null }
-    : decomposeToLocal(flight.raw.departure, fromTz, displayLocale);
-  const arr = isPartialDate
-    ? { date: null, time: null }
-    : decomposeToLocal(flight.raw.arrival, toTz, displayLocale);
-  const depSched = decomposeToLocal(
-    flight.raw.departureScheduled,
-    fromTz,
-    displayLocale,
-  );
-  const arrSched = decomposeToLocal(
-    flight.raw.arrivalScheduled,
-    toTz,
-    displayLocale,
-  );
-  const takeoffSched = decomposeToLocal(
-    flight.raw.takeoffScheduled,
-    fromTz,
-    displayLocale,
-  );
-  const takeoffAct = decomposeToLocal(
-    flight.raw.takeoffActual,
-    fromTz,
-    displayLocale,
-  );
-  const landingSched = decomposeToLocal(
-    flight.raw.landingScheduled,
-    toTz,
-    displayLocale,
-  );
-  const landingAct = decomposeToLocal(
-    flight.raw.landingActual,
-    toTz,
-    displayLocale,
-  );
-
-  const schemaFlight = {
-    ...(flight.raw as unknown as Omit<
-      typeof flight.raw,
-      'id' | 'userId' | 'date' | 'duration'
-    >),
-    passengers: flight.raw.passengers.map((passenger) => ({
-      ...passenger,
-      customFields: {},
-    })),
-    from: flight.from ?? undefined,
-    to: flight.to ?? undefined,
-    customFields: {},
-    departure: isPartialDate
-      ? toFormDateAnchor(flight.raw.date)
-      : (dep.date ?? toFormDateAnchor(flight.raw.date)),
-    arrival: isPartialDate ? null : arr.date,
-    departureScheduled: depSched.date,
-    arrivalScheduled: arrSched.date,
-    takeoffScheduled: takeoffSched.date,
-    takeoffActual: takeoffAct.date,
-    landingScheduled: landingSched.date,
-    landingActual: landingAct.date,
-    departureTime: dep.time,
-    arrivalTime: arr.time,
-    departureScheduledTime: depSched.time,
-    arrivalScheduledTime: arrSched.time,
-    takeoffScheduledTime: takeoffSched.time,
-    takeoffActualTime: takeoffAct.time,
-    landingScheduledTime: landingSched.time,
-    landingActualTime: landingAct.time,
-  };
-
   const form = superForm(
     defaults<Infer<typeof flightFormSchema>>(
-      schemaFlight,
+      flightToFormValues(flight, displayLocale),
       zod(flightFormSchema),
     ),
     {
@@ -244,8 +148,11 @@
       validators: zod(flightFormSchema),
       onSubmit({ cancel, jsonData }) {
         $formData.id = flight.id;
-        $formData.customFields = toCustomFieldsPayload();
-        const flightFieldsValid = customFieldsModal?.validate() ?? true;
+        $formData.customFields = customFieldPayload(
+          $customFieldDefinitions.data ?? [],
+          customFieldValues,
+        );
+        const flightFieldsValid = footer?.validateCustomFields() ?? true;
         const passengerFieldsValid =
           flightForm?.validatePassengerCustomFields() ?? true;
         if (!flightFieldsValid || !passengerFieldsValid) {
@@ -278,22 +185,11 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;
 </script>
-
-{#if showTrigger}
-  <Button
-    variant="outline"
-    size="icon"
-    onclick={() => (open = true)}
-    disabled={triggerDisabled}
-    data-testid="edit-flight-button"
-  >
-    <SquarePen size={16} />
-  </Button>
-{/if}
 
 <Modal
   bind:open
@@ -321,40 +217,16 @@
       {passengerSavedFieldIds}
       {passengerCustomFieldsLoading}
     />
-    <ModalFooter>
-      <div class="flex w-full items-center justify-between">
-        <div class="flex items-center gap-2">
-          <FlightAirportDetailsModal {form} />
-          <FlightTrackModal {form} />
-          <FlightCustomFieldsModal
-            bind:this={customFieldsModal}
-            definitions={$customFieldDefinitions.data ?? []}
-            bind:values={customFieldValues}
-            bind:dirty={customFieldsDirty}
-            {savedFieldIds}
-            onOpenSettings={hasClientPermission(
-              page.data.authorization,
-              'custom_fields.manage',
-            )
-              ? () => {
-                  open = false;
-                  // Wait for both popstates (custom fields modal + this modal)
-                  // to settle before opening settings.
-                  let remaining = 2;
-                  const onPopstate = () => {
-                    if (--remaining === 0) {
-                      window.removeEventListener('popstate', onPopstate);
-                      openModalsState.settingsTab = 'custom-fields';
-                      openModalsState.settings = true;
-                    }
-                  };
-                  window.addEventListener('popstate', onPopstate);
-                }
-              : undefined}
-          />
-        </div>
-        <Form.Button size="sm" loading={$submitting}>Save</Form.Button>
-      </div>
-    </ModalFooter>
+    <FlightEditorFooter
+      bind:this={footer}
+      {form}
+      bind:editorOpen={open}
+      submitting={$submitting}
+      submitLabel="Save"
+      customFieldDefinitions={$customFieldDefinitions.data ?? []}
+      bind:customFieldValues
+      bind:customFieldsDirty
+      {savedFieldIds}
+    />
   </form>
 </Modal>

@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url';
 interface RawCountry {
   name: string;
   'alpha-2': string;
-  'alpha-3': string;
-  'country-code': string;
   region: string;
   'intermediate-region': string;
 }
@@ -13,8 +11,6 @@ interface RawCountry {
 interface Country {
   name: string;
   alpha2: string;
-  alpha3: string;
-  numeric?: number;
   continent: string;
 }
 
@@ -22,7 +18,6 @@ const COUNTRY_ADDITIONS: Country[] = [
   {
     name: 'Kosovo',
     alpha2: 'XK',
-    alpha3: 'XKX',
     continent: 'Europe',
   },
 ];
@@ -116,8 +111,6 @@ async function main() {
     ...json.map((country) => ({
       name: NAME_OVERRIDES[country['alpha-2']] ?? country.name,
       alpha2: country['alpha-2'],
-      alpha3: country['alpha-3'],
-      numeric: parseInt(country['country-code'], 10),
       continent: mapContinentFromRawCountry(country),
     })),
     ...COUNTRY_ADDITIONS,
@@ -131,8 +124,6 @@ async function main() {
 export interface Country {
     name: string;
     alpha2: string;
-    alpha3: string;
-    numeric?: number;
     continent: string | null;
 }
 

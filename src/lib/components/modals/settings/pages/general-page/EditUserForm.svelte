@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { editUserSchema } from '#lib/zod/user.ts';
 
   const form = superForm(
@@ -22,6 +23,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance } = form;

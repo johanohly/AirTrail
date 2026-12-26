@@ -22,7 +22,7 @@ import { onDestroy } from 'svelte';
 
 import { browser } from '$app/env';
 
-export const DRAWER_TRANSITION_MS = 500;
+const DRAWER_TRANSITION_MS = 500;
 
 const AXIS_SLOP = 6;
 const AXIS_BIAS = 2;
@@ -119,7 +119,7 @@ const removeBackgroundOwner = (owner: symbol) => {
 /* ------------------------------------------------------------------ */
 
 /** Resolves snap points to translateY offsets in px (0 = fully open). */
-export const resolveSnapOffsets = (
+const resolveSnapOffsets = (
   snapPoints: SnapPoint[] | undefined,
   containerHeight: number,
 ): number[] => {
@@ -138,7 +138,7 @@ const dampen = (value: number) => 8 * (Math.log(value + 1) - 2) + 16;
 /* Root state                                                          */
 /* ------------------------------------------------------------------ */
 
-export interface DrawerRootOpts {
+interface DrawerRootOpts {
   open: () => boolean;
   setOpen: (open: boolean) => void;
   beforeDismiss: (attempt: DrawerDismissAttempt) => boolean | Promise<boolean>;
@@ -180,7 +180,6 @@ export class DrawerRootState {
   readonly parent: DrawerParentContext | null;
 
   drawerNode = $state<HTMLElement | null>(null);
-  overlayNode = $state<HTMLElement | null>(null);
 
   /** live drag offset in px, applied on top of the snap rest offset */
   delta = $state(0);

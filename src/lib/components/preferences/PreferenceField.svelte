@@ -12,12 +12,12 @@
   } from '#lib/utils/preferences/index.ts';
   import type { Preferences } from '#lib/zod/user.ts';
 
-  export type PreferenceField = keyof Preferences;
+  type PreferenceField = keyof Preferences;
 
   // Cast the discriminated unions to a common shape so TS allows a single map.
   type AnyOption = Option<string>;
 
-  export const FIELD_OPTIONS: Record<PreferenceField, AnyOption[]> = {
+  const FIELD_OPTIONS: Record<PreferenceField, AnyOption[]> = {
     distanceUnit: distanceUnitOptions as AnyOption[],
     windSpeedUnit: windSpeedUnitOptions as AnyOption[],
     temperatureUnit: temperatureUnitOptions as AnyOption[],
@@ -28,7 +28,7 @@
     flightTimeDisplay: flightTimeDisplayOptions as AnyOption[],
   };
 
-  export const FIELD_LABELS: Record<PreferenceField, string> = {
+  const FIELD_LABELS: Record<PreferenceField, string> = {
     distanceUnit: 'Distance',
     windSpeedUnit: 'Wind speed',
     temperatureUnit: 'Temperature',
@@ -53,13 +53,11 @@
   let {
     field,
     label,
-    showLabel = true,
     value: controlledValue,
     onChange,
   }: {
     field: PreferenceField;
     label?: string;
-    showLabel?: boolean;
     /**
      * Controlled mode: when both `value` and `onChange` are provided, the
      * field renders the given value and emits changes via `onChange` instead
@@ -91,10 +89,7 @@
     }
     pending = next;
     try {
-      const ok = await api.user.updatePreferences.mutate({
-        [field]: next,
-      });
-      if (!ok) throw new Error('No rows updated');
+      await api.user.updatePreferences.mutate({ [field]: next });
       await refreshAll();
     } catch (err) {
       console.error(err);
@@ -106,9 +101,7 @@
 </script>
 
 <div class="flex flex-col gap-1.5">
-  {#if showLabel}
-    <Label class="text-sm font-medium">{labelText}</Label>
-  {/if}
+  <Label class="text-sm font-medium">{labelText}</Label>
   <Select.Root type="single" {value} {onValueChange}>
     <Select.Trigger class="w-full">
       {#if selected}

@@ -88,7 +88,6 @@ export const roleRouter = router({
       try {
         const { id, ...role } = input;
         await updateRole(id, role, ctx.authorization);
-        return true;
       } catch (error) {
         roleError(error);
       }
@@ -107,7 +106,6 @@ export const roleRouter = router({
     .mutation(async ({ ctx, input }) => {
       try {
         await setDefaultRole(input, ctx.authorization);
-        return true;
       } catch (error) {
         roleError(error);
       }
@@ -137,7 +135,6 @@ export const roleRouter = router({
           input.mappings,
           ctx.authorization,
         );
-        return true;
       } catch (error) {
         roleError(error);
       }

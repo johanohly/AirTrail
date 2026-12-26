@@ -1,185 +1,61 @@
 import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
+import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { withinModal } from '@test/helpers/modal';
-import { expect, test } from '@test/index';
+import { db, expect, test } from '@test/index';
 
-test.describe('Delete Flight', () => {
-  test('can delete a flight from the list', async ({ page }) => {
-    const { user } = await usersFactory.create();
-    await login(page, user);
-
-    // Get or create test airports
-    const { airport: fromAirport } = await airportsFactory.getOrCreate({
-      icao: 'KJFK',
-      name: 'John F Kennedy International Airport',
-      municipality: 'New York',
-      lat: 40.6413,
-      lon: -73.7781,
-      country: 'US',
-      continent: 'NA',
-      tz: 'America/New_York',
-      type: 'large_airport',
-      iata: 'JFK',
-    });
-
-    const { airport: toAirport } = await airportsFactory.getOrCreate({
-      icao: 'EGLL',
-      name: 'London Heathrow Airport',
-      municipality: 'London',
-      lat: 51.47,
-      lon: -0.4543,
-      country: 'GB',
-      continent: 'EU',
-      tz: 'Europe/London',
-      type: 'large_airport',
-      iata: 'LHR',
-    });
-
-    // Create a test flight
+test('a flight is deleted only after typing its route', async ({ page }) => {
+  const { user } = await usersFactory.create();
+  const { airport: from } = await airportsFactory.getOrCreate(JFK);
+  const { airport: to } = await airportsFactory.getOrCreate(LHR);
+  const create = async (date: string) => {
     const { flight } = await flightsFactory.create({
       userId: user.id,
-      date: '2024-01-15',
-      fromId: fromAirport.id,
-      toId: toAirport.id,
-      departure: '2024-01-15T10:00:00.000Z',
-      arrival: '2024-01-15T22:00:00.000Z',
-      duration: 43200, // 12 hours in seconds
-      flightNumber: 'BA100',
+      date,
+      fromId: from.id,
+      toId: to.id,
     });
+    return flight.id;
+  };
+  const kept = await create('2024-01-15');
+  const deleted = await create('2024-02-15');
+  const storedIds = async () => {
+    const rows = await db
+      .selectFrom('flightPassenger')
+      .select('flightId')
+      .where('userId', '=', user.id)
+      .execute();
+    return rows.map(({ flightId }) => flightId).sort((a, b) => a - b);
+  };
 
-    await page.goto('/');
-
-    // Open flights list modal
-    await page.getByTestId('list-flights-button').click();
-
-    await withinModal(
-      async (modal) => {
-        // Verify the flight is in the list
-        await expect(
-          modal.getByText(/JFK|EGLL|LHR|BA100/i).first(),
-        ).toBeVisible({ timeout: 5000 });
-
-        // Find the delete button for this flight
-        // The delete button is an X icon button within the flight card
-        const flightCard = modal
-          .locator('div[class*="bg-card"]')
-          .filter({ hasText: /JFK|EGLL|LHR|BA100/i })
-          .first();
-
-        // Wait for the card to be visible
-        await expect(flightCard).toBeVisible({ timeout: 5000 });
-
-        await flightCard.getByTestId('flight-actions-button').click();
-        await page.getByRole('menuitem', { name: 'Delete' }).click();
-
-        const confirmationDialog = page.getByRole('dialog').filter({
-          has: page.getByRole('heading', {
-            name: 'Delete flight',
-            exact: true,
-          }),
-        });
-        await confirmationDialog
-          .getByRole('textbox')
-          .fill(`${fromAirport.iata}-${toAirport.iata}`);
-        await confirmationDialog
-          .getByRole('button', { name: 'Delete flight', exact: true })
-          .click();
-
-        // Wait for success toast
-        await expect(page.getByText(/flight deleted/i)).toBeVisible({
-          timeout: 10000,
-        });
-
-        // The flight should be removed — empty state should appear
-        await expect(modal.getByText(/no flights yet/i)).toBeVisible({
-          timeout: 5000,
-        });
-      },
-      { page, assertClosed: false },
-    );
+  await login(page, user);
+  await page.getByTestId('list-flights-button').click();
+  const row = page.locator(`#flight-list-row-${deleted}`);
+  const confirmation = page.getByRole('dialog').filter({
+    has: page.getByRole('heading', { name: 'Delete flight', exact: true }),
   });
-
-  test('can cancel flight deletion', async ({ page }) => {
-    const { user } = await usersFactory.create();
-    await login(page, user);
-
-    // Get or create test airports
-    const { airport: fromAirport } = await airportsFactory.getOrCreate({
-      icao: 'KMIA',
-      name: 'Miami International Airport',
-      municipality: 'Miami',
-      lat: 25.7959,
-      lon: -80.287,
-      country: 'US',
-      continent: 'NA',
-      tz: 'America/New_York',
-      type: 'large_airport',
-      iata: 'MIA',
-    });
-
-    const { airport: toAirport } = await airportsFactory.getOrCreate({
-      icao: 'OMDB',
-      name: 'Dubai International Airport',
-      municipality: 'Dubai',
-      lat: 25.2532,
-      lon: 55.3657,
-      country: 'AE',
-      continent: 'AS',
-      tz: 'Asia/Dubai',
-      type: 'large_airport',
-      iata: 'DXB',
-    });
-
-    // Create a test flight
-    const { flight } = await flightsFactory.create({
-      userId: user.id,
-      date: '2024-02-20',
-      fromId: fromAirport.id,
-      toId: toAirport.id,
-      departure: '2024-02-20T14:00:00.000Z',
-      arrival: '2024-02-21T02:00:00.000Z',
-      duration: 43200,
-    });
-
-    await page.goto('/');
-
-    // Open flights list modal
-    await page.getByTestId('list-flights-button').click();
-
-    await withinModal(
-      async (modal) => {
-        // Wait for the flights modal content to be visible
-        await expect(modal.getByText(/all flights/i)).toBeVisible({
-          timeout: 5000,
-        });
-
-        // Verify the flight is in the list
-        await expect(modal.getByText(/MIA|DXB|OMDB/i).first()).toBeVisible({
-          timeout: 5000,
-        });
-
-        // Find and click delete button
-        const flightCard = modal
-          .locator('div[class*="bg-card"]')
-          .filter({ hasText: /MIA|DXB|OMDB/i })
-          .first();
-
-        await expect(flightCard).toBeVisible({ timeout: 5000 });
-
-        await flightCard.getByTestId('flight-actions-button').click();
-        await page.getByRole('menuitem', { name: 'Delete' }).click();
-
-        // Click cancel button
-        await page.getByRole('button', { name: 'Cancel' }).click();
-
-        // Verify the flight is still in the list
-        await expect(modal.getByText(/MIA|DXB|OMDB/i).first()).toBeVisible({
-          timeout: 5000,
-        });
-      },
-      { page, assertClosed: false },
-    );
+  const confirm = confirmation.getByRole('button', {
+    name: 'Delete flight',
+    exact: true,
   });
+  const askToDelete = async () => {
+    await row.getByTestId('flight-actions-button').click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await expect(confirm).toBeDisabled();
+  };
+
+  await askToDelete();
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(row).toBeVisible();
+  expect(await storedIds()).toEqual([kept, deleted]);
+
+  await askToDelete();
+  await confirmation.getByRole('textbox').fill('JFK-LHR');
+  await confirm.click();
+  await expect(page.getByText(/flight deleted/i)).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await expect(page.locator(`#flight-list-row-${kept}`)).toBeVisible();
+  expect(await storedIds()).toEqual([kept]);
 });

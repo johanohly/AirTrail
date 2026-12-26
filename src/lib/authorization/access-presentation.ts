@@ -68,7 +68,7 @@ const placement = (name: string): AccessPlacement | null =>
     ? scopeDefinition(name).access
     : (permissionPlacements.get(name) ?? null);
 
-export const isAccessName = (name: string) => placement(name) !== null;
+const isAccessName = (name: string) => placement(name) !== null;
 
 export const accessPresentation = (name: string): AccessPresentation => {
   const found = placement(name);

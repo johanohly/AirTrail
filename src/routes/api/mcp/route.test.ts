@@ -1,5 +1,7 @@
+import { extractWWWAuthenticateParams } from '@modelcontextprotocol/sdk/client/auth.js';
 import { describe, expect, it, vi } from 'vitest';
 
+import { MCP_DEFAULT_SCOPES } from '#lib/api/v1/scopes.ts';
 import { GET, POST } from './+server';
 
 /*
@@ -83,6 +85,17 @@ describe('authentication is still required', () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({
       error: { code: 'unauthorized' },
+    });
+  });
+
+  // A client that can't read the challenge asks for every scope instead.
+  it('tells an MCP client which scopes to ask for', async () => {
+    const response = await run(POST);
+    expect(extractWWWAuthenticateParams(response)).toMatchObject({
+      scope: MCP_DEFAULT_SCOPES.join(' '),
+      resourceMetadataUrl: new URL(
+        'https://airtrail.example/.well-known/oauth-protected-resource/api/mcp',
+      ),
     });
   });
 

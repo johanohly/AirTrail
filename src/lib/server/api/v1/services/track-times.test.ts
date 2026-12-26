@@ -37,23 +37,32 @@ vi.mock('../access', async (importOriginal) => ({
 
 vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
-  upsertFlightTrackPrimitiveWithConnection: async (connection: object) => {
+  upsertFlightTrackPrimitive: async (connection: object) => {
     mocks.steps.push(`upsert ${'trx' in connection}`);
   },
 }));
 
-vi.mock('#lib/server/utils/flight.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#lib/server/utils/flight.ts')>()),
+vi.mock('#lib/server/flight/save-flight.ts', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('#lib/server/flight/save-flight.ts')
+  >()),
   saveFlightAggregate: mocks.saveFlightAggregate,
-  fillFlightTimesFromTrackWithConnection: async (
-    connection: object,
-    ...args: unknown[]
-  ) => {
+}));
+
+vi.mock('#lib/server/flight/track-times.ts', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('#lib/server/flight/track-times.ts')
+  >()),
+  fillFlightTimesFromTrack: async (connection: object, ...args: unknown[]) => {
     mocks.steps.push(`fill ${'trx' in connection}`);
     mocks.fillArgs = args;
     return {};
   },
+}));
+
+vi.mock('#lib/server/flight/flight-queries.ts', () => ({
   getFlight: async () => null,
+  listFlightsInScope: async () => [],
 }));
 
 const { setFlightTrack } = await import('./tracks');

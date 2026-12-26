@@ -14,6 +14,7 @@
   import {
     normalizeOptions,
     type CustomFieldDefinition,
+    withDefaults,
   } from '#lib/utils/custom-fields.ts';
   import { isSmallScreen } from '#lib/utils/size.ts';
 
@@ -21,27 +22,17 @@
     definitions = [],
     values = $bindable<Record<number, unknown>>(),
     dirty: outerDirty = $bindable(false),
-    disabled = false,
     savedFieldIds,
     onOpenSettings,
-    title = 'Custom Fields',
-    triggerLabel = 'Custom Fields',
-    entityLabel = 'flight',
-    emptyDescription,
   }: {
     definitions?: CustomFieldDefinition[];
     values?: Record<number, unknown>;
     dirty?: boolean;
-    disabled?: boolean;
     /** Field IDs that have values saved in the database. When provided,
      *  fields with defaults that aren't in this set are flagged as unsaved. */
     savedFieldIds?: Set<number>;
     /** Called when the user wants to configure custom fields in settings. */
     onOpenSettings?: () => void;
-    title?: string;
-    triggerLabel?: string;
-    entityLabel?: string;
-    emptyDescription?: string;
   } = $props();
 
   let open = $state(false);
@@ -49,23 +40,7 @@
   let snapshot = $state<Record<number, unknown>>({});
   let snapshotDirty = $state(false);
 
-  // Seed default values whenever definitions or values change.
-  // Only fills in fields that don't already have a value set.
-  $effect(() => {
-    if (!definitions.length) return;
-
-    let changed = false;
-    const next = { ...(values ?? {}) };
-    for (const def of definitions) {
-      if (def.defaultValue != null && !(def.id in next)) {
-        next[def.id] = def.defaultValue;
-        changed = true;
-      }
-    }
-    if (changed) {
-      values = next;
-    }
-  });
+  const shownValues = $derived(withDefaults(definitions, values));
 
   const errorCount = $derived(Object.keys(errors).length);
   const innerDirty = $derived(
@@ -95,7 +70,7 @@
    * If invalid, opens the modal and shows per-field errors.
    */
   export function validate(): boolean {
-    errors = validateCustomFields(definitions, values ?? {});
+    errors = validateCustomFields(definitions, shownValues);
     if (errorCount > 0) {
       snapshot = { ...(values ?? {}) };
       snapshotDirty = outerDirty;
@@ -114,7 +89,6 @@
     : hasUnsavedDefaults
       ? 'relative overflow-visible border-amber-500 text-amber-600 dark:text-amber-400'
       : ''}
-  {disabled}
   onclick={() => {
     snapshot = { ...(values ?? {}) };
     snapshotDirty = outerDirty;
@@ -123,7 +97,7 @@
 >
   <SlidersHorizontal size={16} />
   {#if $isSmallScreen}
-    {triggerLabel}
+    Custom Fields
   {/if}
   {#if errorCount > 0}
     <span
@@ -152,7 +126,7 @@
   class="max-w-md"
 >
   <ModalHeader class="pb-0">
-    <h2 class="text-lg font-medium">{title}</h2>
+    <h2 class="text-lg font-medium">Custom Fields</h2>
   </ModalHeader>
   <ModalBody>
     <div class="grid gap-4">
@@ -161,7 +135,7 @@
           <Info />
           <Alert.Description>
             Some fields below are showing default values that haven't been saved
-            on this {entityLabel} yet. Saving the flight will apply these defaults.
+            on this flight yet. Saving the flight will apply these defaults.
           </Alert.Description>
         </Alert.Root>
       {/if}
@@ -172,8 +146,8 @@
             <p class="text-sm font-medium">No custom fields yet</p>
             <p class="text-sm text-muted-foreground">
               {#if onOpenSettings}
-                {emptyDescription ??
-                  'Track extra structured details that AirTrail does not include by default.'}
+                Track extra structured details that AirTrail does not include by
+                default.
               {:else}
                 An administrator can configure custom fields in settings.
               {/if}
@@ -203,7 +177,7 @@
             required={field.required}
             options={normalizeOptions(field.options)}
             error={errors[field.id] ?? ''}
-            value={(values ?? {})[field.id] ?? null}
+            value={shownValues[field.id] ?? null}
             onchange={(val) => setValue(field.id, val)}
           />
         {/each}

@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
 import { db } from '#lib/db/index.ts';
-import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight-scope.ts';
+import { DEFAULT_FLIGHT_SCOPE } from '#lib/flight/scope.ts';
 import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canExportFlights } from '#lib/server/authorization/flight.ts';
 import { buildCalendarFeed } from '#lib/server/utils/ical.ts';

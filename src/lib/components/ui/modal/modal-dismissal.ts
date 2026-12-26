@@ -6,7 +6,7 @@ export type ModalPresentation = 'dialog' | 'sheet';
 export type ModalCloseReason =
   'backdrop' | 'escape' | 'gesture' | 'history' | 'programmatic' | 'explicit';
 
-export type ModalDismissalDecision =
+type ModalDismissalDecision =
   { kind: 'allow' } | { kind: 'block'; pulse: boolean } | { kind: 'confirm' };
 
 export const decideModalDismissal = ({

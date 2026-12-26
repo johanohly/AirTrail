@@ -50,36 +50,18 @@
 	function getRowWidthTarget(node: HTMLElement) {
 		return node.closest<HTMLElement>(
 			[
-				"[data-menu-content]",
-				"[data-menu-sub-content]",
 				"[data-dropdown-menu-content]",
 				"[data-dropdown-menu-sub-content]",
-				"[data-context-menu-content]",
-				"[data-context-menu-sub-content]",
-				"[data-menubar-content]",
-				"[data-menubar-sub-content]",
 			].join(",")
 		);
 	}
 
 	function getRowCandidates(node: HTMLElement) {
 		const selector = [
-			"[data-menu-item]",
-			"[data-menu-checkbox-item]",
-			"[data-menu-radio-item]",
-			"[data-menu-sub-trigger]",
 			"[data-dropdown-menu-item]",
 			"[data-dropdown-menu-checkbox-item]",
 			"[data-dropdown-menu-radio-item]",
 			"[data-dropdown-menu-sub-trigger]",
-			"[data-context-menu-item]",
-			"[data-context-menu-checkbox-item]",
-			"[data-context-menu-radio-item]",
-			"[data-context-menu-sub-trigger]",
-			"[data-menubar-item]",
-			"[data-menubar-checkbox-item]",
-			"[data-menubar-radio-item]",
-			"[data-menubar-sub-trigger]",
 		].join(",");
 		const rows = Array.from(node.querySelectorAll<HTMLElement>(selector));
 		return rows.length

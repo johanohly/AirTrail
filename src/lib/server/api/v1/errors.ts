@@ -74,25 +74,24 @@ export const apiV1Error = (
     },
   );
 
-/** RFC 9728 clients find where to authenticate from `resource_metadata`. */
+/*
+ * Clients read where to authenticate from `resource_metadata` (RFC 9728) and
+ * which scopes to request from `scope` (RFC 6750). Commas only separate the
+ * parameters: one after `Bearer` makes clients ignore the whole challenge.
+ */
 export const apiV1Unauthorized = (
   resource: ProtectedResourceKey,
-  scope?: string,
-  origin?: string,
-) => {
-  const challenge = ['Bearer'];
-  if (scope) challenge.push(`scope="${scope}"`);
-  if (origin)
-    challenge.push(
-      `resource_metadata="${protectedResourceMetadataUrl(origin, resource)}"`,
-    );
-  return apiV1Error(
+  scope: string,
+  origin: string,
+) =>
+  apiV1Error(
     'unauthorized',
     'A valid bearer credential is required',
     undefined,
-    { 'WWW-Authenticate': challenge.join(', ') },
+    {
+      'WWW-Authenticate': `Bearer scope="${scope}", resource_metadata="${protectedResourceMetadataUrl(origin, resource)}"`,
+    },
   );
-};
 
 export const zodErrorDetails = (error: ZodError) =>
   error.issues.map((issue) => ({

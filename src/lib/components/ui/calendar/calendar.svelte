@@ -19,9 +19,6 @@
     value = $bindable(),
     placeholder = $bindable(),
     class: className,
-    weekdayFormat = 'short',
-    minValue,
-    maxValue,
     ...restProps
   }: WithoutChildrenOrChild<CalendarPrimitive.RootProps> = $props();
 
@@ -37,9 +34,7 @@
   const selectableYears = $derived.by(() => {
     const years = [];
     for (let i = 1912; i <= 2100; i++) {
-      const disabled =
-        (minValue && i < minValue.year) || (maxValue && i > maxValue.year);
-      years.push({ value: i, label: i.toString(), disabled });
+      years.push({ value: i, label: i.toString() });
     }
     return years;
   });
@@ -47,15 +42,9 @@
     if (!placeholder) return [];
     const months = [];
     for (let i = 0; i < 12; i++) {
-      const disabled =
-        (minValue &&
-          placeholder.year === minValue.year &&
-          i < minValue.month) ||
-        (maxValue && placeholder.year === maxValue.year && i > maxValue.month);
       months.push({
         value: i + 1,
         label: new Date(0, i).toLocaleString(locale, { month: 'short' }),
-        disabled,
       });
     }
     return months;
@@ -80,13 +69,11 @@ get along, so we shut typescript up by casting `value` to `never`.
   bind:value={value as never}
   bind:ref
   bind:placeholder
-  {weekdayFormat}
+  weekdayFormat="short"
   class={cn('p-3', className)}
   fixedWeeks={true}
   {locale}
   weekStartsOn={getCalendarWeekStartsOn(getPreferences(page.data.user))}
-  {minValue}
-  {maxValue}
   {...restProps}
 >
   {#snippet children({ months, weekdays })}
@@ -134,7 +121,6 @@ get along, so we shut typescript up by casting `value` to `never`.
                 {#snippet yearBtn()}
                   <Button
                     onclick={() => selectYear(year.value)}
-                    disabled={year.disabled}
                     variant={year.value === placeholder?.year
                       ? 'default'
                       : 'ghost'}
@@ -160,7 +146,6 @@ get along, so we shut typescript up by casting `value` to `never`.
                 <Button
                   onclick={() => selectMonth(month.value)}
                   size="lg"
-                  disabled={month.disabled}
                   variant={month.value === placeholder?.month
                     ? 'default'
                     : 'ghost'}

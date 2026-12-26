@@ -31,7 +31,7 @@ export function readViewFromPath(): ViewParam | undefined {
 
 /**
  * Rewrites the current history entry to `/` while keeping sibling query
- * params (e.g. `?onboarding`), the hash, and SvelteKit's history state keys.
+ * params (e.g. `?ref`), the hash, and SvelteKit's history state keys.
  */
 export function stripViewPath(): void {
   if (typeof window === 'undefined') return;

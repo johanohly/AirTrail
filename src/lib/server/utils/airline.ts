@@ -66,15 +66,9 @@ export const findAirline = async (input: string): Promise<Airline[] | null> => {
         eb('iata', 'ilike', input),
       ]),
     )
-    .select(
-      sql`CASE
-            WHEN "icao" ILIKE ${input} THEN 1
-            WHEN "iata" ILIKE ${input} THEN 1
-            WHEN "name" ILIKE ${pattern} THEN 2
-            ELSE 3
-          END`.as('match_rank'),
+    .orderBy(
+      sql`CASE WHEN "icao" ILIKE ${input} OR "iata" ILIKE ${input} THEN 0 ELSE 1 END`,
     )
-    .orderBy('match_rank', 'asc')
     .orderBy('name')
     .limit(10)
     .execute();
@@ -89,10 +83,6 @@ export const createAirline = async (
     .returning('id')
     .executeTakeFirstOrThrow();
   return result.id;
-};
-
-export const updateAirline = async (data: Airline) => {
-  await db.updateTable('airline').set(data).where('id', '=', data.id).execute();
 };
 
 export const validateAndSaveAirline = async (

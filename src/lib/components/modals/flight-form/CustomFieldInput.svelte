@@ -14,9 +14,6 @@
     type FieldType,
   } from '#lib/utils/custom-fields.ts';
 
-  // Module-level cache: avoids re-fetching the same entity on every mount
-  const entityCache = new Map<string, Airport | Airline | Aircraft>();
-
   let {
     id,
     label,
@@ -69,12 +66,6 @@
     }
 
     resolvedId = numId;
-    const cacheKey = `${fieldType}-${numId}`;
-    const cached = entityCache.get(cacheKey);
-    if (cached) {
-      entityObj = cached;
-      return;
-    }
 
     const fetchId = numId;
     (async () => {
@@ -90,7 +81,6 @@
         // Only apply if this is still the latest request
         if (resolvedId !== fetchId) return;
         if (result) {
-          entityCache.set(cacheKey, result);
           entityObj = result;
         }
       } catch {
@@ -102,7 +92,6 @@
   const onEntityChange = (entity: { id: number } | null) => {
     if (entity) {
       const obj = entity as Airport | Airline | Aircraft;
-      entityCache.set(`${fieldType}-${entity.id}`, obj);
       entityObj = obj;
       resolvedId = entity.id;
       set(entity.id);

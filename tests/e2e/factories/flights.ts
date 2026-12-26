@@ -1,7 +1,7 @@
 import { db } from '@test/db';
 import type { Insertable } from 'kysely';
 
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 
 export interface FlightInput {
   date: string;

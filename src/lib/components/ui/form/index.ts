@@ -7,7 +7,6 @@ import FieldErrors from './form-field-errors.svelte';
 import Field from './form-field.svelte';
 import Fieldset from './form-fieldset.svelte';
 import Label from './form-label.svelte';
-import Legend from './form-legend.svelte';
 
 const Control = FormPrimitive.Control;
 
@@ -19,7 +18,6 @@ export {
   FieldErrors,
   Description,
   Fieldset,
-  Legend,
   ElementField,
   //
   Field as FormField,
@@ -28,7 +26,6 @@ export {
   Label as FormLabel,
   FieldErrors as FormFieldErrors,
   Fieldset as FormFieldset,
-  Legend as FormLegend,
   ElementField as FormElementField,
   Button as FormButton,
 };

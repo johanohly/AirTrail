@@ -6,7 +6,4 @@
   let { class: className }: { class?: string } = $props();
 </script>
 
-<Separator
-  class={cn('my-4 bg-muted-foreground/40', className)}
-  data-testid="past-flights-divider"
-/>
+<Separator class={cn('my-4 bg-muted-foreground/40', className)} />

@@ -1,21 +1,19 @@
 import type { Flight } from '#lib/db/types.ts';
 import { distanceBetween, type FlightData } from '#lib/utils/index.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
 import {
   isCompletedFlight,
   resolveFlightTimeline,
-} from '#lib/utils/data/flight-timeline.ts';
+} from '#lib/flight/timeline.ts';
 
 /** Ground time under which two legs still read as one trip rather than two. */
-export const MAX_LAYOVER_HOURS = 12;
-
-const MAX_LAYOVER_MS = MAX_LAYOVER_HOURS * 60 * 60 * 1000;
+const MAX_LAYOVER_MS = 12 * 60 * 60 * 1000;
 
 /**
  * How far apart the arrival and departure airports may be for a stop to still
  * count as a layover, so that self-transfers such as Gatwick to Heathrow group.
  */
-export const MAX_TRANSFER_KM = 100;
+const MAX_TRANSFER_KM = 100;
 
 /** Bucket for flights that only have a placeholder date. */
 const UNDATED_YEAR = 0;
@@ -28,7 +26,7 @@ export type LayoverGroup<T> = {
   flights: T[];
 };
 
-export type FlightListYear<T> = {
+type FlightListYear<T> = {
   /** `UNDATED_YEAR` for flights without a date. */
   year: number;
   groups: LayoverGroup<T>[];

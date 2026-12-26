@@ -133,7 +133,7 @@
   }}
 />
 
-<div class="recap bg-background overflow-x-clip">
+<div class="bg-background overflow-x-clip">
   <section class="stage" aria-label="{year.label} on the map">
     <div class="pane">
       <div class="head">

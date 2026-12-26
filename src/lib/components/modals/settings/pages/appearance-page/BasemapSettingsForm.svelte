@@ -26,6 +26,7 @@
   } from '#lib/map/map-settings.ts';
   import { loadMapStyleForHealthCheck } from '#lib/map/map-style-health.ts';
   import { appConfig } from '#lib/state.svelte.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { mapSettingsFormSchema } from '#lib/zod/config.ts';
 
   const PROVIDER_LABELS: Record<MapProvider, string> = {
@@ -60,6 +61,7 @@
         }
         toast.error(form.message.text);
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance } = form;

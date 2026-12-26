@@ -2,6 +2,10 @@
   import { ArrowUpRight } from '@o7/icon/lucide';
   import type { Infer, SuperForm } from 'sveltekit-superforms';
 
+  import {
+    AIRPORT_DETAIL_FIELDS,
+    AIRPORT_DETAIL_NAMES,
+  } from '#lib/flight/fields.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
@@ -25,33 +29,13 @@
   let formSnapshot = $state.raw<ReturnType<typeof form.capture> | null>(null);
 
   const sections = [
-    {
-      label: 'Departure',
-      fields: [
-        {
-          name: 'departureTerminal',
-          label: 'Terminal',
-          placeholder: 'e.g. 2E',
-        },
-        { name: 'departureGate', label: 'Gate', placeholder: 'e.g. A12' },
-        { name: 'departureRunway', label: 'Runway', placeholder: 'e.g. 34R' },
-      ],
-    },
-    {
-      label: 'Arrival',
-      fields: [
-        { name: 'arrivalTerminal', label: 'Terminal', placeholder: 'e.g. 1' },
-        { name: 'arrivalGate', label: 'Gate', placeholder: 'e.g. B7' },
-        { name: 'arrivalRunway', label: 'Runway', placeholder: 'e.g. 16L' },
-      ],
-    },
+    { label: 'Departure', side: 'departure' },
+    { label: 'Arrival', side: 'arrival' },
   ] as const;
 
-  const fieldNames = sections.flatMap((section) =>
-    section.fields.map((field) => field.name),
+  const hasData = $derived(
+    AIRPORT_DETAIL_NAMES.some((name) => !!$formData[name]),
   );
-
-  const hasData = $derived(fieldNames.some((name) => !!$formData[name]));
 </script>
 
 <Button
@@ -74,7 +58,9 @@
   bind:open
   dismissal="form"
   dirty={formSnapshot !== null &&
-    fieldNames.some((name) => $formData[name] !== formSnapshot?.data[name])}
+    AIRPORT_DETAIL_NAMES.some(
+      (name) => $formData[name] !== formSnapshot?.data[name],
+    )}
   onDiscard={() => {
     if (formSnapshot) form.restore(formSnapshot);
   }}
@@ -93,7 +79,7 @@
             {section.label}
           </legend>
           <div class="grid grid-cols-3 gap-2">
-            {#each section.fields as field (field.name)}
+            {#each AIRPORT_DETAIL_FIELDS.filter((field) => field.side === section.side) as field (field.name)}
               <Form.Field {form} name={field.name} class="flex flex-col">
                 <Form.Control>
                   {#snippet children({ props })}

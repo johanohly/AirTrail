@@ -16,7 +16,7 @@ const sharp = sharpModule.default;
 
 const OUT_DIR = join(process.cwd(), 'static/airport-style');
 
-// All sizes here are at @1x. @2x is rendered by doubling internally.
+// All sizes here are at @1x; only @2x is written.
 // Cone/spotlight beam pointing UP in the unrotated SVG. The bulb sits at the
 // bottom (rendering anchor) so the geographic point stays under the bulb after
 // icon-rotate. Beam fades out with a linear gradient.
@@ -68,13 +68,10 @@ const ICONS = [
 ];
 
 for (const { id, svg } of ICONS) {
-  for (const scale of [1, 2]) {
-    const buf = await sharp(Buffer.from(svg.trim()), { density: 72 * scale })
-      .png()
-      .toBuffer();
-    const suffix = scale === 2 ? '@2x' : '';
-    const filepath = join(OUT_DIR, `${id}${suffix}.png`);
-    writeFileSync(filepath, buf);
-    console.log(`Wrote ${filepath} (${buf.length} bytes)`);
-  }
+  const buf = await sharp(Buffer.from(svg.trim()), { density: 144 })
+    .png()
+    .toBuffer();
+  const filepath = join(OUT_DIR, `${id}@2x.png`);
+  writeFileSync(filepath, buf);
+  console.log(`Wrote ${filepath} (${buf.length} bytes)`);
 }

@@ -49,7 +49,7 @@ export const LOOKS: Record<Look, LookColors> = {
   },
 };
 
-export type Marks = {
+type Marks = {
   dots: { key: number; x: number; y: number }[];
   labels: {
     key: number;

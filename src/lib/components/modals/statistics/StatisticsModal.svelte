@@ -37,7 +37,7 @@
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
+  } from '#lib/flight/time-view.ts';
   import {
     flightScopeState,
     openModalsState,
@@ -57,7 +57,7 @@
   } from '#lib/stats/aggregations.ts';
   import type { PunctualityGroupKey } from '#lib/stats/punctuality.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
-  import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+  import { isCompletedFlight } from '#lib/flight/timeline.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import { round } from '#lib/utils/number.ts';
   import {
@@ -160,7 +160,7 @@
     new Set(
       filteredFlights
         .filter((f) => f.from && f.to)
-        .flatMap((f) => [f.from!.name, f.to!.name]),
+        .flatMap((f) => [f.from!.id, f.to!.id]),
     ).size,
   );
   let countriesCount = $derived(
@@ -301,7 +301,7 @@
         airports = new Set(
           filteredFlights
             .filter((f) => f.from && f.to)
-            .flatMap((f) => [f.from!.name, f.to!.name]),
+            .flatMap((f) => [f.from!.id, f.to!.id]),
         ).size;
         countriesCount = visitedCountries.filter(wasVisited).length;
       }, 200);
@@ -561,7 +561,6 @@
     bind:this={scrollEl}
     class="h-full min-h-0 overflow-y-auto p-6"
     inert={drillDownOpen}
-    data-testid="statistics-scroll"
   >
     <div
       class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3"

@@ -62,8 +62,7 @@ const frame = "rounded-lg border";
 export function Screenshot({
   name,
   alt,
-  caption,
-}: Readonly<{ name: string; alt: string; caption?: string }>) {
+}: Readonly<{ name: string; alt: string }>) {
   if (!alt.trim()) {
     throw new Error(`Screenshot "${name}" needs alt text.`);
   }
@@ -78,9 +77,6 @@ export function Screenshot({
       <div className="hidden dark:block">
         <ImageZoom alt={alt} className={frame} {...dark} />
       </div>
-      {caption ? (
-        <figcaption className="text-center">{caption}</figcaption>
-      ) : null}
     </figure>
   );
 }

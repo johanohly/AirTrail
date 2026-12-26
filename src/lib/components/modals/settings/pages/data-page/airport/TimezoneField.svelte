@@ -56,7 +56,7 @@
 
 <Form.Field {form} name="tz" class="flex flex-col">
   <Form.Control>
-    {#snippet children({ props })}
+    {#snippet children()}
       <Form.Label>Timezone *</Form.Label>
       <Form.Description>
         The timezone of the airport. <HelpTooltip
@@ -89,7 +89,6 @@
           <ChevronsUpDown size={16} />
         </div>
       </div>
-      <input hidden bind:value={$formData.tz} name={props.name} />
     {/snippet}
   </Form.Control>
   {#if $open}

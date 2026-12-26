@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 import {
   sessionFlightWriter,
   validateAndSaveFlight,
-} from '#lib/server/utils/flight.ts';
+} from '#lib/server/flight/save-flight.ts';
 import { handleErrorActionResult } from '#lib/utils/forms.ts';
 import { flightFormSchema } from '#lib/zod/flight.ts';
 

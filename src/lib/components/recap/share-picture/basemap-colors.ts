@@ -62,7 +62,7 @@ export const pictureStyle = (style: StyleSpecification) => {
   return style;
 };
 
-export const repaint = (
+const repaint = (
   map: MapLibreMap,
   layer: LayerSpecification,
   paint: MapPaint,

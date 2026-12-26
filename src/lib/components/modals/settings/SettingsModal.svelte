@@ -31,7 +31,6 @@
   import { openModalsState, versionState } from '#lib/state.svelte.ts';
   import { cn } from '#lib/utils/index.ts';
   import { isMediumScreen } from '#lib/utils/size.ts';
-  import { checkForNewVersions } from '#lib/utils/version.ts';
   import AnimatedSizeContainer from '#lib/components/ui/animated-size-container.svelte';
 
   const ACCOUNT_SETTINGS = [
@@ -97,7 +96,6 @@
     if (open && activeTab === 'oauth') oauthVisited = true;
   });
 
-  const user = $derived(page.data.user);
   const canAccessAdminSetting = (permissions: readonly Permission[]) =>
     permissions.some((permission) =>
       hasClientPermission(page.data.authorization, permission),
@@ -123,18 +121,6 @@
   const [send, receive] = crossfade({
     duration: 250,
     easing: cubicInOut,
-  });
-
-  $effect(() => {
-    if (
-      open &&
-      user &&
-      hasClientPermission(page.data.authorization, 'instance.release.check') &&
-      !versionState.alreadyChecked &&
-      !versionState.isChecking
-    ) {
-      checkForNewVersions();
-    }
   });
 </script>
 
@@ -184,7 +170,7 @@
                       ? 'text-primary bg-primary/10 hover:bg-primary/15'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card-hover',
                   )}
-                  data-sveltekit-reset="false"
+                  data-sveltekit-reset={false}
                 >
                   {#if isActive}
                     <div
@@ -219,7 +205,7 @@
                         ? 'text-primary bg-primary/10 hover:bg-primary/15'
                         : 'text-muted-foreground hover:text-foreground hover:bg-card-hover',
                     )}
-                    data-sveltekit-reset="false"
+                    data-sveltekit-reset={false}
                   >
                     {#if isActive}
                       <div
