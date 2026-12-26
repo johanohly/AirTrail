@@ -11,9 +11,9 @@
   } from '#lib/components/flight-filters/model.ts';
   import {
     createDefaultTempFilters,
-    type FlightFilters,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { Map } from '#lib/components/map/index.ts';
   import { MapDetailsPane } from '#lib/components/map-details/index.ts';
   import {
@@ -21,13 +21,13 @@
     StatisticsModal,
   } from '#lib/components/modals/index.ts';
   import FlightsOnboarding from '#lib/components/onboarding/FlightsOnboarding.svelte';
-  import { createFlightNavigator } from '#lib/flight-navigation.ts';
-  import { matchesTimeView } from '#lib/flight-time-view.ts';
-  import { readFlightLink, stripFlightLink } from '#lib/flight-link.ts';
+  import { createFlightNavigator } from '#lib/flight/navigation.ts';
+  import { matchesTimeView } from '#lib/flight/time-view.ts';
+  import { readFlightLink, stripFlightLink } from '#lib/flight/link.ts';
   import {
     canShowFlightOnMap,
     includeFocusedFlightInList,
-  } from '#lib/flight-visibility.ts';
+  } from '#lib/flight/visibility.ts';
   import { waitForModalHistoryIdle } from '#lib/components/ui/modal/modal-history.ts';
   import {
     closeMapDetails,
@@ -45,9 +45,9 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
-  import type { FlightScope } from '#lib/flight-scope.ts';
+  import type { FlightScope } from '#lib/flight/scope.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
-  import type { MoveDirection } from '#lib/utils/data/flight-order.ts';
+  import type { MoveDirection } from '#lib/flight/order.ts';
   import { readViewFromPath, stripViewPath } from '#lib/view-paths.ts';
 
   const user = $derived(page.data.user);

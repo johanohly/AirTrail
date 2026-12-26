@@ -7,7 +7,7 @@ import {
 
 import { browser } from '$app/env';
 
-export type AppearanceOption<T extends string> = {
+type AppearanceOption<T extends string> = {
   value: T;
   label: string;
 };
@@ -75,19 +75,8 @@ const openAipGroupOptions = OPENAIP_OVERLAY_GROUPS.map((value) => ({
 type OptionValue<T extends readonly AppearanceOption<string>[]> =
   T[number]['value'];
 
-export type AirportCirclesMode = OptionValue<typeof airportCircleOptions>;
-export type AirportCircleRadiusMode = OptionValue<
-  typeof airportCircleRadiusOptions
->;
-export type ArcColorMode = OptionValue<typeof arcColorOptions>;
-export type ArcThicknessMode = OptionValue<typeof arcThicknessOptions>;
-export type ArcThicknessScale = OptionValue<typeof arcThicknessScaleOptions>;
 export type RouteDisplayMode = OptionValue<typeof routeDisplayOptions>;
 export type FlightTrackStyle = OptionValue<typeof flightTrackStyleOptions>;
-export type AirportOverlayDetail = OptionValue<
-  typeof airportOverlayDetailOptions
->;
-export type MapProjection = OptionValue<typeof projectionOptions>;
 
 type PreferenceDefinition<T> = {
   defaultValue: T;
@@ -203,7 +192,6 @@ const assignMapPreferences = (preferences: MapPreferences) => {
 };
 
 const STORAGE_KEY = 'airtrail:map:prefs';
-const LEGACY_OPENAIP_KEY = 'airtrail:map:openaip-overlay';
 let initialized = false;
 
 export const initMapPreferences = () => {
@@ -216,18 +204,6 @@ export const initMapPreferences = () => {
     if (raw) parsed = JSON.parse(raw);
   } catch {
     // Corrupt JSON falls back to defaults.
-  }
-
-  const legacyOpenAip = localStorage.getItem(LEGACY_OPENAIP_KEY);
-  if (legacyOpenAip !== null) {
-    const base =
-      parsed && typeof parsed === 'object'
-        ? (parsed as Record<string, unknown>)
-        : {};
-    if (!('openAipEnabled' in base)) {
-      parsed = { ...base, openAipEnabled: legacyOpenAip === 'true' };
-    }
-    localStorage.removeItem(LEGACY_OPENAIP_KEY);
   }
 
   assignMapPreferences(sanitizeMapPreferences(parsed));

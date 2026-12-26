@@ -53,7 +53,7 @@ import {
   CUSTOM_FIELD_TYPES,
   type FieldType,
 } from '#lib/utils/custom-fields.ts';
-import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
+import { flightReasonLabel } from '#lib/flight/reasons.ts';
 
 /*
  * Every flight filter is one entry in `FILTER_DEFINITIONS`. The entry says
@@ -62,7 +62,7 @@ import { flightReasonLabel } from '#lib/utils/flight-reasons.ts';
  * derived from it.
  */
 
-export type FilterIconComponent = Component<{
+type FilterIconComponent = Component<{
   size?: number;
   class?: string;
   'aria-hidden'?: boolean | 'true' | 'false';
@@ -112,7 +112,7 @@ export const FILTER_GROUPS = [
   { id: 'passengerFields', label: 'Passenger fields' },
 ] as const;
 
-export type FilterGroupId = (typeof FILTER_GROUPS)[number]['id'];
+type FilterGroupId = (typeof FILTER_GROUPS)[number]['id'];
 
 type BaseDefinition = {
   label: string;
@@ -122,7 +122,7 @@ type BaseDefinition = {
   icon: FilterIconComponent;
 };
 
-export type OptionFilterDefinition = BaseDefinition & {
+type OptionFilterDefinition = BaseDefinition & {
   kind: 'option';
   id: string;
   /** A flight holds several values at once, so include/exclude operators apply. */
@@ -139,7 +139,7 @@ export type OptionFilterDefinition = BaseDefinition & {
   compare?: (a: FilterOption, b: FilterOption) => number;
 };
 
-export type DateFilterDefinition = BaseDefinition & {
+type DateFilterDefinition = BaseDefinition & {
   kind: 'date';
   id: 'date';
 };

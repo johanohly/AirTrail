@@ -1,9 +1,10 @@
 import type { Selectable } from 'kysely';
+import { pickAirportDetails } from '#lib/flight/fields.ts';
 import type {
   custom_field_definition,
   public_share,
   visited_country,
-} from '#lib/db/schema';
+} from '#lib/db/schema.d.ts';
 import type {
   Aircraft,
   Airline,
@@ -12,7 +13,7 @@ import type {
   FlightPassenger,
   User,
 } from '#lib/db/types.ts';
-import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
+import { resolveFlightDistance } from '#lib/flight/distance.ts';
 
 export const toAirportDto = (airport: Airport | null) =>
   airport
@@ -52,13 +53,15 @@ export const toAircraftDto = (aircraft: Aircraft | null) =>
       }
     : null;
 
-export const toUserDto = (user: User) => ({
+export const toUserDto = (
+  user: Pick<User, 'id' | 'username' | 'displayName'>,
+) => ({
   id: user.id,
   username: user.username,
   displayName: user.displayName,
 });
 
-export const toPassengerDto = (passenger: FlightPassenger) => ({
+const toPassengerDto = (passenger: FlightPassenger) => ({
   id: passenger.id,
   user: passenger.user && {
     id: passenger.user.id,
@@ -90,7 +93,7 @@ const toFlightDistanceDto = (flight: Flight) => {
 
 export const toFlightDto = (
   flight: Flight,
-  track: FlightTrackSummary | null = null,
+  track: FlightTrackSummary | null,
 ) => ({
   id: flight.id,
   date: flight.date,
@@ -105,12 +108,7 @@ export const toFlightDto = (
   landingActual: flight.landingActual,
   duration: flight.duration,
   ...toFlightDistanceDto(flight),
-  departureTerminal: flight.departureTerminal,
-  departureGate: flight.departureGate,
-  arrivalTerminal: flight.arrivalTerminal,
-  arrivalGate: flight.arrivalGate,
-  departureRunway: flight.departureRunway,
-  arrivalRunway: flight.arrivalRunway,
+  ...pickAirportDetails(flight),
   flightNumber: flight.flightNumber,
   aircraftReg: flight.aircraftReg,
   note: flight.note,

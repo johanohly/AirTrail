@@ -18,13 +18,13 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { shareSchema } from '#lib/zod/share.ts';
   import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { CalendarDate } from '@internationalized/date';
 
   interface Share {
     id: number;
     slug: string;
     expiresAt: Date | null;
-    createdAt: Date;
     showMap: boolean;
     showStats: boolean;
     showFlightList: boolean;
@@ -71,10 +71,13 @@
     showSeat: share.showSeat,
   };
 
+  // Without its own id, every mounted copy of this form gets its results.
+  const formId = $props.id();
   const form = superForm(
     defaults<Infer<typeof shareSchema>>(shareFormData, zod(shareSchema)),
     {
       dataType: 'json',
+      id: formId,
       validators: zod(shareSchema),
       onSubmit({ jsonData }) {
         if ($formData.expiryOption === 'custom' && $formData.expiresAt)
@@ -93,6 +96,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;

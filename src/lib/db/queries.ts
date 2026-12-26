@@ -228,30 +228,9 @@ export const getFlightPrimitive = async (db: Kysely<DB>, id: number) => {
     .executeTakeFirst();
 };
 
-export const createFlightPrimitive = async (
-  db: Kysely<DB>,
-  data: CreateFlight,
-) => {
-  return await db.transaction().execute(async (trx) => {
-    const result = await createFlightPrimitiveWithConnection(trx, data);
-    return result.flightId;
-  });
-};
-
-export const updateFlightPrimitive = async (
-  db: Kysely<DB>,
-  id: number,
-  data: CreateFlight,
-) => {
-  await db
-    .transaction()
-    .execute(async (trx) => updateFlightPrimitiveWithConnection(trx, id, data));
-};
-
-/* Flight input reaches these primitives through `z.custom`, which checks
- * nothing at runtime, so whatever the client sent is spread into the row. The
- * server owns `id` and `sortKey`: an id chosen ahead of the shared sequence
- * makes other users' inserts fail on the primary key. */
+/* The rest of a flight is spread into its row, but the server owns `id` and
+ * `sortKey`: an id chosen ahead of the shared sequence makes other users'
+ * inserts fail on the primary key. */
 const withoutServerColumns = <T extends object>(data: T) => {
   const {
     id: _id,
@@ -261,7 +240,7 @@ const withoutServerColumns = <T extends object>(data: T) => {
   return columns;
 };
 
-export const createFlightPrimitiveWithConnection = async (
+export const createFlightPrimitive = async (
   db: Kysely<DB>,
   data: CreateFlight,
 ) => {
@@ -289,10 +268,7 @@ export const createFlightPrimitiveWithConnection = async (
     .returning('id')
     .executeTakeFirstOrThrow();
 
-  const persistedPassengers: Array<{
-    id: number;
-    input: CreateFlightPassenger;
-  }> = [];
+  const passengerIds: number[] = [];
   for (const passenger of passengers) {
     const created = await db
       .insertInto('flightPassenger')
@@ -307,20 +283,20 @@ export const createFlightPrimitiveWithConnection = async (
       })
       .returning('id')
       .executeTakeFirstOrThrow();
-    persistedPassengers.push({ id: created.id, input: passenger });
+    passengerIds.push(created.id);
   }
 
   if (track) {
-    await upsertFlightTrackPrimitiveWithConnection(db, resp.id, track);
+    await upsertFlightTrackPrimitive(db, resp.id, track);
   }
 
   return {
     flightId: resp.id,
-    passengers: persistedPassengers,
+    passengerIds,
   };
 };
 
-export const updateFlightPrimitiveWithConnection = async (
+export const updateFlightPrimitive = async (
   db: Kysely<DB>,
   id: number,
   data: CreateFlight,
@@ -357,9 +333,9 @@ export const updateFlightPrimitiveWithConnection = async (
 
   if (track !== undefined) {
     if (track === null) {
-      await deleteFlightTrackPrimitiveWithConnection(db, id);
+      await deleteFlightTrackPrimitive(db, id);
     } else {
-      await upsertFlightTrackPrimitiveWithConnection(db, id, track);
+      await upsertFlightTrackPrimitive(db, id, track);
     }
   }
 
@@ -381,10 +357,7 @@ export const updateFlightPrimitiveWithConnection = async (
       .execute();
   }
 
-  const persistedPassengers: Array<{
-    id: number;
-    input: CreateFlightPassenger;
-  }> = [];
+  const passengerIds: number[] = [];
   for (const { passenger, existing } of resolved) {
     const values = {
       userId: passenger.userId,
@@ -400,17 +373,17 @@ export const updateFlightPrimitiveWithConnection = async (
         .set(values)
         .where('id', '=', existing.id)
         .executeTakeFirstOrThrow();
-      persistedPassengers.push({ id: existing.id, input: passenger });
+      passengerIds.push(existing.id);
     } else {
       const created = await db
         .insertInto('flightPassenger')
         .values({ ...values, flightId: id })
         .returning('id')
         .executeTakeFirstOrThrow();
-      persistedPassengers.push({ id: created.id, input: passenger });
+      passengerIds.push(created.id);
     }
   }
-  return persistedPassengers;
+  return passengerIds;
 };
 
 const flightTrackRow = (flightId: number, track: FlightTrackInput) => {
@@ -426,7 +399,7 @@ const flightTrackRow = (flightId: number, track: FlightTrackInput) => {
   };
 };
 
-export const upsertFlightTrackPrimitiveWithConnection = async (
+export const upsertFlightTrackPrimitive = async (
   db: Kysely<DB>,
   flightId: number,
   track: FlightTrackInput,
@@ -446,7 +419,7 @@ export const upsertFlightTrackPrimitiveWithConnection = async (
     .executeTakeFirstOrThrow();
 };
 
-export const deleteFlightTrackPrimitiveWithConnection = async (
+export const deleteFlightTrackPrimitive = async (
   db: Kysely<DB>,
   flightId: number,
 ) => {
@@ -543,13 +516,10 @@ export const findAirportsPrimitive = async (db: Kysely<DB>, input: string) => {
         sql<boolean>`unaccent("name") ILIKE unaccent(${namePattern})` as any,
       ]),
     )
-    .select([
-      sql`CASE
-              WHEN "icao" ILIKE ${input} THEN 1
-              WHEN "iata" ILIKE ${input} THEN 1
-              WHEN unaccent("name") ILIKE unaccent(${namePattern}) THEN 2
-              ELSE 3
-            END`.as('match_rank'),
+    .orderBy(
+      sql`CASE WHEN "icao" ILIKE ${input} OR "iata" ILIKE ${input} THEN 0 ELSE 1 END`,
+    )
+    .orderBy(
       sql`CASE
             WHEN "type" = 'closed' THEN 7
             WHEN "type" = 'heliport' THEN 6
@@ -559,10 +529,8 @@ export const findAirportsPrimitive = async (db: Kysely<DB>, input: string) => {
             WHEN "type" = 'medium_airport' THEN 2
             WHEN "type" = 'large_airport' THEN 1
             ELSE 8
-          END`.as('type_rank'),
-    ])
-    .orderBy('match_rank', 'asc')
-    .orderBy('type_rank', 'asc')
+          END`,
+    )
     .limit(10)
     .execute();
 };

@@ -5,7 +5,7 @@
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
   import { api, trpc } from '#lib/trpc/index.ts';
-  import { customFlightReasonsSchema } from '#lib/utils/flight-reasons.ts';
+  import { customFlightReasonsSchema } from '#lib/flight/reasons.ts';
 
   const query = trpc.user.flightReasons.query();
   const reasons = $derived($query.data ?? []);

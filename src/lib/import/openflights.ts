@@ -2,8 +2,8 @@ import { tz } from '@date-fns/tz/tz';
 import { addSeconds } from 'date-fns';
 import { z } from 'zod';
 
-import { page } from '$app/state';
-import type { CreateFlight, FlightPassenger } from '#lib/db/types.ts';
+import type { FlightPassenger } from '#lib/db/types.ts';
+import { createFlightCollector } from '#lib/import/flight-collector.ts';
 import { getAirlineMappingKey } from '#lib/import/airline-mapping.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { parseCsv } from '#lib/utils/index.ts';
@@ -22,7 +22,7 @@ import {
   getAirportByIcao,
 } from '#lib/utils/data/airports/cache.ts';
 import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
-import type { BuiltinFlightReason } from '#lib/utils/flight-reasons.ts';
+import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const OPENFLIGHTS_RAW_BASE_URL =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data';
@@ -408,20 +408,12 @@ export const processOpenFlightsFile = async (
   content: string,
   options: PlatformOptions,
 ) => {
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
-
   const [{ rows: data, skipped }, openFlightsData] = await Promise.all([
     Promise.resolve(parseCsv(content, OpenFlightsFlight)),
     getOpenFlightsData(),
   ]);
 
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const unknownAircraft: Record<string, number[]> = {};
+  const collector = createFlightCollector();
   let skippedInvalidRows = 0;
 
   for (const row of data) {
@@ -468,68 +460,30 @@ export const processOpenFlightsFile = async (
         ? addSeconds(departure, duration, { in: tz('UTC') })
         : null;
 
-    const flightIndex = flights.length;
-    if (!from) {
-      unknownAirports[fromKey] ??= [];
-      unknownAirports[fromKey].push(flightIndex);
-    }
-    if (!to) {
-      unknownAirports[toKey] ??= [];
-      unknownAirports[toKey].push(flightIndex);
-    }
-    if (!airline && airlineKey) {
-      unknownAirlines[airlineKey] ??= [];
-      unknownAirlines[airlineKey].push(flightIndex);
-    }
-    if (!aircraft && aircraftKey) {
-      unknownAircraft[aircraftKey] ??= [];
-      unknownAircraft[aircraftKey].push(flightIndex);
-    }
-
-    flights.push({
-      date: parsedDate.date,
-      from: from || null,
-      to: to || null,
-      departure: departure ? departure.toISOString() : null,
-      arrival: arrival ? arrival.toISOString() : null,
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: parsedDate.datePrecision,
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      duration,
-      note: buildNote(row.note, row.trip, row.distance),
-      aircraft,
-      aircraftReg: row.registration,
-      airline,
-      flightNumber: row.flight_number,
-      passengers: [
-        {
-          userId,
+    collector.add(
+      {
+        date: parsedDate.date,
+        from,
+        to,
+        departure,
+        arrival,
+        datePrecision: parsedDate.datePrecision,
+        duration,
+        note: buildNote(row.note, row.trip, row.distance),
+        aircraft,
+        aircraftReg: row.registration,
+        airline,
+        flightNumber: row.flight_number,
+        passenger: {
           seat: mapSeatType(row.seat_type),
           seatNumber: row.seat,
           seatClass: mapSeatClass(row.class),
-          guestName: null,
           flightReason: mapFlightReason(row.reason),
         },
-      ],
-    });
+      },
+      { from: fromKey, to: toKey, airline: airlineKey, aircraft: aircraftKey },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: unknownAircraft,
-    },
-    exportedUsers: [],
-    skippedRows: skipped.length + skippedInvalidRows,
-  };
+  return collector.result({ skippedRows: skipped.length + skippedInvalidRows });
 };

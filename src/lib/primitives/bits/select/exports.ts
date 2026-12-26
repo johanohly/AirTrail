@@ -1,7 +1,6 @@
 export { default as Root } from "./components/select.svelte";
 export { default as Value } from "./components/select-value.svelte";
 export { default as Content } from "./components/select-content.svelte";
-export { default as ContentStatic } from "./components/select-content-static.svelte";
 export { default as Item } from "./components/select-item.svelte";
 export { default as Group } from "./components/select-group.svelte";
 export { default as GroupHeading } from "./components/select-group-heading.svelte";

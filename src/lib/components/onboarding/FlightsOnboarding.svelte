@@ -2,16 +2,13 @@
   import { PlaneTakeoff, Upload } from '@o7/icon/lucide';
   import { onMount } from 'svelte';
 
-  import { page } from '$app/state';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
   import { Modal } from '#lib/components/ui/modal/index.ts';
   import { platforms } from '#lib/import/platforms.ts';
   import { openModalsState } from '#lib/state.svelte.ts';
 
-  let { flightsCount = 0 }: { flightsCount?: number } = $props();
-
-  const isAutomation = navigator.webdriver;
+  let { flightsCount }: { flightsCount: number } = $props();
 
   const importSources = $derived(
     platforms
@@ -24,10 +21,8 @@
   let open = $state(false);
 
   onMount(() => {
-    // By default, onboarding is disabled when E2E tests are running as to not disturb unrelated tests.
-    // Tests can explicitly enable it by adding ?onboarding to the URL.
-    const allowAutomation = page.url.searchParams.has('onboarding');
-    open = flightsCount === 0 && (!isAutomation || allowAutomation);
+    // E2E runs skip the dialog.
+    open = flightsCount === 0 && !navigator.webdriver;
   });
 
   const startImport = () => {

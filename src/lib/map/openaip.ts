@@ -1,19 +1,8 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { CustomImageSpec } from 'svelte-maplibre';
 
-import diagonalLinesBlue2Svg from '#lib/assets/openaip/patterns/diagonal_lines_blue-2.svg?raw';
-import diagonalLinesBlue3Svg from '#lib/assets/openaip/patterns/diagonal_lines_blue-3.svg?raw';
-import diagonalLinesBlue6Svg from '#lib/assets/openaip/patterns/diagonal_lines_blue-6.svg?raw';
-import diagonalLinesGray2Svg from '#lib/assets/openaip/patterns/diagonal_lines_gray-2.svg?raw';
-import diagonalLinesGray3Svg from '#lib/assets/openaip/patterns/diagonal_lines_gray-3.svg?raw';
-import diagonalLinesGray6Svg from '#lib/assets/openaip/patterns/diagonal_lines_gray-6.svg?raw';
-import diagonalLinesGreen2Svg from '#lib/assets/openaip/patterns/diagonal_lines_green-2.svg?raw';
-import diagonalLinesGreen3Svg from '#lib/assets/openaip/patterns/diagonal_lines_green-3.svg?raw';
-import diagonalLinesGreen6Svg from '#lib/assets/openaip/patterns/diagonal_lines_green-6.svg?raw';
-import diagonalLinesRed2Svg from '#lib/assets/openaip/patterns/diagonal_lines_red-2.svg?raw';
-import diagonalLinesRed3Svg from '#lib/assets/openaip/patterns/diagonal_lines_red-3.svg?raw';
-import diagonalLinesRed6Svg from '#lib/assets/openaip/patterns/diagonal_lines_red-6.svg?raw';
 import verticalLinePurpleSvg from '#lib/assets/openaip/patterns/vertical_line_purple.svg?raw';
+import { createHatchPattern, type RgbColor } from '#lib/map/hatch-pattern.ts';
 
 const OPENAIP_SYMBOL_SVGS = import.meta.glob(
   '../assets/openaip/symbols/*.svg',
@@ -24,8 +13,6 @@ const OPENAIP_SYMBOL_SVGS = import.meta.glob(
   },
 ) as Record<string, string>;
 
-export const OPENAIP_TILE_ROUTE_PATH = '/api/map-styles/openaip/tiles';
-export const OPENAIP_TILE_URL_TEMPLATE = `${OPENAIP_TILE_ROUTE_PATH}/{z}/{x}/{y}`;
 export const OPENAIP_AIRSPACE_SOURCE_ID = 'openaip-airspaces';
 
 export const OPENAIP_OVERLAY_GROUPS = [
@@ -78,26 +65,20 @@ export type OpenAipOverlayLayer =
 
 export type OpenAipTheme = 'light' | 'dark';
 
-const OPENAIP_PATTERN_IMAGES = [
-  'diagonal_lines_red-2',
-  'diagonal_lines_red-3',
-  'diagonal_lines_red-6',
-  'diagonal_lines_green-2',
-  'diagonal_lines_green-3',
-  'diagonal_lines_green-6',
-  'diagonal_lines_gray-2',
-  'diagonal_lines_gray-3',
-  'diagonal_lines_gray-6',
-  'diagonal_lines_blue-2',
-  'diagonal_lines_blue-3',
-  'diagonal_lines_blue-6',
-  'vertical_line_purple',
-] as const;
+const OPENAIP_HATCH_COLORS = {
+  red: [154, 14, 14],
+  green: [51, 158, 47],
+  gray: [87, 87, 87],
+  blue: [21, 77, 154],
+} satisfies Record<string, RgbColor>;
+
+/** Below 3 px, a 1x screen shows a flat tint instead of lines. */
+const OPENAIP_HATCH_SIZES = [3, 6];
 
 const OPENAIP_PATTERN_PIXEL_RATIO = 2;
 const OPENAIP_SYMBOL_PIXEL_RATIO = 2;
 
-type OpenAipPatternImageDefinition = {
+type OpenAipSymbolImageDefinition = {
   svg: string;
   width: number;
   height: number;
@@ -146,65 +127,6 @@ const OPENAIP_SYMBOL_IMAGE_IDS = [
   'reporting_point_request-medium',
 ] as const;
 
-const OPENAIP_PATTERN_IMAGE_DEFINITIONS: Record<
-  (typeof OPENAIP_PATTERN_IMAGES)[number],
-  OpenAipPatternImageDefinition
-> = {
-  'diagonal_lines_red-2': { svg: diagonalLinesRed2Svg, width: 2, height: 2 },
-  'diagonal_lines_red-3': { svg: diagonalLinesRed3Svg, width: 3, height: 3 },
-  'diagonal_lines_red-6': { svg: diagonalLinesRed6Svg, width: 6, height: 6 },
-  'diagonal_lines_green-2': {
-    svg: diagonalLinesGreen2Svg,
-    width: 2,
-    height: 2,
-  },
-  'diagonal_lines_green-3': {
-    svg: diagonalLinesGreen3Svg,
-    width: 3,
-    height: 3,
-  },
-  'diagonal_lines_green-6': {
-    svg: diagonalLinesGreen6Svg,
-    width: 6,
-    height: 6,
-  },
-  'diagonal_lines_gray-2': {
-    svg: diagonalLinesGray2Svg,
-    width: 2,
-    height: 2,
-  },
-  'diagonal_lines_gray-3': {
-    svg: diagonalLinesGray3Svg,
-    width: 3,
-    height: 3,
-  },
-  'diagonal_lines_gray-6': {
-    svg: diagonalLinesGray6Svg,
-    width: 6,
-    height: 6,
-  },
-  'diagonal_lines_blue-2': {
-    svg: diagonalLinesBlue2Svg,
-    width: 2,
-    height: 2,
-  },
-  'diagonal_lines_blue-3': {
-    svg: diagonalLinesBlue3Svg,
-    width: 3,
-    height: 3,
-  },
-  'diagonal_lines_blue-6': {
-    svg: diagonalLinesBlue6Svg,
-    width: 6,
-    height: 6,
-  },
-  vertical_line_purple: {
-    svg: verticalLinePurpleSvg,
-    width: 7,
-    height: 38,
-  },
-};
-
 const getSvgDimensions = (svg: string) => {
   const width = svg.match(/width="([0-9.]+)px"/i)?.[1];
   const height = svg.match(/height="([0-9.]+)px"/i)?.[1];
@@ -233,7 +155,7 @@ const createOpenAipSvgDefinitions = <const ImageIds extends readonly string[]>(
 
       return [id, { svg, ...getSvgDimensions(svg) }];
     }),
-  ) as Record<ImageIds[number], OpenAipPatternImageDefinition>;
+  ) as Record<ImageIds[number], OpenAipSymbolImageDefinition>;
 
 const OPENAIP_SYMBOL_IMAGE_DEFINITIONS = createOpenAipSvgDefinitions(
   OPENAIP_SYMBOL_IMAGE_IDS,
@@ -335,22 +257,25 @@ const createOpenAipSvgStyleImage = (
   };
 };
 
-export const getOpenAipPatternImages = (): CustomImageSpec[] =>
-  OPENAIP_PATTERN_IMAGES.map((id) => {
-    const definition = OPENAIP_PATTERN_IMAGE_DEFINITIONS[id];
-    return {
-      id,
-      data: createOpenAipSvgStyleImage(
-        definition.svg,
-        definition.width,
-        definition.height,
-        OPENAIP_PATTERN_PIXEL_RATIO,
-      ),
-      options: {
-        pixelRatio: OPENAIP_PATTERN_PIXEL_RATIO,
-      },
-    };
-  });
+export const getOpenAipPatternImages = (): CustomImageSpec[] => [
+  ...Object.entries(OPENAIP_HATCH_COLORS).flatMap(([name, color]) =>
+    OPENAIP_HATCH_SIZES.map((size) => ({
+      id: `diagonal_lines_${name}-${size}`,
+      data: createHatchPattern(color, size, OPENAIP_PATTERN_PIXEL_RATIO),
+      options: { pixelRatio: OPENAIP_PATTERN_PIXEL_RATIO },
+    })),
+  ),
+  {
+    id: 'vertical_line_purple',
+    data: createOpenAipSvgStyleImage(
+      verticalLinePurpleSvg,
+      7,
+      38,
+      OPENAIP_PATTERN_PIXEL_RATIO,
+    ),
+    options: { pixelRatio: OPENAIP_PATTERN_PIXEL_RATIO },
+  },
+];
 
 export const getOpenAipSymbolImages = (
   theme: 'light' | 'dark',
@@ -487,12 +412,10 @@ const zoomWidth = (
 ];
 
 const patternFor = (
-  color: 'red' | 'green' | 'gray' | 'blue',
+  color: keyof typeof OPENAIP_HATCH_COLORS,
 ): maplibregl.ExpressionSpecification => [
   'step',
   ['zoom'],
-  `diagonal_lines_${color}-2`,
-  8,
   `diagonal_lines_${color}-3`,
   10,
   `diagonal_lines_${color}-6`,
@@ -1490,10 +1413,6 @@ const OPENAIP_ALL_LAYERS: OpenAipOverlayLayer[] = [
       minzoom: 8,
       filter: [
         'all',
-        ['!=', ['get', 'type'], 'ad_closed'],
-        ['!=', ['get', 'type'], 'af_water'],
-        ['!=', ['get', 'type'], 'heli_civil'],
-        ['!=', ['get', 'type'], 'heli_mil'],
         ['match', ['get', 'runway_surface'], ['paved', 'unpaved'], true, false],
         ['==', ['get', 'type'], 'intl_apt'],
       ],
@@ -1769,17 +1688,7 @@ const OPENAIP_ALL_LAYERS: OpenAipOverlayLayer[] = [
     pointTextPaint,
     {
       minzoom: 6,
-      filter: [
-        'all',
-        ['!=', ['get', 'type'], 'ndb'],
-        [
-          'match',
-          ['get', 'type'],
-          ['dme', 'tacan', 'vor', 'vor_dme', 'vortac'],
-          true,
-          false,
-        ],
-      ],
+      filter: byTypes(['dme', 'tacan', 'vor', 'vor_dme', 'vortac']),
     },
   ),
   symbol(
@@ -1844,13 +1753,7 @@ const OPENAIP_ALL_LAYERS: OpenAipOverlayLayer[] = [
     },
     {
       minzoom: 6,
-      filter: [
-        'match',
-        ['get', 'type'],
-        ['vor', 'vor_dme', 'vortac'],
-        true,
-        false,
-      ],
+      filter: byTypes(['vor', 'vor_dme', 'vortac']),
     },
   ),
   symbol(

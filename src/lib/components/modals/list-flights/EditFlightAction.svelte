@@ -53,6 +53,6 @@
 
 {#if editorFlight}
   {#key editorFlight}
-    <EditFlightModal flight={editorFlight} bind:open showTrigger={false} />
+    <EditFlightModal flight={editorFlight} bind:open />
   {/key}
 {/if}

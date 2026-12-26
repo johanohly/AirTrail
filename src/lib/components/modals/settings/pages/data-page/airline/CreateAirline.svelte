@@ -20,6 +20,7 @@
     airlineSearchCache,
     clearAirlineLookupCaches,
   } from '#lib/utils/data/airlines.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { airlineSchema } from '#lib/zod/airline.ts';
 
   let { open = $bindable(false), withoutTrigger } = $props();
@@ -70,6 +71,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { enhance, submitting, tainted } = form;

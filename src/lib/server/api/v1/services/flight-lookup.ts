@@ -7,8 +7,8 @@ import {
   findStoredFlightMatch,
   planFlightCompletion,
   type LookupTarget,
-} from '#lib/server/utils/flight-lookup/complete-flight.ts';
-import { FlightLookupError } from '#lib/server/utils/flight-lookup/errors.ts';
+} from '#lib/server/flight/lookup/complete-flight.ts';
+import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
 import { requireFlightScope } from '../access';
 import { ApiOperationError } from '../errors';
 import type { ApiPrincipal } from '../principal';

@@ -17,7 +17,7 @@
   import { useRouteDetails } from './useRouteDetails.svelte';
 
   import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
-  import type { NavigateFlights } from '#lib/flight-navigation.ts';
+  import type { NavigateFlights } from '#lib/flight/navigation.ts';
   import {
     closeMapDetails,
     isFocusedFlight,

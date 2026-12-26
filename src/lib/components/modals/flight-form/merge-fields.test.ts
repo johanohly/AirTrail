@@ -3,16 +3,16 @@ import { format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildMergeFieldStates,
   buildMergePlan,
   buildTrackTimesMergePlan,
   isConflict,
+  isAdded,
   type FormatTime,
   type LookupResultLike,
   type MergeFieldKey,
   type MergeFieldState,
 } from './merge-fields';
-import { getFetchedSources } from '#lib/flight-lookup/fetched-times.ts';
+import { getFetchedSources } from '#lib/flight/lookup/fetched-times.ts';
 import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 
@@ -72,13 +72,13 @@ const baseResult = (
 const formatTime: FormatTime = (date) => format(date, 'HH:mm');
 
 const build = (current: FlightFormData, result: LookupResultLike) =>
-  buildMergeFieldStates({
+  buildMergePlan({
     current,
     result,
     aircraft: null,
     sources: getFetchedSources(result, false),
     formatTime,
-  });
+  }).states;
 
 const byKey = (states: MergeFieldState[], key: MergeFieldKey) => {
   const state = states.find((s) => s.key === key);
@@ -86,7 +86,7 @@ const byKey = (states: MergeFieldState[], key: MergeFieldKey) => {
   return state;
 };
 
-describe('buildMergeFieldStates', () => {
+describe('merge field states', () => {
   it('marks a differing both-present field as a conflict', () => {
     const states = build(
       baseForm({ from: airport(1, 'EHAM', 'AMS') }),
@@ -125,6 +125,22 @@ describe('buildMergeFieldStates', () => {
     expect(isConflict(gate)).toBe(false);
   });
 
+  it('counts only previously empty fields as added', () => {
+    const from = airport(1, 'EHAM', 'AMS');
+    const states = build(
+      baseForm({ from, to: airport(2, 'EGLL', 'LHR') }),
+      baseResult({
+        from,
+        to: airport(3, 'EGKK', 'LGW'),
+        aircraftReg: 'PH-BXA',
+      }),
+    );
+
+    expect(states.filter(isAdded).map((state) => state.key)).toEqual([
+      'aircraftReg',
+    ]);
+  });
+
   it('applies fetched-only fields without a conflict', () => {
     const states = build(
       baseForm(), // no current departure airport
@@ -149,13 +165,13 @@ describe('buildMergeFieldStates', () => {
     });
     const result = baseResult({ departure: dep, arrival: arr });
 
-    const states = buildMergeFieldStates({
+    const states = buildMergePlan({
       current,
       result,
       aircraft: null,
       sources: getFetchedSources(result, false),
       formatTime,
-    });
+    }).states;
 
     expect(isConflict(byKey(states, 'departure'))).toBe(false); // 14:30 == 14:30
     expect(isConflict(byKey(states, 'arrival'))).toBe(true); // 17:00 != 18:00
@@ -166,7 +182,7 @@ describe('buildMergeFieldStates', () => {
     const to = airport(3, 'KJFK', 'JFK', 'America/New_York');
     const departure = new TZDate('2026-01-01T14:30:00Z', 'Europe/London');
     const arrival = new TZDate('2026-01-01T18:00:00Z', 'America/New_York');
-    const states = buildMergeFieldStates({
+    const states = buildMergePlan({
       current: baseForm({
         from,
         to,
@@ -186,7 +202,7 @@ describe('buildMergeFieldStates', () => {
         landingActual: null,
       },
       formatTime: (date) => format(date, 'h:mm a'),
-    });
+    }).states;
 
     const departureState = byKey(states, 'departure');
     expect(departureState.currentDisplay).toBe('2026-01-01 2:30 PM');

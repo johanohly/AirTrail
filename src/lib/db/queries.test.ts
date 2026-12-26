@@ -4,14 +4,16 @@ import {
   PostgresAdapter,
   PostgresIntrospector,
   PostgresQueryCompiler,
+  type CompiledQuery,
+  type QueryResult,
 } from 'kysely';
 import { describe, expect, it } from 'vitest';
 
 import {
-  createFlightPrimitiveWithConnection,
+  createFlightPrimitive,
   createManyFlightsPrimitive,
   resolveFlightPassengerChanges,
-  updateFlightPrimitiveWithConnection,
+  updateFlightPrimitive,
 } from './queries';
 import type { DB } from './schema';
 import type { CreateFlight, CreateFlightPassenger } from './types';
@@ -64,12 +66,12 @@ describe('flight writes', () => {
   const recordingDb = () => {
     const queries: { sql: string; parameters: readonly unknown[] }[] = [];
     const connection = {
-      executeQuery: async (query: {
-        sql: string;
-        parameters: readonly unknown[];
-      }) => {
+      // The caller names the row type, so any rows a fake returns are asserted.
+      executeQuery: async <R>(
+        query: CompiledQuery,
+      ): Promise<QueryResult<R>> => {
         queries.push(query);
-        return { rows: [{ id: 1 }], numAffectedRows: 1n };
+        return { rows: [{ id: 1 }] as R[], numAffectedRows: 1n };
       },
       streamQuery: () => {
         throw new Error('Not supported');
@@ -111,7 +113,7 @@ describe('flight writes', () => {
 
   it('ignores a client id when creating a flight', async () => {
     const { db, flightWrite } = recordingDb();
-    await createFlightPrimitiveWithConnection(db, clientFlight);
+    await createFlightPrimitive(db, clientFlight);
 
     expect(flightWrite().sql.split(' values ')[0]).not.toMatch(/"id"/);
     expect(flightWrite().parameters).not.toContain(999999);
@@ -129,7 +131,7 @@ describe('flight writes', () => {
 
   it('keeps the flight id when updating a flight', async () => {
     const { db, flightWrite } = recordingDb();
-    await updateFlightPrimitiveWithConnection(db, 7, clientFlight);
+    await updateFlightPrimitive(db, 7, clientFlight);
 
     expect(flightWrite().sql.split(' where ')[0]).not.toMatch(/"id"/);
     expect(flightWrite().parameters).not.toContain(999999);

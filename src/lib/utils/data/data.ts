@@ -1,17 +1,17 @@
 import { TZDate } from '@date-fns/tz';
 import { isAfter } from 'date-fns';
 
-import { resolveFlightTimeline } from './flight-timeline';
+import { resolveFlightTimeline } from '#lib/flight/timeline.ts';
 
-import { page } from '$app/state';
 import type { Airport, Flight, FlightPassenger } from '#lib/db/types.ts';
+import { getRouteKey } from '#lib/flight/route.ts';
 import { toTitleCase } from '#lib/utils/index.ts';
 import { nowIn } from '#lib/utils/datetime/index.ts';
 import {
   greatCircleDistance,
   resolveFlightDistance,
   type FlightDistanceSource,
-} from '#lib/utils/flight-distance.ts';
+} from '#lib/flight/distance.ts';
 
 type ExcludedType<T, U> = {
   [P in keyof T as P extends keyof U ? never : P]: T[P];
@@ -85,9 +85,7 @@ export const prepareFlightArcData = (data: FlightData[]) => {
   data.forEach((flight) => {
     if (!flight.from || !flight.to) return;
 
-    const key = [flight.from.name, flight.to.name]
-      .sort((a, b) => a.localeCompare(b))
-      .join('-');
+    const key = getRouteKey(flight.from.id, flight.to.id);
     routeMap[key] ??= {
       distance: greatCircleDistance(flight.from, flight.to)!,
       from: flight.from,
@@ -142,7 +140,7 @@ export const prepareVisitedAirports = (data: FlightData[]) => {
     if (!flight[direction]) return;
 
     const airport = flight[direction];
-    let visit = visited.find((v) => v.name === airport.name);
+    let visit = visited.find((v) => v.id === airport.id);
     if (!visit) {
       visit = {
         ...airport,
@@ -192,11 +190,6 @@ export const prepareVisitedAirports = (data: FlightData[]) => {
   });
 
   return visited;
-};
-
-export const formatSeat = (f: FlightData) => {
-  const userId = page.data.user?.id;
-  return formatSeatForUser(f, userId);
 };
 
 /** The given user's passenger row, or the only passenger when no user is given. */

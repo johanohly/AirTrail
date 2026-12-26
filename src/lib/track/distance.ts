@@ -18,7 +18,7 @@ import { distanceBetween } from '#lib/utils/distance.ts';
  * Well above the fastest airliner ground speed in real tracks (about 1,330
  * km/h in a strong jet stream), and well below what a spoofed jump implies.
  */
-export const MAX_GROUND_SPEED_KMH = 1_500;
+const MAX_GROUND_SPEED_KMH = 1_500;
 /** Jumps shorter than this are GPS noise that barely changes the total. */
 const MIN_JUMP_KM = 1;
 

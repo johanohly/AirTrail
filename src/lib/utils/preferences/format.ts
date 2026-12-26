@@ -126,11 +126,6 @@ export const windSpeedUnitLabel = (prefs: WindPrefs): string => {
   }
 };
 
-export const formatWindSpeed = (kt: number, prefs: WindPrefs): string => {
-  const v = convertWindSpeed(kt, prefs);
-  return `${Math.round(v)} ${windSpeedUnitLabel(prefs)}`;
-};
-
 const SPEED_UNIT_LABELS = { km: 'km/h', mi: 'mph', nm: 'kt' } as const;
 
 /** Formats a ground speed in the unit that matches the distance preference. */
@@ -145,10 +140,6 @@ export const convertTemperature = (c: number, prefs: TempPrefs): number =>
 export const temperatureUnitLabel = (prefs: TempPrefs): string =>
   prefs.temperatureUnit === 'f' ? '°F' : '°C';
 
-export const formatTemperature = (c: number, prefs: TempPrefs): string => {
-  return `${Math.round(convertTemperature(c, prefs))}${temperatureUnitLabel(prefs)}`;
-};
-
 // ----- Pressure ---------------------------------------------------------
 
 export const convertPressure = (hpa: number, prefs: PressurePrefs): number =>
@@ -156,12 +147,6 @@ export const convertPressure = (hpa: number, prefs: PressurePrefs): number =>
 
 export const pressureUnitLabel = (prefs: PressurePrefs): string =>
   prefs.pressureUnit === 'inhg' ? 'inHg' : 'hPa';
-
-export const formatPressure = (hpa: number, prefs: PressurePrefs): string => {
-  const v = convertPressure(hpa, prefs);
-  if (prefs.pressureUnit === 'inhg') return `${v.toFixed(2)} inHg`;
-  return `${Math.round(v)} hPa`;
-};
 
 // ----- Time / Date ------------------------------------------------------
 
@@ -422,7 +407,6 @@ export const resolveDateLocale = (prefs: DatePrefs): string => {
  * Re-express a (YYYY-MM-DD, HH:MM) pair from one timezone to another while
  * preserving the absolute moment they describe. Used by the flight form to
  * convert between airport-local storage and the user's chosen display tz.
- * With 12-hour time the form holds "1:45 PM"; the result is always 24-hour.
  */
 export const reinterpretLocalDateTime = (
   date: string,

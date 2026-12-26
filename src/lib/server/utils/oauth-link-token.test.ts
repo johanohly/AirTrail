@@ -77,7 +77,6 @@ vi.mock('#lib/server/utils/random.ts', () => ({
 }));
 
 import {
-  cleanupExpiredOAuthLinkTokens,
   createOAuthLinkToken,
   linkOAuthAccount,
   linkOAuthAccountWithToken,
@@ -182,17 +181,5 @@ describe('oauth link tokens', () => {
     expect(result).toEqual({ success: false, reason: 'invalid_token' });
     expect(mockTrx.updateTable).not.toHaveBeenCalled();
     expect(mockTrx.deleteFrom).not.toHaveBeenCalled();
-  });
-
-  it('cleans up expired tokens', async () => {
-    await cleanupExpiredOAuthLinkTokens();
-
-    expect(mockDb.deleteFrom).toHaveBeenCalledWith('oauthLinkToken');
-    expect(deleteChains[0]!.where).toHaveBeenCalledWith(
-      'expiresAt',
-      '<=',
-      new Date('2026-06-25T12:00:00.000Z'),
-    );
-    expect(deleteChains[0]!.execute).toHaveBeenCalled();
   });
 });

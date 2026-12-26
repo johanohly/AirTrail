@@ -3,7 +3,7 @@ import type { FlightData } from './data';
 import {
   getFlightTimelineWindow,
   resolveFlightTimeline,
-} from './flight-timeline';
+} from '#lib/flight/timeline.ts';
 
 type Visit = { label: string; time: number };
 

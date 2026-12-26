@@ -5,26 +5,23 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import { page } from '$app/state';
-  import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import {
-    FlightAirportDetailsModal,
-    FlightCustomFieldsModal,
+    customFieldPayload,
+    FlightEditorFooter,
     FlightForm,
-    FlightTrackModal,
   } from '#lib/components/modals/flight-form/index.ts';
-  import * as Form from '#lib/components/ui/form/index.ts';
   import {
     Modal,
     ModalBreadcrumbHeader,
-    ModalFooter,
   } from '#lib/components/ui/modal/index.ts';
   import {
     notifySaved,
     preloadForAirports,
   } from '#lib/components/recap/home/save-confirmation.svelte.ts';
-  import { flightAddedState, openModalsState } from '#lib/state.svelte.ts';
+  import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
@@ -38,32 +35,23 @@
     });
   let customFieldValues = $state<Record<number, unknown>>({});
   let customFieldsDirty = $state(false);
-  let customFieldsModal = $state<ReturnType<typeof FlightCustomFieldsModal>>();
+  let footer = $state<ReturnType<typeof FlightEditorFooter>>();
   let flightForm = $state<ReturnType<typeof FlightForm>>();
 
-  const toCustomFieldsPayload = (): Record<string, unknown> => {
-    const defs = $customFieldDefinitions.data ?? [];
-    const keyById = new Map(defs.map((d) => [d.id, d.key]));
-    const payload: Record<string, unknown> = {};
-
-    for (const [id, value] of Object.entries(customFieldValues)) {
-      const key = keyById.get(Number(id));
-      if (key) {
-        payload[key] = value;
-      }
-    }
-
-    return payload;
-  };
-
+  // Without its own id, every mounted copy of this form gets its results.
+  const formId = $props.id();
   const form = superForm(
     defaults<Infer<typeof flightFormSchema>>(zod(flightFormSchema)),
     {
       dataType: 'json',
+      id: formId,
       validators: zod(flightFormSchema),
       onSubmit({ cancel }) {
-        $formData.customFields = toCustomFieldsPayload();
-        const flightFieldsValid = customFieldsModal?.validate() ?? true;
+        $formData.customFields = customFieldPayload(
+          $customFieldDefinitions.data ?? [],
+          customFieldValues,
+        );
+        const flightFieldsValid = footer?.validateCustomFields() ?? true;
         const passengerFieldsValid =
           flightForm?.validatePassengerCustomFields() ?? true;
         if (!flightFieldsValid || !passengerFieldsValid) {
@@ -84,6 +72,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;
@@ -132,39 +121,15 @@
       passengerCustomFieldDefinitions={$passengerCustomFieldDefinitions.data ??
         []}
     />
-    <ModalFooter>
-      <div class="flex w-full items-center justify-between">
-        <div class="flex items-center gap-2">
-          <FlightAirportDetailsModal {form} />
-          <FlightTrackModal {form} />
-          <FlightCustomFieldsModal
-            bind:this={customFieldsModal}
-            definitions={$customFieldDefinitions.data ?? []}
-            bind:values={customFieldValues}
-            bind:dirty={customFieldsDirty}
-            onOpenSettings={hasClientPermission(
-              page.data.authorization,
-              'custom_fields.manage',
-            )
-              ? () => {
-                  open = false;
-                  // Wait for both popstates (custom fields modal + this modal)
-                  // to settle before opening settings.
-                  let remaining = 2;
-                  const onPopstate = () => {
-                    if (--remaining === 0) {
-                      window.removeEventListener('popstate', onPopstate);
-                      openModalsState.settingsTab = 'custom-fields';
-                      openModalsState.settings = true;
-                    }
-                  };
-                  window.addEventListener('popstate', onPopstate);
-                }
-              : undefined}
-          />
-        </div>
-        <Form.Button size="sm" loading={$submitting}>Add flight</Form.Button>
-      </div>
-    </ModalFooter>
+    <FlightEditorFooter
+      bind:this={footer}
+      {form}
+      bind:editorOpen={open}
+      submitting={$submitting}
+      submitLabel="Add flight"
+      customFieldDefinitions={$customFieldDefinitions.data ?? []}
+      bind:customFieldValues
+      bind:customFieldsDirty
+    />
   </form>
 </Modal>

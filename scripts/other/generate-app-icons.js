@@ -32,7 +32,6 @@ const ICONS = [
   { file: 'docs/app/icon.png', size: 256 },
   { file: 'docs/public/logo.png', size: 256 },
   // Control-tower marker on the map (airport-style sprite).
-  { file: 'static/airport-style/tower.png', size: 24 },
   { file: 'static/airport-style/tower@2x.png', size: 48 },
 ];
 

@@ -1,7 +1,11 @@
 import { differenceInSeconds, format } from 'date-fns';
 
-import { page } from '$app/state';
-import type { Airline, CreateFlight } from '#lib/db/types.ts';
+import type { Airline } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
@@ -96,22 +100,18 @@ const unescapeText = (s: string) =>
   s.replace(/\\n/g, '\n').replace(/\\,/g, ',');
 
 const FLIGHT_SUMMARY_REGEX =
-  /^(?<flight>[A-Z]{1,3}\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
+  /^(?<flight>(?:[A-Z]{1,3}|[A-Z]\d|\d[A-Z])\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
 
 export const processTripItFile = async (
   input: string,
   options: PlatformOptions,
 ) => {
-  const userId = page.data.user?.id;
-  if (!userId) throw new Error('User not found');
-
   const lines = unfoldIcs(input);
 
   type Event = {
     summary?: string;
     dtstart?: { value: string; tzid?: string; isDate?: boolean };
     dtend?: { value: string; tzid?: string; isDate?: boolean };
-    location?: string;
   };
 
   const events: Event[] = [];
@@ -132,8 +132,6 @@ export const processTripItFile = async (
     if (!prop) continue;
     if (prop.name === 'SUMMARY') {
       current.summary = unescapeText(prop.value);
-    } else if (prop.name === 'LOCATION') {
-      current.location = unescapeText(prop.value);
     } else if (prop.name === 'DTSTART') {
       current.dtstart = {
         value: prop.value,
@@ -149,9 +147,7 @@ export const processTripItFile = async (
     }
   }
 
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
+  const collector = createFlightCollector();
 
   for (const ev of events) {
     // Skip all-day events (trip headers)
@@ -174,12 +170,18 @@ export const processTripItFile = async (
     const arrival = parseIcsDate(ev.dtend.value, ev.dtend.tzid ?? undefined);
     if (!departure || !arrival) continue;
 
-    const mappedFrom = options.airportMapping?.[fromCode];
-    const mappedTo = options.airportMapping?.[toCode];
-    const from = mappedFrom ?? (await getAirportByIata(fromCode));
-    const to = mappedTo ?? (await getAirportByIata(toCode));
+    const from = await findMapped(
+      options.airportMapping,
+      fromCode,
+      getAirportByIata,
+    );
+    const to = await findMapped(
+      options.airportMapping,
+      toCode,
+      getAirportByIata,
+    );
 
-    const airlineIata = flightNumber.replace(/\d+.*/, '');
+    const airlineIata = airlineCodeOf(flightNumber);
     const mappedAirline = airlineIata
       ? options.airlineMapping?.[airlineIata]
       : undefined;
@@ -188,61 +190,21 @@ export const processTripItFile = async (
       airline = (await getAirlineByIata(airlineIata)) ?? null;
     }
 
-    const flightIndex = flights.length;
-
-    if (!from) {
-      (unknownAirports[fromCode] ??= []).push(flightIndex);
-    }
-    if (!to) {
-      (unknownAirports[toCode] ??= []).push(flightIndex);
-    }
-    if (!airline && airlineIata) {
-      (unknownAirlines[airlineIata] ??= []).push(flightIndex);
-    }
-
-    flights.push({
-      date: format(departure, 'yyyy-MM-dd'),
-      from: from || null,
-      to: to || null,
-      departure: departure.toISOString(),
-      arrival: arrival.toISOString(),
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: 'day',
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      duration: differenceInSeconds(arrival, departure),
-      flightNumber,
-      airline,
-      aircraft: null,
-      aircraftReg: null,
-      note: null,
-      passengers: [
-        {
-          userId,
-          seat: null,
-          seatNumber: null,
-          seatClass: null,
-          guestName: null,
-          flightReason: null,
-        },
-      ],
-    });
+    collector.add(
+      {
+        date: format(departure, 'yyyy-MM-dd'),
+        from,
+        to,
+        departure,
+        arrival,
+        duration: differenceInSeconds(arrival, departure),
+        flightNumber,
+        airline,
+        passenger: {},
+      },
+      { from: fromCode, to: toCode, airline: airlineIata },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers: [],
-  };
+  return collector.result();
 };

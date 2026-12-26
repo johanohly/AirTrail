@@ -27,24 +27,23 @@ export const calendarRouter = router({
 
   enable: permissionProcedure('flight.export.own').mutation(
     async ({ ctx: { user } }) => {
-      return await enableFeed(user.id);
+      await enableFeed(user.id);
     },
   ),
 
   update: permissionProcedure('flight.export.own')
     .input(calendarUpdateSchema)
     .mutation(async ({ ctx: { user }, input }) => {
-      return await updateFeed(user.id, input);
+      await updateFeed(user.id, input);
     }),
 
   regenerate: permissionProcedure('flight.export.own').mutation(
     async ({ ctx: { user } }) => {
-      return await regenerateFeedToken(user.id);
+      await regenerateFeedToken(user.id);
     },
   ),
 
   disable: authedProcedure.mutation(async ({ ctx: { user } }) => {
     await disableFeed(user.id);
-    return { ok: true as const };
   }),
 });

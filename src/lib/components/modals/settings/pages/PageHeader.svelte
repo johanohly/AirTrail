@@ -1,5 +1,4 @@
 <script lang="ts">
-  /* eslint svelte/no-at-html-tags: 0 */
   import type { Snippet } from 'svelte';
 
   import { Separator } from '#lib/components/ui/separator/index.ts';
@@ -28,9 +27,7 @@
       {#if subtitleHtml}
         {@render subtitleHtml()}
       {:else if subtitle}
-        <p class="text-muted-foreground text-sm">
-          {@html subtitle}
-        </p>
+        <p class="text-muted-foreground text-sm">{subtitle}</p>
       {/if}
     </div>
     {#if headerRight}

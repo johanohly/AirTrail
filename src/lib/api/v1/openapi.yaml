@@ -643,6 +643,10 @@ paths:
       security:
         - bearerAuth: [shares.write]
       summary: Create a public share
+      description: >-
+        Unless the request says otherwise, a new share includes all flights,
+        never expires, and shows only the map, flight numbers, airlines and
+        dates.
       requestBody:
         required: true
         content:
@@ -670,7 +674,9 @@ paths:
       operationId: api-v1-update-share
       security:
         - bearerAuth: [shares.write]
-      summary: Replace a public share
+      summary: Update a public share
+      description: >-
+        Changes the fields in the request. Fields left out stay as they are.
       requestBody:
         required: true
         content:
@@ -692,6 +698,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
     delete:
       tags: [Personal data]
       operationId: api-v1-delete-share
@@ -1447,6 +1455,7 @@ components:
           format: date-time
         duration:
           type: [integer, 'null']
+          description: Flight duration in seconds.
         distanceKm:
           type: [number, 'null']
           description: >-
@@ -1539,6 +1548,13 @@ components:
         duration:
           type: [integer, 'null']
           minimum: 0
+          description: >-
+            Flight duration in seconds. When omitted or null, it is the time
+            between departure and arrival, or an estimate from the distance if
+            either is missing. An update that keeps the airports doesn't
+            replace a stored duration with an estimate, unless the stored
+            flight has both times. Null when both airports are the same and
+            there is nothing else to go by.
         manualDistanceKm:
           type: [number, 'null']
           exclusiveMinimum: 0
@@ -1870,10 +1886,14 @@ components:
           minLength: 1
           maxLength: 50
           pattern: ^[a-zA-Z0-9_-]+$
-          description: Public URL slug. Generated when omitted.
+          description: >-
+            Public URL slug. When omitted or null, a new share gets a random
+            one and an update keeps the current one.
         expiresAt:
           type: [string, 'null']
           format: date-time
+          description: >-
+            When the link stops working. Null means never.
         showMap:
           type: boolean
         showStats:
@@ -1885,13 +1905,24 @@ components:
           enum: [all, past, upcoming, custom]
           description: >-
             Which flights the share includes. dateFrom and dateTo only apply to
-            custom. When omitted, a request with dateFrom or dateTo uses custom.
+            custom. When omitted, a request with dateFrom or dateTo uses
+            custom. Without dates, a new share uses all and an update keeps the
+            current selection. An update can't end in a custom range without
+            dates unless the share already showed every flight. Use all for
+            that.
         dateFrom:
           type: [string, 'null']
           format: date
+          description: >-
+            First day of a custom range. An update that omits it keeps the
+            current one, and null removes it. A custom range with neither date
+            set includes every flight.
         dateTo:
           type: [string, 'null']
           format: date
+          description: >-
+            Last day of a custom range. Omitting it or sending null works as for
+            dateFrom.
         showFlightNumbers:
           type: boolean
         showAirlines:
@@ -1900,8 +1931,10 @@ components:
           type: boolean
         showTimes:
           type: boolean
+          description: Turning showDates off turns this off too.
         showTracks:
           type: boolean
+          description: Turning showMap off turns this off too.
         showDates:
           type: boolean
         showSeat:

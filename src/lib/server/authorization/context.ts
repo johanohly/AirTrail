@@ -2,7 +2,7 @@ import type { DatabaseConnection } from '#lib/db/types.ts';
 import type { Transaction } from 'kysely';
 
 import { db } from '#lib/db/index.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { Permission } from '#lib/authorization/permissions.ts';
 import { isPermission } from '#lib/authorization/permissions.ts';
 import {
@@ -23,74 +23,11 @@ export type ClientAuthorization = Omit<AuthorizationContext, 'permissions'> & {
   permissions: Permission[];
 };
 
-const loadContext = async (
-  userId: string,
-  connection: DatabaseConnection,
-  lock: boolean,
-): Promise<AuthorizationContext | null> => {
-  let userQuery = connection
-    .selectFrom('user')
-    .select(['id', 'isOwner', 'roleId', 'roleAssignmentSource'])
-    .where('id', '=', userId);
-  if (lock) userQuery = userQuery.forUpdate();
-  const user = await userQuery.executeTakeFirst();
-  if (!user) return null;
-
-  let roleName: string | null = null;
-  let grants: Array<{ permission: string }> = [];
-  if (user.roleId) {
-    let roleQuery = connection
-      .selectFrom('accessRole')
-      .select('name')
-      .where('id', '=', user.roleId);
-    if (lock) roleQuery = roleQuery.forUpdate();
-    const role = await roleQuery.executeTakeFirst();
-    if (!role) return null;
-    roleName = role.name;
-    grants = await connection
-      .selectFrom('accessRolePermission')
-      .select('permission')
-      .where('roleId', '=', user.roleId)
-      .execute();
-  }
-
-  return toContext({ ...user, roleName }, grants);
-};
-
-const toContext = (
-  user: {
-    id: string;
-    isOwner: boolean;
-    roleId: string | null;
-    roleName: string | null;
-    roleAssignmentSource: AuthorizationContext['roleAssignmentSource'];
-  },
-  grants: Array<{ permission: string }>,
-): AuthorizationContext => ({
-  userId: user.id,
-  isOwner: user.isOwner,
-  roleId: user.roleId,
-  roleName: user.roleName,
-  roleAssignmentSource: user.roleAssignmentSource,
-  permissions: new Set(
-    grants
-      .map(({ permission }) => permission)
-      .filter(isPermission)
-      .filter(
-        (permission) =>
-          !isPublicDemo() || !DEMO_DENIED_PERMISSIONS.includes(permission),
-      ),
-  ),
-});
-
-/*
- * The per-request load: the user, role and grants in one query. Without the
- * row locks `loadContext` takes, three round trips buy nothing over one.
- */
 export const loadAuthorizationContext = async (
   userId: string,
+  connection: DatabaseConnection = db,
 ): Promise<AuthorizationContext | null> => {
-  const rows = await db
+  const rows = await connection
     .selectFrom('user')
     .leftJoin('accessRole', 'accessRole.id', 'user.roleId')
     .leftJoin(
@@ -110,18 +47,50 @@ export const loadAuthorizationContext = async (
     .execute();
   const user = rows[0];
   if (!user) return null;
-  // A role that no longer exists grants nothing, as in `loadContext`.
+  // A role that no longer exists grants nothing.
   if (user.roleId && user.roleName === null) return null;
-  return toContext(
-    user,
-    rows.flatMap(({ permission }) => (permission ? [{ permission }] : [])),
-  );
+  return {
+    userId: user.id,
+    isOwner: user.isOwner,
+    roleId: user.roleId,
+    roleName: user.roleName,
+    roleAssignmentSource: user.roleAssignmentSource,
+    permissions: new Set(
+      rows
+        .flatMap(({ permission }) => permission ?? [])
+        .filter(isPermission)
+        .filter(
+          (permission) =>
+            !isPublicDemo() || !DEMO_DENIED_PERMISSIONS.includes(permission),
+        ),
+    ),
+  };
 };
 
+/*
+ * For decisions made inside a transaction. The user and role are locked before
+ * the load, so neither can change between the check and the write it allows.
+ */
 export const loadLockedAuthorizationContext = async (
   userId: string,
   transaction: Transaction<DB>,
-) => loadContext(userId, transaction, true);
+) => {
+  const user = await transaction
+    .selectFrom('user')
+    .select('roleId')
+    .where('id', '=', userId)
+    .forUpdate()
+    .executeTakeFirst();
+  if (user?.roleId) {
+    await transaction
+      .selectFrom('accessRole')
+      .select('id')
+      .where('id', '=', user.roleId)
+      .forUpdate()
+      .execute();
+  }
+  return loadAuthorizationContext(userId, transaction);
+};
 
 export const toClientAuthorization = (
   authorization: AuthorizationContext,

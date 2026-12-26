@@ -8,16 +8,13 @@
   let {
     airline,
     size = 24,
-    class: className = '',
     fallback = 'airline',
   }: {
     airline: Airline | null;
     size?: number;
-    class?: string;
     fallback?: 'airline' | 'plane';
   } = $props();
 
-  let loadingStatus = $state<'loading' | 'loaded' | 'error'>('loading');
   let isDarkIcon = $state(false);
   let imageRef = $state<HTMLImageElement | null>(null);
 
@@ -107,8 +104,7 @@
 
 {#if hasIcon}
   <Avatar.Root
-    bind:loadingStatus
-    class="rounded-none bg-transparent {className}"
+    class="rounded-none bg-transparent"
     style="width: {size}px; height: {size}px;"
   >
     <Avatar.Image
@@ -133,7 +129,7 @@
   </Avatar.Root>
 {:else}
   <div
-    class="flex items-center justify-center shrink-0 text-muted-foreground {className}"
+    class="flex items-center justify-center shrink-0 text-muted-foreground"
     style:width="{size}px"
     style:height="{size}px"
   >

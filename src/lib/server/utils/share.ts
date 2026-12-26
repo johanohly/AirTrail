@@ -6,17 +6,17 @@ import { db } from '#lib/db/index.ts';
 import { canShareOwnFlights } from '#lib/server/authorization/flight.ts';
 import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
-import type { public_share } from '#lib/db/schema';
+import type { public_share } from '#lib/db/schema.d.ts';
 import type {
   Airport,
   Aircraft,
   Airline,
+  DatabaseConnection,
   Flight,
   FlightDatePrecision,
   FlightPassenger,
   PublicShare,
 } from '#lib/db/types.ts';
-import { ShareFlightSelections } from '#lib/db/types.ts';
 import { generateRandomString } from '#lib/server/utils/random.ts';
 import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
@@ -24,10 +24,10 @@ import {
   toFlightTrackInput,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
-import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
+import type { shareSchema } from '#lib/zod/share.ts';
 
 type SharedPassenger = Pick<
   FlightPassenger,
@@ -64,49 +64,11 @@ interface SanitizedFlight {
   track?: FlightTrackInput;
 }
 
-// Zod schemas for input validation
-export const shareCreateSchema = z
-  .object({
-    slug: z.string().optional(),
-    expiresAt: z.date().optional(),
-  })
-  .merge(baseShareSchema)
-  .extend({ flightSelection: z.enum(ShareFlightSelections).optional() });
-
-export const shareUpdateSchema = z.object({
-  id: z.number(),
-  slug: z.string().optional(),
-  expiresAt: z.date().optional(),
-  showMap: z.boolean().optional(),
-  showStats: z.boolean().optional(),
-  showFlightList: z.boolean().optional(),
-  flightSelection: z.enum(ShareFlightSelections).optional(),
-  dateFrom: z.string().optional(),
-  dateTo: z.string().optional(),
-  showFlightNumbers: z.boolean().optional(),
-  showAirlines: z.boolean().optional(),
-  showAircraft: z.boolean().optional(),
-  showTimes: z.boolean().optional(),
-  showTracks: z.boolean().optional(),
-  showDates: z.boolean().optional(),
-  showSeat: z.boolean().optional(),
-});
-
-export type ShareCreateInput = z.infer<typeof shareCreateSchema>;
-export type ShareUpdateInput = z.infer<typeof shareUpdateSchema>;
-
 /**
  * Delete all expired shares from the database (global cleanup)
  */
-export async function deleteExpiredShares() {
-  const result = await db
-    .deleteFrom('publicShare')
-    .where('expiresAt', '<', new Date())
-    .where('expiresAt', 'is not', null)
-    .execute();
-
-  return result.reduce((total, r) => total + Number(r.numDeletedRows), 0);
-}
+const deleteExpiredShares = () =>
+  db.deleteFrom('publicShare').where('expiresAt', '<', new Date()).execute();
 
 /**
  * List all shares for a user, removing expired ones
@@ -136,8 +98,19 @@ export class ShareSlugTakenError extends Error {
   }
 }
 
-const assertSlugAvailable = async (slug: string, exceptId?: number) => {
-  let query = db
+export class ShareRangeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ShareRangeError';
+  }
+}
+
+const assertSlugAvailable = async (
+  connection: DatabaseConnection,
+  slug: string,
+  exceptId?: number,
+) => {
+  let query = connection
     .selectFrom('publicShare')
     .select('id')
     .where('slug', '=', slug);
@@ -148,11 +121,23 @@ const assertSlugAvailable = async (slug: string, exceptId?: number) => {
 /** Every time is a full timestamp, so it would reveal a hidden date. */
 const sharesTimes = (share: PublicShare) => share.showTimes && share.showDates;
 
-/** Tracks are drawn on the map, so they cannot be shown without it. */
-const withTrackInvariant = <T extends Partial<ShareValues>>(
+/*
+ * Tracks need the map, and times need the dates. Turning off the map or the
+ * dates turns these off too, as in the form, so that turning them on again
+ * doesn't reveal more than before.
+ */
+const withDependentSettings = <T extends Partial<ShareValues>>(
   values: T,
-  showMap: boolean | undefined,
-): T => (showMap === false ? { ...values, showTracks: false } : values);
+  current?: Pick<PublicShare, 'showMap' | 'showDates'>,
+): T => {
+  const showMap = values.showMap ?? current?.showMap;
+  const showDates = values.showDates ?? current?.showDates;
+  return {
+    ...values,
+    ...(showMap === false && { showTracks: false }),
+    ...(showDates === false && { showTimes: false }),
+  };
+};
 
 /*
  * Dates only apply to the custom range. Clients written before the selection
@@ -178,16 +163,17 @@ const withFlightSelection = <
 /** Inserts a share, generating a slug when none is given. */
 export const insertShare = async (
   userId: string,
-  values: Omit<ShareValues, 'slug'> & { slug?: string | null },
+  {
+    slug: requestedSlug,
+    ...values
+  }: Omit<ShareValues, 'slug'> & { slug?: string },
 ) => {
-  const slug = values.slug || generateRandomString(12);
-  await assertSlugAvailable(slug);
+  const slug = requestedSlug || generateRandomString(12);
+  await assertSlugAvailable(db, slug);
   return db
     .insertInto('publicShare')
     .values({
-      ...withFlightSelection(
-        withTrackInvariant(values, values.showMap ?? true),
-      ),
+      ...withFlightSelection(withDependentSettings(values)),
       slug,
       userId,
     })
@@ -195,66 +181,69 @@ export const insertShare = async (
     .executeTakeFirstOrThrow();
 };
 
-/** Applies `patch` to one of the user's shares; undefined when it is not theirs. */
-export const patchShare = async (
+type ShareRange = Pick<PublicShare, 'flightSelection' | 'dateFrom' | 'dateTo'>;
+
+const showsEveryFlight = ({ flightSelection, dateFrom, dateTo }: ShareRange) =>
+  flightSelection === 'all' ||
+  (flightSelection === 'custom' && !dateFrom && !dateTo);
+
+/*
+ * A custom range without dates is every flight. A client that leaves dates out
+ * or sends them as null rarely means that, so it has to ask for `all` instead
+ * of opening a public link by accident.
+ */
+const assertRange = (current: ShareRange, patch: Partial<ShareRange>) => {
+  const next = {
+    flightSelection: patch.flightSelection ?? current.flightSelection,
+    dateFrom: patch.dateFrom === undefined ? current.dateFrom : patch.dateFrom,
+    dateTo: patch.dateTo === undefined ? current.dateTo : patch.dateTo,
+  };
+  if (next.flightSelection !== 'custom') return;
+  if (showsEveryFlight(next) && !showsEveryFlight(current))
+    throw new ShareRangeError(
+      'A custom range needs dateFrom or dateTo. Use flightSelection all to share every flight',
+    );
+  if (
+    (patch.dateFrom || patch.dateTo) &&
+    next.dateFrom &&
+    next.dateTo &&
+    next.dateFrom > next.dateTo
+  )
+    throw new ShareRangeError('dateFrom must not be after dateTo');
+};
+
+/**
+ * Applies `patch` to one of the user's shares; undefined when it is not theirs.
+ * `checkRange` refuses a patch that leaves a custom range open or backwards.
+ */
+export const patchShare = (
   userId: string,
   id: number,
   patch: Partial<ShareValues>,
-) => {
-  const current = await db
-    .selectFrom('publicShare')
-    .select('showMap')
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .executeTakeFirst();
-  if (!current) return undefined;
-  if (patch.slug) await assertSlugAvailable(patch.slug, id);
-  return db
-    .updateTable('publicShare')
-    .set(
-      withFlightSelection(
-        withTrackInvariant(patch, patch.showMap ?? current.showMap),
-      ),
-    )
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .returningAll()
-    .executeTakeFirst();
-};
-
-const conflictAsTrpc = async <T>(write: Promise<T>) => {
-  try {
-    return await write;
-  } catch (error) {
-    if (error instanceof ShareSlugTakenError)
-      throw new TRPCError({ code: 'CONFLICT', message: error.message });
-    throw error;
-  }
-};
-
-/**
- * Create a new share
- */
-export async function createShare(userId: string, input: ShareCreateInput) {
-  return conflictAsTrpc(
-    insertShare(userId, {
-      ...input,
-      expiresAt: input.expiresAt ?? null,
-      dateFrom: input.dateFrom || null,
-      dateTo: input.dateTo || null,
-    }),
-  );
-}
-
-/**
- * Update an existing share
- */
-export async function updateShare(userId: string, input: ShareUpdateInput) {
-  const { id, ...updates } = input;
-  const updated = await conflictAsTrpc(patchShare(userId, id, updates));
-  if (!updated) throw new TRPCError({ code: 'NOT_FOUND' });
-  return updated;
-}
+  { checkRange = false } = {},
+) =>
+  db.transaction().execute(async (trx) => {
+    const current = await trx
+      .selectFrom('publicShare')
+      .selectAll()
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!current) return undefined;
+    const values = withFlightSelection(withDependentSettings(patch, current));
+    if (Object.values(values).every((value) => value === undefined))
+      return current;
+    if (checkRange) assertRange(current, values);
+    if (patch.slug) await assertSlugAvailable(trx, patch.slug, id);
+    return trx
+      .updateTable('publicShare')
+      .set(values)
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .returningAll()
+      .executeTakeFirst();
+  });
 
 /**
  * Delete a share

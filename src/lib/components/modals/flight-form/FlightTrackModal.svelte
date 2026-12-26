@@ -35,6 +35,7 @@
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
     buildTrackTimesMergePlan,
+    isAdded,
     isConflict,
     type MergeChoices,
     type MergeField,
@@ -219,7 +220,7 @@
     const applied = plan.states.filter(
       (state) => state.fetchedPresent && !isConflict(state),
     );
-    const added = applied.filter((state) => !state.currentPresent);
+    const added = plan.states.filter(isAdded);
 
     if (!applied.length && !conflicts.length) {
       if (!quiet) toast.info('No takeoff or landing found in this track');

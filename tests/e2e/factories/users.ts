@@ -10,6 +10,15 @@ export interface User {
   displayName: string;
 }
 
+const hashes = new Map<string, Promise<string>>();
+
+/** Hashing is slow on purpose, and nearly every user has the same password. */
+const hashOnce = (password: string) => {
+  const hash = hashes.get(password) ?? hashArgon2(password);
+  hashes.set(password, hash);
+  return hash;
+};
+
 export const usersFactory = {
   async create(
     overrides: Partial<Omit<User, 'id'>> = {},
@@ -29,7 +38,7 @@ export const usersFactory = {
       .values({
         id: user.id,
         username: user.username,
-        password: await hashArgon2(plainPassword),
+        password: await hashOnce(plainPassword),
         displayName: user.displayName,
         roleId: 'role-administrator',
         isOwner: false,

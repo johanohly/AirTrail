@@ -18,6 +18,7 @@
     aircraftSearchCache,
     clearAircraftLookupCaches,
   } from '#lib/utils/data/aircraft.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { aircraftSchema } from '#lib/zod/aircraft.ts';
 
   let { open = $bindable(false), withoutTrigger = false } = $props();
@@ -39,6 +40,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { enhance, submitting, tainted } = form;

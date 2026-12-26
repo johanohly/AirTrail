@@ -6,7 +6,7 @@ import {
   type PermissionSubject,
 } from '#lib/authorization/permissions.ts';
 import type { AccessPlacement } from '#lib/authorization/access-presentation.ts';
-import type { FlightScope } from '#lib/flight-scope.ts';
+import type { FlightScope } from '#lib/flight/scope.ts';
 
 /*
  * Scopes that are exactly a permission. Their description and placement come
@@ -99,32 +99,17 @@ const CAPABILITY_SCOPES = {
 export type ApiScope =
   (typeof PERMISSION_SCOPES)[number] | keyof typeof CAPABILITY_SCOPES;
 
-type ScopeDefinition = CapabilityScope & { name: ApiScope };
-
 const permissionDefinitions = new Map<
   string,
   (typeof PERMISSION_CATALOG)[number]
 >(PERMISSION_CATALOG.map((permission) => [permission.key, permission]));
 
-const SCOPE_DEFINITIONS: ReadonlyMap<ApiScope, ScopeDefinition> = new Map([
-  ...PERMISSION_SCOPES.map((name): [ApiScope, ScopeDefinition] => {
-    const permission = permissionDefinitions.get(name)!;
-    return [
-      name,
-      {
-        name,
-        description: permission.description,
-        requires: name,
-        access: permission.access,
-      },
-    ];
+const SCOPE_DEFINITIONS: ReadonlyMap<ApiScope, CapabilityScope> = new Map([
+  ...PERMISSION_SCOPES.map((name): [ApiScope, CapabilityScope] => {
+    const { description, access } = permissionDefinitions.get(name)!;
+    return [name, { description, access, requires: name }];
   }),
-  ...(Object.entries(CAPABILITY_SCOPES) as [ApiScope, CapabilityScope][]).map(
-    ([name, definition]): [ApiScope, ScopeDefinition] => [
-      name,
-      { ...definition, name },
-    ],
-  ),
+  ...(Object.entries(CAPABILITY_SCOPES) as [ApiScope, CapabilityScope][]),
 ]);
 
 export const API_SCOPES: readonly ApiScope[] = [...SCOPE_DEFINITIONS.keys()];

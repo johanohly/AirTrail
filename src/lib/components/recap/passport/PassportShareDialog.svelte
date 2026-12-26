@@ -178,7 +178,6 @@
     aspect-ratio: 9 / 16;
   }
   img {
-    display: block;
     width: 100%;
   }
 </style>

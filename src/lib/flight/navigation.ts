@@ -1,0 +1,114 @@
+import { type Route } from './route';
+import {
+  createDefaultTempFilters,
+  setTempArrivalAirport,
+  setTempDepartureAirport,
+  setTempRoute,
+  type TempFilters,
+} from './drill-down-filters';
+
+type FlightListFocus =
+  | { type: 'flight'; flightId: number }
+  | { type: 'route'; route: Route }
+  | {
+      type: 'airport';
+      airportId: number;
+      direction: 'departure' | 'arrival';
+    };
+
+type MapFocus =
+  { type: 'flight'; flightId: number } | { type: 'airport'; airportId: number };
+
+type FlightNavigationIntent =
+  | { destination: 'list'; focus: FlightListFocus }
+  | { destination: 'map'; focus: MapFocus };
+
+export type NavigateFlights = (
+  intent: FlightNavigationIntent,
+) => void | Promise<void>;
+
+type FlightNavigationState = {
+  tempFilters: TempFilters;
+  focusedListFlightId: number | null;
+  listOpen: boolean;
+  statisticsOpen: boolean;
+};
+
+type FlightNavigationTransition = {
+  state: FlightNavigationState;
+  focusFlightId?: number;
+  mapFocus?: MapFocus;
+};
+
+type FlightNavigatorDependencies = {
+  getState: () => FlightNavigationState;
+  commitState: (state: FlightNavigationState) => void;
+  focusFlightInList: (flightId: number) => void;
+  waitForModalClose: () => Promise<void>;
+  openFlightDetails: (flightId: number) => void;
+  openAirportDetails: (airportId: number) => void;
+};
+
+export const planFlightNavigation = (
+  intent: FlightNavigationIntent,
+  current: FlightNavigationState,
+): FlightNavigationTransition => {
+  const tempFilters = createDefaultTempFilters();
+
+  if (intent.destination === 'map') {
+    return {
+      state: {
+        tempFilters,
+        focusedListFlightId: null,
+        listOpen: false,
+        statisticsOpen: false,
+      },
+      mapFocus: intent.focus,
+    };
+  }
+
+  const focus = intent.focus;
+  let focusFlightId: number | undefined;
+  if (focus.type === 'route') {
+    setTempRoute(tempFilters, focus.route);
+  } else if (focus.type === 'airport') {
+    const setAirport =
+      focus.direction === 'departure'
+        ? setTempDepartureAirport
+        : setTempArrivalAirport;
+    setAirport(tempFilters, focus.airportId.toString());
+  } else {
+    focusFlightId = focus.flightId;
+  }
+
+  return {
+    state: {
+      tempFilters,
+      focusedListFlightId: focusFlightId ?? null,
+      listOpen: true,
+      statisticsOpen: current.statisticsOpen,
+    },
+    focusFlightId,
+  };
+};
+
+export const createFlightNavigator = (
+  dependencies: FlightNavigatorDependencies,
+): NavigateFlights => {
+  return async (intent) => {
+    const transition = planFlightNavigation(intent, dependencies.getState());
+    dependencies.commitState(transition.state);
+    if (transition.focusFlightId !== undefined) {
+      dependencies.focusFlightInList(transition.focusFlightId);
+    }
+    const { mapFocus } = transition;
+    if (!mapFocus) return;
+
+    await dependencies.waitForModalClose();
+    if (mapFocus.type === 'flight') {
+      dependencies.openFlightDetails(mapFocus.flightId);
+    } else {
+      dependencies.openAirportDetails(mapFocus.airportId);
+    }
+  };
+};

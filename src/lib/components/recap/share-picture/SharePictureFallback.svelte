@@ -23,7 +23,7 @@
   <Button
     variant="outline"
     href="?year={label}"
-    data-sveltekit-preload-data="false"
+    data-sveltekit-preload-data={false}
     onclick={openOffline}
   >
     Back to your year
