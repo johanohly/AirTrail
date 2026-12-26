@@ -150,7 +150,7 @@
             variant="ghost"
             size="icon-sm"
             href="/statistics"
-            class="-ml-1.5"
+            class="-ml-1.5 shrink-0"
             aria-label="Back to statistics"
           >
             <ArrowLeft />
@@ -161,7 +161,7 @@
           {#if canMap}<Button
               variant="outline"
               size="sm"
-              class="ml-auto"
+              class="ml-auto shrink-0"
               {href}
             >
               <Share size={16} /> Share

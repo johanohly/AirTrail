@@ -36,10 +36,9 @@
     {/if}
   </span>
   <span class="min-w-0 flex-1 text-left">
-    <strong class="line-clamp-2 tracking-tight break-words">
-      {whose()}
-      {label}
-      {sofar ? 'so far' : 'picture'}
+    <strong class="flex flex-wrap gap-x-1 tracking-tight">
+      <span class="max-w-full truncate">{whose()}</span>
+      <span>{label} {sofar ? 'so far' : 'picture'}</span>
     </strong>
     <span class="block font-normal opacity-85">Ready to post or save</span>
   </span>

@@ -62,7 +62,10 @@
       class="replay-picture"
     >
       {#if src}<img {src} alt="" />{/if}
-      <span>Share {whose('your')} {label}</span>
+      <span class="label">
+        Share <span class="truncate">{whose('your')}</span>
+        {label}
+      </span>
     </Button>
     <Button
       size="icon-sm"
@@ -102,16 +105,16 @@
       0 0 0 1px rgb(0 0 0 / 0.1),
       0 24px 50px -12px rgb(0 0 0 / 0.5);
   }
-  span,
+  .label,
   :global(button.dismiss-picture) {
     background: white;
     color: #0b1220;
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
   }
-  span {
+  .label {
+    display: flex;
+    gap: 4px;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
     padding: 9px 16px;
     font-weight: 600;
     border-radius: 9px;
