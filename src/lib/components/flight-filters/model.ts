@@ -99,7 +99,7 @@ const defaultOperator = (id: OptionFilterId) =>
   optionFilterDefinition(id).multi ? 'include any of' : 'is any of';
 
 /* Keeps an operator's meaning when the number of selected values changes. */
-export function normalizeOperator(
+function normalizeOperator(
   operator: OptionFilterOperator | MultiOptionFilterOperator,
   valueCount: number,
 ): OptionFilterOperator | MultiOptionFilterOperator {
@@ -274,7 +274,7 @@ export function todayCalendarDate(): CalendarDate {
  * The date range a preset stands for, resolved against `today`. Rolling
  * windows are fixed when applied; they don't move on later days.
  */
-export function datePresetRange(
+function datePresetRange(
   id: DatePresetId,
   today: CalendarDate,
 ): { fromDate: CalendarDate; toDate: CalendarDate } {
@@ -521,7 +521,7 @@ export function filterScope(
   return { seatUserId };
 }
 
-export function optionMatches(
+function optionMatches(
   values: string[],
   selectedValues: string[],
   operator: OptionFilterOperator | MultiOptionFilterOperator,
@@ -554,14 +554,14 @@ export function optionMatches(
   }
 }
 
-export function matchesTempFilters(
+function matchesTempFilters(
   flight: FlightData,
   {
     departureAirports = [],
     arrivalAirports = [],
     airportsEither = [],
     routes = [],
-  }: Partial<TempFilters>,
+  }: Partial<TempFilters & Pick<FlightFilters, 'airportsEither'>>,
 ) {
   const fromId = flight.from?.id.toString() ?? '';
   const toId = flight.to?.id.toString() ?? '';
@@ -602,7 +602,7 @@ function matchesDateRange(flight: FlightData, filters: FlightFilters) {
   );
 }
 
-export type FlightMatcherContext = {
+type FlightMatcherContext = {
   seatUserId?: string;
   /** An active map drilldown, which replaces the airport filters. */
   tempFilters?: TempFilters;

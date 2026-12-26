@@ -2,13 +2,11 @@ import type { Kysely } from 'kysely';
 import type { z } from 'zod';
 
 import type { DB } from '#lib/db/schema';
-import type { PageUser, PublicUser, User } from '#lib/db/types.ts';
+import type { PageUser, User } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { db } from '#lib/db/index.ts';
 import { isAvatarManagedByOAuth } from '#lib/utils/avatar.ts';
 import type { updatePreferencesSchema } from '#lib/zod/user.ts';
-
-export { publicUserFields as publicUserSelect } from '#lib/db/types.ts';
 
 export const publicUserQuery = (db: Kysely<DB>) =>
   db
@@ -33,48 +31,6 @@ export const publicUserQuery = (db: Kysely<DB>) =>
       'user.flightTimeDisplay',
       'accessRole.name as roleName',
     ]);
-
-export const toPublicUser = (user: PublicUser): PublicUser => {
-  const {
-    id,
-    username,
-    displayName,
-    roleId,
-    roleName,
-    isOwner,
-    roleAssignmentSource,
-    avatarHash,
-    avatarSource,
-    distanceUnit,
-    windSpeedUnit,
-    temperatureUnit,
-    pressureUnit,
-    timeFormat,
-    dateFormat,
-    weekStartsOn,
-    flightTimeDisplay,
-  } = user;
-
-  return {
-    id,
-    username,
-    displayName,
-    roleId,
-    roleName,
-    isOwner,
-    roleAssignmentSource,
-    avatarHash,
-    avatarSource,
-    distanceUnit,
-    windSpeedUnit,
-    temperatureUnit,
-    pressureUnit,
-    timeFormat,
-    dateFormat,
-    weekStartsOn,
-    flightTimeDisplay,
-  };
-};
 
 export const toPageUser = (
   user: User,

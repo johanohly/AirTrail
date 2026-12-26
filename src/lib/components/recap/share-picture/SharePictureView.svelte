@@ -132,7 +132,6 @@
         <img
           {src}
           class:old={!blob}
-          data-ready={blob ? '' : undefined}
           alt="Map of {data.label}, {data.stats
             .map(({ value, label }) => `${value.toLocaleString()} ${label}`)
             .join(', ')}, {data.geometry.fresh.length} new airports"

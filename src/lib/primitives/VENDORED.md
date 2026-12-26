@@ -73,6 +73,25 @@ One bullet per change: what changed and why.
   mouse `pointermove` moved it, and a trigger closes its submenu while it
   isn't highlighted, so on a touch screen every submenu but the highlighted
   first one closed as soon as it opened (#904).
+- Removed what neither AirTrail nor another vendored file uses, so an upstream
+  merge should skip it:
+  - Whole bits: `alert-dialog`. Of `date-picker` only
+    `date-picker-content.svelte` is left (for DateRangePicker), of
+    `time-range-field` only `time-range-field.svelte.ts` (for a type TimeField
+    uses). `date-range-field` and `range-calendar` have no root or exports.
+  - Parts: `menu-content`, `menu-content-static`, `menu-sub-content-static`,
+    `menu-checkbox-group`, `menu/exports.ts`, `dropdown-menu-content-static`,
+    `popover-content-static`, `tooltip-content-static`, `tooltip/utils.ts`,
+    `select-content-static`, `checkbox-group`, `calendar-month-select`,
+    `calendar-year-select`.
+  - Filter: the text, number, bigint and boolean column types with their
+    editors and operators, `Filter.Root`, `Filter.Actions`,
+    `filter-list-mobile-container`, `filter-fns`, `order-fns`, `units`, and the
+    helpers and hooks only those used. AirTrail filters by date and option.
+  - `internal/`: `grace-area`, `math`, `should-enable-focus-trap`,
+    `use-arrow-navigation`, `warn`. `bits/utilities/`: `visually-hidden` and the
+    `index.ts` of the dismissible, escape, popper, presence and text selection
+    layers and of `focus-scope`. `shared/` is kept whole.
 
 ## House rules
 

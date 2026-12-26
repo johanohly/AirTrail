@@ -368,7 +368,10 @@ describe('map drilldown', () => {
     flight({ id: 2, from: [2, 'FI', 'EU'], to: [3, 'DK', 'EU'] }),
     flight({ id: 3, from: [4, 'US', 'NA'], to: [2, 'FI', 'EU'] }),
   ];
-  const tempFilters = { ...createDefaultTempFilters(), airportsEither: ['2'] };
+  const tempFilters = {
+    ...createDefaultTempFilters(),
+    departureAirports: ['2'],
+  };
 
   it('replaces the airport filters but keeps the others', () => {
     const filters = withOption(
@@ -378,7 +381,7 @@ describe('map drilldown', () => {
       withOption('departureContinents', ['EU']),
     );
     expect(matchingIds(flights, filters)).toEqual([1]);
-    expect(matchingIds(flights, filters, { tempFilters })).toEqual([1, 2]);
+    expect(matchingIds(flights, filters, { tempFilters })).toEqual([2]);
   });
 
   it('replaces a pinned airport', () => {
@@ -386,7 +389,7 @@ describe('map drilldown', () => {
       airportsEither: ['4'],
     });
     expect(matchingIds(flights, filters)).toEqual([3]);
-    expect(matchingIds(flights, filters, { tempFilters })).toEqual([1, 2, 3]);
+    expect(matchingIds(flights, filters, { tempFilters })).toEqual([2]);
   });
 
   it('counts options among the drilldown flights only', () => {

@@ -15,6 +15,7 @@
   import * as Form from '#lib/components/ui/form/index.ts';
   import type { Aircraft } from '#lib/db/types.ts';
   import { trpc } from '#lib/trpc/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { aircraftSchema } from '#lib/zod/aircraft.ts';
 
   let {
@@ -41,6 +42,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { enhance, submitting, tainted } = form;

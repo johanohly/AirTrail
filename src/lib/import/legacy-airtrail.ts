@@ -16,89 +16,75 @@ import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByIcao } from '#lib/utils/data/airlines.ts';
 import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
-import { usernameSchema } from '#lib/zod/user.ts';
 
-const AirTrailFile = z.object({
-  flights: z
+export const legacyFlightSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  from: z.object({
+    code: z.string().max(4, 'Airport code is too long'),
+  }),
+  to: z.object({
+    code: z.string().max(4, 'Airport code is too long'),
+  }),
+  departure: z
+    .string()
+    .datetime({ offset: true, message: 'Invalid datetime' })
+    .nullable(),
+  arrival: z
+    .string()
+    .datetime({ offset: true, message: 'Invalid datetime' })
+    .nullable(),
+  duration: z.number().int().positive().nullable(),
+  airline: z.string().max(4, 'Airline is too long').nullable(),
+  flightNumber: z
+    .string()
+    .max(MAX_FLIGHT_TEXT_LENGTH, 'Flight number is too long')
+    .nullable(),
+  aircraft: z.string().max(4, 'Aircraft is too long').nullable(),
+  aircraftReg: z
+    .string()
+    .max(MAX_FLIGHT_TEXT_LENGTH, 'Aircraft registration is too long')
+    .nullable(),
+  flightReason: z.enum(FlightReasons).nullable(),
+  note: z.string().max(MAX_NOTE_LENGTH, 'Note is too long').nullable(),
+  seats: z
     .object({
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      from: z.object({
-        code: z.string().max(4, 'Airport code is too long'),
-      }),
-      to: z.object({
-        code: z.string().max(4, 'Airport code is too long'),
-      }),
-      departure: z
+      userId: z.string().nullable(),
+      guestName: z
         .string()
-        .datetime({ offset: true, message: 'Invalid datetime' })
+        .max(MAX_GUEST_NAME_LENGTH, 'Guest name is too long')
         .nullable(),
-      arrival: z
+      seat: z.enum(SeatTypes).nullable(),
+      seatNumber: z
         .string()
-        .datetime({ offset: true, message: 'Invalid datetime' })
+        .max(MAX_SEAT_NUMBER_LENGTH, 'Seat number is too long')
         .nullable(),
-      duration: z.number().int().positive().nullable(),
-      airline: z.string().max(4, 'Airline is too long').nullable(),
-      flightNumber: z
-        .string()
-        .max(MAX_FLIGHT_TEXT_LENGTH, 'Flight number is too long')
-        .nullable(),
-      aircraft: z.string().max(4, 'Aircraft is too long').nullable(),
-      aircraftReg: z
-        .string()
-        .max(MAX_FLIGHT_TEXT_LENGTH, 'Aircraft registration is too long')
-        .nullable(),
-      flightReason: z.enum(FlightReasons).nullable(),
-      note: z.string().max(MAX_NOTE_LENGTH, 'Note is too long').nullable(),
-      seats: z
-        .object({
-          userId: z.string().nullable(),
-          guestName: z
-            .string()
-            .max(MAX_GUEST_NAME_LENGTH, 'Guest name is too long')
-            .nullable(),
-          seat: z.enum(SeatTypes).nullable(),
-          seatNumber: z
-            .string()
-            .max(MAX_SEAT_NUMBER_LENGTH, 'Seat number is too long')
-            .nullable(),
-          seatClass: z.enum(SeatClasses).nullable(),
-        })
-        .refine((data) => data.userId ?? data.guestName, {
-          message: 'Select a user or add a guest name',
-          path: ['userId'],
-        })
-        .array()
-        .min(1, 'Add at least one seat')
-        .refine((data) => data.some((seat) => seat.userId), {
-          message: 'At least one seat must be assigned to a user',
-        })
-        .default([
-          {
-            userId: '<USER_ID>',
-            guestName: null,
-            seat: null,
-            seatNumber: null,
-            seatClass: null,
-          },
-        ]),
+      seatClass: z.enum(SeatClasses).nullable(),
+    })
+    .refine((data) => data.userId ?? data.guestName, {
+      message: 'Select a user or add a guest name',
+      path: ['userId'],
     })
     .array()
-    .min(1, 'At least one flight is required'),
-  users: z
-    .object({
-      id: z.string().min(3),
-      username: usernameSchema,
-      displayName: z.string().min(3),
+    .min(1, 'Add at least one seat')
+    .refine((data) => data.some((seat) => seat.userId), {
+      message: 'At least one seat must be assigned to a user',
     })
-    .array()
-    .min(1, 'At least one user is required'),
+    .default([
+      {
+        userId: '<USER_ID>',
+        guestName: null,
+        seat: null,
+        seatNumber: null,
+        seatClass: null,
+      },
+    ]),
 });
 
-export const isLegacyAirTrailFile = (data: unknown) =>
-  AirTrailFile.safeParse(data).success;
-
 export const processLegacyAirTrailData = async (
-  parsed: unknown,
+  data: {
+    users: { id: string; username: string; displayName: string }[];
+    flights: z.infer<typeof legacyFlightSchema>[];
+  },
   options: PlatformOptions,
 ) => {
   const user = page.data.user;
@@ -106,13 +92,7 @@ export const processLegacyAirTrailData = async (
     throw new Error('User not found');
   }
 
-  const result = AirTrailFile.safeParse(parsed);
-  if (!result.success) {
-    throw new Error(result.error.message);
-  }
-
   const collector = createFlightCollector();
-  const data = result.data;
   const dataUsers = data.users.reduce<
     Record<
       string,

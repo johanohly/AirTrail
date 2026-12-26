@@ -98,7 +98,15 @@ test.describe('Edit Flight', () => {
       editModal.getByRole('textbox', { name: 'Registration' }),
     ).toHaveValue('N12345');
     await editModal.getByRole('textbox', { name: 'Notes' }).fill('Window');
+
+    // A save that can't reach the server says so and can be tried again.
+    await page.route('**/api/flight/save/form', (route) => route.abort(), {
+      times: 1,
+    });
     await editModal.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Failed to save')).toBeVisible();
+    // The toast covers the button and stays while the pointer is on it.
+    await editModal.getByRole('button', { name: 'Save' }).press('Enter');
     await expect(page.getByText('Flight updated successfully')).toBeVisible();
 
     const saved = await db

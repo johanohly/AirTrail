@@ -3,6 +3,7 @@ import { addDays, differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
 import type { FlightPassenger } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
 import {
   createFlightCollector,
   findMapped,
@@ -127,11 +128,16 @@ export const processJetLogFile = async (
       airline = (await getAirlineByIcao(airlineCode)) ?? null;
     }
 
-    if (!airline && options.airlineFromFlightNumber && row.flight_number) {
-      const airlineIata = /([A-Za-z]{2})\d*/.exec(row.flight_number)?.[1];
-      if (airlineIata) {
-        airlineCode = airlineIata;
-        airline = (await getAirlineByIata(airlineIata)) ?? null;
+    if (!airline && options.airlineFromFlightNumber) {
+      const flightNumberCode = airlineCodeOf(row.flight_number);
+      if (flightNumberCode) {
+        airlineCode = flightNumberCode;
+        airline = await findMapped(
+          options.airlineMapping,
+          flightNumberCode,
+          async (code) =>
+            (await getAirlineByIata(code)) ?? (await getAirlineByIcao(code)),
+        );
       }
     }
 

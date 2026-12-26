@@ -21,6 +21,7 @@
   import { flightAddedState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
@@ -37,10 +38,13 @@
   let footer = $state<ReturnType<typeof FlightEditorFooter>>();
   let flightForm = $state<ReturnType<typeof FlightForm>>();
 
+  // Without its own id, every mounted copy of this form gets its results.
+  const formId = $props.id();
   const form = superForm(
     defaults<Infer<typeof flightFormSchema>>(zod(flightFormSchema)),
     {
       dataType: 'json',
+      id: formId,
       validators: zod(flightFormSchema),
       onSubmit({ cancel }) {
         $formData.customFields = customFieldPayload(
@@ -68,6 +72,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;

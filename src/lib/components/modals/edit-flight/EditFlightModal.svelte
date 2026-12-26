@@ -12,7 +12,6 @@
     FlightForm,
     flightToFormValues,
   } from '#lib/components/modals/flight-form/index.ts';
-  import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
     ModalBreadcrumbHeader,
@@ -22,18 +21,15 @@
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { type FlightData } from '#lib/utils/index.ts';
   import { isUsingAmPm } from '#lib/utils/datetime/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { flightFormSchema } from '#lib/zod/flight.ts';
 
   let {
     flight,
-    triggerDisabled = false,
     open = $bindable(false),
-    showTrigger = true,
   }: {
     flight: FlightData;
-    triggerDisabled?: boolean;
     open?: boolean;
-    showTrigger?: boolean;
   } = $props();
 
   // If preferences resolve to 12-hour time, we display the time in *a* 12-hour
@@ -67,6 +63,7 @@
     if (!open) return;
 
     let cancelled = false;
+    let customFieldsLoaded = false;
     passengerCustomFieldsLoading = true;
 
     (async () => {
@@ -115,6 +112,7 @@
           }),
           { taint: 'untaint' },
         );
+        customFieldsLoaded = true;
         const track = await api.flightTrack.get.query(flight.id);
         if (cancelled) return;
         const loadedTrack = track ? toFlightTrackInput(track) : undefined;
@@ -124,6 +122,10 @@
         });
       } catch (e) {
         console.error(e);
+        // Without its track the flight can still be edited: saving keeps it.
+        if (cancelled || customFieldsLoaded) return;
+        toast.error("Couldn't load the flight");
+        open = false;
       } finally {
         if (!cancelled) passengerCustomFieldsLoading = false;
       }
@@ -183,22 +185,11 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;
 </script>
-
-{#if showTrigger}
-  <Button
-    variant="outline"
-    size="icon"
-    onclick={() => (open = true)}
-    disabled={triggerDisabled}
-    data-testid="edit-flight-button"
-  >
-    <SquarePen size={16} />
-  </Button>
-{/if}
 
 <Modal
   bind:open

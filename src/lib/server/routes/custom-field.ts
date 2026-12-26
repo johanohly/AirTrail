@@ -203,7 +203,6 @@ export const customFieldRouter = router({
             .execute();
         }
       });
-      return true;
     }),
 
   deleteDefinition: permissionProcedure('custom_fields.manage')
@@ -214,7 +213,6 @@ export const customFieldRouter = router({
         .where('id', '=', input.id)
         .where('entityType', '=', input.entityType)
         .execute();
-      return true;
     }),
 
   getEntityValues: authedProcedure
@@ -222,26 +220,13 @@ export const customFieldRouter = router({
     .query(async ({ ctx: { authorization }, input }) => {
       await assertEntityAccess(input.entityType, input.entityId, authorization);
 
-      const rows = await db
+      return await db
         .selectFrom('customFieldValue as v')
         .innerJoin('customFieldDefinition as d', 'd.id', 'v.fieldId')
-        .select([
-          'v.fieldId',
-          'v.value',
-          'd.key',
-          'd.label',
-          'd.fieldType',
-          'd.required',
-          'd.options',
-          'd.defaultValue',
-          'd.order',
-        ])
+        .select(['v.fieldId', 'v.value'])
         .where('v.entityType', '=', input.entityType)
         .where('v.entityId', '=', input.entityId)
         .where('d.active', '=', true)
-        .orderBy('d.order', 'asc')
         .execute();
-
-      return rows;
     }),
 });

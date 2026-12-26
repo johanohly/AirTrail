@@ -10,14 +10,12 @@
     description,
     triggerContent,
     confirmText = 'Confirm',
-    cancelText = 'Cancel',
   }: {
     onConfirm: (() => void) | (() => Promise<void>);
     title: string;
     description: string;
     triggerContent: Snippet<[{ props: Record<string, unknown> }]>;
     confirmText?: string;
-    cancelText?: string;
   } = $props();
 
   let open = $state(false);
@@ -45,7 +43,7 @@
     </div>
     <div class="flex justify-end gap-2">
       <Button variant="outline" disabled={busy} onclick={() => (open = false)}>
-        {cancelText}
+        Cancel
       </Button>
       <Button variant="destructive" loading={busy} onclick={confirm}>
         {confirmText}

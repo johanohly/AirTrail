@@ -9,7 +9,6 @@
     PlaneTakeoff,
     PlaneLanding,
     Trash2,
-    X,
   } from '@o7/icon/lucide';
   import { tick, untrack } from 'svelte';
 
@@ -71,7 +70,6 @@
   import { canShowFlightOnMap } from '#lib/flight/visibility.ts';
   import {
     appConfig,
-    flightAddedState,
     flightListFocusState,
     flightScopeState,
     setFlightTimeView,
@@ -292,12 +290,6 @@
   let addFlightOpen = $state(false);
 
   $effect(() => {
-    if (flightAddedState.added && addFlightOpen) {
-      addFlightOpen = false;
-    }
-  });
-
-  $effect(() => {
     if (!open || flightListFocusState.request === handledFocusRequest) return;
 
     const flightId = flightListFocusState.flightId;
@@ -445,12 +437,6 @@
       return {
         label: 'Arrivals',
         airport: findAirportById(tempFilters.arrivalAirports[0]!),
-      };
-    }
-    if (tempFilters?.airportsEither.length) {
-      return {
-        label: 'Airport',
-        airport: findAirportById(tempFilters.airportsEither[0]!),
       };
     }
     return null;
@@ -783,11 +769,7 @@
   <!-- Mobile Edit Modal -->
   {#if mobileEditFlight}
     {#key mobileEditFlight}
-      <EditFlightModal
-        flight={mobileEditFlight}
-        bind:open={mobileEditOpen}
-        showTrigger={false}
-      />
+      <EditFlightModal flight={mobileEditFlight} bind:open={mobileEditOpen} />
     {/key}
   {/if}
 

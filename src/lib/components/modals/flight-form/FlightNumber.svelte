@@ -13,6 +13,7 @@
 
   import { page } from '$app/state';
   import type { AirportDetails } from '#lib/flight/fields.ts';
+  import { AeroDataBoxCredit } from '#lib/components/display/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
@@ -34,6 +35,7 @@
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
     buildMergePlan,
+    isAdded,
     isConflict,
     type MergeChoices,
     type MergeField,
@@ -60,10 +62,10 @@
 
   let {
     form,
-    onLookupApplied = () => {},
+    onLookupApplied,
   }: {
     form: SuperForm<z.infer<typeof flightSchema>>;
-    onLookupApplied?: (preferredTab: TimetableTab) => void;
+    onLookupApplied: (preferredTab: TimetableTab) => void;
   } = $props();
   const { form: formData } = form;
 
@@ -86,6 +88,8 @@
 
   let lookupResults: LookupResult[] | null = $state(null);
   let isSearching = $state(false);
+  // Stays after the result is applied, since the form then shows its data.
+  let showsLookupData = $state(false);
   let isApplying = $state(false);
 
   // When set, the merge-conflict picker is shown; `resolve` returns the user's
@@ -159,17 +163,14 @@
       fetchedDisplay,
     });
     const conflicts = states.filter(isConflict);
-    // Non-conflicting fetched values that will be applied automatically.
-    const applied = states.filter((s) => s.fetchedPresent && !isConflict(s));
-    // Fields the lookup actually added (previously empty), i.e. genuinely new data.
-    const newDataCount = applied.filter((s) => !s.currentPresent).length;
+    const added = states.filter(isAdded);
 
     let choices: MergeChoices = {};
     if (conflicts.length > 0) {
       const resolved = await new Promise<MergeChoices | null>((resolve) => {
         mergeState = {
           fields: conflicts.map(toField),
-          applied: applied.map(toField),
+          applied: added.map(toField),
           resolve,
         };
       });
@@ -191,7 +192,7 @@
 
     if (conflicts.length > 0) {
       toast.success('Flight found — fetched data conflicts with local data');
-    } else if (newDataCount > 0) {
+    } else if (added.length > 0) {
       toast.success('Flight found — merged new data with no conflicts');
     } else {
       toast.info('Flight found — no new data to add');
@@ -265,6 +266,7 @@
       return;
     }
 
+    showsLookupData = true;
     if (results.length === 1 && results[0]) {
       applyLookupResult(results[0]);
       return;
@@ -332,6 +334,9 @@
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />
+  {#if showsLookupData}
+    <AeroDataBoxCredit />
+  {/if}
 </Form.Field>
 
 {#if lookupResults && lookupResults.length > 1}
@@ -355,6 +360,7 @@
         {@const primaryDate = getPrimaryDate(r)}
         {@const isFlightToday = primaryDate && isToday(primaryDate)}
         <button
+          type="button"
           onclick={() => applyLookupResult(r)}
           disabled={isApplying}
           class="group w-full rounded-lg border bg-card p-3 text-left transition-all hover:border-primary hover:shadow-sm active:scale-[0.98] {isFlightToday

@@ -4,7 +4,6 @@
     CalendarDays,
     Compass,
     Flag,
-    MapPin,
     Moon,
     MoveHorizontal,
     Navigation,
@@ -28,7 +27,6 @@
     choose: (id: Highlight['id']) => void;
   } = $props();
   const ICONS = {
-    new: MapPin,
     longest: Route,
     stay: Moon,
     airport: TowerControl,
@@ -50,7 +48,6 @@
 </dl>
 <ul class="rows">
   {#each rows as row (row.id)}
-    {@const Icon = ICONS[row.id]}
     <li>
       <Button
         variant="ghost"
@@ -62,6 +59,7 @@
           {#if row.id === 'new'}
             <span class="new"></span>
           {:else}
+            {@const Icon = ICONS[row.id]}
             <Icon size={16} />
           {/if}
         </span>
@@ -100,10 +98,6 @@
     margin-top: 4px;
     font-size: 12px;
     color: var(--muted-foreground);
-  }
-  .numbers div {
-    display: flex;
-    flex-direction: column;
   }
   .rows {
     padding: 6px;

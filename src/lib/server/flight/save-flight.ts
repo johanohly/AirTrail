@@ -7,11 +7,11 @@ import { passengerRecordsChanged } from './passenger-changes';
 import { type ApiScope, flightScope } from '#lib/api/v1/scopes.ts';
 import { db } from '#lib/db/index.ts';
 import {
-  createFlightPrimitiveWithConnection,
+  createFlightPrimitive,
   getFlightPrimitive,
   PassengerResolutionError,
   resolveFlightPassengerChanges,
-  updateFlightPrimitiveWithConnection,
+  updateFlightPrimitive,
 } from '#lib/db/queries.ts';
 import type {
   CreateFlight,
@@ -43,7 +43,7 @@ type FlightAggregatePlan = {
 };
 
 /** Custom-field plans and the passenger-change decision. `existing` is null for a create. */
-export const planFlightAggregate = async (
+const planFlightAggregate = async (
   trx: DatabaseConnection,
   {
     existing,
@@ -89,7 +89,7 @@ export const planFlightAggregate = async (
  * track -- inside the caller's transaction, validating the plans first.
  * Returns the flight id.
  */
-export const persistFlightAggregate = async (
+const persistFlightAggregate = async (
   trx: DatabaseConnection,
   {
     existing,
@@ -104,11 +104,7 @@ export const persistFlightAggregate = async (
   validateEntityCustomFieldPlan(plan.flightPlan);
   if (plan.passengersChanged) validateEntityCustomFieldPlan(plan.passengerPlan);
   if (existing) {
-    const persisted = await updateFlightPrimitiveWithConnection(
-      trx,
-      existing.id,
-      values,
-    );
+    const passengerIds = await updateFlightPrimitive(trx, existing.id, values);
     await persistEntityCustomFieldPlan(trx, plan.flightPlan, [
       String(existing.id),
     ]);
@@ -116,18 +112,18 @@ export const persistFlightAggregate = async (
       await persistEntityCustomFieldPlan(
         trx,
         plan.passengerPlan,
-        persisted.map(({ id }) => String(id)),
+        passengerIds.map(String),
       );
     return existing.id;
   }
-  const created = await createFlightPrimitiveWithConnection(trx, values);
+  const created = await createFlightPrimitive(trx, values);
   await persistEntityCustomFieldPlan(trx, plan.flightPlan, [
     String(created.flightId),
   ]);
   await persistEntityCustomFieldPlan(
     trx,
     plan.passengerPlan,
-    created.passengers.map(({ id }) => String(id)),
+    created.passengerIds.map(String),
   );
   return created.flightId;
 };

@@ -118,7 +118,7 @@ test('Statistics links to the recap of the one passenger filtered to', async ({
   await signIn(page, viewer);
 
   await page.goto('/statistics');
-  const statistics = page.getByTestId('statistics-scroll');
+  const statistics = page.getByRole('dialog').first();
   const passport = statistics.getByRole('link', { name: /2024$/ });
   await expect(passport).toHaveText(/Your\s+2024/);
   await statistics.getByRole('button', { name: 'Filter', exact: true }).click();

@@ -27,11 +27,6 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@91182cccc01eb5e619899d80e4e971d6181294a7 # v2.10.1
-        with:
-          egress-policy: audit
-
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -204,11 +199,22 @@ jobs:
 
           if (!passed) {
             body += `\n### How to Fix\n\n`;
+            const errors = ['format', 'validation', 'icon'].flatMap((name) => {
+              const file = `${name}-output.txt`;
+              const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+              // The checks print warnings first, so start at the first error.
+              const start = text.search(/^(❌|Error)/m);
+              return start < 0 ? [] : text.slice(start).trim().split('\n');
+            });
+            if (errors.length > 0) {
+              body += `\`\`\`\n${errors.slice(0, 20).join('\n')}\n\`\`\`\n\n`;
+            }
             body += `See the [workflow summary](${runUrl}) for details.\n\n`;
             body += `**Common fixes:**\n`;
             body += `- Run \`bun run data:format\` to fix formatting issues and optimize SVG icons\n`;
             body += `- Ensure icon filenames match an airline \`id\` in \`airlines.json\`\n`;
             body += `- Check for missing required fields or invalid formats\n`;
+            body += `- For a duplicate IATA code, add a \`*\` to one of them (see \`data/README.md\`)\n`;
           }
 
           fs.writeFileSync('comment.md', body);

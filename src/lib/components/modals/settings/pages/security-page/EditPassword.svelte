@@ -13,6 +13,7 @@
     ModalBreadcrumbHeader,
   } from '#lib/components/ui/modal/index.ts';
   import { postViaForm } from '#lib/utils/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { editPasswordSchema } from '#lib/zod/user.ts';
 
   let open = false;
@@ -31,6 +32,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance, submitting, tainted } = form;

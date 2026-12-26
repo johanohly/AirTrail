@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { FlightPassenger } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
 import {
   createFlightCollector,
   findMapped,
@@ -77,20 +78,13 @@ const mapFlightReason = (reason: string | null): BuiltinFlightReason | null => {
   return mapNullableCode(JETLOVERS_FLIGHT_REASON_MAP, reason);
 };
 
-const extractAirlineCodeFromFlightNumber = (flightNumber: string | null) => {
-  if (!flightNumber) return null;
-  return (
-    flightNumber.match(/^([A-Za-z]{2,3})\*?\d/)?.[1]?.toUpperCase() ?? null
-  );
-};
-
 const lookupAirline = async (
   row: z.infer<typeof JetLoversFlight>,
   options: PlatformOptions,
 ) => {
   const name = row.airline?.trim() || null;
   const flightNumberCode = options.airlineFromFlightNumber
-    ? extractAirlineCodeFromFlightNumber(row.flightnum)
+    ? airlineCodeOf(row.flightnum)
     : null;
   const mappingKey = name ?? flightNumberCode;
 

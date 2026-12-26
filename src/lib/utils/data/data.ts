@@ -3,7 +3,6 @@ import { isAfter } from 'date-fns';
 
 import { resolveFlightTimeline } from '#lib/flight/timeline.ts';
 
-import { page } from '$app/state';
 import type { Airport, Flight, FlightPassenger } from '#lib/db/types.ts';
 import { getRouteKey } from '#lib/flight/route.ts';
 import { toTitleCase } from '#lib/utils/index.ts';
@@ -191,11 +190,6 @@ export const prepareVisitedAirports = (data: FlightData[]) => {
   });
 
   return visited;
-};
-
-export const formatSeat = (f: FlightData) => {
-  const userId = page.data.user?.id;
-  return formatSeatForUser(f, userId);
 };
 
 /** The given user's passenger row, or the only passenger when no user is given. */

@@ -1,6 +1,7 @@
 import { differenceInSeconds, format } from 'date-fns';
 
 import type { Airline } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
 import {
   createFlightCollector,
   findMapped,
@@ -99,7 +100,7 @@ const unescapeText = (s: string) =>
   s.replace(/\\n/g, '\n').replace(/\\,/g, ',');
 
 const FLIGHT_SUMMARY_REGEX =
-  /^(?<flight>[A-Z]{1,3}\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
+  /^(?<flight>(?:[A-Z]{1,3}|[A-Z]\d|\d[A-Z])\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
 
 export const processTripItFile = async (
   input: string,
@@ -111,7 +112,6 @@ export const processTripItFile = async (
     summary?: string;
     dtstart?: { value: string; tzid?: string; isDate?: boolean };
     dtend?: { value: string; tzid?: string; isDate?: boolean };
-    location?: string;
   };
 
   const events: Event[] = [];
@@ -132,8 +132,6 @@ export const processTripItFile = async (
     if (!prop) continue;
     if (prop.name === 'SUMMARY') {
       current.summary = unescapeText(prop.value);
-    } else if (prop.name === 'LOCATION') {
-      current.location = unescapeText(prop.value);
     } else if (prop.name === 'DTSTART') {
       current.dtstart = {
         value: prop.value,
@@ -183,7 +181,7 @@ export const processTripItFile = async (
       getAirportByIata,
     );
 
-    const airlineIata = flightNumber.replace(/\d+.*/, '');
+    const airlineIata = airlineCodeOf(flightNumber);
     const mappedAirline = airlineIata
       ? options.airlineMapping?.[airlineIata]
       : undefined;

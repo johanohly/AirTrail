@@ -33,7 +33,7 @@ export type LookupTarget = Omit<Flight, 'flightNumber' | 'from' | 'to'> & {
   to: Airport;
 };
 
-export type FlightLookupMatch =
+type FlightLookupMatch =
   | { kind: 'match'; result: FlightLookupResultItem }
   | { kind: 'none' }
   | { kind: 'ambiguous'; count: number };
@@ -82,11 +82,11 @@ type TimeField = (typeof TIME_FIELDS)[number];
 type TextField = (typeof TEXT_FIELDS)[number];
 
 /** A field a completion can change, named as in the API flight. */
-export type FlightCompletionField =
+type FlightCompletionField =
   'airline' | 'aircraft' | TextField | TimeField | 'date' | 'duration';
 
 /** The flight columns a completion writes. */
-export type FlightCompletionValues = Partial<
+type FlightCompletionValues = Partial<
   Record<TextField | TimeField | 'date', string> & {
     airlineId: number;
     aircraftId: number;
@@ -95,9 +95,9 @@ export type FlightCompletionValues = Partial<
 >;
 
 /** The fields a lookup reports on: what it can fill, the airline included. */
-export type FlightCompletionReportField = 'airline' | LookupOverwriteField;
+type FlightCompletionReportField = 'airline' | LookupOverwriteField;
 
-export type FlightCompletion = {
+type FlightCompletion = {
   values: FlightCompletionValues;
   changed: FlightCompletionField[];
   report: FillReport<FlightCompletionReportField>;

@@ -1,15 +1,10 @@
 import { z } from 'zod';
 
-export const flightTrackSourceFormats = [
-  'gpx',
-  'kml',
-  'csv',
-  'readsb',
-] as const;
+const flightTrackSourceFormats = ['gpx', 'kml', 'csv', 'readsb'] as const;
 export const MAX_STORED_FLIGHT_TRACK_POINTS = 100_000;
 export const MAX_RENDERED_FLIGHT_TRACK_POINTS = 5_000;
 
-export const flightTrackCoordinateSchema = z
+const flightTrackCoordinateSchema = z
   .union([
     z.tuple([z.number(), z.number()]),
     z.tuple([z.number(), z.number(), z.number()]),
@@ -99,36 +94,29 @@ const flightTrackAlignedPropertyKeys = Object.keys(
   flightTrackAlignedPropertySchemas,
 ) as FlightTrackAlignedPropertyKey[];
 
-const flightTrackPayloadBaseSchema = z.object({
-  coordinates: flightTrackCoordinateSchema
-    .array()
-    .min(2)
-    .max(MAX_STORED_FLIGHT_TRACK_POINTS),
-  ...flightTrackAlignedPropertySchemas,
-});
-
-const hasAlignedTrackProperties = (
-  track: z.infer<typeof flightTrackPayloadBaseSchema>,
-) =>
-  flightTrackAlignedPropertyKeys.every((key) => {
-    const values = track[key];
-    return values === undefined || values.length === track.coordinates.length;
-  });
-
-export const flightTrackPayloadSchema = flightTrackPayloadBaseSchema.refine(
-  hasAlignedTrackProperties,
-  'Track properties must align with coordinates',
-);
-
-export const flightTrackInputSchema = flightTrackPayloadBaseSchema
-  .extend({
-    sourceFormat: z.enum(flightTrackSourceFormats),
-    sourceName: z.string().max(255).nullable().optional(),
+export const flightTrackPayloadSchema = z
+  .object({
+    coordinates: flightTrackCoordinateSchema
+      .array()
+      .min(2)
+      .max(MAX_STORED_FLIGHT_TRACK_POINTS),
+    ...flightTrackAlignedPropertySchemas,
   })
   .refine(
-    hasAlignedTrackProperties,
+    (track) =>
+      flightTrackAlignedPropertyKeys.every((key) => {
+        const values = track[key];
+        return (
+          values === undefined || values.length === track.coordinates.length
+        );
+      }),
     'Track properties must align with coordinates',
   );
+
+export const flightTrackInputSchema = flightTrackPayloadSchema.extend({
+  sourceFormat: z.enum(flightTrackSourceFormats),
+  sourceName: z.string().max(255).nullable().optional(),
+});
 
 export type FlightTrackSourceFormat = (typeof flightTrackSourceFormats)[number];
 export type FlightTrackCoordinate = z.infer<typeof flightTrackCoordinateSchema>;
@@ -136,10 +124,9 @@ export type FlightTrackPayload = z.infer<typeof flightTrackPayloadSchema>;
 export type FlightTrackInput = z.infer<typeof flightTrackInputSchema>;
 export type FlightTrackRow = FlightTrackInput & {
   flightId: number;
-  pointCount: number;
 };
 
-export type FlightTrackAlignedProperties = Pick<
+type FlightTrackAlignedProperties = Pick<
   FlightTrackPayload,
   FlightTrackAlignedPropertyKey
 >;
@@ -151,7 +138,7 @@ type FlightTrackCopyOptions = {
   includeTimes?: boolean;
 };
 
-export const copyFlightTrackAlignedProperties = (
+const copyFlightTrackAlignedProperties = (
   track: FlightTrackAlignedProperties,
   { includeTimes = true }: FlightTrackCopyOptions = {},
 ): FlightTrackAlignedProperties => {
@@ -216,27 +203,6 @@ export const fromFlightTrackSamples = (
 
   return {
     coordinates: samples.map((sample) => sample.coordinate),
-    ...properties,
-  };
-};
-
-export const pickFlightTrackPoints = (
-  track: FlightTrackPayload,
-  indices: number[],
-): FlightTrackPayload => {
-  const properties: FlightTrackAlignedProperties = {};
-
-  for (const key of flightTrackAlignedPropertyKeys) {
-    const values = track[key];
-    if (values !== undefined) {
-      Object.assign(properties, {
-        [key]: indices.map((index) => values[index]!),
-      });
-    }
-  }
-
-  return {
-    coordinates: indices.map((index) => track.coordinates[index]!),
     ...properties,
   };
 };

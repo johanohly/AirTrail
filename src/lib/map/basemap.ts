@@ -16,7 +16,7 @@ export type ProtomapsSourceKind = (typeof PROTOMAPS_SOURCE_KINDS)[number];
 
 export const MAP_BASEMAPS: readonly MapBasemap[] = ['default', 'satellite'];
 
-export const ARCGIS_WORLD_IMAGERY_SERVICE_URL =
+const ARCGIS_WORLD_IMAGERY_SERVICE_URL =
   'https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer';
 
 export const normalizeMapBasemap = (basemap: string | null): MapBasemap =>
