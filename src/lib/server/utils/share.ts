@@ -121,11 +121,23 @@ const assertSlugAvailable = async (
 /** Every time is a full timestamp, so it would reveal a hidden date. */
 const sharesTimes = (share: PublicShare) => share.showTimes && share.showDates;
 
-/** Tracks are drawn on the map, so they cannot be shown without it. */
-const withTrackInvariant = <T extends Partial<ShareValues>>(
+/*
+ * Tracks need the map, and times need the dates. Turning off the map or the
+ * dates turns these off too, as in the form, so that turning them on again
+ * doesn't reveal more than before.
+ */
+const withDependentSettings = <T extends Partial<ShareValues>>(
   values: T,
-  showMap: boolean | undefined,
-): T => (showMap === false ? { ...values, showTracks: false } : values);
+  current?: Pick<PublicShare, 'showMap' | 'showDates'>,
+): T => {
+  const showMap = values.showMap ?? current?.showMap;
+  const showDates = values.showDates ?? current?.showDates;
+  return {
+    ...values,
+    ...(showMap === false && { showTracks: false }),
+    ...(showDates === false && { showTimes: false }),
+  };
+};
 
 /*
  * Dates only apply to the custom range. Clients written before the selection
@@ -154,16 +166,14 @@ export const insertShare = async (
   {
     slug: requestedSlug,
     ...values
-  }: Omit<ShareValues, 'slug'> & { slug?: string | null },
+  }: Omit<ShareValues, 'slug'> & { slug?: string },
 ) => {
   const slug = requestedSlug || generateRandomString(12);
   await assertSlugAvailable(db, slug);
   return db
     .insertInto('publicShare')
     .values({
-      ...withFlightSelection(
-        withTrackInvariant(values, values.showMap ?? true),
-      ),
+      ...withFlightSelection(withDependentSettings(values)),
       slug,
       userId,
     })
@@ -215,15 +225,15 @@ export const patchShare = (
   db.transaction().execute(async (trx) => {
     const current = await trx
       .selectFrom('publicShare')
-      .select(['showMap', 'flightSelection', 'dateFrom', 'dateTo'])
+      .selectAll()
       .where('id', '=', id)
       .where('userId', '=', userId)
       .forUpdate()
       .executeTakeFirst();
     if (!current) return undefined;
-    const values = withFlightSelection(
-      withTrackInvariant(patch, patch.showMap ?? current.showMap),
-    );
+    const values = withFlightSelection(withDependentSettings(patch, current));
+    if (Object.values(values).every((value) => value === undefined))
+      return current;
     if (checkRange) assertRange(current, values);
     if (patch.slug) await assertSlugAvailable(trx, patch.slug, id);
     return trx
