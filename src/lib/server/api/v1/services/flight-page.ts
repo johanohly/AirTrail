@@ -3,9 +3,9 @@ import { sql } from 'kysely';
 import { db } from '#lib/db/index.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
 import type { Flight } from '#lib/db/types.ts';
-import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
+import type { ResolvedFlightScope } from '#lib/flight/scope.ts';
 import type { FlightTrackSummary } from '#lib/api/v1/dto.ts';
-import { flightRank } from '#lib/utils/data/flight-order.ts';
+import { flightRank } from '#lib/flight/order.ts';
 
 /** `rank` is missing from cursors issued before flights could be moved. */
 export type DecodedCursor = { date: string; rank: number; id: number };

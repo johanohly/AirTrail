@@ -1,7 +1,10 @@
 import { differenceInSeconds, format } from 'date-fns';
 
-import { page } from '$app/state';
-import type { Airline, CreateFlight, SeatClasses } from '#lib/db/types.ts';
+import type { Airline, SeatClasses } from '#lib/db/types.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
@@ -22,16 +25,9 @@ export const processAITAFile = async (
   const tripPattern =
     /^Ownership\.(\w+);[^\r\n]*\sflights:\s([\s\S]+?)\shotels:/gm;
   const flightPattern =
-    /^([^;\n\r]*);(\w*);.*?;(\w{2,4};\d{2,4});(\w*);(\w{3});(\w{3});([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);(.*)/gm;
+    /^([^;\n\r]*);(\w*);.*?;(\w{2,4};\d{1,4});(\w*);(\w{3});(\w{3});([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);(.*)/gm;
 
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-
-  const userId = page.data.user?.id;
-  if (!userId) {
-    throw new Error('User not found');
-  }
+  const collector = createFlightCollector();
 
   for (const match of input.matchAll(tripPattern)) {
     const [, owner, flightsInput] = match;
@@ -56,13 +52,16 @@ export const processAITAFile = async (
         rawArrival,
       ] = match;
 
-      const mappedFrom = rawFrom
-        ? options.airportMapping?.[rawFrom]
-        : undefined;
-      const mappedTo = rawTo ? options.airportMapping?.[rawTo] : undefined;
-      const from =
-        mappedFrom || (rawFrom ? await getAirportByIata(rawFrom) : null);
-      const to = mappedTo || (rawTo ? await getAirportByIata(rawTo) : null);
+      const from = await findMapped(
+        options.airportMapping,
+        rawFrom,
+        getAirportByIata,
+      );
+      const to = await findMapped(
+        options.airportMapping,
+        rawTo,
+        getAirportByIata,
+      );
 
       const departure = rawDeparture
         ? parseLocalISO(rawDeparture, 'UTC')
@@ -90,66 +89,25 @@ export const processAITAFile = async (
         seatClass = AITA_SEAT_CLASS_MAP?.[cleanSeatClass ?? 'noop'] ?? null;
       }
 
-      const flightIndex = flights.length;
-
-      // Track unknown codes with flight index
-      if (!from && rawFrom) {
-        unknownAirports[rawFrom] ??= [];
-        unknownAirports[rawFrom].push(flightIndex);
-      }
-      if (!to && rawTo) {
-        unknownAirports[rawTo] ??= [];
-        unknownAirports[rawTo].push(flightIndex);
-      }
-      if (!airline && airlineIata) {
-        unknownAirlines[airlineIata] ??= [];
-        unknownAirlines[airlineIata].push(flightIndex);
-      }
-
-      flights.push({
-        date: format(departure, 'yyyy-MM-dd'),
-        from: from || null,
-        to: to || null,
-        departure: departure.toISOString(),
-        arrival: arrival.toISOString(),
-        departureScheduled: null,
-        arrivalScheduled: null,
-        takeoffScheduled: null,
-        takeoffActual: null,
-        landingScheduled: null,
-        landingActual: null,
-        datePrecision: 'day',
-        departureTerminal: null,
-        departureGate: null,
-        arrivalTerminal: null,
-        arrivalGate: null,
-        duration: differenceInSeconds(arrival, departure),
-        flightNumber: flightNumber?.replace(';', ''),
-        airline,
-        aircraft: null,
-        aircraftReg: null,
-        note: null,
-        passengers: [
-          {
-            userId,
-            seat: null,
+      collector.add(
+        {
+          date: format(departure, 'yyyy-MM-dd'),
+          from,
+          to,
+          departure,
+          arrival,
+          duration: differenceInSeconds(arrival, departure),
+          flightNumber: flightNumber?.replace(';', ''),
+          airline,
+          passenger: {
             seatNumber,
             seatClass,
-            flightReason: null,
-            guestName: null,
           },
-        ],
-      });
+        },
+        { from: rawFrom, to: rawTo, airline: airlineIata },
+      );
     }
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers: [],
-  };
+  return collector.result();
 };

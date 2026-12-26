@@ -11,9 +11,9 @@
   } from '#lib/components/flight-filters/model.ts';
   import {
     createDefaultTempFilters,
-    type FlightFilters,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { Map } from '#lib/components/map/index.ts';
   import { MapDetailsPane } from '#lib/components/map-details/index.ts';
   import {
@@ -21,9 +21,13 @@
     StatisticsModal,
   } from '#lib/components/modals/index.ts';
   import FlightsOnboarding from '#lib/components/onboarding/FlightsOnboarding.svelte';
-  import { createFlightNavigator } from '#lib/flight-navigation.ts';
-  import { matchesTimeView } from '#lib/flight-time-view.ts';
-  import { includeFocusedFlightInList } from '#lib/flight-visibility.ts';
+  import { createFlightNavigator } from '#lib/flight/navigation.ts';
+  import { matchesTimeView } from '#lib/flight/time-view.ts';
+  import { readFlightLink, stripFlightLink } from '#lib/flight/link.ts';
+  import {
+    canShowFlightOnMap,
+    includeFocusedFlightInList,
+  } from '#lib/flight/visibility.ts';
   import { waitForModalHistoryIdle } from '#lib/components/ui/modal/modal-history.ts';
   import {
     closeMapDetails,
@@ -37,12 +41,13 @@
     scopeSeatUserId,
     setFlightScope,
   } from '#lib/state.svelte.ts';
+  import HomeRecap from '#lib/components/recap/home/HomeRecap.svelte';
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
-  import type { FlightScope } from '#lib/flight-scope.ts';
+  import type { FlightScope } from '#lib/flight/scope.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
-  import type { MoveDirection } from '#lib/utils/data/flight-order.ts';
+  import type { MoveDirection } from '#lib/flight/order.ts';
   import { readViewFromPath, stripViewPath } from '#lib/view-paths.ts';
 
   const user = $derived(page.data.user);
@@ -182,7 +187,7 @@
 
   const invalidator = {
     onSuccess: () => {
-      void invalidateFlightData();
+      void invalidateFlightData({ tracks: false });
     },
   };
   const deleteFlightMutation = trpc.flight.delete.mutation(invalidator);
@@ -278,6 +283,26 @@
     return () => window.removeEventListener('popstate', onPopstate);
   });
 
+  // A link to one flight opens its details once the flights have loaded. A
+  // flight the user can't see reads the same as one that doesn't exist. If
+  // loading fails, the link stays pending, since the flight may well exist.
+  let linkedFlightId = $state(readFlightLink());
+  $effect(() => {
+    const flightId = linkedFlightId;
+    if (flightId === null || !$rawFlights.data) return;
+    linkedFlightId = null;
+    stripFlightLink();
+    const flight = flights.find((flight) => flight.id === flightId);
+    if (!flight) {
+      toast.error('Flight not found');
+      return;
+    }
+    void navigateFlights({
+      destination: canShowFlightOnMap(flight) ? 'map' : 'list',
+      focus: { type: 'flight', flightId },
+    });
+  });
+
   const openStatisticsFlight = (flightId: number) => {
     return navigateFlights({
       destination: 'list',
@@ -336,6 +361,11 @@
     {timeView}
     onNavigate={navigateFlights}
   />
+  {#if user && flightScopeState.current.scope === 'mine' && $rawFlights.isSuccess}
+    {#key user.id}
+      <HomeRecap {flights} userId={user.id} now={timeViewNow} />
+    {/key}
+  {/if}
   <MapDetailsPane
     {flights}
     bind:filters

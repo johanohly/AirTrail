@@ -18,12 +18,24 @@
     SettingsModal,
   } from '#lib/components/modals/index.ts';
   import { Provider as TooltipProvider } from '#lib/components/ui/tooltip/index.ts';
+  import {
+    canShowStamps,
+    dismissStampCard,
+    newStamp,
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { appConfig, openModalsState } from '#lib/state.svelte.ts';
   import { trpc } from '#lib/trpc/index.ts';
 
   const { data, children } = $props();
 
+  const showStamps = $derived(data.user && canShowStamps(data.user.id));
   $effect(() => {
+    if (!showStamps || openModalsState.addFlight) dismissStampCard();
+  });
+
+  // Before the page is created: a map that starts without these settings loads a
+  // second style as soon as they arrive.
+  $effect.pre(() => {
     if (data.appConfig) {
       appConfig.config = data.appConfig.config;
       appConfig.configured = data.appConfig.configured;
@@ -60,6 +72,16 @@
       <SettingsModal bind:open={openModalsState.settings} />
       <AddFlightModal bind:open={openModalsState.addFlight} />
       <TimeDisplayHost />
+      {#if showStamps}
+        <p class="sr-only" role="status">
+          {newStamp.notice && newStamp.confirmed && !openModalsState.settings
+            ? `${newStamp.notice.title}. ${newStamp.notice.note}.`
+            : ''}
+        </p>
+        {#if newStamp.view}
+          <newStamp.view />
+        {/if}
+      {/if}
 
       <main class="h-full" data-drawer-wrapper>
         {@render children()}

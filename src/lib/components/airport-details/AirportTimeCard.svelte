@@ -2,6 +2,7 @@
   import { Moon, Sun } from '@o7/icon/lucide';
 
   import { page } from '$app/state';
+  import { timeDifferenceLabel } from '#lib/utils/datetime/index.ts';
   import {
     formatCompactDateWithWeekday,
     formatTime,
@@ -51,43 +52,13 @@
   });
   const isDaytime = $derived(localHour >= 6 && localHour < 19);
 
-  const userOffsetMinutes = $derived.by(() => {
-    try {
-      const fmtAirport = new Intl.DateTimeFormat('en-US', {
-        timeZone: resolvedTz,
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: false,
-      });
-      const fmtLocal = new Intl.DateTimeFormat('en-US', {
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: false,
-      });
-      const parse = (s: string) => {
-        const [hours = '0', minutes = '0'] = s.split(':');
-        return parseInt(hours.trim(), 10) * 60 + parseInt(minutes.trim(), 10);
-      };
-      let diff = parse(fmtAirport.format(now)) - parse(fmtLocal.format(now));
-      if (diff > 12 * 60) diff -= 24 * 60;
-      if (diff < -12 * 60) diff += 24 * 60;
-      return diff;
-    } catch {
-      return 0;
-    }
-  });
-
-  const deltaLabel = $derived.by(() => {
-    const m = userOffsetMinutes;
-    if (m === 0) return 'Same as you';
-    const abs = Math.abs(m);
-    const h = Math.floor(abs / 60);
-    const min = abs % 60;
-    const parts: string[] = [];
-    if (h > 0) parts.push(`${h}h`);
-    if (min > 0) parts.push(`${min}m`);
-    return `${parts.join(' ')} ${m > 0 ? 'ahead' : 'behind'}`;
-  });
+  const deltaLabel = $derived(
+    timeDifferenceLabel(
+      resolvedTz,
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      now,
+    ) ?? 'Same as you',
+  );
 </script>
 
 <section class="px-4 py-4">

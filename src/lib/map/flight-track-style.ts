@@ -12,7 +12,7 @@ export type FlightTrackEdgeStyle = {
 
 export type FlightTrackRun = FlightTrackIdentity & FlightTrackEdgeStyle;
 
-export type FlightTrackAltitudeColorStop = {
+type FlightTrackAltitudeColorStop = {
   at: number;
   color: readonly [number, number, number];
 };

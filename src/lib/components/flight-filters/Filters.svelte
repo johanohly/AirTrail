@@ -73,9 +73,9 @@
   } from './model';
   import {
     hasTempFilters as hasActiveTempFilters,
-    type FlightFilters,
     type TempFilters,
-  } from './types';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from './types';
 
   import { page } from '$app/state';
   import UserAvatar from '#lib/components/display/UserAvatar.svelte';
@@ -91,6 +91,10 @@
   } from '#lib/primitives/index.ts';
   import { scopeSeatUserId } from '#lib/state.svelte.ts';
   import { cn, type FlightData } from '#lib/utils/index.ts';
+  import {
+    getPreferences,
+    getWeekStartsOn,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     flights = $bindable(),
@@ -140,7 +144,6 @@
         userId: icon.userId,
         avatarHash: icon.avatarHash ?? null,
         size: props.size ?? 16,
-        animated: false,
         class: cn('airtrail-filter-user-avatar', props.class),
       });
 
@@ -303,10 +306,11 @@
   filters={filterState.filters}
   actions={filterState.actions}
   strategy={filterState.strategy}
+  weekStartsOn={getWeekStartsOn(getPreferences(page.data.user))}
   entityName="Flight"
   variant="clean"
 >
-  <Filter.Root
+  <div
     class="airtrail-filter-root"
     data-filter-layout={layout}
     data-filter-presentation={presentation}
@@ -324,7 +328,7 @@
         {@render filterActions()}
       </div>
     {/if}
-  </Filter.Root>
+  </div>
 </Filter.Provider>
 
 {#snippet filterMenu()}

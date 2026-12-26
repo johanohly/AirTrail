@@ -7,14 +7,13 @@ import {
   authorizationAllowsScope,
   flightScope,
   type ApiScope,
-  type FlightScopeOwnership,
 } from '#lib/api/v1/scopes.ts';
 import type { DatabaseConnection } from '#lib/db/types.ts';
 import {
   canAccessResolvedOwnership,
   flightOwnership,
 } from '#lib/server/authorization/flight.ts';
-import type { FlightWriter } from '#lib/server/utils/flight.ts';
+import type { FlightWriter } from '#lib/server/flight/save-flight.ts';
 import { ApiOperationError } from './errors';
 import { principalHasScope, type ApiPrincipal } from './principal';
 
@@ -52,7 +51,7 @@ export const requireFlightScope = async (
   action: 'read' | 'update' | 'delete',
   flightId: number,
   connection?: DatabaseConnection,
-): Promise<FlightScopeOwnership> => {
+) => {
   const ownership = await flightOwnership(
     principal.user.id,
     flightId,
@@ -62,7 +61,6 @@ export const requireFlightScope = async (
     throw new ApiOperationError('not_found', 'Flight not found');
   }
   requireApiScope(principal, flightScope(action, ownership));
-  return ownership;
 };
 
 export const apiFlightWriter = (principal: ApiPrincipal): FlightWriter => ({

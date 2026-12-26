@@ -17,7 +17,7 @@
 	import { useMaybeMenuContentContext } from "#lib/primitives/bits/menu/menu.svelte.js";
 	import type { DateRange } from "#lib/primitives/shared/index.js";
 	import type { Column, DataTableFilterActions, FilterModel } from "../types.js";
-	import { filterAttrs } from "../filter.svelte.js";
+	import { filterAttrs, useFilterContext } from "../filter.svelte.js";
 
 	let {
 		filter,
@@ -33,6 +33,7 @@
 
 	type CalendarMode = "normal" | "year" | "month";
 
+	const context = useFilterContext();
 	const menuContent = useMaybeMenuContentContext();
 	const minValue = new CalendarDate(1900, 1, 1);
 	const maxValue = new CalendarDate(2100, 12, 31);
@@ -231,6 +232,7 @@
 	fixedWeeks={true}
 	closeOnRangeSelect={false}
 	{locale}
+	weekStartsOn={context.weekStartsOn}
 	{minValue}
 	{maxValue}
 	data-column-type="date"

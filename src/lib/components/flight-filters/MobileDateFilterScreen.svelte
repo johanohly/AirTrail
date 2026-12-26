@@ -18,7 +18,10 @@
   import * as CalendarParts from '#lib/components/ui/calendar/index.ts';
   import { DateRangePicker } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
-  import { getPreferences } from '#lib/utils/preferences/index.ts';
+  import {
+    getPreferences,
+    getWeekStartsOn,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     filters = $bindable(),
@@ -185,6 +188,7 @@
       onValueChange={handleDateRangeChange}
       bind:placeholder={calendarPlaceholder}
       weekdayFormat="short"
+      weekStartsOn={getWeekStartsOn(prefs)}
       fixedWeeks
       closeOnRangeSelect={false}
       class="mx-auto flex w-full max-w-[340px] flex-col gap-2"

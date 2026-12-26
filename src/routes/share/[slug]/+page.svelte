@@ -5,6 +5,7 @@
   import { writable } from 'svelte/store';
 
   import { page } from '$app/state';
+  import { pickAirportDetails } from '#lib/flight/fields.ts';
   import { createDefaultFilters } from '#lib/components/flight-filters/model.ts';
   import type { FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { Map } from '#lib/components/map/index.ts';
@@ -28,20 +29,8 @@
   function normalizeSharedFlight(flight: ShareFlight) {
     return {
       ...flight,
-      date: flight.date ?? null,
-      datePrecision: flight.datePrecision ?? 'day',
-      departure: flight.departure ?? null,
-      arrival: flight.arrival ?? null,
-      departureScheduled: flight.departureScheduled ?? null,
-      arrivalScheduled: flight.arrivalScheduled ?? null,
-      takeoffScheduled: flight.takeoffScheduled ?? null,
-      takeoffActual: flight.takeoffActual ?? null,
-      landingScheduled: flight.landingScheduled ?? null,
-      landingActual: flight.landingActual ?? null,
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
+      sortKey: null,
+      ...pickAirportDetails({}),
       flightNumber: flight.flightNumber ?? null,
       aircraftReg: flight.aircraftReg ?? null,
       note: null,
@@ -84,7 +73,6 @@
             {
               flightId: flight.id,
               ...flight.track,
-              pointCount: flight.track.coordinates.length,
             },
           ]
         : [],

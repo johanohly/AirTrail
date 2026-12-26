@@ -19,7 +19,6 @@
     data,
     selected = [],
     onSelect,
-    capWidth = 96,
     tickSpacing,
     compact = false,
     testId,
@@ -27,12 +26,12 @@
     data: Column[];
     selected?: number[];
     onSelect?: (key: number) => void;
-    capWidth?: number;
     tickSpacing?: number;
     compact?: boolean;
     testId?: string;
   } = $props();
 
+  const MAX_BAR_WIDTH = 96;
   const touchPointer = new MediaQuery('(pointer: coarse)');
   // Leave room for the widest count and a gap between adjacent labels.
   const countLabelWidth = $derived(
@@ -71,7 +70,10 @@
     }}
   >
     {#snippet children({ context })}
-      {@const barWidth = Math.min(capWidth, context.xScale.bandwidth?.() ?? 0)}
+      {@const barWidth = Math.min(
+        MAX_BAR_WIDTH,
+        context.xScale.bandwidth?.() ?? 0,
+      )}
       <Svg>
         <Axis
           placement="bottom"
@@ -117,19 +119,23 @@
   </Chart>
 </div>
 {#if onSelect}
-  <!-- The bars only respond to a pointer, so keyboards get the same choice. -->
-  <div
-    class="sr-only flex-wrap gap-1 pt-2 focus-within:not-sr-only focus-within:flex"
-  >
-    {#each data.filter((d) => d.value > 0) as column (column.key)}
-      <Button
-        variant="outline"
-        size="sm"
-        aria-pressed={isSelected(column)}
-        onclick={() => onSelect(column.key)}
-      >
-        {flightCount(column)}
-      </Button>
-    {/each}
+  <!-- The bars only respond to a pointer, so keyboards get the same choice.
+       The list lies over the page: taking up room, it would move what is below
+       when a press there takes its focus, and the click would miss. -->
+  <div class="relative">
+    <div
+      class="sr-only z-10 flex-wrap gap-1 rounded-md bg-popover focus-within:not-sr-only focus-within:absolute focus-within:inset-x-0 focus-within:top-1 focus-within:flex focus-within:border focus-within:p-2 focus-within:shadow-md"
+    >
+      {#each data.filter((d) => d.value > 0) as column (column.key)}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={isSelected(column)}
+          onclick={() => onSelect(column.key)}
+        >
+          {flightCount(column)}
+        </Button>
+      {/each}
+    </div>
   </div>
 {/if}

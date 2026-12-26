@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { extractWWWAuthenticateParams } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ import {
   scopeDefinition,
   type ApiScope,
 } from '#lib/api/v1/scopes.ts';
-import { flightInputSchema } from '#lib/api/v1/schemas.ts';
+import { flightInputSchema, shareInputSchema } from '#lib/api/v1/schemas.ts';
 import { pkceChallenge } from '#lib/server/oauth/server.ts';
 import { effectiveApiPermissions } from '#lib/server/api/v1/access.ts';
 import { createMcpServer } from '#lib/server/mcp/server.ts';
@@ -76,7 +77,7 @@ const principal = (scopes: ApiScope[]): ApiPrincipal =>
       roleAssignmentSource: 'local',
       permissions: new Set(),
     },
-    credential: { kind: 'apiKey', keyId: 1, scopes: new Set(scopes) },
+    credential: { kind: 'apiKey', scopes: new Set(scopes) },
   }) as unknown as ApiPrincipal;
 
 describe('operation registry', () => {
@@ -176,9 +177,12 @@ describe('routes', () => {
     const registered = API_OPERATIONS[
       operation!.operationId as keyof typeof API_OPERATIONS
     ] as ApiOperation;
-    expect(response.headers.get('WWW-Authenticate')).toContain(
-      `scope="${registered.requires.join(' ')}"`,
-    );
+    expect(extractWWWAuthenticateParams(response)).toMatchObject({
+      scope: registered.requires.join(' '),
+      resourceMetadataUrl: new URL(
+        'https://airtrail.example/.well-known/oauth-protected-resource/api/v1',
+      ),
+    });
   });
 });
 
@@ -446,6 +450,24 @@ describe('input validation', () => {
         passengers: [{ userId: 'u', guestName: 'g' }],
       }).success,
     ).toBe(false);
+  });
+
+  it.each([
+    ['2024-02-29', true],
+    ['2026-02-29', false],
+    ['2026-13-01', false],
+    ['31/12/2024', false],
+    ['2026-01-01T00:00:00Z', false],
+  ])('checks that %s is a calendar date', (date, valid) => {
+    const flight = {
+      date,
+      fromId: 1,
+      toId: 2,
+      passengers: [{ userId: 'user-1' }],
+    };
+    expect(flightInputSchema.safeParse(flight).success).toBe(valid);
+    expect(shareInputSchema.safeParse({ dateFrom: date }).success).toBe(valid);
+    expect(shareInputSchema.safeParse({ dateTo: date }).success).toBe(valid);
   });
 });
 

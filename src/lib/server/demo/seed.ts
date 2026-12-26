@@ -11,7 +11,6 @@ import {
 import type { ApiScope } from '#lib/api/v1/scopes.ts';
 import { PERMISSIONS } from '#lib/authorization/permissions.ts';
 import { db } from '#lib/db/index.ts';
-import { publicUserFields, type User } from '#lib/db/types.ts';
 import type { ApiPrincipal } from '#lib/server/api/v1/principal.ts';
 import { createFlight } from '#lib/server/api/v1/services/flights.ts';
 import {
@@ -150,17 +149,17 @@ const nextSeat = (seatNumber: string | undefined, offset: number) => {
 };
 
 const loadPrincipal = async (userId: string): Promise<ApiPrincipal> => {
-  const user = (await db
+  const user = await db
     .selectFrom('user')
-    .select([...publicUserFields, 'oauthId'])
+    .select(['id', 'username', 'displayName'])
     .where('id', '=', userId)
-    .executeTakeFirstOrThrow()) as unknown as User;
+    .executeTakeFirstOrThrow();
   const authorization = await loadAuthorizationContext(userId);
   if (!authorization) throw new Error(`No authorization for ${userId}`);
   return {
     user,
     authorization,
-    credential: { kind: 'apiKey', keyId: 0, scopes: new Set(SEED_SCOPES) },
+    credential: { kind: 'apiKey', scopes: new Set(SEED_SCOPES) },
   };
 };
 
@@ -467,7 +466,12 @@ export const seedDemo = async () => {
   const clientId = `client_${randomUUID()}`;
   await db
     .insertInto('oauthClient')
-    .values({ id: clientId, name: 'Claude', tokenEndpointAuthMethod: 'none' })
+    .values({
+      id: clientId,
+      name: 'Claude',
+      tokenEndpointAuthMethod: 'none',
+      approved: true,
+    })
     .execute();
   await db
     .insertInto('oauthGrant')

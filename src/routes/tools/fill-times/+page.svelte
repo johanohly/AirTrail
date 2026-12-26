@@ -13,7 +13,7 @@
   import type {
     TrackTimeFill,
     TrackTimeFillSide,
-  } from '#lib/server/utils/track-event-times.ts';
+  } from '#lib/server/flight/backfill-track-times.ts';
   import { api } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
@@ -112,7 +112,10 @@
       toast.error("Couldn't fill times");
     } finally {
       selected.clear();
-      await Promise.all([refreshAll(), invalidateFlightData()]);
+      await Promise.all([
+        refreshAll(),
+        invalidateFlightData({ tracks: false }),
+      ]);
       filling = false;
     }
   };

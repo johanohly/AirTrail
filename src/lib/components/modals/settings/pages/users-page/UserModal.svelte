@@ -17,6 +17,7 @@
   import * as Select from '#lib/components/ui/select/index.ts';
   import type { PublicUser } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { addUserSchema, adminEditUserSchema } from '#lib/zod/user.ts';
 
   import EditableAvatar from '../EditableAvatar.svelte';
@@ -69,10 +70,15 @@
     };
   };
 
+  // Without its own id, every mounted copy of this form gets its results.
+  const formId = $props.id();
   const form = superForm(
     defaults<Infer<typeof addUserSchema>>(zod(addUserSchema)),
     {
       dataType: 'json',
+      id: formId,
+      // Opening fills the form. A reset would empty it when nothing changed.
+      resetForm: false,
       validators: zod(schema),
       onSubmit() {
         if (mode === 'edit' && user) {
@@ -91,6 +97,7 @@
           toast.error(f.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
 
@@ -209,7 +216,6 @@
           <Form.FieldErrors />
         </Form.Field>
       {:else}
-        <input type="hidden" name="roleId" bind:value={$formData.roleId} />
         <div class="grid gap-2 pt-1">
           <Form.Label>Role</Form.Label>
           <Input value={user?.roleName ?? 'No role'} disabled />

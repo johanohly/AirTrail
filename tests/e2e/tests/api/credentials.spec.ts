@@ -1,9 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 
 import { airportsFactory } from '@test/factories/airports';
 import { usersFactory } from '@test/factories/users';
+import { signIn } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
 
 import type { ApiScope } from '#lib/api/v1/scopes.ts';
@@ -295,16 +298,82 @@ test.describe('OAuth tokens', () => {
   });
 });
 
-test.describe('browser clients', () => {
-  test('can read the bearer challenge cross-origin', async ({ request }) => {
-    const response = await request.post('/api/mcp', {
-      headers: { Origin: 'http://127.0.0.1:6274' },
-      data: {},
+test.describe('OAuth clients registered more than a day ago', () => {
+  // Stands in for the app that the consent screen sends the browser back to.
+  let app: Server;
+  let redirectUri: string;
+
+  test.beforeAll(async () => {
+    app = createServer((_, response) => response.end('connected'));
+    await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+    const { port } = app.address() as AddressInfo;
+    redirectUri = `http://127.0.0.1:${port}/callback`;
+  });
+  test.afterAll(() => {
+    app.close();
+  });
+
+  const register = async (request: APIRequestContext) => {
+    const response = await request.post('/oauth/register', {
+      data: { client_name: 'e2e', redirect_uris: [redirectUri] },
     });
-    expect(response.status()).toBe(401);
-    expect(response.headers()['access-control-allow-origin']).toBe('*');
-    expect(response.headers()['access-control-expose-headers']).toContain(
-      'WWW-Authenticate',
+    const { client_id } = await response.json();
+    return client_id as string;
+  };
+  const backdate = (clientId: string) =>
+    db
+      .updateTable('oauthClient')
+      .set({ createdAt: new Date(Date.now() - 48 * 3_600_000) })
+      .where('id', '=', clientId)
+      .execute();
+  const authorize = async (page: Page, clientId: string) => {
+    await page.goto(
+      `/oauth/authorize?${new URLSearchParams({
+        response_type: 'code',
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        resource: API_V1,
+        scope: 'profile.read',
+        code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+        code_challenge_method: 'S256',
+      })}`,
     );
+  };
+
+  test('can reconnect after being disconnected', async ({ page, request }) => {
+    const { user } = await usersFactory.create();
+    await signIn(page, user);
+    const clientId = await register(request);
+
+    await authorize(page, clientId);
+    await page.getByRole('button', { name: 'Allow access' }).click();
+    await page.waitForURL((url) => url.href.startsWith(redirectUri));
+
+    // Only now, as a registration in another test removes old unused clients.
+    await backdate(clientId);
+    await db
+      .deleteFrom('oauthGrant')
+      .where('clientId', '=', clientId)
+      .execute();
+    // Registering another app removes unused clients.
+    await register(request);
+
+    await authorize(page, clientId);
+    await expect(
+      page.getByRole('button', { name: 'Allow access' }),
+    ).toBeVisible();
+  });
+
+  test('are removed when nobody approved them', async ({ request }) => {
+    const clientId = await register(request);
+    await backdate(clientId);
+    await register(request);
+
+    const client = await db
+      .selectFrom('oauthClient')
+      .select('id')
+      .where('id', '=', clientId)
+      .executeTakeFirst();
+    expect(client).toBeUndefined();
   });
 });

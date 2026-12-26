@@ -52,10 +52,10 @@ vi.mock('./flights', () => ({
   flightDto: async (id: number) => ({ id }),
 }));
 vi.mock(
-  '#lib/server/utils/flight-lookup/complete-flight.ts',
+  '#lib/server/flight/lookup/complete-flight.ts',
   async (importOriginal) => ({
     ...(await importOriginal<
-      typeof import('#lib/server/utils/flight-lookup/complete-flight.ts')
+      typeof import('#lib/server/flight/lookup/complete-flight.ts')
     >()),
     findStoredFlightMatch: mocks.match,
   }),
@@ -63,7 +63,7 @@ vi.mock(
 
 const { lookupFlightDetails } = await import('./flight-lookup');
 const { FlightLookupError } =
-  await import('#lib/server/utils/flight-lookup/errors.ts');
+  await import('#lib/server/flight/lookup/errors.ts');
 
 const principal = { user: { id: 'me' } } as unknown as ApiPrincipal;
 
@@ -88,6 +88,8 @@ const flight = (overrides: Partial<Flight> = {}) =>
     departureGate: null,
     arrivalTerminal: null,
     arrivalGate: null,
+    departureRunway: null,
+    arrivalRunway: null,
     flightNumber: 'SK909',
     aircraftReg: null,
     from: cph,

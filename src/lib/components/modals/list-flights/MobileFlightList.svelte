@@ -9,10 +9,7 @@
   import SwipeableFlightRow from './SwipeableFlightRow.svelte';
 
   import type { FlightData } from '#lib/utils/index.ts';
-  import type {
-    MoveDirection,
-    MoveOptions,
-  } from '#lib/utils/data/flight-order.ts';
+  import type { MoveDirection, MoveOptions } from '#lib/flight/order.ts';
   import { cn } from '#lib/utils/index.ts';
 
   let {
@@ -21,8 +18,8 @@
     selectedFlights = $bindable<number[]>([]),
     onEdit,
     onDelete,
-    canUpdateFlight = () => true,
-    canDeleteFlight = () => true,
+    canUpdateFlight,
+    canDeleteFlight,
     onShowOnMap,
     moveOptions,
     onMove,
@@ -33,8 +30,8 @@
     selectedFlights?: number[];
     onEdit?: (flight: FlightData) => void;
     onDelete?: (flight: FlightData) => void;
-    canUpdateFlight?: (flight: FlightData) => boolean;
-    canDeleteFlight?: (flight: FlightData) => boolean;
+    canUpdateFlight: (flight: FlightData) => boolean;
+    canDeleteFlight: (flight: FlightData) => boolean;
     onShowOnMap?: (flight: FlightData) => void;
     moveOptions?: Map<number, MoveOptions>;
     onMove?: (flight: FlightData, direction: MoveDirection) => void;

@@ -3,8 +3,8 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
-import type { Flight } from '#lib/db/types.ts';
-import { listFlights } from '#lib/server/utils/flight.ts';
+import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
+import { listFlights } from '#lib/server/flight/flight-queries.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
   const user = locals.user;
@@ -19,27 +19,8 @@ export const load: PageServerLoad = async ({ locals }) => {
   }
 
   const flights = await listFlights(user.id);
-  const duplicates: Flight[] = [];
-  const uniqueFlights: Flight[] = [];
-
-  for (const flight of flights) {
-    const hasDuplicate = uniqueFlights.some(
-      (f) =>
-        f.date === flight.date &&
-        f.from &&
-        f.to &&
-        f.from.id === flight.from?.id &&
-        f.to.id === flight.to?.id,
-    );
-
-    if (hasDuplicate) {
-      duplicates.push(flight);
-    } else {
-      uniqueFlights.push(flight);
-    }
-  }
 
   return {
-    flights: duplicates,
+    flights: findDuplicateFlights(flights),
   };
 };

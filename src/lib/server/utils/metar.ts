@@ -16,7 +16,6 @@ const cache = createLookupCache<ParsedMetar | null>(2000);
 type AwcMetar = {
   rawOb?: string;
   obsTime?: number;
-  icaoId?: string;
 };
 
 export async function getParsedMetar(
@@ -88,7 +87,6 @@ const WIND_RE = /^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)$/;
 const VAR_WIND_RE = /^(\d{3})V(\d{3})$/;
 const TIMESTAMP_RE = /^(\d{2})(\d{2})(\d{2})Z$/;
 const TEMP_DEW_RE = /^(M?\d{2}|\/\/)\/(M?\d{2}|\/\/)$/;
-const ALTIMETER_RE = /^([AQ])(\d{4})$/;
 const VIS_METERS_RE = /^(\d{4})(NDV|N|NE|E|SE|S|SW|W|NW)?$/;
 const VIS_SM_RE = /^[MP]?(\d+(?:\/\d+)?)SM$/;
 const RVR_RE = /^R\d{2}[LRC]?\//;
@@ -114,10 +112,7 @@ const parseFraction = (value: string): number | null => {
   return denominator === 0 ? null : numerator / denominator;
 };
 
-export function parseMetar(
-  raw: string,
-  observedAtIsoFromApi?: string,
-): ParsedMetar | null {
+function parseMetar(raw: string, observedAtIso: string): ParsedMetar | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const tokens = trimmed.split(/\s+/);
@@ -141,21 +136,7 @@ export function parseMetar(
 
   if (body[0] === 'COR') body.shift();
 
-  let observedAtIso: string;
-  if (body[0] && TIMESTAMP_RE.test(body[0])) {
-    const m = body.shift()!.match(TIMESTAMP_RE)!;
-    observedAtIso =
-      observedAtIsoFromApi ??
-      resolveTimestamp(
-        parseInt(requiredCapture(m, 1)),
-        parseInt(requiredCapture(m, 2)),
-        parseInt(requiredCapture(m, 3)),
-      );
-  } else if (observedAtIsoFromApi) {
-    observedAtIso = observedAtIsoFromApi;
-  } else {
-    return null;
-  }
+  if (body[0] && TIMESTAMP_RE.test(body[0])) body.shift();
 
   while (body[0] === 'AUTO' || body[0] === 'COR') body.shift();
 
@@ -180,23 +161,11 @@ export function parseMetar(
   const { clouds, verticalVisibilityFt } = parseClouds(body);
 
   let tempC: number | null = null;
-  let dewpointC: number | null = null;
   if (body[0]) {
     const td = body[0].match(TEMP_DEW_RE);
     if (td) {
       body.shift();
       tempC = parseTempPart(requiredCapture(td, 1));
-      dewpointC = parseTempPart(requiredCapture(td, 2));
-    }
-  }
-
-  let pressureHpa: number | null = null;
-  for (const tok of body) {
-    const am = tok.match(ALTIMETER_RE);
-    if (am) {
-      const v = parseInt(requiredCapture(am, 2));
-      pressureHpa = am[1] === 'Q' ? v : Math.round((v / 100) * 33.8639);
-      break;
     }
   }
 
@@ -211,7 +180,6 @@ export function parseMetar(
 
   return {
     raw: trimmed,
-    station,
     observedAtIso,
     wind,
     visibilityM,
@@ -219,8 +187,6 @@ export function parseMetar(
     clouds,
     verticalVisibilityFt,
     tempC,
-    dewpointC,
-    pressureHpa,
     flightCategory,
   };
 }
@@ -317,11 +283,9 @@ function parseClouds(body: string[]): {
       if (!cm[2] || cm[2] === '///') continue;
       if (!(COVERAGE_VALUES as readonly string[]).includes(cov)) continue;
       const base = parseInt(cm[2]) * 100;
-      const mod = cm[3] === 'CB' || cm[3] === 'TCU' ? cm[3] : null;
       clouds.push({
         coverage: cov as CloudLayer['coverage'],
         baseFt: base,
-        modifier: mod,
       });
       continue;
     }
@@ -342,17 +306,6 @@ function parseTempPart(p: string): number | null {
   const n = parseInt(neg ? p.slice(1) : p);
   if (Number.isNaN(n)) return null;
   return neg ? -n : n;
-}
-
-function resolveTimestamp(day: number, hour: number, minute: number): string {
-  const now = new Date();
-  const guess = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), day, hour, minute, 0, 0),
-  );
-  const diffH = (guess.getTime() - now.getTime()) / 3_600_000;
-  if (diffH > 200) guess.setUTCMonth(guess.getUTCMonth() - 1);
-  else if (diffH < -200) guess.setUTCMonth(guess.getUTCMonth() + 1);
-  return guess.toISOString();
 }
 
 function computeFlightCategory(args: {

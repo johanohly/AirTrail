@@ -6,17 +6,17 @@ import { db } from '#lib/db/index.ts';
 import { canShareOwnFlights } from '#lib/server/authorization/flight.ts';
 import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
-import type { public_share } from '#lib/db/schema';
+import type { public_share } from '#lib/db/schema.d.ts';
 import type {
   Airport,
   Aircraft,
   Airline,
+  DatabaseConnection,
   Flight,
   FlightDatePrecision,
   FlightPassenger,
   PublicShare,
 } from '#lib/db/types.ts';
-import { ShareFlightSelections } from '#lib/db/types.ts';
 import { generateRandomString } from '#lib/server/utils/random.ts';
 import { reduceFlightTrackForMap } from '#lib/track/render.ts';
 import {
@@ -24,9 +24,10 @@ import {
   toFlightTrackInput,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
-import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 import type { ErrorActionResult } from '#lib/utils/forms.ts';
-import { baseShareSchema, type shareSchema } from '#lib/zod/share.ts';
+import type { shareSchema } from '#lib/zod/share.ts';
 
 type SharedPassenger = Pick<
   FlightPassenger,
@@ -42,70 +43,32 @@ interface SanitizedFlight {
   to: Airport;
   duration: number | null;
   manualDistance: number | null;
-  sortKey: number | null;
   trackDistance: number | null;
   aircraftReg: string | null;
   passengers: SharedPassenger[];
+  /** Null when the share hides them, like every time below. */
+  date: string | null;
+  datePrecision: FlightDatePrecision;
+  departure: string | null;
+  arrival: string | null;
+  departureScheduled: string | null;
+  arrivalScheduled: string | null;
+  takeoffScheduled: string | null;
+  takeoffActual: string | null;
+  landingScheduled: string | null;
+  landingActual: string | null;
   // Conditionally included fields based on privacy settings
   flightNumber?: string | null;
   airline?: Airline | null;
   aircraft?: Aircraft | null;
-  departure?: string | null;
-  arrival?: string | null;
-  departureScheduled?: string | null;
-  arrivalScheduled?: string | null;
-  takeoffScheduled?: string | null;
-  takeoffActual?: string | null;
-  landingScheduled?: string | null;
-  landingActual?: string | null;
-  date?: string | null;
-  datePrecision?: FlightDatePrecision;
   track?: FlightTrackInput;
 }
-
-// Zod schemas for input validation
-export const shareCreateSchema = z
-  .object({
-    slug: z.string().optional(),
-    expiresAt: z.date().optional(),
-  })
-  .merge(baseShareSchema)
-  .extend({ flightSelection: z.enum(ShareFlightSelections).optional() });
-
-export const shareUpdateSchema = z.object({
-  id: z.number(),
-  slug: z.string().optional(),
-  expiresAt: z.date().optional(),
-  showMap: z.boolean().optional(),
-  showStats: z.boolean().optional(),
-  showFlightList: z.boolean().optional(),
-  flightSelection: z.enum(ShareFlightSelections).optional(),
-  dateFrom: z.string().optional(),
-  dateTo: z.string().optional(),
-  showFlightNumbers: z.boolean().optional(),
-  showAirlines: z.boolean().optional(),
-  showAircraft: z.boolean().optional(),
-  showTimes: z.boolean().optional(),
-  showTracks: z.boolean().optional(),
-  showDates: z.boolean().optional(),
-  showSeat: z.boolean().optional(),
-});
-
-export type ShareCreateInput = z.infer<typeof shareCreateSchema>;
-export type ShareUpdateInput = z.infer<typeof shareUpdateSchema>;
 
 /**
  * Delete all expired shares from the database (global cleanup)
  */
-export async function deleteExpiredShares() {
-  const result = await db
-    .deleteFrom('publicShare')
-    .where('expiresAt', '<', new Date())
-    .where('expiresAt', 'is not', null)
-    .execute();
-
-  return result.reduce((total, r) => total + Number(r.numDeletedRows), 0);
-}
+const deleteExpiredShares = () =>
+  db.deleteFrom('publicShare').where('expiresAt', '<', new Date()).execute();
 
 /**
  * List all shares for a user, removing expired ones
@@ -135,8 +98,19 @@ export class ShareSlugTakenError extends Error {
   }
 }
 
-const assertSlugAvailable = async (slug: string, exceptId?: number) => {
-  let query = db
+export class ShareRangeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ShareRangeError';
+  }
+}
+
+const assertSlugAvailable = async (
+  connection: DatabaseConnection,
+  slug: string,
+  exceptId?: number,
+) => {
+  let query = connection
     .selectFrom('publicShare')
     .select('id')
     .where('slug', '=', slug);
@@ -147,11 +121,23 @@ const assertSlugAvailable = async (slug: string, exceptId?: number) => {
 /** Every time is a full timestamp, so it would reveal a hidden date. */
 const sharesTimes = (share: PublicShare) => share.showTimes && share.showDates;
 
-/** Tracks are drawn on the map, so they cannot be shown without it. */
-const withTrackInvariant = <T extends Partial<ShareValues>>(
+/*
+ * Tracks need the map, and times need the dates. Turning off the map or the
+ * dates turns these off too, as in the form, so that turning them on again
+ * doesn't reveal more than before.
+ */
+const withDependentSettings = <T extends Partial<ShareValues>>(
   values: T,
-  showMap: boolean | undefined,
-): T => (showMap === false ? { ...values, showTracks: false } : values);
+  current?: Pick<PublicShare, 'showMap' | 'showDates'>,
+): T => {
+  const showMap = values.showMap ?? current?.showMap;
+  const showDates = values.showDates ?? current?.showDates;
+  return {
+    ...values,
+    ...(showMap === false && { showTracks: false }),
+    ...(showDates === false && { showTimes: false }),
+  };
+};
 
 /*
  * Dates only apply to the custom range. Clients written before the selection
@@ -177,16 +163,17 @@ const withFlightSelection = <
 /** Inserts a share, generating a slug when none is given. */
 export const insertShare = async (
   userId: string,
-  values: Omit<ShareValues, 'slug'> & { slug?: string | null },
+  {
+    slug: requestedSlug,
+    ...values
+  }: Omit<ShareValues, 'slug'> & { slug?: string },
 ) => {
-  const slug = values.slug || generateRandomString(12);
-  await assertSlugAvailable(slug);
+  const slug = requestedSlug || generateRandomString(12);
+  await assertSlugAvailable(db, slug);
   return db
     .insertInto('publicShare')
     .values({
-      ...withFlightSelection(
-        withTrackInvariant(values, values.showMap ?? true),
-      ),
+      ...withFlightSelection(withDependentSettings(values)),
       slug,
       userId,
     })
@@ -194,66 +181,69 @@ export const insertShare = async (
     .executeTakeFirstOrThrow();
 };
 
-/** Applies `patch` to one of the user's shares; undefined when it is not theirs. */
-export const patchShare = async (
+type ShareRange = Pick<PublicShare, 'flightSelection' | 'dateFrom' | 'dateTo'>;
+
+const showsEveryFlight = ({ flightSelection, dateFrom, dateTo }: ShareRange) =>
+  flightSelection === 'all' ||
+  (flightSelection === 'custom' && !dateFrom && !dateTo);
+
+/*
+ * A custom range without dates is every flight. A client that leaves dates out
+ * or sends them as null rarely means that, so it has to ask for `all` instead
+ * of opening a public link by accident.
+ */
+const assertRange = (current: ShareRange, patch: Partial<ShareRange>) => {
+  const next = {
+    flightSelection: patch.flightSelection ?? current.flightSelection,
+    dateFrom: patch.dateFrom === undefined ? current.dateFrom : patch.dateFrom,
+    dateTo: patch.dateTo === undefined ? current.dateTo : patch.dateTo,
+  };
+  if (next.flightSelection !== 'custom') return;
+  if (showsEveryFlight(next) && !showsEveryFlight(current))
+    throw new ShareRangeError(
+      'A custom range needs dateFrom or dateTo. Use flightSelection all to share every flight',
+    );
+  if (
+    (patch.dateFrom || patch.dateTo) &&
+    next.dateFrom &&
+    next.dateTo &&
+    next.dateFrom > next.dateTo
+  )
+    throw new ShareRangeError('dateFrom must not be after dateTo');
+};
+
+/**
+ * Applies `patch` to one of the user's shares; undefined when it is not theirs.
+ * `checkRange` refuses a patch that leaves a custom range open or backwards.
+ */
+export const patchShare = (
   userId: string,
   id: number,
   patch: Partial<ShareValues>,
-) => {
-  const current = await db
-    .selectFrom('publicShare')
-    .select('showMap')
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .executeTakeFirst();
-  if (!current) return undefined;
-  if (patch.slug) await assertSlugAvailable(patch.slug, id);
-  return db
-    .updateTable('publicShare')
-    .set(
-      withFlightSelection(
-        withTrackInvariant(patch, patch.showMap ?? current.showMap),
-      ),
-    )
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .returningAll()
-    .executeTakeFirst();
-};
-
-const conflictAsTrpc = async <T>(write: Promise<T>) => {
-  try {
-    return await write;
-  } catch (error) {
-    if (error instanceof ShareSlugTakenError)
-      throw new TRPCError({ code: 'CONFLICT', message: error.message });
-    throw error;
-  }
-};
-
-/**
- * Create a new share
- */
-export async function createShare(userId: string, input: ShareCreateInput) {
-  return conflictAsTrpc(
-    insertShare(userId, {
-      ...input,
-      expiresAt: input.expiresAt ?? null,
-      dateFrom: input.dateFrom || null,
-      dateTo: input.dateTo || null,
-    }),
-  );
-}
-
-/**
- * Update an existing share
- */
-export async function updateShare(userId: string, input: ShareUpdateInput) {
-  const { id, ...updates } = input;
-  const updated = await conflictAsTrpc(patchShare(userId, id, updates));
-  if (!updated) throw new TRPCError({ code: 'NOT_FOUND' });
-  return updated;
-}
+  { checkRange = false } = {},
+) =>
+  db.transaction().execute(async (trx) => {
+    const current = await trx
+      .selectFrom('publicShare')
+      .selectAll()
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!current) return undefined;
+    const values = withFlightSelection(withDependentSettings(patch, current));
+    if (Object.values(values).every((value) => value === undefined))
+      return current;
+    if (checkRange) assertRange(current, values);
+    if (patch.slug) await assertSlugAvailable(trx, patch.slug, id);
+    return trx
+      .updateTable('publicShare')
+      .set(values)
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .returningAll()
+      .executeTakeFirst();
+  });
 
 /**
  * Delete a share
@@ -296,18 +286,22 @@ export async function getPublicShareData(slug: string) {
     });
   }
 
-  // Get user's flights with filtering
-  const flights = await getFilteredFlightsForShare(share);
+  const [flights, owner] = await Promise.all([
+    getFilteredFlightsForShare(share),
+    db
+      .selectFrom('user')
+      .select('distanceUnit')
+      .where('id', '=', share.userId)
+      .executeTakeFirst(),
+  ]);
 
-  // Sanitize flight data based on privacy settings
-  const sanitizedFlights = sanitizeFlightData(flights, share);
-  const flightIds = sanitizedFlights.map((flight) => flight.id);
+  const flightIds = flights.map((flight) => flight.id);
   const showTracks = share.showMap && share.showTracks;
   const trackRows =
     showTracks && flightIds.length > 0
       ? await db
           .selectFrom('flightTrack')
-          .select(['flightId', 'track', 'sourceFormat', 'sourceName'])
+          .select(['flightId', 'track', 'sourceFormat'])
           .where('flightId', 'in', flightIds)
           .execute()
       : [];
@@ -321,7 +315,6 @@ export async function getPublicShareData(slug: string) {
           {
             ...renderTrack,
             sourceFormat: row.sourceFormat,
-            sourceName: row.sourceName,
           },
           { includeTimes: sharesTimes(share) },
         ),
@@ -336,12 +329,8 @@ export async function getPublicShareData(slug: string) {
       showFlightList: share.showFlightList,
       showTracks,
     },
-    flights: sanitizedFlights.map((flight) => ({
-      ...flight,
-      ...(tracksByFlight.has(flight.id)
-        ? { track: tracksByFlight.get(flight.id) }
-        : {}),
-    })),
+    ownerPreferences: { distanceUnit: owner?.distanceUnit },
+    flights: sanitizeFlightData(flights, share, tracksByFlight),
   };
 }
 
@@ -370,6 +359,22 @@ async function getFilteredFlightsForShare(share: PublicShare) {
   return flights;
 }
 
+/** Applied before ordering, so a share's numbers can't give away hidden times. */
+const withoutHiddenTimes = (flight: Flight, share: PublicShare): Flight => ({
+  ...flight,
+  ...(!share.showDates && { date: '', datePrecision: 'day' as const }),
+  ...(!sharesTimes(share) && {
+    departure: null,
+    arrival: null,
+    departureScheduled: null,
+    arrivalScheduled: null,
+    takeoffScheduled: null,
+    takeoffActual: null,
+    landingScheduled: null,
+    landingActual: null,
+  }),
+});
+
 /**
  * Sanitize flight data based on privacy settings
  * Sends complete objects to frontend instead of individual field properties
@@ -377,8 +382,17 @@ async function getFilteredFlightsForShare(share: PublicShare) {
 export function sanitizeFlightData(
   flights: Awaited<ReturnType<typeof getFilteredFlightsForShare>>,
   share: PublicShare,
+  tracksByFlight = new Map<number, FlightTrackInput>(),
 ): SanitizedFlight[] {
-  return flights.map((flight) => {
+  // Database ids would tell visitors how many flights the instance has, and sort
+  // keys are derived from them, so a share numbers its flights from the oldest.
+  // Numbering in the app's own order keeps ties where the owner put them.
+  const oldestFirst = orderNewestFirst(
+    flights.map((flight) => withoutHiddenTimes(flight, share)),
+    (flight) => flight,
+  ).reverse();
+
+  return oldestFirst.map((flight, index) => {
     const userPassengers = flight.passengers
       .filter((passenger) => passenger.userId === share.userId)
       .map((passenger): SharedPassenger => ({
@@ -391,16 +405,25 @@ export function sanitizeFlightData(
       }));
 
     const sanitized: SanitizedFlight = {
-      id: flight.id,
+      id: index + 1,
       from: flight.from!, // Always include complete from airport
       to: flight.to!, // Always include complete to airport
       duration: flight.duration,
       manualDistance: flight.manualDistance,
-      sortKey: flight.sortKey,
       trackDistance:
         share.showMap && share.showTracks ? flight.trackDistance : null,
       aircraftReg: share.showAircraft ? flight.aircraftReg : null,
       passengers: userPassengers,
+      date: flight.date || null,
+      datePrecision: flight.datePrecision,
+      departure: flight.departure,
+      arrival: flight.arrival,
+      departureScheduled: flight.departureScheduled,
+      arrivalScheduled: flight.arrivalScheduled,
+      takeoffScheduled: flight.takeoffScheduled,
+      takeoffActual: flight.takeoffActual,
+      landingScheduled: flight.landingScheduled,
+      landingActual: flight.landingActual,
     };
 
     // Apply privacy settings for conditional fields
@@ -416,22 +439,8 @@ export function sanitizeFlightData(
       sanitized.aircraft = flight.aircraft;
     }
 
-    if (sharesTimes(share)) {
-      sanitized.departure = flight.departure;
-      sanitized.arrival = flight.arrival;
-      sanitized.departureScheduled = flight.departureScheduled;
-      sanitized.arrivalScheduled = flight.arrivalScheduled;
-      sanitized.takeoffScheduled = flight.takeoffScheduled;
-      sanitized.takeoffActual = flight.takeoffActual;
-      sanitized.landingScheduled = flight.landingScheduled;
-      sanitized.landingActual = flight.landingActual;
-    }
-
-    if (share.showDates) {
-      sanitized.date = flight.date;
-      sanitized.datePrecision = flight.datePrecision;
-    }
-
+    const track = tracksByFlight.get(flight.id);
+    if (track) sanitized.track = track;
     return sanitized;
   });
 }
@@ -461,9 +470,14 @@ export async function validateAndSaveShare(
         expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
         break;
       case 'custom':
-        if (shareData.expiresAt) {
-          expiresAt = new Date(shareData.expiresAt);
-        }
+        if (!shareData.customExpiresAt)
+          return {
+            success: false,
+            type: 'path',
+            path: 'expiresAt',
+            message: 'Select an expiry date',
+          };
+        expiresAt = shareData.customExpiresAt;
         break;
     }
   }

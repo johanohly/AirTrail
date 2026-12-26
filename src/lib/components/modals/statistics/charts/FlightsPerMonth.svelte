@@ -5,10 +5,8 @@
   import type { FlightData } from '#lib/utils/index.ts';
   import { supportsMonthBreakdown } from '#lib/utils/datetime/index.ts';
 
-  let {
-    flights,
-    compact = false,
-  }: { flights: FlightData[]; compact?: boolean } = $props();
+  let { flights, compact }: { flights: FlightData[]; compact: boolean } =
+    $props();
 
   const data = $derived(
     Array.from({ length: 12 }, (_, month) => ({
@@ -24,4 +22,4 @@
   );
 </script>
 
-<ColumnChart {data} {compact} testId="flights-per-month" />
+<ColumnChart {data} {compact} />

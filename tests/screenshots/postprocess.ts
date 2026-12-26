@@ -75,7 +75,7 @@ export const processScreenshots = async () => {
   const raws = readdirSync(RAW_DIR).filter((file) => file.endsWith('.png'));
 
   for (const file of raws) {
-    const [name, theme] = file.replace(/\.png$/, '').split('.');
+    const [name = '', theme = ''] = file.replace(/\.png$/, '').split('.');
     const target =
       SPECIAL[name]?.(theme) ?? join(DOCS_SCREENSHOTS, `${name}.${theme}.webp`);
     const image = await encode(join(RAW_DIR, file), target);

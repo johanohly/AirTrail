@@ -9,11 +9,9 @@ import {
 } from '#lib/server/utils/airport.ts';
 import { apiFlightWriter } from '#lib/server/api/v1/access.ts';
 import { apiError, legacyApiRoute } from '#lib/server/utils/api.ts';
-import {
-  flightValuesFromForm,
-  saveFlightAggregate,
-  withTrackEventTimes,
-} from '#lib/server/utils/flight.ts';
+import { flightValuesFromForm } from '#lib/server/flight/flight-form-values.ts';
+import { saveFlightAggregate } from '#lib/server/flight/save-flight.ts';
+import { withTrackEventTimes } from '#lib/server/flight/track-times.ts';
 import { aircraftSchema } from '#lib/zod/aircraft.ts';
 import { airlineSchema } from '#lib/zod/airline.ts';
 import { flightSchema, validateFlightDepartureDate } from '#lib/zod/flight.ts';
@@ -166,8 +164,8 @@ export const POST = legacyApiRoute(async ({ principal, event }) => {
 
   const existingId = parsed.data.id ?? null;
   const id = await saveFlightAggregate(apiFlightWriter(principal), {
+    ...prepared,
     id: existingId,
-    customFields: prepared.customFields,
     values: withTrackEventTimes(prepared.values),
   });
   return json({ success: true, ...(existingId === null ? { id } : {}) });

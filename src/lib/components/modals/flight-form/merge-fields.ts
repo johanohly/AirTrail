@@ -1,13 +1,19 @@
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
 
-import type { FetchedSources } from '#lib/flight-lookup/fetched-times.ts';
+import {
+  AIRPORT_DETAIL_NAMES,
+  airportDetailLabel,
+  type AirportDetailName,
+  type AirportDetails,
+} from '#lib/flight/fields.ts';
+import type { FetchedSources } from '#lib/flight/lookup/fetched-times.ts';
 import {
   ORDERED_TIME_FIELDS,
   planFill,
   toMinute,
   type FillInput,
-} from '#lib/merge/fill-plan.ts';
+} from '#lib/flight/fill-plan.ts';
 import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 
@@ -28,10 +34,7 @@ export type MergeFieldKey =
   | 'arrivalScheduled'
   | 'takeoffActual'
   | 'landingActual'
-  | 'departureTerminal'
-  | 'departureGate'
-  | 'arrivalTerminal'
-  | 'arrivalGate';
+  | AirportDetailName;
 
 export type MergeChoices = Partial<Record<MergeFieldKey, MergeChoice>>;
 
@@ -54,7 +57,7 @@ export type MergeFieldState = MergeField & {
  * Minimal shape of a parsed lookup result that the merge logic needs. Kept
  * structural so this module stays decoupled from the Svelte component.
  */
-export type LookupResultLike = {
+export type LookupResultLike = Partial<AirportDetails> & {
   from: FlightFormData['from'];
   to: FlightFormData['to'];
   airline: FlightFormData['airline'];
@@ -65,13 +68,9 @@ export type LookupResultLike = {
   arrivalScheduled: TZDate | null;
   takeoffActual?: TZDate | null;
   landingActual?: TZDate | null;
-  departureTerminal?: string | null;
-  departureGate?: string | null;
-  arrivalTerminal?: string | null;
-  arrivalGate?: string | null;
 };
 
-export type MergePlan = {
+type MergePlan = {
   states: MergeFieldState[];
   buildPatch: (choices: MergeChoices) => Partial<FlightFormData>;
 };
@@ -340,12 +339,7 @@ export function buildMergePlan(args: {
   });
 
   const stringState = (
-    key:
-      | 'aircraftReg'
-      | 'departureTerminal'
-      | 'departureGate'
-      | 'arrivalTerminal'
-      | 'arrivalGate',
+    key: 'aircraftReg' | AirportDetailName,
     label: string,
     currentValue: string | null | undefined,
     fetchedValue: string | null | undefined,
@@ -420,29 +414,8 @@ export function buildMergePlan(args: {
       formatTime,
     ),
     ...eventTimeDescriptors(current, sources, formatTime),
-    stringState(
-      'departureTerminal',
-      'Departure terminal',
-      current.departureTerminal,
-      result.departureTerminal,
-    ),
-    stringState(
-      'departureGate',
-      'Departure gate',
-      current.departureGate,
-      result.departureGate,
-    ),
-    stringState(
-      'arrivalTerminal',
-      'Arrival terminal',
-      current.arrivalTerminal,
-      result.arrivalTerminal,
-    ),
-    stringState(
-      'arrivalGate',
-      'Arrival gate',
-      current.arrivalGate,
-      result.arrivalGate,
+    ...AIRPORT_DETAIL_NAMES.map((name) =>
+      stringState(name, airportDetailLabel(name), current[name], result[name]),
     ),
   ];
 
@@ -464,14 +437,12 @@ export function buildTrackTimesMergePlan(args: {
   );
 }
 
-/** Build just the display/conflict state when no patch is needed. */
-export function buildMergeFieldStates(
-  args: Parameters<typeof buildMergePlan>[0],
-): MergeFieldState[] {
-  return buildMergePlan(args).states;
-}
-
 /** A field is a conflict when both sides have a differing value. */
 export function isConflict(state: MergeFieldState): boolean {
   return state.currentPresent && state.fetchedPresent && !state.equal;
+}
+
+/** A field is added when only the fetched side has a value. */
+export function isAdded(state: MergeFieldState): boolean {
+  return state.fetchedPresent && !state.currentPresent;
 }

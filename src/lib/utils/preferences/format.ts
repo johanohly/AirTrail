@@ -14,6 +14,7 @@ import {
 import type { Preferences } from '#lib/zod/user.ts';
 import type { FlightDatePrecision } from '#lib/db/types.ts';
 import { getLocaleStartOfWeekDay } from '#lib/utils/datetime/helpers.ts';
+import { parseTimeValue } from '#lib/utils/datetime/time.ts';
 
 type DistancePrefs = Pick<Preferences, 'distanceUnit'>;
 type AltitudePrefs = Pick<Preferences, 'distanceUnit'>;
@@ -125,11 +126,6 @@ export const windSpeedUnitLabel = (prefs: WindPrefs): string => {
   }
 };
 
-export const formatWindSpeed = (kt: number, prefs: WindPrefs): string => {
-  const v = convertWindSpeed(kt, prefs);
-  return `${Math.round(v)} ${windSpeedUnitLabel(prefs)}`;
-};
-
 const SPEED_UNIT_LABELS = { km: 'km/h', mi: 'mph', nm: 'kt' } as const;
 
 /** Formats a ground speed in the unit that matches the distance preference. */
@@ -144,10 +140,6 @@ export const convertTemperature = (c: number, prefs: TempPrefs): number =>
 export const temperatureUnitLabel = (prefs: TempPrefs): string =>
   prefs.temperatureUnit === 'f' ? '°F' : '°C';
 
-export const formatTemperature = (c: number, prefs: TempPrefs): string => {
-  return `${Math.round(convertTemperature(c, prefs))}${temperatureUnitLabel(prefs)}`;
-};
-
 // ----- Pressure ---------------------------------------------------------
 
 export const convertPressure = (hpa: number, prefs: PressurePrefs): number =>
@@ -155,12 +147,6 @@ export const convertPressure = (hpa: number, prefs: PressurePrefs): number =>
 
 export const pressureUnitLabel = (prefs: PressurePrefs): string =>
   prefs.pressureUnit === 'inhg' ? 'inHg' : 'hPa';
-
-export const formatPressure = (hpa: number, prefs: PressurePrefs): string => {
-  const v = convertPressure(hpa, prefs);
-  if (prefs.pressureUnit === 'inhg') return `${v.toFixed(2)} inHg`;
-  return `${Math.round(v)} hPa`;
-};
 
 // ----- Time / Date ------------------------------------------------------
 
@@ -342,6 +328,15 @@ export const getWeekStartsOn = (prefs: WeekStartPrefs): WeekDay => {
   return getLocaleStartOfWeekDay(localeIdentifier) as WeekDay;
 };
 
+/**
+ * `weekStartsOn` for a calendar component. 'auto' leaves the choice to the
+ * calendar, which knows the locale's weeks in every browser.
+ */
+export const getCalendarWeekStartsOn = (
+  prefs: WeekStartPrefs,
+): WeekDay | undefined =>
+  prefs.weekStartsOn === 'auto' ? undefined : getWeekStartsOn(prefs);
+
 // ----- Flight time display ----------------------------------------------
 
 interface FlightTzShape {
@@ -421,14 +416,13 @@ export const reinterpretLocalDateTime = (
 ): { date: string; time: string } => {
   if (fromTz === toTz) return { date, time };
   const [y, m, d] = date.split('-').map(Number);
-  const [h, min] = time.split(':').map(Number);
+  const clock = parseTimeValue(time);
   if (
     y === undefined ||
     m === undefined ||
     d === undefined ||
-    h === undefined ||
-    min === undefined ||
-    [y, m, d, h, min].some((value) => Number.isNaN(value))
+    clock === undefined ||
+    [y, m, d].some((value) => Number.isNaN(value))
   ) {
     return { date, time };
   }
@@ -445,7 +439,7 @@ export const reinterpretLocalDateTime = (
     second: '2-digit',
     hour12: false,
   });
-  const target = Date.UTC(y, m - 1, d, h, min);
+  const target = Date.UTC(y, m - 1, d, clock.hour, clock.minute);
   // Two-pass to account for DST: first guess, then refine by the offset error.
   const offsetAt = (utc: number): number => {
     const parts = fmt.formatToParts(new Date(utc));

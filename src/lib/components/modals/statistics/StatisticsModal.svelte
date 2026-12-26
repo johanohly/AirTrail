@@ -11,6 +11,7 @@
   import BreakdownRow from './BreakdownRow.svelte';
   import DelayedFlightsSheet from './DelayedFlightsSheet.svelte';
   import { parseDrillDown, type DrillDown } from './drill-down';
+  import PassportLink from './PassportLink.svelte';
   import PunctualityDrillDown from './PunctualityDrillDown.svelte';
   import PunctualitySection from './PunctualitySection.svelte';
   import RankedList from './RankedList.svelte';
@@ -19,6 +20,7 @@
 
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { completedLog, yearsIn } from '#lib/recap/recap-year.ts';
   import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
   import {
     createDefaultFilters,
@@ -34,7 +36,7 @@
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
+  } from '#lib/flight/time-view.ts';
   import {
     flightScopeState,
     openModalsState,
@@ -54,14 +56,14 @@
   } from '#lib/stats/aggregations.ts';
   import type { PunctualityGroupKey } from '#lib/stats/punctuality.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
-  import { isCompletedFlight } from '#lib/utils/data/flight-timeline.ts';
+  import { isCompletedFlight } from '#lib/flight/timeline.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import { round } from '#lib/utils/number.ts';
   import {
     convertDistance,
     distanceUnitLabel,
-    getPreferences,
   } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
   import { urlForView } from '#lib/view-paths.ts';
 
   let {
@@ -113,6 +115,15 @@
   const selectedYears = $derived(
     canPickYear ? selectedFilterYears(filters).map(Number) : [],
   );
+  const recapYear = $derived.by(() => {
+    if (!open || !showFilters || showScopeBanner || !page.data.user)
+      return null;
+    const years = yearsIn(completedLog(flights, page.data.user.id, new Date()));
+    return selectedYears.length === 1
+      ? (years.find((year) => year === selectedYears[0]) ?? null)
+      : (years[0] ?? null);
+  });
+
   const flightsPerYearSource = $derived.by(() => {
     if (!canPickYear) return filteredFlights;
     const matchesYearFilters = flightMatcher(perYearFilters(filters), {
@@ -121,7 +132,7 @@
     return flightsInTimeView.filter(matchesYearFilters);
   });
 
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   const EARTH_CIRCUMFERENCE_KM = 40_075;
   const MOON_DISTANCE_KM = 384_400;
@@ -145,7 +156,7 @@
     new Set(
       filteredFlights
         .filter((f) => f.from && f.to)
-        .flatMap((f) => [f.from!.name, f.to!.name]),
+        .flatMap((f) => [f.from!.id, f.to!.id]),
     ).size,
   );
   let countriesCount = $derived(
@@ -273,7 +284,7 @@
         airports = new Set(
           filteredFlights
             .filter((f) => f.from && f.to)
-            .flatMap((f) => [f.from!.name, f.to!.name]),
+            .flatMap((f) => [f.from!.id, f.to!.id]),
         ).size;
         countriesCount = visitedCountries.filter(wasVisited).length;
       }, 200);
@@ -533,24 +544,32 @@
     bind:this={scrollEl}
     class="h-full min-h-0 overflow-y-auto p-6"
     inert={drillDownOpen}
-    data-testid="statistics-scroll"
   >
-    <h2 class="pr-8 text-3xl font-bold tracking-tight">Statistics</h2>
-    <div class="mt-3 space-y-3">
-      {#if showScopeBanner}
-        <AdminScopeBanner />
-      {/if}
-      {#if showTimeView}
-        <TimeViewTabs class="sm:hidden" />
-      {/if}
-      {#if showFilters}
-        <div class="flex items-start gap-3">
-          {#if showTimeView}
-            <TimeViewTabs class="hidden flex-none sm:flex" />
-          {/if}
-          <div class="flex-1">
-            <ResponsiveFilters {flights} bind:filters />
+    <div
+      class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3"
+    >
+      <h2 class="h-9 text-3xl font-bold tracking-tight">Statistics</h2>
+      <div class="col-span-2 row-start-2 min-w-0 space-y-3">
+        {#if showScopeBanner}
+          <AdminScopeBanner />
+        {/if}
+        {#if showTimeView}
+          <TimeViewTabs class="sm:hidden" />
+        {/if}
+        {#if showFilters}
+          <div class="flex items-start gap-3">
+            {#if showTimeView}
+              <TimeViewTabs class="hidden flex-none sm:flex" />
+            {/if}
+            <div class="flex-1">
+              <ResponsiveFilters {flights} bind:filters />
+            </div>
           </div>
+        {/if}
+      </div>
+      {#if recapYear}
+        <div class="col-start-2 row-start-1 flex h-9 items-center">
+          <PassportLink year={recapYear} />
         </div>
       {/if}
     </div>

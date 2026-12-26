@@ -1,20 +1,20 @@
-import { page } from '$app/state';
 import { sortByDepartureDesc } from '#lib/components/modals/list-flights/flight-list-groups.ts';
 import {
   normalizeRoute,
   routeMatchesEndpoints,
-  type FlightFilters,
   type Route,
-} from '#lib/components/flight-filters/types.ts';
-import type { NavigateFlights } from '#lib/flight-navigation.ts';
+} from '#lib/flight/route.ts';
+import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
+import type { NavigateFlights } from '#lib/flight/navigation.ts';
 import { mapDetailsState, openFlightDetails } from '#lib/state.svelte.ts';
+import { isCompletedFlight } from '#lib/flight/timeline.ts';
 import { type FlightData } from '#lib/utils/index.ts';
-import { greatCircleDistance } from '#lib/utils/flight-distance.ts';
+import { greatCircleDistance } from '#lib/flight/distance.ts';
 import {
   convertDistance,
   formatCompactFlightDate,
-  getPreferences,
 } from '#lib/utils/preferences/index.ts';
+import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
 export function useRouteDetails(
   flights: () => FlightData[],
@@ -22,7 +22,7 @@ export function useRouteDetails(
   onNavigate: NavigateFlights,
   trackedFlightIds: () => ReadonlySet<number>,
 ) {
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   let now = $state(new Date());
 
@@ -80,7 +80,9 @@ export function useRouteDetails(
   });
 
   const lastFlownLabel = $derived.by(() => {
-    const flight = routeFlights.find((f) => f.date);
+    const flight = routeFlights.find(
+      (f) => f.date && isCompletedFlight(f.raw, now),
+    );
     if (!flight?.date) return null;
     return formatCompactFlightDate(flight.date, flight.datePrecision ?? 'day');
   });
@@ -136,9 +138,6 @@ export function useRouteDetails(
     },
     get now() {
       return now;
-    },
-    get selectedRoute() {
-      return selectedRoute;
     },
     get routeFlights() {
       return routeFlights;

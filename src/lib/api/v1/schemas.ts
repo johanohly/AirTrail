@@ -6,12 +6,26 @@ import {
   ShareFlightSelections,
   VisitedCountryStatus,
 } from '#lib/db/types.ts';
+import {
+  AIRPORT_DETAIL_NAMES,
+  FLIGHT_TIME_NAMES,
+  mapNames,
+  MAX_FLIGHT_TEXT_LENGTH,
+  MAX_GUEST_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_SEAT_NUMBER_LENGTH,
+} from '#lib/flight/fields.ts';
 import { flightTrackInputSchema } from '#lib/track/schema.ts';
 import { isKnownCountryCode } from '#lib/utils/data/countries.ts';
-import { MAX_MANUAL_DISTANCE_KM } from '#lib/utils/flight-distance.ts';
-import { flightReasonSchema } from '#lib/utils/flight-reasons.ts';
+import { MAX_MANUAL_DISTANCE_KM } from '#lib/flight/distance.ts';
+import { flightReasonSchema } from '#lib/flight/reasons.ts';
 
-const nullableText = z.string().max(500).nullable().optional().default(null);
+const nullableText = z
+  .string()
+  .max(MAX_FLIGHT_TEXT_LENGTH)
+  .nullable()
+  .optional()
+  .default(null);
 const nullableDateTime = z
   .string()
   .datetime({ offset: true })
@@ -23,9 +37,15 @@ export const passengerInputSchema = z
   .object({
     id: z.number().int().positive().optional(),
     userId: z.string().min(1).nullable().default(null),
-    guestName: z.string().trim().min(1).max(100).nullable().default(null),
+    guestName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_GUEST_NAME_LENGTH)
+      .nullable()
+      .default(null),
     seat: z.enum(SeatTypes).nullable().default(null),
-    seatNumber: z.string().max(20).nullable().default(null),
+    seatNumber: z.string().max(MAX_SEAT_NUMBER_LENGTH).nullable().default(null),
     seatClass: z.enum(SeatClasses).nullable().default(null),
     flightReason: flightReasonSchema.default(null),
     customFields: z.record(z.string(), z.unknown()).optional(),
@@ -36,16 +56,9 @@ export const passengerInputSchema = z
   );
 
 export const flightInputSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().date(),
   datePrecision: z.enum(FlightDatePrecisions).default('day'),
-  departure: nullableDateTime,
-  arrival: nullableDateTime,
-  departureScheduled: nullableDateTime,
-  arrivalScheduled: nullableDateTime,
-  takeoffScheduled: nullableDateTime,
-  takeoffActual: nullableDateTime,
-  landingScheduled: nullableDateTime,
-  landingActual: nullableDateTime,
+  ...mapNames(FLIGHT_TIME_NAMES, () => nullableDateTime),
   duration: z.number().int().nonnegative().nullable().optional().default(null),
   manualDistanceKm: z
     .number()
@@ -53,13 +66,10 @@ export const flightInputSchema = z.object({
     .max(MAX_MANUAL_DISTANCE_KM)
     .nullable()
     .optional(),
-  departureTerminal: nullableText,
-  departureGate: nullableText,
-  arrivalTerminal: nullableText,
-  arrivalGate: nullableText,
+  ...mapNames(AIRPORT_DETAIL_NAMES, () => nullableText),
   flightNumber: nullableText,
   aircraftReg: nullableText,
-  note: z.string().max(10_000).nullable().optional().default(null),
+  note: z.string().max(MAX_NOTE_LENGTH).nullable().optional().default(null),
   fromId: z.number().int().positive(),
   toId: z.number().int().positive(),
   aircraftId: z.number().int().positive().nullable().optional().default(null),
@@ -79,6 +89,11 @@ export const visitedCountryInputSchema = z.object({
   note: z.string().max(1000).nullable().optional().default(null),
 });
 
+/*
+ * For creating and updating a share. A new share gets its defaults from the
+ * database columns, because a `.default()` here would also reset the field on
+ * every update that leaves it out.
+ */
 export const shareInputSchema = z.object({
   slug: z
     .string()
@@ -87,25 +102,19 @@ export const shareInputSchema = z.object({
     .max(50)
     .regex(/^[a-zA-Z0-9_-]+$/)
     .nullable()
-    .optional()
-    .default(null),
-  expiresAt: z
-    .string()
-    .datetime({ offset: true })
-    .nullable()
-    .optional()
-    .default(null),
-  showMap: z.boolean().default(true),
-  showStats: z.boolean().default(false),
-  showFlightList: z.boolean().default(false),
+    .optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+  showMap: z.boolean().optional(),
+  showStats: z.boolean().optional(),
+  showFlightList: z.boolean().optional(),
   flightSelection: z.enum(ShareFlightSelections).optional(),
-  dateFrom: z.string().nullable().optional().default(null),
-  dateTo: z.string().nullable().optional().default(null),
-  showFlightNumbers: z.boolean().default(true),
-  showAirlines: z.boolean().default(true),
-  showAircraft: z.boolean().default(false),
-  showTimes: z.boolean().default(false),
-  showTracks: z.boolean().default(false),
-  showDates: z.boolean().default(true),
-  showSeat: z.boolean().default(false),
+  dateFrom: z.string().date().nullable().optional(),
+  dateTo: z.string().date().nullable().optional(),
+  showFlightNumbers: z.boolean().optional(),
+  showAirlines: z.boolean().optional(),
+  showAircraft: z.boolean().optional(),
+  showTimes: z.boolean().optional(),
+  showTracks: z.boolean().optional(),
+  showDates: z.boolean().optional(),
+  showSeat: z.boolean().optional(),
 });

@@ -16,16 +16,23 @@
   let loading = $state(false);
   const importFlights = async () => {
     loading = true;
-    const success = await api.visitedCountries.importFlights.mutate();
-    if (success) {
-      await trpc.visitedCountries.list.utils.invalidate();
-      // Wait for the updated countries to propagate to parent before fitting
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      await fitCountries();
-    } else {
-      toast.error('Failed to import flights (possibly due to no past flights)');
+    try {
+      const success = await api.visitedCountries.importFlights.mutate();
+      if (success) {
+        await trpc.visitedCountries.list.utils.invalidate();
+        // Wait for the updated countries to propagate to parent before fitting
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await fitCountries();
+      } else {
+        toast.error(
+          'Failed to import flights (possibly due to no past flights)',
+        );
+      }
+    } catch {
+      toast.error('Failed to import flights');
+    } finally {
+      loading = false;
     }
-    loading = false;
   };
 </script>
 

@@ -4,7 +4,6 @@ import { createColumns } from "./columns.js";
 import { filterOperations } from "./operations.js";
 import type {
 	BatchFilterOperations,
-	BigIntColumnIds,
 	Column,
 	ColumnConfig,
 	ColumnDataType,
@@ -16,21 +15,15 @@ import type {
 	FilterModel,
 	FilterStrategy,
 	FiltersState,
-	NumberColumnIds,
 	OptionBasedColumnDataType,
 	OptionColumnIds,
 } from "./types.js";
-import { isColumnOptionArray, isColumnOptionMap, isMinMaxTuple } from "./helpers.js";
+import { isColumnOptionArray, isColumnOptionMap } from "./helpers.js";
 
 export const filterAttrs = createBitsAttrs({
 	component: "filter",
 	parts: [
-		"provider",
-		"root",
 		"trigger",
-		"menu",
-		"menu-content",
-		"menu-input",
 		"menu-empty",
 		"menu-caret",
 		"menu-group-heading",
@@ -40,11 +33,6 @@ export const filterAttrs = createBitsAttrs({
 		"menu-icon",
 		"menu-shortcut",
 		"date-editor",
-		"date-fields",
-		"date-field",
-		"date-label",
-		"date-field-input",
-		"date-segment",
 		"date-calendar",
 		"date-calendar-header",
 		"date-calendar-nav",
@@ -56,19 +44,15 @@ export const filterAttrs = createBitsAttrs({
 		"date-calendar-day",
 		"date-calendar-mode-panel",
 		"date-calendar-mode-option",
-		"date-clear",
 		"list",
-		"list-mobile-container",
 		"item",
 		"subject",
 		"subject-icon",
 		"operator",
 		"value",
-		"value-display",
 		"value-icon",
 		"value-editor",
 		"remove",
-		"actions",
 	],
 });
 
@@ -101,28 +85,8 @@ export function useFilterItemContext<
 	return FilterItemContext.getOr(null) as FilterItemContextValue<TData, TType, TContext> | null;
 }
 
-export function useFilterColumn<TData = unknown>(columnId: string): Column<TData> | undefined {
-	return useFilterContext<TData>().columns.find((col) => col.id === columnId);
-}
-
 export function useFilterActions<TContext = any>() {
 	return useFilterContext<unknown, TContext>().actions;
-}
-
-export function useFilterStrategy() {
-	return useFilterContext().strategy;
-}
-
-export function useFilterLocale() {
-	return useFilterContext().locale;
-}
-
-export function useFilterEntityName() {
-	return useFilterContext().entityName;
-}
-
-export function useFilterVariant() {
-	return useFilterContext().variant;
 }
 
 export function useDataTableFilters<
@@ -172,20 +136,6 @@ export function useDataTableFilters<
 				const facetedOptionsInput = faceted[config.id as OptionColumnIds<TColumns>];
 				if (facetedOptionsInput && isColumnOptionMap(facetedOptionsInput)) {
 					final = { ...final, facetedOptions: facetedOptionsInput };
-				}
-			}
-
-			if (config.type === "number" && faceted) {
-				const minMaxTuple = faceted[config.id as NumberColumnIds<TColumns>];
-				if (minMaxTuple && isMinMaxTuple<number>(minMaxTuple, "number")) {
-					final = { ...final, min: minMaxTuple[0], max: minMaxTuple[1] };
-				}
-			}
-
-			if (config.type === "bigint" && faceted) {
-				const minMaxTuple = faceted[config.id as BigIntColumnIds<TColumns>];
-				if (minMaxTuple && isMinMaxTuple<bigint>(minMaxTuple, "bigint")) {
-					final = { ...final, min: minMaxTuple[0], max: minMaxTuple[1] };
 				}
 			}
 

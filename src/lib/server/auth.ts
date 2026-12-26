@@ -4,7 +4,7 @@ import { Lucia } from 'lucia';
 import { dev } from '$app/env';
 import { ORIGIN } from '$app/env/private';
 import { pool } from '#lib/db/index.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 
 const adapter = new NodePostgresAdapter(pool, {
   user: 'user',

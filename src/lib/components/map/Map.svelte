@@ -33,17 +33,16 @@
     hasFlightFilters,
   } from '#lib/components/flight-filters/model.ts';
   import TimeViewTabs from '#lib/components/flight-filters/TimeViewTabs.svelte';
+  import { routeMatchesEndpoints, type Route } from '#lib/flight/route.ts';
   import {
     hasTempFilters as hasActiveTempFilters,
-    routeMatchesEndpoints,
-    type FlightFilters,
-    type Route,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import * as Popover from '#lib/components/ui/popover/index.ts';
-  import type { NavigateFlights } from '#lib/flight-navigation.ts';
-  import type { FlightTimeView } from '#lib/flight-time-view.ts';
-  import { includeFocusedRouteOnMap } from '#lib/flight-visibility.ts';
+  import type { NavigateFlights } from '#lib/flight/navigation.ts';
+  import type { FlightTimeView } from '#lib/flight/time-view.ts';
+  import { includeFocusedRouteOnMap } from '#lib/flight/visibility.ts';
   import { AIRPORT_DETAIL_LAYER_IDS } from '#lib/map/airport-style.ts';
   import {
     getAppMapImages,
@@ -57,10 +56,11 @@
   } from '#lib/map/camera-controller.ts';
   import {
     buildFitShape,
-    getRouteKey,
     hasFallbackFlightArcs,
   } from '#lib/map/flight-layer-data.ts';
+  import { getRouteKey } from '#lib/flight/route.ts';
   import { bottomObstructionInset } from '#lib/map/map-obstructions.ts';
+  import { extendPolarColors } from '#lib/map/polar-background.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
   import {
     initMapPreferences,
@@ -68,15 +68,17 @@
   } from '#lib/map/map-preferences.svelte.ts';
   import {
     getOpenAipOverlayLayers,
-    OPENAIP_TILE_URL_TEMPLATE,
     type OpenAipTheme,
   } from '#lib/map/openaip.ts';
   import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
+  import { RAINVIEWER_LAYER_ID } from '#lib/map/rainviewer.ts';
   import {
+    bindLayersBelowLabels,
     bindRuntimeMapImages,
     bindStyleLayerVisibility,
     supportsMapWebGL,
   } from '#lib/map/runtime.ts';
+  import { TIME_OF_DAY_LAYER_ID_PREFIX } from '#lib/map/time-of-day.ts';
   import {
     appConfig,
     flightScopeState,
@@ -121,12 +123,15 @@
   const showTimeView = $derived(timeView !== undefined && flights.length > 0);
 
   let map: MapLibreMap | undefined = $state.raw(undefined);
+  // A style that replaces one still loading must not be a diff: the map library
+  // would drop the layers added in between.
+  let loaded = $state(false);
   let cameraController: MapCameraController | undefined = $state.raw(undefined);
   // Hover cards would open over these panels while the pointer crosses the
   // map on its way to them, so map hover pauses while either is open.
   let appearancePopoverOpen = $state(false);
   let filterPopoverOpen = $state(false);
-  let canRenderMap = $state(!browser);
+  let canRenderMap = $state<boolean>();
   let filterDrawerOpen = $state(false);
   let showPreviousView = $state(false);
   const currentTheme = $derived(mode.current ?? 'light');
@@ -152,7 +157,11 @@
   );
   const usingDefaultAppStyle = $derived(isManagedAppMapStyleUrl(style));
   const openAipTileUrlTemplate = $derived.by(() => {
-    const path = resolve(OPENAIP_TILE_URL_TEMPLATE.slice(1));
+    const path = resolve('/api/map-styles/openaip/tiles/[z]/[x]/[y]', {
+      z: '{z}',
+      x: '{x}',
+      y: '{y}',
+    });
     return browser ? `${window.location.origin}${path}` : path;
   });
   const projection = $derived({ type: mapPreferences.projection });
@@ -365,6 +374,10 @@
     return bindRuntimeMapImages(map, images);
   });
 
+  $effect(() => {
+    if (map && projection.type === 'mercator') return extendPolarColors(map);
+  });
+
   // Bearing and pitch are locked in globe mode (deck.gl's globe viewport
   // cannot follow them). svelte-maplibre only applies dragRotate at map
   // creation, and touch/keyboard rotation are separate handlers it never
@@ -444,11 +457,7 @@
         }
       } else {
         // route or flight — both fit a single great-circle arc between two
-        // airports, resolved by airport ID straight from the flights. The
-        // deduplicated arc list (allFlightArcs) is keyed by airport *name*, so
-        // two distinct airport pairs sharing a name collapse into one arc under
-        // the first pair's IDs; an ID lookup there would miss the second pair
-        // and leave the map unfocused.
+        // airports.
         const arc = (() => {
           if (selection.type === 'flight') {
             const f = flights.find((fl) => fl.id === selection.flightId);
@@ -505,6 +514,15 @@
   $effect(() => {
     if (map) return exposeRenderState(map);
   });
+  $effect(() => {
+    if (!map) return;
+    return bindLayersBelowLabels(
+      map,
+      (id) =>
+        id === RAINVIEWER_LAYER_ID ||
+        id.startsWith(TIME_OF_DAY_LAYER_ID_PREFIX),
+    );
+  });
 
   onMount(() => {
     canRenderMap = supportsMapWebGL();
@@ -533,12 +551,13 @@
       requestAutomaticFit();
     }}
     bind:map
+    bind:loaded
     {style}
     {projection}
     dragRotate={mapRotationEnabled}
     pitchWithRotate={false}
     maxPitch={0}
-    diffStyleUpdates
+    diffStyleUpdates={loaded}
     class="relative h-full"
     attributionControl={false}
   >
@@ -563,7 +582,9 @@
         <MapAppearanceControl
           {openAipConfigured}
           {hasFallbackArcs}
-          showTracksSection={flightTracks.length > 0}
+          showTracksSection={flights.some((flight) =>
+            trackFlightIds.has(flight.id),
+          )}
           bind:popoverOpen={appearancePopoverOpen}
         />
       </ControlGroup>
@@ -698,7 +719,7 @@
       bind:tempFilters
     />
   {/if}
-{:else}
+{:else if canRenderMap === false}
   <MapFallback {flights} {filteredFlights} />
 {/if}
 

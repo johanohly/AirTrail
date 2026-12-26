@@ -19,12 +19,12 @@
   const { aircraft = [] }: { aircraft: Aircraft[] } = $props();
 
   const deleteAircraft = async (id: number) => {
-    const success = await api.aircraft.delete.mutate(id);
-    if (success) {
+    try {
+      await api.aircraft.delete.mutate(id);
       await trpc.aircraft.list.utils.invalidate();
       await trpc.flight.list.utils.invalidate();
       toast.success('Aircraft removed');
-    } else {
+    } catch {
       toast.error('Failed to remove aircraft');
     }
   };

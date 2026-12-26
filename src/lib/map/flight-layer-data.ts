@@ -1,12 +1,10 @@
-import {
-  routeMatchesEndpoints,
-  type Route,
-} from '#lib/components/flight-filters/types.ts';
+import { routeMatchesEndpoints, type Route } from '#lib/flight/route.ts';
 import {
   toFlightTrackSamples,
   type FlightTrackRow,
   type FlightTrackSample,
 } from '#lib/track/schema.ts';
+import { getRouteKey } from '#lib/flight/route.ts';
 import type { prepareFlightArcData, FlightData } from '#lib/utils/index.ts';
 
 import type { FitShape } from './fit-geometry';
@@ -20,9 +18,6 @@ export type FlightTrackIdentity = FlightArc & {
 export type FlightTrackPath = FlightTrackIdentity & {
   samples: FlightTrackSample[];
 };
-
-export const getRouteKey = (fromId: number, toId: number) =>
-  fromId <= toId ? `${fromId}:${toId}` : `${toId}:${fromId}`;
 
 export const routeMatchesArc = (
   arc: FlightArc,

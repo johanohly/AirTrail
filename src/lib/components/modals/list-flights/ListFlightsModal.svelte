@@ -9,9 +9,10 @@
     PlaneTakeoff,
     PlaneLanding,
     Trash2,
-    X,
   } from '@o7/icon/lucide';
   import { tick, untrack } from 'svelte';
+
+  import { loadFlightForEditor } from '../edit-flight/load-flight';
 
   import DeleteFlightModal from './DeleteFlightModal.svelte';
   import EditFlightAction from './EditFlightAction.svelte';
@@ -37,13 +38,13 @@
   import { page as appPage } from '$app/state';
   import type { Airport } from '#lib/db/types.ts';
   import { AirlineIcon, TimeDisplay } from '#lib/components/display/index.ts';
+  import { routeMatchesEndpoints } from '#lib/flight/route.ts';
   import {
     clearTempFilters as clearTempFilterValues,
     hasTempFilters as hasActiveTempFilters,
-    routeMatchesEndpoints,
-    type FlightFilters,
     type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
+  } from '#lib/flight/drill-down-filters.ts';
+  import { type FlightFilters } from '#lib/components/flight-filters/types.ts';
   import { hasFlightFilters } from '#lib/components/flight-filters/model.ts';
   import {
     AddFlightModal,
@@ -60,16 +61,15 @@
     Separator,
   } from '#lib/components/ui/separator/index.ts';
   import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-  import type { NavigateFlights } from '#lib/flight-navigation.ts';
+  import type { NavigateFlights } from '#lib/flight/navigation.ts';
   import {
     FLIGHT_TIME_VIEW_COPY,
     matchesTimeView,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
-  import { canShowFlightOnMap } from '#lib/flight-visibility.ts';
+  } from '#lib/flight/time-view.ts';
+  import { canShowFlightOnMap } from '#lib/flight/visibility.ts';
   import {
     appConfig,
-    flightAddedState,
     flightListFocusState,
     flightScopeState,
     setFlightTimeView,
@@ -88,11 +88,8 @@
     listMoveOptions,
     type MoveDirection,
     type MoveOptions,
-  } from '#lib/utils/data/flight-order.ts';
-  import {
-    buildFlightSideTimes,
-    timingClass,
-  } from '#lib/utils/flight-timing.ts';
+  } from '#lib/flight/order.ts';
+  import { buildFlightSideTimes, timingClass } from '#lib/flight/timing.ts';
   import { Duration } from '#lib/utils/datetime/index.ts';
   import {
     formatFlightDate,
@@ -293,12 +290,6 @@
   let addFlightOpen = $state(false);
 
   $effect(() => {
-    if (flightAddedState.added && addFlightOpen) {
-      addFlightOpen = false;
-    }
-  });
-
-  $effect(() => {
     if (!open || flightListFocusState.request === handledFocusRequest) return;
 
     const flightId = flightListFocusState.flightId;
@@ -353,18 +344,20 @@
   });
 
   // Mobile edit state
-  let mobileEditFlight = $state<FlightData | null>(null);
+  let mobileEditFlight = $state.raw<FlightData | null>(null);
   let mobileEditOpen = $state(false);
 
   // Reference to MobileFlightList for resetting swipeable rows
   let mobileFlightListRef: { resetAllRows: () => void } | undefined = $state();
 
-  const handleMobileEdit = (flight: { id: number }) => {
-    const originalFlight = filteredFlights.find((f) => f.id === flight.id);
-    if (originalFlight) {
-      mobileEditFlight = originalFlight;
-      mobileEditOpen = true;
+  const handleMobileEdit = async (flight: { id: number }) => {
+    const latest = await loadFlightForEditor(flight.id);
+    if (!latest) {
+      mobileFlightListRef?.resetAllRows();
+      return;
     }
+    mobileEditFlight = latest;
+    mobileEditOpen = true;
   };
 
   // Delete state (used for both mobile and desktop)
@@ -444,12 +437,6 @@
       return {
         label: 'Arrivals',
         airport: findAirportById(tempFilters.arrivalAirports[0]!),
-      };
-    }
-    if (tempFilters?.airportsEither.length) {
-      return {
-        label: 'Airport',
-        airport: findAirportById(tempFilters.airportsEither[0]!),
       };
     }
     return null;
@@ -782,11 +769,7 @@
   <!-- Mobile Edit Modal -->
   {#if mobileEditFlight}
     {#key mobileEditFlight}
-      <EditFlightModal
-        flight={mobileEditFlight}
-        bind:open={mobileEditOpen}
-        showTrigger={false}
-      />
+      <EditFlightModal flight={mobileEditFlight} bind:open={mobileEditOpen} />
     {/key}
   {/if}
 

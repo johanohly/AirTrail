@@ -13,7 +13,7 @@
   import type { Airport } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
-  import CreateAircraft from '#lib/components/modals/settings/pages/data-page/aircraft/CreateAircraft.svelte';
+  import { getErrorText } from '#lib/utils/error.ts';
 
   const {
     airports = $bindable([]),
@@ -21,12 +21,16 @@
   }: { airports: Airport[]; fetchAirports: () => Promise<void> } = $props();
 
   const deleteAirport = async (id: number) => {
-    const success = await api.airport.delete.mutate(id);
-    if (success) {
-      toast.success('Airport removed');
-      await fetchAirports();
-    } else {
-      toast.error('Failed to remove airport');
+    try {
+      const success = await api.airport.delete.mutate(id);
+      if (success) {
+        toast.success('Airport removed');
+        await fetchAirports();
+      } else {
+        toast.error('Failed to remove airport');
+      }
+    } catch (error) {
+      toast.error(getErrorText(error) || 'Failed to remove airport');
     }
   };
 
@@ -69,7 +73,7 @@
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <EditAirport {airport} />
+            <EditAirport {airport} onAirportUpdate={fetchAirports} />
             <Confirm
               onConfirm={async () => deleteAirport(airport.id)}
               title="Remove Airport"

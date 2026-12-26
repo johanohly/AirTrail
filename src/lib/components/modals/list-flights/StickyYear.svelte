@@ -40,7 +40,7 @@
       visible || open ? 'pointer-events-auto opacity-100' : 'opacity-0',
     )}
   >
-    <LabelledSeparator class="">
+    <LabelledSeparator>
       <Popover.Root bind:open>
         <Popover.Trigger>
           {#snippet child({ props })}

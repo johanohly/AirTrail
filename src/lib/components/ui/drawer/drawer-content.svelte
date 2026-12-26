@@ -17,7 +17,6 @@
     noPadding = false,
     raw = false,
     onOverlayClick,
-    overlayClass,
     overlayStyle,
     children,
     ...restProps
@@ -25,7 +24,6 @@
     noPadding?: boolean;
     raw?: boolean;
     onOverlayClick?: (event: MouseEvent) => void;
-    overlayClass?: string;
     overlayStyle?: string;
     children?: Snippet;
   } = $props();
@@ -44,11 +42,7 @@
 
 <DialogPrimitive.Portal>
   {#if modal}
-    <DrawerOverlay
-      class={overlayClass}
-      style={overlayStyle}
-      onclick={onOverlayClick}
-    />
+    <DrawerOverlay style={overlayStyle} onclick={onOverlayClick} />
   {/if}
   <DialogPrimitive.Content
     bind:ref
@@ -69,9 +63,7 @@
       if (!modal) e.preventDefault();
     }}
     {...restProps}
-    interactOutsideBehavior={modal
-      ? (restProps.interactOutsideBehavior ?? 'close')
-      : 'ignore'}
+    interactOutsideBehavior="ignore"
   >
     {#if raw}
       {@render children?.()}

@@ -8,7 +8,7 @@ import {
   type Permission,
 } from '#lib/authorization/permissions.ts';
 import { db } from '#lib/db/index.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { AuthorizationContext } from './context';
 import {
   AuthorizationError,

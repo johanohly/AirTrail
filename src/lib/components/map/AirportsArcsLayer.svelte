@@ -1,3 +1,14 @@
+<script lang="ts" module>
+  import type { FlightArc } from '#lib/map/flight-layer-data.ts';
+  import { prepareVisitedAirports } from '#lib/utils/index.ts';
+
+  export type MapHover = {
+    data: ReturnType<typeof prepareVisitedAirports>[number] | FlightArc;
+    x: number;
+    y: number;
+  };
+</script>
+
 <script lang="ts">
   import type { Color, Layer, PickingInfo, Position } from '@deck.gl/core';
   import { ArcLayer, ScatterplotLayer } from '@deck.gl/layers';
@@ -16,18 +27,15 @@
 
   import { AirportPopup, ArcPopup } from '.';
 
-  import {
-    normalizeRoute,
-    type TempFilters,
-  } from '#lib/components/flight-filters/types.ts';
-  import type { NavigateFlights } from '#lib/flight-navigation.ts';
+  import { normalizeRoute } from '#lib/flight/route.ts';
+  import { type TempFilters } from '#lib/flight/drill-down-filters.ts';
+  import type { NavigateFlights } from '#lib/flight/navigation.ts';
+  import { getRouteKey } from '#lib/flight/route.ts';
   import {
     buildArcFrequencyPercentileByRoute,
     buildFlightTrackPaths,
-    getRouteKey,
     routeMatchesArc,
     selectDrawnRoutes,
-    type FlightArc,
     type FlightTrackPath,
   } from '#lib/map/flight-layer-data.ts';
   import {
@@ -64,7 +72,7 @@
     openRouteDetails,
   } from '#lib/state.svelte.ts';
   import type { FlightTrackRow } from '#lib/track/schema.ts';
-  import { type FlightData, prepareVisitedAirports } from '#lib/utils/index.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
   import { isMediumScreen } from '#lib/utils/size.ts';
 
   const AIRPORT_COLOR = (alpha: number): Color => [16, 185, 129, alpha]; // Tailwind emerald-500
@@ -125,6 +133,7 @@
     onNavigate,
     hoverEnabled = true,
     fadeFutureRoutes = true,
+    onHover,
   }: {
     flights: FlightData[];
     flightArcs: FlightArc[];
@@ -134,6 +143,8 @@
     hoverEnabled?: boolean;
     /** Off when every route shown is a future one, so none of them is faint. */
     fadeFutureRoutes?: boolean;
+    /** Draws the popup outside a map whose panes would otherwise cover it. */
+    onHover?: (hover: MapHover | null) => void;
   } = $props();
 
   const visitedAirports = $derived.by(() => {
@@ -208,6 +219,17 @@
     hoveredAirport = undefined;
     mapDetailsState.hoveredFlightTrackId = null;
     layerEvent.value = undefined;
+    onHover?.(null);
+  };
+
+  const updatePopup = (
+    info: PickingInfo<VisitedAirport | FlightArc>,
+    event?: DeckPointerEvent,
+  ) => {
+    const point = getDeckPointerPixel(info, event);
+    if (onHover)
+      onHover(info.object && point ? { data: info.object, ...point } : null);
+    else popupPosition.update(point);
   };
 
   const handleAirportHover = (
@@ -217,7 +239,7 @@
     if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = null;
       hoveredAirport = e.object ?? undefined;
-      popupPosition.update(getDeckPointerPixel(e, event));
+      updatePopup(e, event);
       const type = e.index !== -1 ? 'mousemove' : 'mouseleave';
       layerEvent.value = {
         ...e,
@@ -235,7 +257,7 @@
     if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = null;
       hoveredArc = e.object ?? undefined;
-      popupPosition.update(getDeckPointerPixel(e, event));
+      updatePopup(e, event);
       const type = e.index !== -1 ? 'mousemove' : 'mouseleave';
       layerEvent.value = {
         ...e,
@@ -253,7 +275,7 @@
     if (canHover()) {
       mapDetailsState.hoveredFlightTrackId = e.object?.flightId ?? null;
       hoveredArc = e.object ?? undefined;
-      popupPosition.update(getDeckPointerPixel(e, event));
+      updatePopup(e, event);
       const type = e.index !== -1 ? 'mousemove' : 'mouseleave';
       layerEvent.value = {
         ...e,
@@ -309,11 +331,18 @@
   let currentMapProjection = $state('unknown');
   const isGlobe = $derived(mapPreferences.projection === 'globe');
 
+  // Deck.finalize() leaves luma.gl's pixel ratio listener attached. Flat
+  // overlays own their canvas, but every globe overlay reuses MapLibre's.
+  let releaseFlatCanvas: (() => void) | undefined;
+  let releaseGlobeCanvas: (() => void) | undefined;
+
   onDestroy(() => {
     mapDetailsState.hoveredFlightTrackId = null;
     if (loaded && layer && map) {
       map.removeControl(layer);
     }
+    releaseFlatCanvas?.();
+    releaseGlobeCanvas?.();
   });
 
   $effect(() => {
@@ -801,6 +830,8 @@
 
     if (layer) {
       map.removeControl(layer);
+      releaseFlatCanvas?.();
+      releaseFlatCanvas = undefined;
     }
 
     const nextLayer = new MapLibreOverlay({
@@ -809,22 +840,34 @@
       onClick: handleMapClick,
       layers: buildLayers(),
       ...(isGlobe
-        ? {}
+        ? {
+            onDeviceInitialized: (device) => {
+              releaseGlobeCanvas = () => device.canvasContext?.destroy();
+            },
+          }
         : {
+            onDeviceInitialized: (device) => {
+              releaseFlatCanvas = () => {
+                device.canvasContext?.destroy();
+                device.loseDevice();
+              };
+            },
             useDevicePixels: getOverlayPixelRatio(
               map.getCanvas(),
               map.getContainer(),
             ),
+            // The overlay shares the top-left control corner with the map's
+            // own controls, after them, so it would draw over them. Its
+            // canvas only exists once deck.gl has loaded.
+            onLoad: () => {
+              const overlayContainer = nextLayer.getCanvas()?.parentElement;
+              if (overlayContainer) overlayContainer.style.zIndex = '-1';
+            },
           }),
     });
     map.addControl(nextLayer);
     layer = nextLayer;
     layerProjection = mapPreferences.projection;
-    // Prevent the deck.gl overlay from rendering above map controls when not interleaved.
-    const overlayContainer = nextLayer.getCanvas()?.parentElement;
-    if (!isGlobe && overlayContainer) {
-      overlayContainer.style.zIndex = '-1';
-    }
   });
 
   $effect(() => {
@@ -892,7 +935,7 @@
     typeof data === 'object' && data !== null && 'from' in data && 'to' in data;
 </script>
 
-{#if layer}
+{#if layer && !onHover}
   <Popup
     openOn="hover"
     popupClass="map-hover-popup"

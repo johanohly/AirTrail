@@ -26,7 +26,7 @@ Which options appear depends on the source.
 - **Match airline from flight number**: Fills in the airline from the flight number prefix. Shown for App in the Air, JetLog, TripIt, byAir, JetLovers, and OpenFlights. On by default.
 - **Only import your flights**: Skips flights that the file marks as belonging to someone else. Shown for App in the Air and byAir. Off by default.
 - **Restore flights for all mapped users**: Instance restore for AirTrail files. See [AirTrail JSON files](#airtrail-json-files).
-- **Deduplicate imported flights**: On by default. A flight that matches one you already have, with the same date, route, flight number, registration, and times, is not imported twice. Instead, AirTrail fills in a missing airline, aircraft, or track on the existing flight from the file.
+- **Deduplicate imported flights**: On by default. A flight that matches one you already have, with the same date, route, flight number, registration, and times, is not imported twice. Instead, AirTrail fills in a missing airline, aircraft, or track on the existing flight from the file. Flights that look alike within the file, such as two trips known only by their year, are all imported unless a flight number or departure time shows they are the same flight.
 
 ### Import status
 
@@ -129,7 +129,7 @@ Notes and limitations:
 - Cancelled flights are skipped.
 - Flights whose departure and arrival times are both exported as `00:00:00` are imported with a date only.
 - Airports and airlines are matched by their ICAO code, then by IATA code (and airline name). Defunct airports and airlines (for example Berlin-Tegel or Air Berlin) may need to be mapped in the import status step.
-- Fields with no equivalent in AirTrail are appended to the flight's note, which is limited to 1000 characters: booking number, codeshare flight number, companions, aircraft nickname and livery, and your reviews. If the note is too long, the reviews at the end are cut off.
+- Fields with no equivalent in AirTrail are appended to the flight's note, which is limited to 10,000 characters: booking number, codeshare flight number, companions, aircraft nickname and livery, and your reviews. If the note is too long, the reviews at the end are cut off.
 - Price, carbon offset, baggage claim, runways, pictures, and boarding passes are not imported.
 
 ## Miles & More
@@ -161,8 +161,15 @@ Notes and limitations:
 
 - The trip history is the one shown under **Profile** > **My flights** on lufthansa.com. Lufthansa may not
   keep trips going back the full 10 years.
-- Times are the airports' local times. Trips with stops only list their first departure and last arrival,
-  so they are skipped. Cancelled trips are skipped too.
+- Times are the airports' local times.
+- A trip with stops is imported as one flight per leg. Lufthansa only gives its first departure and last
+  arrival, so flight numbers and the times at the stops stay empty. The seat class is the one of the whole
+  trip, and durations are estimated from the distance.
+- If a trip with stops runs past midnight, the date of a later flight can be a guess. Its note then says
+  **estimated date**, so check those flights.
+- If Lufthansa doesn't list one airline per flight, the airline is only filled in when it's the same for
+  the whole trip.
+- Cancelled trips, train and bus trips, and trips whose stops are missing or unclear are skipped.
 - The trip history has no aircraft type. The booking code is added to the flight's note.
 - Files saved from the older Miles & More segment list (`flightstats/v3/me/segmentList`) still import.
   For those, fare class letters are mapped to a seat class on a best-effort basis, aircraft types are

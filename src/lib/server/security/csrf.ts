@@ -26,8 +26,6 @@ const FORM_CONTENT_TYPES = new Set([
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-export const CSRF_EXEMPT_PATHS = new Set(['/oauth/token', '/oauth/revoke']);
-
 export const isCrossSiteFormPost = (request: {
   method: string;
   pathname: string;
@@ -35,7 +33,6 @@ export const isCrossSiteFormPost = (request: {
   origin: string | null;
   expectedOrigin: string;
 }) => {
-  if (CSRF_EXEMPT_PATHS.has(request.pathname)) return false;
   if (isCorsPath(request.pathname)) return false;
   if (!MUTATING_METHODS.has(request.method)) return false;
   const type = mediaType(request.contentType);

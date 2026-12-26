@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { preprocessMeltUI, sequence } from '@melt-ui/pp';
 import { o7Icon } from '@o7/icon/vite';
 import adapter from '@sveltejs/adapter-node';
@@ -6,6 +7,8 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
+
+const recapAssets = new Set<string>();
 
 const pwaOptions = {
   // SvelteKit builds client asset URLs relatively. Keep the service worker at
@@ -19,6 +22,12 @@ const pwaOptions = {
   // worker is registered manually in src/routes/+layout.svelte.
   injectRegister: null,
   workbox: {
+    manifestTransforms: [
+      (entries) => ({
+        manifest: entries.filter(({ url }) => !recapAssets.has(url)),
+        warnings: [],
+      }),
+    ],
     maximumFileSizeToCacheInBytes: 3000000,
     // SvelteKit doesn't serve the separate workbox-*.js runtime chunk (it
     // 404s), which silently leaves the service worker inert. Inline it instead.
@@ -117,6 +126,16 @@ const pwaOptions = {
             maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
           },
           cacheableResponse: { statuses: [0, 200] },
+          // Workbox ignores Cache-Control, and the fallback style sent while
+          // the provider is down must not replace the good one.
+          plugins: [
+            {
+              cacheWillUpdate: async ({ response }) =>
+                response.headers.get('cache-control')?.includes('no-store')
+                  ? null
+                  : response,
+            },
+          ],
         },
       },
     ],
@@ -185,6 +204,11 @@ export default defineConfig({
   resolve: {
     dedupe: ['@internationalized/date', 'maplibre-gl'],
   },
+  test: {
+    // Hundreds of files behind one entry point, which every test file would
+    // load one by one.
+    deps: { optimizer: { ssr: { enabled: true, include: ['date-fns'] } } },
+  },
   plugins: [
     o7Icon(),
     tailwindcss(),
@@ -209,7 +233,9 @@ export default defineConfig({
             warning.filename ?? '',
           ),
       },
-      adapter: adapter(),
+      // Compressing the assets takes nearly as long as the rest of the build,
+      // so CI skips it for the build it only tests.
+      adapter: adapter({ precompress: process.env.PRECOMPRESS !== 'false' }),
       // `'*'` turns off SvelteKit's origin check, which is reimplemented in
       // src/hooks.server.ts so the OAuth token/revoke endpoints can accept
       // form-encoded POSTs from non-browser clients, which send no Origin
@@ -217,6 +243,36 @@ export default defineConfig({
       csrf: { trustedOrigins: ['*'] },
       version: { name: process.env.npm_package_version },
     }),
+    {
+      // Workbox would otherwise fetch every recap chunk on the first visit
+      // to the home map, even for people who never open their recap.
+      name: 'recap-on-demand',
+      generateBundle(_, bundle) {
+        // The layout and the home map also use the stamp state. Keep shared
+        // dependencies offline even when Vite combines them into one chunk.
+        const shared = new Set<string>();
+        const collect = (file: string, assets: Set<string>) => {
+          const chunk = bundle[file];
+          if (chunk?.type !== 'chunk' || assets.has(file)) return;
+          assets.add(file);
+          for (const css of chunk.viteMetadata?.importedCss ?? [])
+            assets.add(css);
+          for (const dependency of chunk.imports) collect(dependency, assets);
+        };
+        for (const chunk of Object.values(bundle)) {
+          if (
+            chunk.type !== 'chunk' ||
+            (!chunk.isEntry && !chunk.isDynamicEntry)
+          )
+            continue;
+          const recap =
+            chunk.facadeModuleId?.includes('/src/lib/components/recap/') ||
+            chunk.moduleIds.some((id) => id.includes('/src/routes/recap/'));
+          collect(chunk.fileName, recap ? recapAssets : shared);
+        }
+        for (const file of shared) recapAssets.delete(file);
+      },
+    },
     VitePWA(pwaOptions),
   ],
 });
