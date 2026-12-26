@@ -22,7 +22,10 @@
     getFetchedSources,
     isFutureLookupResult,
   } from '#lib/flight/lookup/fetched-times.ts';
-  import { getLookupDate } from '#lib/flight/lookup/lookup-date.ts';
+  import {
+    foundNearestDate,
+    getLookupDate,
+  } from '#lib/flight/lookup/lookup-date.ts';
   import { appConfig } from '#lib/state.svelte.ts';
   import { api } from '#lib/trpc/index.ts';
   import {
@@ -87,6 +90,8 @@
   };
 
   let lookupResults: LookupResult[] | null = $state(null);
+  // Whether the shown results are for the nearest date rather than one given.
+  let lookupUndated = $state(false);
   let isSearching = $state(false);
   // Stays after the result is applied, since the form then shows its data.
   let showsLookupData = $state(false);
@@ -200,7 +205,13 @@
   }
 
   function getPrimaryDate(item: LookupResult): TZDate | null {
-    return item.departure ?? item.arrival ?? null;
+    return (
+      item.departure ??
+      item.takeoffActual ??
+      item.arrival ??
+      item.landingActual ??
+      null
+    );
   }
 
   const lookupFlight = async () => {
@@ -215,11 +226,12 @@
       .trim()
       .replace(/\s/g, '');
 
+    const date = getLookupDate($formData);
     let results: LookupResult[] = [];
     try {
       const tempResults = await api.flight.lookup.query({
         flightNumber: normalizedFlightNumber,
-        date: getLookupDate($formData) ?? undefined,
+        date: date ?? undefined,
         preferredRoute:
           $formData.from || $formData.to
             ? {
@@ -267,7 +279,8 @@
     }
 
     showsLookupData = true;
-    if (results.length === 1 && results[0]) {
+    lookupUndated = foundNearestDate(date, results.map(getPrimaryDate));
+    if (results.length === 1 && results[0] && !lookupUndated) {
       applyLookupResult(results[0]);
       return;
     }
@@ -285,7 +298,11 @@
     });
 
     lookupResults = sorted;
-    toast.info('Multiple flights found. Please choose one.');
+    toast.info(
+      sorted.length > 1
+        ? 'Multiple flights found. Please choose one.'
+        : 'Nearest flight found. Check its date.',
+    );
   };
 </script>
 
@@ -296,7 +313,7 @@
         Flight Number
         {#if appConfig.configured?.integrations.aeroDataBoxKey}
           <HelpTooltip
-            text="If you set the departure date, origin or destination before searching, they will be considered when searching for flights."
+            text="Set the departure date before searching to find that day's flight. Without a date, the search finds the nearest flight with this number, which you confirm before it's filled in. Origin and destination are considered if set."
           />
         {:else}
           <HelpTooltip>
@@ -339,12 +356,16 @@
   {/if}
 </Form.Field>
 
-{#if lookupResults && lookupResults.length > 1}
+{#if lookupResults}
   <div class="mt-3 space-y-2">
     <div
       class="flex items-center justify-between text-sm text-muted-foreground"
     >
-      <span>Select your flight</span>
+      <span>
+        {lookupUndated
+          ? `Nearest ${lookupResults.length > 1 ? 'flights' : 'flight'} with this number. Check the date`
+          : 'Select your flight'}
+      </span>
       <Button
         variant="ghost"
         size="sm"
