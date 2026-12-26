@@ -27,7 +27,6 @@ const parseTrackRow = (
     track: unknown;
     sourceFormat: FlightTrackSourceFormat;
     sourceName: string | null;
-    pointCount: number;
   },
   reduceForMap = false,
 ): FlightTrackRow => {
@@ -37,7 +36,6 @@ const parseTrackRow = (
     ...(reduceForMap ? reduceFlightTrackForMap(track) : track),
     sourceFormat: row.sourceFormat,
     sourceName: row.sourceName,
-    pointCount: row.pointCount,
   };
 };
 
@@ -58,7 +56,6 @@ export const flightTrackRouter = router({
           'flightTrack.track',
           'flightTrack.sourceFormat',
           'flightTrack.sourceName',
-          'flightTrack.pointCount',
         ]);
 
       if (scope.scope === 'user') {
@@ -90,7 +87,6 @@ export const flightTrackRouter = router({
           'flightTrack.track',
           'flightTrack.sourceFormat',
           'flightTrack.sourceName',
-          'flightTrack.pointCount',
         ])
         .where('flightId', '=', input)
         .executeTakeFirst();

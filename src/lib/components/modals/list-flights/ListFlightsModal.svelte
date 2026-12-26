@@ -9,7 +9,6 @@
     PlaneTakeoff,
     PlaneLanding,
     Trash2,
-    X,
   } from '@o7/icon/lucide';
   import { tick, untrack } from 'svelte';
 
@@ -440,12 +439,6 @@
         airport: findAirportById(tempFilters.arrivalAirports[0]!),
       };
     }
-    if (tempFilters?.airportsEither.length) {
-      return {
-        label: 'Airport',
-        airport: findAirportById(tempFilters.airportsEither[0]!),
-      };
-    }
     return null;
   });
 
@@ -776,11 +769,7 @@
   <!-- Mobile Edit Modal -->
   {#if mobileEditFlight}
     {#key mobileEditFlight}
-      <EditFlightModal
-        flight={mobileEditFlight}
-        bind:open={mobileEditOpen}
-        showTrigger={false}
-      />
+      <EditFlightModal flight={mobileEditFlight} bind:open={mobileEditOpen} />
     {/key}
   {/if}
 

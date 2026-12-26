@@ -5,7 +5,6 @@ import type {
   api_key,
   calendar_feed,
   flight,
-  flight_track,
   public_share,
   flight_passenger,
   user,
@@ -19,8 +18,7 @@ import type { FieldType } from '#lib/utils/custom-fields.ts';
 /** Either a pooled connection or an open transaction. */
 export type DatabaseConnection = Kysely<DB> | Transaction<DB>;
 
-export type FullUser = Selectable<user>;
-export type User = Omit<FullUser, 'password' | 'customFlightReasons'>;
+export type User = Omit<Selectable<user>, 'password' | 'customFlightReasons'>;
 export const publicUserFields = [
   'id',
   'username',
@@ -86,7 +84,6 @@ export type Flight = Omit<
   /** Only `flight.list` attaches these, for the flight list and its filters. */
   customFieldValues?: FlightCustomFieldValue[];
 };
-export type FlightTrack = Selectable<flight_track>;
 type CreateFlightAirport = Partial<Airport>;
 type CreateFlightEntityReference<T extends { id: number }> = Omit<
   Partial<T>,

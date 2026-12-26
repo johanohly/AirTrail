@@ -4,27 +4,19 @@
 >
 	import type { Column, FilterModel, Locale } from "../types.js";
 	import {
-		isBooleanColumn,
-		isBooleanFilter,
 		isDateColumn,
 		isDateFilter,
 		isMultiOptionColumn,
 		isMultiOptionFilter,
-		isNumberColumn,
-		isNumberFilter,
 		isOptionColumn,
 		isOptionFilter,
-		isTextColumn,
-		isTextFilter,
 	} from "../type-guards.js";
 	import { take } from "../array.js";
-	import { t } from "../i18n.js";
 	import FilterIcon from "./filter-icon.svelte";
 
 	let {
 		filter,
 		column,
-		locale = "en",
 	}: {
 		filter: FilterModel<TType>;
 		column: Column<TData, TType>;
@@ -103,18 +95,4 @@
 	{:else if filter.values.length === 2 && filter.values[0] && filter.values[1]}
 		<span>{formatDateRange(filter.values[0], filter.values[1])}</span>
 	{/if}
-{:else if isTextColumn(column) && isTextFilter(filter)}
-	{#if filter.values.length === 0 || !filter.values[0]?.trim()}
-		<span>...</span>
-	{:else}
-		<span>{filter.values[0]}</span>
-	{/if}
-{:else if isNumberColumn(column) && isNumberFilter(filter)}
-	{#if filter.operator === "is between" || filter.operator === "is not between"}
-		<span>{filter.values[0]} {t("and", locale)} {filter.values[1]}</span>
-	{:else}
-		<span>{filter.values[0]}</span>
-	{/if}
-{:else if isBooleanColumn(column) && isBooleanFilter(filter)}
-	<span>{column.toggledStateName}</span>
 {/if}

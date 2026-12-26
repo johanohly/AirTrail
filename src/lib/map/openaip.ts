@@ -13,7 +13,7 @@ const OPENAIP_SYMBOL_SVGS = import.meta.glob(
   },
 ) as Record<string, string>;
 
-export const OPENAIP_TILE_ROUTE_PATH = '/api/map-styles/openaip/tiles';
+const OPENAIP_TILE_ROUTE_PATH = '/api/map-styles/openaip/tiles';
 export const OPENAIP_TILE_URL_TEMPLATE = `${OPENAIP_TILE_ROUTE_PATH}/{z}/{x}/{y}`;
 export const OPENAIP_AIRSPACE_SOURCE_ID = 'openaip-airspaces';
 
@@ -1415,10 +1415,6 @@ const OPENAIP_ALL_LAYERS: OpenAipOverlayLayer[] = [
       minzoom: 8,
       filter: [
         'all',
-        ['!=', ['get', 'type'], 'ad_closed'],
-        ['!=', ['get', 'type'], 'af_water'],
-        ['!=', ['get', 'type'], 'heli_civil'],
-        ['!=', ['get', 'type'], 'heli_mil'],
         ['match', ['get', 'runway_surface'], ['paved', 'unpaved'], true, false],
         ['==', ['get', 'type'], 'intl_apt'],
       ],
@@ -1694,17 +1690,7 @@ const OPENAIP_ALL_LAYERS: OpenAipOverlayLayer[] = [
     pointTextPaint,
     {
       minzoom: 6,
-      filter: [
-        'all',
-        ['!=', ['get', 'type'], 'ndb'],
-        [
-          'match',
-          ['get', 'type'],
-          ['dme', 'tacan', 'vor', 'vor_dme', 'vortac'],
-          true,
-          false,
-        ],
-      ],
+      filter: byTypes(['dme', 'tacan', 'vor', 'vor_dme', 'vortac']),
     },
   ),
   symbol(
@@ -1769,13 +1755,7 @@ const OPENAIP_ALL_LAYERS: OpenAipOverlayLayer[] = [
     },
     {
       minzoom: 6,
-      filter: [
-        'match',
-        ['get', 'type'],
-        ['vor', 'vor_dme', 'vortac'],
-        true,
-        false,
-      ],
+      filter: byTypes(['vor', 'vor_dme', 'vortac']),
     },
   ),
   symbol(

@@ -32,8 +32,6 @@ const processors: Record<PlatformValue, Processor> = {
   logmytrip: processLogMyTripFile,
 };
 
-export type { PlatformValue } from '#lib/import/platforms.ts';
-
 export const processFile = async (
   file: File,
   platform: PlatformValue,

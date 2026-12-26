@@ -1,5 +1,5 @@
 import {
-  fillFlightTimesFromTrackWithConnection,
+  fillFlightTimesFromTrack,
   planTrackTimes,
   type TrackTimeSkipReason,
 } from './track-times';
@@ -134,9 +134,7 @@ export const fillTrackTimes = async (userId: string, flightIds: number[]) => {
   await forEachTrackedFlight(userId, flightIds, async (flight, track) => {
     if (
       track &&
-      fillWrote(
-        await fillFlightTimesFromTrackWithConnection(db, flight.id, track),
-      )
+      fillWrote(await fillFlightTimesFromTrack(db, flight.id, track))
     )
       filled++;
   });

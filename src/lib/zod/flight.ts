@@ -69,7 +69,7 @@ export const validateFlightDepartureDate = (
   }
 };
 
-export const flightAirportsSchema = z.object({
+const flightAirportsSchema = z.object({
   from: flightAirportSchema
     .nullable()
     .default(null)
@@ -80,7 +80,7 @@ export const flightAirportsSchema = z.object({
     .refine((value) => value !== null, 'Select an arrival airport'),
 });
 
-export const flightDateTimeSchema = z.object({
+const flightDateTimeSchema = z.object({
   datePrecision: z.enum(FlightDatePrecisions).default('day'),
   departure: z
     .string()
@@ -128,7 +128,7 @@ export const flightPassengerSchema = z
     path: ['userId'],
   });
 
-export const flightPassengerInformationSchema = z.object({
+const flightPassengerInformationSchema = z.object({
   passengers: flightPassengerSchema
     .array()
     .min(1, 'Add at least one passenger')
@@ -177,12 +177,12 @@ export const flightOptionalInformationSchema = z.object({
   ),
 });
 
-export const flightCustomFieldsSchema = z.object({
+const flightCustomFieldsSchema = z.object({
   // Map of custom field key/fieldId -> value.
   customFields: z.record(z.string(), z.unknown()).default({}),
 });
 
-export const flightTrackSchema = z.object({
+const flightTrackSchema = z.object({
   track: flightTrackInputSchema.nullable().optional(),
 });
 

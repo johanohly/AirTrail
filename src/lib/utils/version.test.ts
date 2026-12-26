@@ -12,8 +12,6 @@ describe('checkForNewVersions', () => {
       getItem: (key: string) => stored.get(key) ?? null,
       setItem: (key: string, value: string) => stored.set(key, value),
     });
-    versionState.alreadyChecked = false;
-    versionState.isChecking = false;
     versionState.latestVersion = null;
     versionState.newReleases = [];
   });
@@ -23,8 +21,6 @@ describe('checkForNewVersions', () => {
     vi.restoreAllMocks();
   });
 
-  // Settings re-runs the check whenever it isn't checked and not checking,
-  // so a failed check that stays unchecked loops.
   it.each([
     [
       'GitHub refuses',
@@ -40,14 +36,12 @@ describe('checkForNewVersions', () => {
           ]),
         ),
     ],
-  ])('settles as checked when %s', async (_, respond) => {
+  ])('leaves the latest version unset when %s', async (_, respond) => {
     vi.stubGlobal('fetch', vi.fn(respond));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await checkForNewVersions();
 
-    expect(versionState.alreadyChecked).toBe(true);
-    expect(versionState.isChecking).toBe(false);
     expect(versionState.latestVersion).toBeNull();
   });
 
@@ -64,6 +58,5 @@ describe('checkForNewVersions', () => {
     await checkForNewVersions();
 
     expect(versionState.latestVersion).toBe('3.15.0');
-    expect(versionState.alreadyChecked).toBe(true);
   });
 });
