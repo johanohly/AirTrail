@@ -112,36 +112,36 @@ describe('guarded endpoints', () => {
     [
       'token',
       RATE_LIMITS.oauthToken,
-      () => import('../../../routes/oauth/token/+server'),
+      () => import('../../../routes/oauth/token/+server').then((m) => m.POST),
       'POST',
     ],
     [
       'revoke',
       RATE_LIMITS.oauthRevoke,
-      () => import('../../../routes/oauth/revoke/+server'),
+      () => import('../../../routes/oauth/revoke/+server').then((m) => m.POST),
       'POST',
     ],
     [
       'register',
       RATE_LIMITS.oauthRegister,
-      () => import('../../../routes/oauth/register/+server'),
+      () =>
+        import('../../../routes/oauth/register/+server').then((m) => m.POST),
       'POST',
     ],
     [
       'authorize',
       RATE_LIMITS.oauthAuthorize,
-      () => import('../../../routes/oauth/authorize/+server'),
+      () =>
+        import('../../../routes/oauth/authorize/+server').then((m) => m.GET),
       'GET',
     ],
   ] as const)('/oauth/%s answers 429', async (name, limit, load, method) => {
     const address = `198.51.100.${name.length}`;
     exhaust(address, limit);
-    const handler = (await load())[method] as (
-      event: unknown,
-    ) => Promise<Response>;
+    const handler = await load();
     const url = `https://airtrail.example/oauth/${name}`;
     const response = await handler(
-      event(address, method === 'GET' ? new Request(url) : form(url)),
+      event(address, method === 'GET' ? new Request(url) : form(url)) as never,
     );
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBeTruthy();

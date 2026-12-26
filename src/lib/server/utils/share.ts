@@ -6,7 +6,7 @@ import { db } from '#lib/db/index.ts';
 import { canShareOwnFlights } from '#lib/server/authorization/flight.ts';
 import { loadAuthorizationContext } from '#lib/server/authorization/context.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
-import type { public_share } from '#lib/db/schema';
+import type { public_share } from '#lib/db/schema.d.ts';
 import type {
   Airport,
   Aircraft,
@@ -158,9 +158,12 @@ const withFlightSelection = <
 /** Inserts a share, generating a slug when none is given. */
 export const insertShare = async (
   userId: string,
-  values: Omit<ShareValues, 'slug'> & { slug?: string | null },
+  {
+    slug: requestedSlug,
+    ...values
+  }: Omit<ShareValues, 'slug'> & { slug?: string | null },
 ) => {
-  const slug = values.slug || generateRandomString(12);
+  const slug = requestedSlug || generateRandomString(12);
   await assertSlugAvailable(db, slug);
   return db
     .insertInto('publicShare')

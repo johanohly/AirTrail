@@ -1,4 +1,4 @@
-import type { RequestEvent } from '@sveltejs/kit';
+import type { ServerLoadEvent } from '@sveltejs/kit';
 
 import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight/scope.ts';
 import { canListFlights } from '#lib/server/authorization/flight.ts';
@@ -10,7 +10,7 @@ import { trpcServer } from '#lib/server/server.ts';
  * the root layout's copy goes out before any page has prefetched anything.
  * Pages that prefetch return this after their queries instead.
  */
-export const hydratePrefetched = (event: RequestEvent) => ({
+export const hydratePrefetched = (event: ServerLoadEvent) => ({
   trpc: trpcServer.hydrateToClient(event),
 });
 
@@ -21,7 +21,7 @@ export const hydratePrefetched = (event: RequestEvent) => ({
  * tracks are most of the bytes.
  */
 export const prefetchFlightPageData = async (
-  event: RequestEvent,
+  event: ServerLoadEvent,
   scope: FlightScope = DEFAULT_FLIGHT_SCOPE,
 ) => {
   if (

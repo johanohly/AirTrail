@@ -53,7 +53,7 @@
   const data = $derived(year && shareData(year, prefs));
   const share = $derived(recapUrl().searchParams.get('view') === 'share');
   const canMap = $derived(
-    !!supported && online.current && !!year?.stops.length,
+    !!supported && !!online.current && !!year?.stops.length,
   );
   const previewCache = createPreviewCache(
     () => data,

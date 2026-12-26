@@ -42,6 +42,13 @@ files differ, from TypeScript and `csstype` version noise.
 
 One bullet per change: what changed and why.
 
+- Focus scope, upstream #2264: a scope that is mounted again on the same
+  element does nothing. Every popover moved the focus to its first field
+  twice, and the second time could interrupt someone already typing.
+- Focus scope, upstream #2165: the first field isn't focused when the focus is
+  already inside, or when a scope opened since is active. Upstream #2201 goes
+  with it: a scope that becomes active again is no longer paused.
+  `focus-scope.test.ts` is AirTrail's own, not upstream's file of that name.
 - Filter: columns take a `group`, and `Filter.Menu` takes `groups` (order,
   label, and nodes to lead the group with). Group nodes render a visible
   heading (`data-filter-menu-group-heading`) instead of only an

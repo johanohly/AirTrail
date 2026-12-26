@@ -10,7 +10,7 @@ import type {
   user,
   visited_country,
   DB,
-} from '#lib/db/schema';
+} from '#lib/db/schema.d.ts';
 import type { FlightTrackInput } from '#lib/track/schema.ts';
 import type { Insertable, Kysely, Selectable, Transaction } from 'kysely';
 import type { FieldType } from '#lib/utils/custom-fields.ts';

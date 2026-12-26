@@ -28,7 +28,7 @@
   <Button
     variant="outline"
     href={recapQuery(label)}
-    data-sveltekit-preload-data="false"
+    data-sveltekit-preload-data={false}
     onclick={openOffline}
   >
     Back to {whose('your')} year

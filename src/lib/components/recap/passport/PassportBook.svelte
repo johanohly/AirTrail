@@ -239,7 +239,7 @@
           variant="ghost"
           class="{surface} turn back"
           aria-label={position === 1 ? 'Close the passport' : previousLabel}
-          tabindex="-1"
+          tabindex={-1}
           onclick={() => turnTo(position - 1)}
         ></Button>
       {/if}
@@ -248,7 +248,7 @@
           variant="ghost"
           class="{surface} turn next"
           aria-label="Next page"
-          tabindex="-1"
+          tabindex={-1}
           onclick={() => turnTo(position + 1)}
         ></Button>
       {/if}

@@ -2,7 +2,7 @@ import type { Kysely } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'kysely';
 
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { Flight, FlightCustomFieldValue } from '#lib/db/types.ts';
 import {
   isCustomFieldValueEmpty,
