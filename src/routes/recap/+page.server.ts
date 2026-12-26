@@ -8,9 +8,7 @@ export const load: PageServerLoad = async (event) => {
   const { user, authorization } = event.locals;
   const userId = event.url.searchParams.get('user');
   const theirs: FlightScope | null =
-    userId && /^\w+$/.test(userId) && userId !== user?.id
-      ? { scope: 'user', userId }
-      : null;
+    userId && userId !== user?.id ? { scope: 'user', userId } : null;
   const scope =
     theirs && authorization && canListFlights(authorization, theirs)
       ? theirs
