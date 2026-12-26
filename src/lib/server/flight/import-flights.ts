@@ -2,7 +2,7 @@ import type { Insertable } from 'kysely';
 
 import { listFlightsQuery } from './flight-queries';
 import {
-  fillFlightTimesFromTrackWithConnection,
+  fillFlightTimesFromTrack,
   type RunwayTimes,
   withTrackEventTimes,
 } from './track-times';
@@ -19,9 +19,9 @@ import { db } from '#lib/db/index.ts';
 import {
   createManyFlightsPrimitive,
   listFlightBaseQuery,
-  upsertFlightTrackPrimitiveWithConnection,
+  upsertFlightTrackPrimitive,
 } from '#lib/db/queries.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { CreateFlight, Flight } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts';
@@ -207,13 +207,8 @@ export const createManyFlights = async (
           .where('flightId', '=', flightId)
           .executeTakeFirst();
         if (stored) continue;
-        await upsertFlightTrackPrimitiveWithConnection(trx, flightId, track);
-        await fillFlightTimesFromTrackWithConnection(
-          trx,
-          flightId,
-          track,
-          sent,
-        );
+        await upsertFlightTrackPrimitive(trx, flightId, track);
+        await fillFlightTimesFromTrack(trx, flightId, track, sent);
       }
 
       if (passengersToAttach.length) {

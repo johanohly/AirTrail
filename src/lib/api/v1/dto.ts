@@ -4,7 +4,7 @@ import type {
   custom_field_definition,
   public_share,
   visited_country,
-} from '#lib/db/schema';
+} from '#lib/db/schema.d.ts';
 import type {
   Aircraft,
   Airline,

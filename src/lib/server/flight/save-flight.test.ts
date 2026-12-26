@@ -10,10 +10,10 @@ import type { FlightTrackInput } from '#lib/track/schema.ts';
 const mocks = vi.hoisted(() => ({
   getFlightPrimitive: vi.fn(),
   flightOwnership: vi.fn(),
-  createFlightPrimitiveWithConnection: vi.fn(),
-  updateFlightPrimitiveWithConnection: vi.fn(),
+  createFlightPrimitive: vi.fn(),
+  updateFlightPrimitive: vi.fn(),
   createManyFlightsPrimitive: vi.fn(),
-  upsertFlightTrackPrimitiveWithConnection: vi.fn(),
+  upsertFlightTrackPrimitive: vi.fn(),
   existingFlights: [] as unknown[],
   storedTrack: undefined as object | undefined,
   updates: [] as unknown[][],
@@ -56,13 +56,10 @@ vi.mock('#lib/db/index.ts', () => ({
 vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
   getFlightPrimitive: mocks.getFlightPrimitive,
-  createFlightPrimitiveWithConnection:
-    mocks.createFlightPrimitiveWithConnection,
-  updateFlightPrimitiveWithConnection:
-    mocks.updateFlightPrimitiveWithConnection,
+  createFlightPrimitive: mocks.createFlightPrimitive,
+  updateFlightPrimitive: mocks.updateFlightPrimitive,
   createManyFlightsPrimitive: mocks.createManyFlightsPrimitive,
-  upsertFlightTrackPrimitiveWithConnection:
-    mocks.upsertFlightTrackPrimitiveWithConnection,
+  upsertFlightTrackPrimitive: mocks.upsertFlightTrackPrimitive,
   listFlightBaseQuery: () => {
     const query = {
       where: () => query,
@@ -95,11 +92,8 @@ vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
 const { createManyFlights } = await import('./import-flights');
 const { saveFlightAggregate, validateAndSaveFlight } =
   await import('./save-flight');
-const {
-  fillFlightTimesFromTrackWithConnection,
-  planTrackTimes,
-  withTrackEventTimes,
-} = await import('./track-times');
+const { fillFlightTimesFromTrack, planTrackTimes, withTrackEventTimes } =
+  await import('./track-times');
 
 const role = (...permissions: Permission[]): AuthorizationContext => ({
   userId: 'me',
@@ -155,11 +149,11 @@ beforeEach(() => {
   mocks.storedTrack = undefined;
   mocks.updates = [];
   mocks.events = [];
-  mocks.createFlightPrimitiveWithConnection.mockResolvedValue({
+  mocks.createFlightPrimitive.mockResolvedValue({
     flightId: 7,
-    passengers: [],
+    passengerIds: [],
   });
-  mocks.updateFlightPrimitiveWithConnection.mockResolvedValue([]);
+  mocks.updateFlightPrimitive.mockResolvedValue([]);
   mocks.getFlightPrimitive.mockResolvedValue({
     id: 1,
     passengers: [passenger('me', 10)],
@@ -185,8 +179,8 @@ describe('times in the wrong order', () => {
       await expect(save(writer(role(permission)), backwards)).rejects.toThrow(
         'Arrival must be after departure',
       );
-      expect(mocks.createFlightPrimitiveWithConnection).not.toHaveBeenCalled();
-      expect(mocks.updateFlightPrimitiveWithConnection).not.toHaveBeenCalled();
+      expect(mocks.createFlightPrimitive).not.toHaveBeenCalled();
+      expect(mocks.updateFlightPrimitive).not.toHaveBeenCalled();
     },
   );
 });
@@ -206,7 +200,7 @@ describe('creating a flight', () => {
     await expect(
       create(w, values([passenger('me'), passenger('other')])),
     ).rejects.toThrow('missing flight.passengers.manage.own');
-    expect(mocks.createFlightPrimitiveWithConnection).not.toHaveBeenCalled();
+    expect(mocks.createFlightPrimitive).not.toHaveBeenCalled();
   });
 
   it('needs the .any scopes for a flight without the caller', async () => {
@@ -266,7 +260,7 @@ describe('updating a flight', () => {
     await expect(
       update(w, values([passenger('me', 10), passenger('other')])),
     ).rejects.toThrow('missing flight.passengers.manage.own');
-    expect(mocks.updateFlightPrimitiveWithConnection).not.toHaveBeenCalled();
+    expect(mocks.updateFlightPrimitive).not.toHaveBeenCalled();
   });
 
   it('locks the flight before checking participation', async () => {
@@ -308,7 +302,7 @@ describe('the duration of a flight saved from the form', () => {
         ...submitted,
       } as Partial<CreateFlight>),
     });
-    return mocks.updateFlightPrimitiveWithConnection.mock.calls[0]![2].duration;
+    return mocks.updateFlightPrimitive.mock.calls[0]![2].duration;
   };
 
   it('stays as stored when the form can only estimate it', async () => {
@@ -400,7 +394,7 @@ describe('takeoff and landing times from a written track', () => {
       } as unknown as Parameters<typeof validateAndSaveFlight>[1],
     );
     expect(result).toMatchObject({ success: true });
-    expect(mocks.createFlightPrimitiveWithConnection).toHaveBeenCalledWith(
+    expect(mocks.createFlightPrimitive).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ takeoffActual: null, landingActual: null }),
     );
@@ -411,9 +405,9 @@ describe('takeoff and landing times from a written track', () => {
       flight({ landingActual: '1970-01-01T09:01:00.000Z' }),
     );
     const trx = recordingTrx() as unknown as Parameters<
-      typeof fillFlightTimesFromTrackWithConnection
+      typeof fillFlightTimesFromTrack
     >[0];
-    await fillFlightTimesFromTrackWithConnection(trx, 1, track);
+    await fillFlightTimesFromTrack(trx, 1, track);
     expect(mocks.updates).toEqual([
       [
         { takeoffActual: '1970-01-01T07:00:00.000Z' },
@@ -428,22 +422,20 @@ describe('takeoff and landing times from a written track', () => {
       flight({ landingActual: '1970-01-01T09:01:00.000Z' }),
     );
     const trx = recordingTrx() as unknown as Parameters<
-      typeof fillFlightTimesFromTrackWithConnection
+      typeof fillFlightTimesFromTrack
     >[0];
-    expect(await fillFlightTimesFromTrackWithConnection(trx, 1, track)).toEqual(
-      {
-        takeoffActual: {
-          current: null,
-          proposed: '1970-01-01T07:00:00.000Z',
-          action: 'filled',
-        },
-        landingActual: {
-          current: '1970-01-01T09:01:00.000Z',
-          proposed: '1970-01-01T08:59:00.000Z',
-          action: 'kept',
-        },
+    expect(await fillFlightTimesFromTrack(trx, 1, track)).toEqual({
+      takeoffActual: {
+        current: null,
+        proposed: '1970-01-01T07:00:00.000Z',
+        action: 'filled',
       },
-    );
+      landingActual: {
+        current: '1970-01-01T09:01:00.000Z',
+        proposed: '1970-01-01T08:59:00.000Z',
+        action: 'kept',
+      },
+    });
   });
 
   it('replaces a stored time listed in overwrite, without the empty check', async () => {
@@ -454,15 +446,12 @@ describe('takeoff and landing times from a written track', () => {
       }),
     );
     const trx = recordingTrx() as unknown as Parameters<
-      typeof fillFlightTimesFromTrackWithConnection
+      typeof fillFlightTimesFromTrack
     >[0];
-    const report = await fillFlightTimesFromTrackWithConnection(
-      trx,
-      1,
-      track,
-      {},
-      ['takeoffActual', 'landingActual'],
-    );
+    const report = await fillFlightTimesFromTrack(trx, 1, track, {}, [
+      'takeoffActual',
+      'landingActual',
+    ]);
     expect(mocks.updates).toEqual([
       [{ landingActual: '1970-01-01T08:59:00.000Z' }, ['id', '=', 1]],
     ]);
@@ -560,7 +549,7 @@ describe('takeoff and landing times from a written track', () => {
       importer,
     );
     expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
-    expect(mocks.upsertFlightTrackPrimitiveWithConnection).toHaveBeenCalledWith(
+    expect(mocks.upsertFlightTrackPrimitive).toHaveBeenCalledWith(
       expect.anything(),
       5,
       track,
@@ -601,9 +590,7 @@ describe('takeoff and landing times from a written track', () => {
       importer,
     );
     expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
-    expect(
-      mocks.upsertFlightTrackPrimitiveWithConnection,
-    ).not.toHaveBeenCalled();
+    expect(mocks.upsertFlightTrackPrimitive).not.toHaveBeenCalled();
     expect(mocks.updates).toEqual([]);
   });
 
@@ -666,9 +653,7 @@ describe('takeoff and landing times from a written track', () => {
       attachedPassengers: 0,
     });
     expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
-    expect(
-      mocks.upsertFlightTrackPrimitiveWithConnection,
-    ).not.toHaveBeenCalled();
+    expect(mocks.upsertFlightTrackPrimitive).not.toHaveBeenCalled();
     expect(mocks.updates).toEqual([]);
   });
 });

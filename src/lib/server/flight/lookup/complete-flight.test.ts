@@ -160,7 +160,12 @@ describe('planFlightCompletion', () => {
   it('keeps fields that already have a value', () => {
     const { values, changed } = planFlightCompletion(
       stored({
-        aircraft: { id: 21, name: 'Airbus A330-200', icao: 'A332' },
+        aircraft: {
+          id: 21,
+          name: 'Airbus A330-200',
+          icao: 'A332',
+          sourceId: null,
+        },
         aircraftReg: 'LN-RKG',
         departureGate: 'C30',
         departure: '2026-06-01T11:30:00.000Z',

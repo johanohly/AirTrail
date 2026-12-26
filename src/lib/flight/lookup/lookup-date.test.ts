@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getLookupDate } from './lookup-date';
+import { foundNearestDate, getLookupDate } from './lookup-date';
 
 import { decomposeToLocal } from '#lib/utils/datetime/parse.ts';
 
@@ -57,5 +57,16 @@ describe('getLookupDate', () => {
     expect(getLookupDate({ departure: null, departureScheduled: null })).toBe(
       null,
     );
+  });
+});
+
+describe('foundNearestDate', () => {
+  it('is only true without a lookup date', () => {
+    expect(foundNearestDate(null, [new Date(nov14)])).toBe(true);
+    expect(foundNearestDate(nov14, [new Date(nov14)])).toBe(false);
+  });
+
+  it('has no date to check in a result without one', () => {
+    expect(foundNearestDate(null, [null])).toBe(false);
   });
 });

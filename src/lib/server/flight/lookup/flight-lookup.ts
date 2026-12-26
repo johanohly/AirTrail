@@ -107,7 +107,7 @@ export async function getFlightRoute(
 }
 
 /** The result's aircraft, or the one its registration belongs to. */
-export const withAircraftFromReg = async (
+const withAircraftFromReg = async (
   result: FlightLookupResultItem,
 ): Promise<FlightLookupResultItem> => {
   if (result.aircraft || !result.aircraftReg) return result;

@@ -6,7 +6,7 @@ import { JFK, LHR } from '@test/fixtures/airports';
 import { db, expect, test } from '@test/index';
 import type { Insertable } from 'kysely';
 
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import { hashSha256 } from '#lib/server/utils/hash.ts';
 import { transformer } from '#lib/trpc/transformer.ts';
 

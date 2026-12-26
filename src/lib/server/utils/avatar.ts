@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import type { Transaction } from 'kysely';
 
 import { OAUTH_ALLOW_INSECURE_HTTP } from '$app/env/private';
 import { db } from '#lib/db/index.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { User } from '#lib/db/types.ts';
 import { MAX_FILE_SIZE } from '#lib/server/utils/uploads.ts';
 
@@ -40,7 +40,7 @@ export const processAvatar = async (input: Uint8Array): Promise<Buffer> => {
 
   // Reading the metadata only parses the header, so it is safe before the
   // pixel check.
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(input, { limitInputPixels: false }).metadata();
   } catch {

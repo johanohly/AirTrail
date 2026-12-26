@@ -2,7 +2,7 @@ import type { DatabaseConnection } from '#lib/db/types.ts';
 import type { Transaction } from 'kysely';
 
 import { db } from '#lib/db/index.ts';
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { Permission } from '#lib/authorization/permissions.ts';
 import { isPermission } from '#lib/authorization/permissions.ts';
 import {

@@ -48,10 +48,32 @@ export const bindStyleLayerVisibility = (
   };
 };
 
+/*
+ * After a style change svelte-maplibre adds the app's layers back on top of
+ * everything. Areas belong under the labels, where they are added at first.
+ */
+export const bindLayersBelowLabels = (
+  map: maplibregl.Map,
+  isArea: (layerId: string) => boolean,
+) => {
+  const sync = () => {
+    const { layers } = map.getStyle();
+    const firstLabel = layers.findIndex(({ type }) => type === 'symbol');
+    if (firstLabel < 0) return;
+    for (const { id } of layers.slice(firstLabel))
+      if (isArea(id)) map.moveLayer(id, layers[firstLabel]!.id);
+  };
+
+  map.on('style.load', sync);
+
+  return () => {
+    map.off('style.load', sync);
+  };
+};
+
 export const bindRuntimeMapImages = (
   map: maplibregl.Map,
   images: CustomImageSpec[],
-  onError: (error: unknown) => void = console.error,
 ) => {
   let cancelled = false;
   const pendingImageIds = new Set<string>();
@@ -88,7 +110,7 @@ export const bindRuntimeMapImages = (
           })
           .catch((error) => {
             if (!cancelled) {
-              onError(error);
+              console.error(error);
             }
           })
           .finally(() => {

@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { ChevronRight } from '@o7/icon/lucide';
-
   import { page } from '$app/state';
   import {
     AirlineIcon,

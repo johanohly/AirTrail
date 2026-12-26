@@ -217,7 +217,6 @@
             >
               <div
                 {...props}
-                data-testid="time-display-tooltip"
                 style:z-index={payload.zIndex}
                 class={cn(popoverTooltipClass, 'p-3 min-w-[260px]')}
               >

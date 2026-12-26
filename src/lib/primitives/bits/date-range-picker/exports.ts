@@ -16,8 +16,6 @@ export { default as Header } from "#lib/primitives/bits/calendar/components/cale
 export { default as Heading } from "#lib/primitives/bits/calendar/components/calendar-heading.svelte";
 export { default as NextButton } from "#lib/primitives/bits/calendar/components/calendar-next-button.svelte";
 export { default as PrevButton } from "#lib/primitives/bits/calendar/components/calendar-prev-button.svelte";
-export { default as MonthSelect } from "#lib/primitives/bits/calendar/components/calendar-month-select.svelte";
-export { default as YearSelect } from "#lib/primitives/bits/calendar/components/calendar-year-select.svelte";
 export { default as Cell } from "#lib/primitives/bits/range-calendar/components/range-calendar-cell.svelte";
 export { default as Day } from "#lib/primitives/bits/range-calendar/components/range-calendar-day.svelte";
 

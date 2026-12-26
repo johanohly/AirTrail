@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { fade } from 'svelte/transition';
-
   import {
     ScrollArea as ScrollAreaPrimitive,
     type WithoutChild,

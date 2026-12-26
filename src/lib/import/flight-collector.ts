@@ -11,7 +11,6 @@ import type {
   CreateFlightPassenger,
 } from '#lib/db/types.ts';
 import {
-  AIRPORT_DETAIL_NAMES,
   FLIGHT_TIME_NAMES,
   mapNames,
   pickAirportDetails,
@@ -21,8 +20,6 @@ import {
 /** What a flight stores for everything its source doesn't know. */
 const EMPTY_FLIGHT = {
   datePrecision: 'day',
-  ...mapNames(FLIGHT_TIME_NAMES, () => null),
-  ...mapNames(AIRPORT_DETAIL_NAMES, () => null),
   duration: null,
   flightNumber: null,
   airline: null,

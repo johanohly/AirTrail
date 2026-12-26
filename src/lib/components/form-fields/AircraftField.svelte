@@ -132,7 +132,7 @@
 
 <Form.Field {form} name="aircraft" class="flex flex-col">
   <Form.Control>
-    {#snippet children({ props })}
+    {#snippet children()}
       <Form.Label>Aircraft</Form.Label>
       <div class="relative">
         <input
@@ -160,7 +160,6 @@
           <ChevronsUpDown size={16} class="opacity-50" />
         </div>
       </div>
-      <input hidden bind:value={$formData.aircraft} name={props.name} />
     {/snippet}
   </Form.Control>
   {#if $open}

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import bounds from '../../../static/countries-bounds.json';
 import { countryFit, type CountryBox } from './country-fit';
 
-const boxes = (...codes: (keyof typeof bounds)[]) =>
-  codes.map((code) => bounds[code] as CountryBox);
+const box = (code: keyof typeof bounds) => bounds[code] as CountryBox;
+const boxes = (...codes: (keyof typeof bounds)[]) => codes.map(box);
 
 describe('countryFit', () => {
   it('fits a single country', () => {
@@ -33,8 +33,8 @@ describe('countryFit', () => {
     const fit = countryFit(boxes('FJ', 'NZ')) as {
       bounds: [[number, number], [number, number]];
     };
-    expect(fit.bounds[0][0]).toBeCloseTo(bounds.NZ[0], 5);
-    expect(fit.bounds[1][0]).toBeCloseTo(bounds.NZ[2], 5);
+    expect(fit.bounds[0][0]).toBeCloseTo(box('NZ')[0], 5);
+    expect(fit.bounds[1][0]).toBeCloseTo(box('NZ')[2], 5);
   });
 
   it('centers on Europe for countries all round the northern hemisphere', () => {
@@ -52,7 +52,7 @@ describe('countryFit', () => {
       bounds: [[number, number], [number, number]];
     };
     expect(fit.bounds[0][0]).toBeGreaterThan(170);
-    expect(fit.bounds[1][0]).toBeCloseTo(bounds.CA[2], 5);
+    expect(fit.bounds[1][0]).toBeCloseTo(box('CA')[2], 5);
   });
 
   it('ignores Antarctica when placing the view', () => {

@@ -32,6 +32,7 @@
   import { wholeGlobeCamera } from '#lib/map/globe-fit.ts';
   import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
   import { exposeRenderState } from '#lib/map/render-state.ts';
+  import { bindLayersBelowLabels } from '#lib/map/runtime.ts';
   import { appConfig } from '#lib/state.svelte.ts';
   import { api, trpc } from '#lib/trpc/index.ts';
   import { pluralize } from '#lib/utils/index.ts';
@@ -82,6 +83,11 @@
   $effect(() => {
     if (map) return exposeRenderState(map);
   });
+  $effect(() => {
+    if (map) return bindLayersBelowLabels(map, (id) => id === 'countries');
+  });
+  // A style that replaces one still loading must not be a diff: the map library
+  // would drop the layers added in between.
   let loaded = $state(false);
   const style = $derived(
     getConfiguredAppMapStyleUrl(mode.current, appConfig.config?.map),
@@ -94,26 +100,6 @@
     status: (typeof VisitedCountryStatus)[number] | null;
     note: string | null;
   } | null = $state(null);
-
-  let firstLabelLayerId = $state<string | undefined>(undefined);
-
-  const updateLabelLayerId = (currentMap: maplibregl.Map) => {
-    const layers = currentMap.getStyle().layers ?? [];
-    firstLabelLayerId = layers.find(
-      (layer) =>
-        layer.type === 'symbol' && layer.layout && layer.layout['text-field'],
-    )?.id;
-  };
-
-  const load = async () => {
-    const currentMap = map;
-    if (!currentMap) return;
-
-    updateLabelLayerId(currentMap);
-    currentMap.on('style.load', () => updateLabelLayerId(currentMap));
-
-    await fitCountries();
-  };
 
   const handleCountryClick = (event: LayerClickInfo) => {
     if (event.features?.length) {
@@ -193,11 +179,11 @@
   {style}
   {images}
   projection={{ type: 'globe' }}
-  diffStyleUpdates
+  diffStyleUpdates={loaded}
   zoom={2}
   bind:map
   bind:loaded
-  onload={load}
+  onload={fitCountries}
   attributionControl={false}
 >
   <MapCredits besideDock />
@@ -212,7 +198,6 @@
     <FillLayer
       id="countries"
       sourceLayer="countries"
-      beforeId={firstLabelLayerId}
       beforeLayerType="symbol"
       hoverCursor="pointer"
       interactive

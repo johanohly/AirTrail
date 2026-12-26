@@ -23,19 +23,14 @@
 	import type {
 		Column,
 		DataTableFilterActions,
-		DurationUnit,
 		FilterModel,
 		FilterStrategy,
 		FiltersState,
 		Locale,
 	} from "../types.js";
 	import { filterAttrs } from "../filter.svelte.js";
-	import { t } from "../i18n.js";
-	import { formatNumberWithUnit } from "../units.js";
 	import type { FilterMenuNodeMeta } from "../menu-nodes.js";
 	import FilterLabelWithBreadcrumbs from "./filter-label-with-breadcrumbs.svelte";
-	import FilterTextEditor from "./filter-text-editor.svelte";
-	import FilterNumberEditor from "./filter-number-editor.svelte";
 	import FilterOptionEditor from "./filter-option-editor.svelte";
 	import FilterDateEditor from "./filter-date-editor.svelte";
 	import FilterIcon from "./filter-icon.svelte";
@@ -70,24 +65,6 @@
 			(filter): filter is FilterModel<TType> =>
 				filter.columnId === column.id && filter.type === type
 		);
-	}
-
-	function unitLabel(value: number, unit?: DurationUnit) {
-		if (!unit) return String(Math.round(value * 1000) / 1000);
-		return formatNumberWithUnit(value, unit);
-	}
-
-	function numberDisplay(
-		data: NonNullable<Extract<FilterMenuNodeMeta, { kind: "number" }>["data"]>
-	) {
-		const [first, second] = data.values;
-		if (data.isRange) {
-			return `${unitLabel(first ?? 0, data.displayUnit)} ${t("and", locale)} ${unitLabel(
-				second ?? 0,
-				data.displayUnit
-			)}`;
-		}
-		return unitLabel(first ?? 0, data.displayUnit);
 	}
 
 	function getSubmenuAlign(meta: FilterMenuNodeMeta | undefined) {
@@ -159,17 +136,7 @@
 						align={getSubmenuAlign(meta)}
 						collisionAvoidance={{ side: "flip", align: "shift" }}
 					>
-						{#if column && meta?.kind === "column" && meta.editor === "text"}
-							<FilterTextEditor column={column as Column<unknown, "text">} {actions} />
-						{:else if column && meta?.kind === "column" && meta.editor === "number"}
-							<FilterNumberEditor
-								column={column as Column<unknown, "number">}
-								{actions}
-								baseUnit={(
-									column.meta as { number?: { unit?: DurationUnit } } | undefined
-								)?.number?.unit}
-							/>
-						{:else if column && meta?.kind === "column" && meta.editor === "date"}
+						{#if column && meta?.kind === "column" && meta.editor === "date"}
 							<FilterDateEditor
 								filter={findFilter(column, "date") as FilterModel<"date"> | undefined}
 								column={column as Column<unknown, "date">}
@@ -287,21 +254,10 @@
 			closeOnSelect={node.closeOnSelect ?? true}
 			onSelect={() => node.onSelect?.()}
 		>
-			{#if node.meta?.kind === "boolean" && node.meta.column.icon}
-				<FilterIcon icon={node.meta.column.icon} part="menu" />
-			{/if}
-			{#if node.meta?.kind === "text"}
-				<span>{node.meta.data.operator}</span>
-				<span>{node.meta.data.values[0]}</span>
-			{:else if node.meta?.kind === "number"}
-				<span>{node.meta.data.operator}</span>
-				<span>{numberDisplay(node.meta.data)}</span>
-			{:else}
-				<FilterLabelWithBreadcrumbs
-					label={rowLabel(row)}
-					breadcrumbs={row.context.isDeepSearchResult ? row.context.breadcrumbs : []}
-				/>
-			{/if}
+			<FilterLabelWithBreadcrumbs
+				label={rowLabel(row)}
+				breadcrumbs={row.context.isDeepSearchResult ? row.context.breadcrumbs : []}
+			/>
 		</MenuItem>
 	{/if}
 {/if}

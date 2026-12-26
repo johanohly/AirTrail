@@ -8,9 +8,7 @@ import type {
 
 export const TIME_OF_DAY_SOURCE_ID = 'airtrail-time-of-day-source';
 export const TIME_OF_DAY_LAYER_ID_PREFIX = 'airtrail-time-of-day';
-export const TIME_OF_DAY_LAYER_ID = `${TIME_OF_DAY_LAYER_ID_PREFIX}-night`;
 
-export type TimeOfDayProjection = 'mercator' | 'globe';
 export type TimeOfDaySeverity = 'civil' | 'nautical' | 'astronomical' | 'night';
 
 export type TimeOfDayFeature = Feature<
@@ -328,8 +326,7 @@ const createCirclePolygon = (
 };
 
 export const createTimeOfDayGeoJson = (
-  date = new Date(),
-  _projection: TimeOfDayProjection = 'mercator',
+  date: Date,
 ): TimeOfDayFeatureCollection => {
   const { subsolarLatitude, subsolarLongitude } = getSolarPosition(date);
   const antiSolarCenter: Coordinate = [

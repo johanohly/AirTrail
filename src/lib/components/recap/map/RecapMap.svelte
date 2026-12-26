@@ -215,6 +215,7 @@
     bind:map
     bind:loaded
     {style}
+    diffStyleUpdates={loaded}
     projection={{ type: projection }}
     {images}
     maxPitch={0}
