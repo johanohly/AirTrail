@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getOAuthProfile: vi.fn(),
   linkOAuthAccount: vi.fn(),
   createSession: vi.fn(),
+  isSetup: vi.fn(),
 }));
 
 vi.mock('#lib/db/index.ts', () => ({ db: {} }));
@@ -14,6 +15,7 @@ vi.mock('#lib/server/oauth/resume.ts', () => ({ postLoginTarget: () => '/' }));
 vi.mock('#lib/server/utils/auth.ts', () => ({
   createSession: mocks.createSession,
   getUserWithOAuthId: vi.fn(),
+  isSetup: mocks.isSetup,
 }));
 vi.mock('#lib/server/utils/avatar.ts', () => ({ syncOAuthPicture: vi.fn() }));
 vi.mock('#lib/server/utils/config.ts', () => ({
@@ -67,6 +69,7 @@ beforeEach(() => {
     .mockResolvedValue({ profile: { sub: 'attacker-sub' }, idTokenClaims: {} });
   mocks.linkOAuthAccount.mockReset().mockResolvedValue({ success: true });
   mocks.createSession.mockReset();
+  mocks.isSetup.mockReset().mockResolvedValue(true);
 });
 
 describe('OAuth callback while signed in', () => {
@@ -132,5 +135,40 @@ describe('OAuth flow cookies', () => {
 
     expect(result.status).toBe(200);
     expect(mocks.getOAuthProfile).toHaveBeenCalled();
+  });
+});
+
+describe('OAuth sign-in before setup', () => {
+  it('refuses a provider sign-in while the instance has no users', async () => {
+    mocks.isSetup.mockResolvedValue(false);
+
+    const result = await callback({ signedIn: false, cookies: flowCookies });
+
+    expect(result.status).toBe(409);
+    expect(result.message).toContain('setting up AirTrail');
+    expect(mocks.getOAuthProfile).not.toHaveBeenCalled();
+    expect(mocks.createSession).not.toHaveBeenCalled();
+  });
+
+  it('lets a provider sign-in continue once setup is done', async () => {
+    // The mocked database stops the handler after the provider is asked.
+    await callback({ signedIn: false, cookies: flowCookies }).catch(() => {});
+
+    expect(mocks.isSetup).toHaveBeenCalled();
+    expect(mocks.getOAuthProfile).toHaveBeenCalled();
+  });
+
+  it('skips the setup check for a signed-in link flow', async () => {
+    mocks.isSetup.mockResolvedValue(false);
+
+    const result = await callback({
+      cookies: {
+        ...flowCookies,
+        '__Host-airtrail_oauth_link': oauthLinkBinding(session.id),
+      },
+    });
+
+    expect(result.status).toBe(200);
+    expect(mocks.isSetup).not.toHaveBeenCalled();
   });
 });
