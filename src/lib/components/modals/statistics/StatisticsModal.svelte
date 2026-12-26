@@ -21,9 +21,11 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { completedLog, yearsIn } from '#lib/recap/recap-year.ts';
+  import { recapPeople } from '#lib/components/recap/recap-url.ts';
   import AdminScopeBanner from '#lib/components/admin/AdminScopeBanner.svelte';
   import {
     createDefaultFilters,
+    filterScope,
     hasFlightFilters,
     flightMatcher,
     perYearFilters,
@@ -115,10 +117,19 @@
   const selectedYears = $derived(
     canPickYear ? selectedFilterYears(filters).map(Number) : [],
   );
+  // The one passenger filtered to, or else the user whose flights are shown.
+  const recapPerson = $derived.by(() => {
+    const { user } = page.data;
+    if (!showFilters || !user) return null;
+    const people = [user, ...recapPeople()];
+    const [token, ...others] = filterScope(filters).passengerTokens ?? [];
+    const picked =
+      !others.length && people.find(({ id }) => `user:${id}` === token);
+    return picked || (people.find(({ id }) => id === seatUserId) ?? null);
+  });
   const recapYear = $derived.by(() => {
-    if (!open || !showFilters || showScopeBanner || !page.data.user)
-      return null;
-    const years = yearsIn(completedLog(flights, page.data.user.id, new Date()));
+    if (!open || !recapPerson) return null;
+    const years = yearsIn(completedLog(flights, recapPerson.id, new Date()));
     return selectedYears.length === 1
       ? (years.find((year) => year === selectedYears[0]) ?? null)
       : (years[0] ?? null);
@@ -567,9 +578,9 @@
           </div>
         {/if}
       </div>
-      {#if recapYear}
-        <div class="col-start-2 row-start-1 flex h-9 items-center">
-          <PassportLink year={recapYear} />
+      {#if recapYear && recapPerson}
+        <div class="col-start-2 row-start-1 flex h-9 min-w-0 items-center pr-8">
+          <PassportLink year={recapYear} person={recapPerson} />
         </div>
       {/if}
     </div>

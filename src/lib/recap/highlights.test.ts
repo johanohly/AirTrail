@@ -53,6 +53,7 @@ const recap = (entries: string[], label = 2025) => {
   return {
     year,
     text: summary(year),
+    theirs: summary(year, 'Robin'),
     trips: year.trips.map(tripCaption),
     nights: year.trips.map((t) => t.nights),
     rows: Object.fromEntries(
@@ -70,6 +71,22 @@ const trip = (to: string, out: string, back: string, home = 'CPH') => [
 ];
 
 describe('trips on awkward logs', () => {
+  it("names whose year it is when it is someone else's", () => {
+    const log = trip('OSL', '2024-05-01', '2024-05-04');
+    const known = [
+      ...trip('OSL', '2025-02-01', '2025-02-03'),
+      ...trip('OSL', '2025-05-01', '2025-05-04'),
+    ];
+    expect(recap([...log, ...known]).theirs).toBe(
+      'Two trips from Copenhagen, all to airports Robin knew.',
+    );
+    expect(
+      recap([...log, ...trip('LHR', '2025-05-01', '2025-05-05')]).theirs,
+    ).toBe(
+      "One trip from Copenhagen, to London. It was Robin's first time landing there.",
+    );
+  });
+
   it('knows home when the year begins and ends away for Christmas', () => {
     const log = [
       ...trip('OSL', '2024-05-01', '2024-05-04'),
@@ -93,6 +110,7 @@ describe('trips on awkward logs', () => {
   it('never calls a half-year at home a stay', () => {
     const y = recap([`2025-01-05 BKK-CPH ${T}`, `2025-12-20 CPH-BKK ${T}`]);
     expect(y.text).toBe('2 airports, 1 of them new to you.');
+    expect(y.theirs).toBe('2 airports, 1 of them new to Robin.');
     expect(y.rows.stay).toBeUndefined();
     expect(y.year.newCountries).toBe(0);
   });

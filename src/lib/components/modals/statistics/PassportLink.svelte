@@ -1,13 +1,17 @@
 <script lang="ts">
   import { ChevronRight } from '@o7/icon/lucide';
 
+  import { recapQuery, whose } from '#lib/components/recap/recap-url.ts';
   import { resolve } from '$app/paths';
 
-  let { year }: { year: number } = $props();
+  let {
+    year,
+    person,
+  }: { year: number; person: { id: string; displayName: string } } = $props();
 </script>
 
 <a
-  href={`${resolve('/recap')}?year=${year}`}
+  href={`${resolve('/recap')}${recapQuery(year, {}, person)}`}
   class="passport group focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
 >
   <svg viewBox="0 0 30 39" aria-hidden="true">
@@ -31,20 +35,25 @@
       <path d="M9.4 7.6H21.4M12.4 32H18.4" stroke-width="1.5" />
     </g>
   </svg>
-  <span class="text-sm font-medium whitespace-nowrap">Your {year}</span>
+  <span class="flex min-w-0 gap-1 text-sm font-medium">
+    <span class="truncate">{whose('Your', person)}</span>
+    {year}
+  </span>
   <ChevronRight
     size={16}
-    class="text-muted-foreground -ml-1 transition-transform duration-150 group-hover:translate-x-0.5"
+    class="text-muted-foreground -ml-1 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
   />
 </a>
 
 <style>
   .passport {
     display: inline-flex;
+    min-width: 0;
     align-items: center;
     gap: 9px;
   }
   svg {
+    flex: none;
     width: 27px;
     height: 35px;
     rotate: -6deg;

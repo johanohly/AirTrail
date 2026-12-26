@@ -5,6 +5,7 @@
 
   import { loadSerif } from '#lib/components/recap/passport/page-images/passport-fonts.ts';
   import { PageTurnRenderer } from '#lib/components/recap/passport/page-turn/page-turn-renderer.ts';
+  import { whose } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import type { RecapYear } from '#lib/recap/types.ts';
   import type { Preferences } from '#lib/zod/user.ts';
@@ -65,7 +66,7 @@
     };
   });
   const invite = $derived.by(() => {
-    if (!year.stops.length) return 'Your flights in one place.';
+    if (!year.stops.length) return `${whose()} flights in one place.`;
     if (year.stops.length === 1)
       return year.fresh.length
         ? 'One new stamp.'
@@ -185,12 +186,12 @@
   bind:clientWidth={area}
   class="wrap"
   class:wide={wide.current}
-  aria-label="Your {year.label} passport"
+  aria-label="{whose()} {year.label} passport"
 >
   {#if wide.current && page > 0}
     <div class="desk" class:shut={!isOpen} style:--w="{page}px">
       <div class="invite" class:gone={lifted} inert={lifted}>
-        <h2>Your {year.label} passport</h2>
+        <h2>{whose()} {year.label} passport</h2>
         <p class="text-muted-foreground text-balance">{invite}</p>
         <Button size="lg" bind:ref={opener} onclick={open}>
           Open passport <ArrowRight size={16} />
@@ -217,7 +218,7 @@
       class="closed h-auto text-base font-normal whitespace-normal hover:bg-transparent"
       bind:ref={opener}
       onclick={open}
-      aria-label="Open your {year.label} passport"
+      aria-label="Open {whose('your')} {year.label} passport"
     >
       {#if screen.w}
         <PassportCover
@@ -228,7 +229,7 @@
         />
       {/if}
       <span class="words">
-        <span class="title">Your {year.label} passport</span>
+        <span class="title">{whose()} {year.label} passport</span>
         <span class="text-muted-foreground text-balance">{invite}</span>
         <span
           class="text-primary mt-1 flex items-center gap-1.5 text-sm font-medium"
@@ -246,7 +247,7 @@
     class="full bg-background"
     role="dialog"
     aria-modal="true"
-    aria-label="Your {year.label} passport"
+    aria-label="{whose()} {year.label} passport"
     tabindex="-1"
     onkeydown={(e) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {

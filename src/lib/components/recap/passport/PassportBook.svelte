@@ -4,6 +4,7 @@
   import SectionTabs from '#lib/components/recap/passport/page-turn/SectionTabs.svelte';
   import { createPageTurn } from '#lib/components/recap/passport/page-turn/page-turn.svelte.ts';
   import { stampHotspots } from '#lib/components/recap/passport/pages/stamp-hotspots.ts';
+  import { whose } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import type { RecapYear } from '#lib/recap/types.ts';
   import type { Preferences } from '#lib/zod/user.ts';
@@ -168,7 +169,7 @@
   style:--over="{COVER_OVERHANG}px"
   role="group"
   aria-roledescription="book"
-  aria-label="Your {year.label} passport"
+  aria-label="{whose()} {year.label} passport"
   onkeydown={keydown}
 >
   <div

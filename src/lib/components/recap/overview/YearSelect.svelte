@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { recapQuery } from '#lib/components/recap/recap-url.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
   import { goto } from '$app/navigation';
 
@@ -8,11 +9,11 @@
 <Select.Root
   type="single"
   value={String(label)}
-  onValueChange={(v) => goto(`?year=${v}`, { shallow: true })}
+  onValueChange={(v) => goto(recapQuery(Number(v)), { shallow: true })}
 >
   <Select.Trigger
     size="default"
-    class="mt-3 h-auto w-auto justify-start gap-2 border-0 bg-transparent p-0 text-5xl leading-none font-bold tracking-tighter tabular-nums shadow-none data-[size=default]:h-auto dark:bg-transparent dark:hover:bg-transparent"
+    class="h-auto w-auto justify-start gap-2 border-0 bg-transparent p-0 text-5xl leading-none font-bold tracking-tighter tabular-nums shadow-none data-[size=default]:h-auto dark:bg-transparent dark:hover:bg-transparent"
     aria-label="Year, {label}"
   >
     {label}

@@ -510,7 +510,10 @@ const INCLUSIVE_PASSENGER_OPERATORS = new Set<string>([
  * users' flights are shown. An excluding passenger filter doesn't count: the
  * flight matched because those people aren't on it.
  */
-function filterScope(filters: FlightFilters, seatUserId?: string): FilterScope {
+export function filterScope(
+  filters: FlightFilters,
+  seatUserId?: string,
+): FilterScope {
   const passengers = filters.options.passengers;
   if (passengers && INCLUSIVE_PASSENGER_OPERATORS.has(passengers.operator)) {
     return { passengerTokens: passengers.values };
