@@ -83,6 +83,10 @@ test('a signed-out visitor sees the flights but nothing internal', async ({
   await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible();
   // The recap belongs to the owner.
   await expect(page.locator('a[href*="recap"]')).toHaveCount(0);
+  // An airport lists its flights, without the owner's runways and gates.
+  await page.getByRole('button', { name: /LHR/ }).first().click();
+  const sheet = page.getByTestId('statistics-drill-down');
+  await expect(sheet.getByRole('heading', { name: 'Airports' })).toBeVisible();
 });
 
 test('a share stops at its flight selection and its expiry', async ({

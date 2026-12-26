@@ -13,17 +13,18 @@ test('statistics follow the selected year and list the flights behind a number',
   const { airport: jfk } = await airportsFactory.getOrCreate(JFK);
   const { airport: lhr } = await airportsFactory.getOrCreate(LHR);
   const { airport: cdg } = await airportsFactory.getOrCreate(CDG);
-  for (const [date, from, to] of [
+  for (const [date, from, to, departureRunway] of [
     ['2024-06-15', jfk, lhr],
-    ['2025-06-15', lhr, cdg],
+    ['2025-06-15', lhr, cdg, '9L'],
     ['2025-06-16', cdg, lhr],
-    ['2025-06-17', lhr, cdg],
+    ['2025-06-17', lhr, cdg, 'RWY 09L'],
   ] as const) {
     await flightsFactory.create({
       userId: user.id,
       date,
       fromId: from.id,
       toId: to.id,
+      departureRunway,
     });
   }
   await signIn(page, user);
@@ -51,4 +52,15 @@ test('statistics follow the selected year and list the flights behind a number',
   await sheet.getByRole('button', { name: 'Back to statistics' }).click();
   await expect(sheet).toHaveCount(0);
   await expect(total).toBeVisible();
+
+  await page.getByRole('button', { name: 'All 2 airports' }).click();
+  await sheet.getByRole('button', { name: /LHR/ }).click();
+  const runways = page.getByRole('region', { name: 'Runways' });
+  await runways.getByRole('button', { name: /^09L 2$/ }).click();
+  await expect(runways.getByRole('button', { name: /LHR.*CDG/ })).toHaveCount(
+    2,
+  );
+  await page.goBack();
+  await expect(runways).toHaveCount(0);
+  await expect(sheet.getByRole('heading', { name: 'Airports' })).toBeVisible();
 });

@@ -7,11 +7,19 @@
   let {
     title,
     subtitle,
+    leading,
+    backLabel = 'Statistics',
+    stacked = false,
     onBack,
     children,
   }: {
     title: string;
     subtitle: string;
+    /** Shown before the title, like a flag. */
+    leading?: Snippet;
+    backLabel?: string;
+    /** Over another sheet, whose backdrop already dims the page. */
+    stacked?: boolean;
     onBack: () => void;
     children: Snippet;
   } = $props();
@@ -20,9 +28,13 @@
 <!-- The modal's own overlay handles dismissing; this only returns to the page. -->
 <button
   type="button"
-  aria-label="Back to statistics"
+  aria-label="Back to {backLabel.toLowerCase()}"
   tabindex="-1"
-  class="absolute inset-0 z-10 hidden cursor-default bg-black/30 animate-in fade-in-0 duration-150 md:block dark:bg-black/60"
+  class={[
+    'absolute inset-0 z-10 hidden cursor-default md:block',
+    !stacked &&
+      'bg-black/30 animate-in fade-in-0 duration-150 dark:bg-black/60',
+  ]}
   onclick={onBack}
 ></button>
 <div
@@ -37,19 +49,22 @@
       onclick={onBack}
     >
       <ChevronLeft size={16} />
-      Statistics
+      {backLabel}
     </Button>
     <Button
       variant="ghost"
       size="icon-sm"
       class="hidden text-muted-foreground md:inline-flex"
-      aria-label="Back to statistics"
+      aria-label="Back to {backLabel.toLowerCase()}"
       onclick={onBack}
     >
       <X size={16} />
     </Button>
   </div>
-  <h2 class="mt-2 text-2xl font-bold tracking-tight">{title}</h2>
+  <div class="mt-2 flex items-center gap-2.5">
+    {@render leading?.()}
+    <h2 class="min-w-0 text-2xl font-bold tracking-tight">{title}</h2>
+  </div>
   <p class="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
   <div class="mt-3">
     {@render children()}

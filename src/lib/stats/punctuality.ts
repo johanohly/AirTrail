@@ -16,22 +16,29 @@ import { Duration } from '#lib/utils/datetime/index.ts';
  */
 export const DELAY_THRESHOLD_MINUTES = 15;
 
+/** Minutes from one timestamp to another, or null when either is unusable. */
+export const minutesBetween = (
+  start: string | null,
+  end: string | null,
+): number | null => {
+  if (!start || !end) return null;
+
+  // Not rounded, so 15 minutes and 30 seconds counts as over the threshold.
+  const minutes =
+    (parseISO(end).getTime() - parseISO(start).getTime()) / 60_000;
+  return Number.isNaN(minutes) ? null : minutes;
+};
+
 /**
  * Arrival delay in minutes (actual − scheduled), or null when the flight lacks
  * the scheduled/actual arrival timestamps needed to assess punctuality.
  */
-export function arrivalDelayMinutes(flight: FlightData): number | null {
-  const { arrivalScheduled, arrival } = flight.raw;
-  if (!arrivalScheduled || !arrival) return null;
+export const arrivalDelayMinutes = (flight: FlightData): number | null =>
+  minutesBetween(flight.raw.arrivalScheduled, flight.raw.arrival);
 
-  const scheduled = parseISO(arrivalScheduled);
-  const actual = parseISO(arrival);
-  if (Number.isNaN(scheduled.getTime()) || Number.isNaN(actual.getTime())) {
-    return null;
-  }
-  // Not rounded, so 15 minutes and 30 seconds counts as over the threshold.
-  return (actual.getTime() - scheduled.getTime()) / 60_000;
-}
+/** Departure delay in minutes, or null like {@link arrivalDelayMinutes}. */
+export const departureDelayMinutes = (flight: FlightData): number | null =>
+  minutesBetween(flight.raw.departureScheduled, flight.raw.departure);
 
 type PunctualityGroup = {
   noun: string;
