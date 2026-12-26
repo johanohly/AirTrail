@@ -375,6 +375,7 @@ export const seedDemo = async () => {
     const departureScheduled = new Date(
       departure.getTime() - Math.max(0, Math.round(deviation / 2)) * 60_000,
     );
+    const upcoming = departure > now;
     const takeoff = new Date(
       departure.getTime() + (9 + (legIndex % 8)) * 60_000,
     );
@@ -405,8 +406,8 @@ export const seedDemo = async () => {
         arrival: arrival.toISOString(),
         departureScheduled: departureScheduled.toISOString(),
         arrivalScheduled: arrivalScheduled.toISOString(),
-        takeoffActual: takeoff.toISOString(),
-        landingActual: landing.toISOString(),
+        takeoffActual: upcoming ? null : takeoff.toISOString(),
+        landingActual: upcoming ? null : landing.toISOString(),
         duration,
         departureRunway: departureDetails.runway,
         departureTerminal: departureDetails.terminal,
