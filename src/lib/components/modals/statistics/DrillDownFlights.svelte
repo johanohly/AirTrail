@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
 
   import FlightCard from '../list-flights/FlightCard.svelte';
+  import { revealMore } from './reveal-more';
 
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
 
@@ -49,7 +50,7 @@
     <button
       type="button"
       class="rounded px-1 py-1.5 text-[12.5px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
-      onclick={onShowAll}
+      onclick={({ currentTarget }) => revealMore(currentTarget, onShowAll)}
     >
       Show {hidden} more {pluralize(hidden, 'flight')}
     </button>

@@ -44,6 +44,39 @@ const SCHEDULE_DEVIATIONS = [
   0, 22, -8, 65, 0, 14, -15, 38, 0, 110, 5, -3, 47, 0, -20, 18, 75, 0, 9, -6,
 ];
 
+/*
+ * Where flights leave from and arrive at the airports Maya uses most, taken in
+ * turn. Other airports have nothing recorded, as in a real log.
+ */
+const AIRPORT_DETAILS: Record<
+  string,
+  { runways: string[]; terminals: string[]; gates: string[] }
+> = {
+  CPH: {
+    runways: ['22R', '04R', '22L', '22R', '04L', '22R', '30'],
+    terminals: ['3', '3', '2'],
+    gates: ['B4', 'C28', 'A12', 'B4', 'B17', 'A21', 'C28', 'B4', 'D101'],
+  },
+  LHR: {
+    runways: ['27L', '27R', '09R'],
+    terminals: ['5', '3'],
+    gates: ['B36'],
+  },
+  HEL: { runways: ['22L', '04R'], terminals: ['2'], gates: ['28', '31'] },
+  KEF: { runways: ['19', '10'], terminals: [], gates: ['C31', 'D22'] },
+};
+
+const airportDetailsFor = (code: string, index: number) => {
+  const details = AIRPORT_DETAILS[code];
+  const pick = (values: string[] | undefined) =>
+    values?.[index % values.length] ?? null;
+  return {
+    runway: pick(details?.runways),
+    terminal: pick(details?.terminals),
+    gate: pick(details?.gates),
+  };
+};
+
 /** When Maya started using AirTrail, as written in the itinerary. */
 const ACCOUNT_CREATED = new Date('2024-11-03T10:00:00Z');
 
@@ -335,7 +368,17 @@ export const seedDemo = async () => {
     const arrival = new Date(departure.getTime() + duration * 1000);
     const deviation =
       SCHEDULE_DEVIATIONS[legIndex++ % SCHEDULE_DEVIATIONS.length]!;
+    const departureDetails = airportDetailsFor(leg.from, legIndex);
+    const arrivalDetails = airportDetailsFor(leg.to, legIndex);
     const arrivalScheduled = new Date(arrival.getTime() - deviation * 60_000);
+    // Flights leave closer to schedule than they arrive.
+    const departureScheduled = new Date(
+      departure.getTime() - Math.max(0, Math.round(deviation / 2)) * 60_000,
+    );
+    const takeoff = new Date(
+      departure.getTime() + (9 + (legIndex % 8)) * 60_000,
+    );
+    const landing = new Date(arrival.getTime() - (4 + (legIndex % 5)) * 60_000);
     const passenger = (userId: string, position: number) => ({
       userId,
       guestName: null,
@@ -360,8 +403,17 @@ export const seedDemo = async () => {
         date: departs.slice(0, 10),
         departure: departure.toISOString(),
         arrival: arrival.toISOString(),
+        departureScheduled: departureScheduled.toISOString(),
         arrivalScheduled: arrivalScheduled.toISOString(),
+        takeoffActual: takeoff.toISOString(),
+        landingActual: landing.toISOString(),
         duration,
+        departureRunway: departureDetails.runway,
+        departureTerminal: departureDetails.terminal,
+        departureGate: departureDetails.gate,
+        arrivalRunway: arrivalDetails.runway,
+        arrivalTerminal: arrivalDetails.terminal,
+        arrivalGate: arrivalDetails.gate,
         flightNumber: leg.flightNumber,
         aircraftReg: leg.registration ?? null,
         note: leg.note ?? null,
