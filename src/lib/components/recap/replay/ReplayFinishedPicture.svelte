@@ -55,7 +55,7 @@
   >
     <Button
       {href}
-      data-sveltekit-preload-data="false"
+      data-sveltekit-preload-data={false}
       onclick={openOffline}
       variant="ghost"
       class="replay-picture"

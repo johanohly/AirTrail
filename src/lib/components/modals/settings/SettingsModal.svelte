@@ -170,7 +170,7 @@
                       ? 'text-primary bg-primary/10 hover:bg-primary/15'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card-hover',
                   )}
-                  data-sveltekit-reset="false"
+                  data-sveltekit-reset={false}
                 >
                   {#if isActive}
                     <div
@@ -205,7 +205,7 @@
                         ? 'text-primary bg-primary/10 hover:bg-primary/15'
                         : 'text-muted-foreground hover:text-foreground hover:bg-card-hover',
                     )}
-                    data-sveltekit-reset="false"
+                    data-sveltekit-reset={false}
                   >
                     {#if isActive}
                       <div

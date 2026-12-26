@@ -8,9 +8,9 @@ vi.mock('@sveltejs/kit/hooks', () => ({
   sequence:
     (...handlers: Handle[]): Handle =>
     ({ event, resolve }) =>
-      handlers.reduceRight<(e: RequestEvent) => ReturnType<Handle>>(
-        (next, handler) => (e) => handler({ event: e, resolve: next }),
-        resolve,
+      handlers.reduceRight<(e: RequestEvent) => Promise<Response>>(
+        (next, handler) => async (e) => handler({ event: e, resolve: next }),
+        async (e) => resolve(e),
       )(event),
 }));
 

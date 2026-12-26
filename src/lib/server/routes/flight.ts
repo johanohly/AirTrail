@@ -12,6 +12,7 @@ import {
 import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/flight/move-flight.ts';
+import type { CreateFlight } from '#lib/db/types.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
 import {
   deleteFlight,
@@ -204,7 +205,13 @@ export const flightRouter = router({
   createMany: authedProcedure
     .input(
       z.object({
-        flights: z.array(importedFlightSchema),
+        // An importer can leave out what a file doesn't say. The schema decides
+        // whether the flight is complete enough to store.
+        flights: z.preprocess(
+          (flights: (CreateFlight | z.input<typeof importedFlightSchema>)[]) =>
+            flights,
+          z.array(importedFlightSchema),
+        ),
         dedupe: z.boolean().optional(),
         mode: z.enum(['personal', 'restore']).default('personal'),
       }),

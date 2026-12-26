@@ -68,7 +68,6 @@
   } from '#lib/map/map-preferences.svelte.ts';
   import {
     getOpenAipOverlayLayers,
-    OPENAIP_TILE_URL_TEMPLATE,
     type OpenAipTheme,
   } from '#lib/map/openaip.ts';
   import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
@@ -152,7 +151,11 @@
   );
   const usingDefaultAppStyle = $derived(isManagedAppMapStyleUrl(style));
   const openAipTileUrlTemplate = $derived.by(() => {
-    const path = resolve(OPENAIP_TILE_URL_TEMPLATE.slice(1));
+    const path = resolve('/api/map-styles/openaip/tiles/[z]/[x]/[y]', {
+      z: '{z}',
+      x: '{x}',
+      y: '{y}',
+    });
     return browser ? `${window.location.origin}${path}` : path;
   });
   const projection = $derived({ type: mapPreferences.projection });
