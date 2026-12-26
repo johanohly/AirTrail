@@ -51,7 +51,6 @@ export const bindStyleLayerVisibility = (
 export const bindRuntimeMapImages = (
   map: maplibregl.Map,
   images: CustomImageSpec[],
-  onError: (error: unknown) => void = console.error,
 ) => {
   let cancelled = false;
   const pendingImageIds = new Set<string>();
@@ -88,7 +87,7 @@ export const bindRuntimeMapImages = (
           })
           .catch((error) => {
             if (!cancelled) {
-              onError(error);
+              console.error(error);
             }
           })
           .finally(() => {

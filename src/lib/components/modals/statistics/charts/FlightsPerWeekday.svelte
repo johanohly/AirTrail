@@ -9,10 +9,8 @@
     getWeekStartsOn,
   } from '#lib/utils/preferences/index.ts';
 
-  let {
-    flights,
-    compact = false,
-  }: { flights: FlightData[]; compact?: boolean } = $props();
+  let { flights, compact }: { flights: FlightData[]; compact: boolean } =
+    $props();
 
   const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -33,4 +31,4 @@
   });
 </script>
 
-<ColumnChart {data} {compact} testId="flights-per-weekday" />
+<ColumnChart {data} {compact} />

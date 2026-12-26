@@ -96,7 +96,6 @@
     class:arriving
     class:wiggling
     class:hidden
-    data-map-passport
     onanimationend={(e) => {
       if (e.animationName.endsWith('wiggle')) wiggling = false;
     }}

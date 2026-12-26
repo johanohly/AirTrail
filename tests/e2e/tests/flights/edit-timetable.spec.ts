@@ -58,14 +58,16 @@ const createFlight = async (page: Page) => {
 // typing happens there.
 const nativeInput = (modal: Locator, field: 'arrival' | 'departureScheduled') =>
   modal
-    .locator(`div:has(> input[name="${field}"]) > input[type="datetime-local"]`)
+    .getByTestId(`timetable-${field}`)
+    .locator('> input[type="datetime-local"]')
     .filter({ visible: true });
 
 test('cleared times are removed and retyped ones kept', async ({ page }) => {
   const { flight, modal } = await createFlight(page);
 
   const departure = modal
-    .locator('div:has(> input[name="departure"]) > button')
+    .getByTestId('timetable-departure')
+    .locator('> button')
     .filter({ visible: true });
   await departure.click();
   await page.getByRole('button', { name: 'Clear', exact: true }).click();

@@ -42,8 +42,6 @@
     const minutes = Math.floor(seconds / 60);
     return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
   });
-
-  let open = $state(false);
 </script>
 
 <div
@@ -59,7 +57,7 @@
     </span>
   {/if}
 
-  <Popover.Root bind:open>
+  <Popover.Root>
     <Popover.Trigger
       class="ml-1 flex items-center gap-1 rounded-full px-2 py-1 font-medium hover:bg-accent"
     >

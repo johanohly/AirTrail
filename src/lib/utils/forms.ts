@@ -6,14 +6,11 @@ import {
 
 import { getErrorText } from '#lib/utils/error.ts';
 
-export type ErrorActionResult = {
-  success: boolean;
-} & (
+export type ErrorActionResult =
   | { success: true; message: string; id?: number }
   | { success: false; type: 'path'; path: string; message: string }
   | { success: false; type: 'error'; message: string }
-  | { success: false; type: 'httpError'; status: number; message: string }
-);
+  | { success: false; type: 'httpError'; status: number; message: string };
 
 export const handleErrorActionResult = (
   form: SuperValidated<any>,
@@ -33,12 +30,8 @@ export const handleErrorActionResult = (
     return actionResult('error', result.message, result.status);
   }
 
-  if (result.type === 'error') {
-    form.message = { type: 'error', text: result.message };
-    return actionResult('failure', { form });
-  }
-
-  return actionResult('error', 'Unknown error');
+  form.message = { type: 'error', text: result.message };
+  return actionResult('failure', { form });
 };
 
 /*

@@ -65,10 +65,10 @@
 
   let {
     form,
-    onLookupApplied = () => {},
+    onLookupApplied,
   }: {
     form: SuperForm<z.infer<typeof flightSchema>>;
-    onLookupApplied?: (preferredTab: TimetableTab) => void;
+    onLookupApplied: (preferredTab: TimetableTab) => void;
   } = $props();
   const { form: formData } = form;
 

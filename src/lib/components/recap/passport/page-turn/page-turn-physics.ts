@@ -19,7 +19,6 @@ export type TurningPage = {
   finger: number;
   /** How far the free edge still is from the finger that caught the sheet. */
   gap: number;
-  moved: number;
   /** Where the finger took hold of a sheet lying down, and at what angle. */
   start: { x: number; angle: number } | null;
   clock: number;
@@ -117,7 +116,6 @@ export class PageTurnPhysics {
       target: angle > 1 ? 0 : Math.PI,
       finger: 0,
       gap: 0,
-      moved: 0,
       start: null,
       clock: 0,
       length: 0.82,
@@ -215,7 +213,6 @@ export class PageTurnPhysics {
     page.grip = grip;
     page.finger = x;
     page.gap = edgePosition(this, page.angle, page.lead, page.rigid) - x;
-    page.moved = 0;
     const lying = page.angle < 0.02 || page.angle > Math.PI - 0.02;
     const initialAngle = page.angle > 1.5 ? Math.PI : 0;
     page.start = lying ? { x, angle: initialAngle } : null;
@@ -225,7 +222,6 @@ export class PageTurnPhysics {
   drag(page: TurningPage, x: number) {
     const step = x - page.finger;
     page.finger = x;
-    page.moved += Math.abs(step);
     // Pulled back mid-turn, the edge leads the other way.
     const pull = 1 - Math.exp(-Math.abs(step) / (this.width * 0.16));
     page.lead += (Math.sign(-step) - page.lead) * pull;

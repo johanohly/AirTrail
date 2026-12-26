@@ -7,14 +7,12 @@
     value = $bindable<Time | undefined>(),
     onValueChange,
     locale,
-    disabled = false,
     invalid = false,
     class: className,
   }: {
     value: Time | undefined;
     onValueChange?: (value: Time | undefined) => void;
     locale: string;
-    disabled?: boolean;
     invalid?: boolean;
     class?: string;
   } = $props();
@@ -45,13 +43,7 @@
   };
 </script>
 
-<TimeField.Root
-  bind:value
-  {onValueChange}
-  granularity="minute"
-  {locale}
-  {disabled}
->
+<TimeField.Root bind:value {onValueChange} granularity="minute" {locale}>
   <div class="flex w-full flex-col gap-1.5">
     <TimeField.Input
       bind:ref={inputRef}

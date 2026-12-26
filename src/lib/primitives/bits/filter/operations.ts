@@ -8,11 +8,7 @@ import type {
 	OptionBasedColumnDataType,
 } from "./types.js";
 import { addUniq, removeUniq, uniq } from "./array.js";
-import {
-	createBigIntFilterValue,
-	createDateFilterValue,
-	createNumberFilterValue,
-} from "./helpers.js";
+import { createDateFilterValue } from "./helpers.js";
 
 export const filterOperations: FilterOperations = {
 	addFilterValue<TData, TType extends OptionBasedColumnDataType>(
@@ -114,13 +110,9 @@ export const filterOperations: FilterOperations = {
 		const isColumnFiltered = filter && filter.values.length > 0;
 
 		const newValues =
-			column.type === "number"
-				? createNumberFilterValue(values as number[])
-				: column.type === "bigint"
-					? createBigIntFilterValue(values as bigint[])
-					: column.type === "date"
-						? createDateFilterValue(values as [Date, Date] | [Date] | [] | undefined)
-						: uniq(values);
+			column.type === "date"
+				? createDateFilterValue(values as [Date, Date] | [Date] | [] | undefined)
+				: uniq(values);
 
 		if (newValues.length === 0) return filters;
 

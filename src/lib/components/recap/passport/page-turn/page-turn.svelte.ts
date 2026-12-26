@@ -166,7 +166,6 @@ export const createPageTurn = (
         origin,
         page: { w: width, h: height },
         left: physics.under.left >= 0,
-        right: true,
       });
       clearNextFrame = false;
       const peek = physics.turningPages[0];
