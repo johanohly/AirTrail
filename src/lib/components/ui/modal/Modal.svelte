@@ -63,7 +63,7 @@
     dialogOnly = false,
     closeOnOutsideClick = true,
     closeOnEscape = true,
-    dismissal,
+    dismissal = 'view',
     dirty = false,
     busy = false,
     confirmExplicitClose = false,
@@ -74,7 +74,6 @@
     drawerRawContent = false,
     drawerModal = true,
     drawerSnapPoints,
-    overlayClass,
     activeSnapPoint = $bindable<string | number | null>(null),
     shouldScaleBackground = true,
     handleBackButton = true,
@@ -101,7 +100,6 @@
     drawerRawContent?: boolean;
     drawerModal?: boolean;
     drawerSnapPoints?: Array<string | number>;
-    overlayClass?: string;
     activeSnapPoint?: string | number | null;
     shouldScaleBackground?: boolean;
     handleBackButton?: boolean;
@@ -127,16 +125,12 @@
   });
 
   const presetConfig = $derived(presets[preset]);
-  const dismissalMode = $derived(
-    dismissal ?? (preset === 'alert' ? 'dialog' : 'view'),
-  );
   const resolvedCloseButton = $derived(
     modalState.hasHeader ? false : (closeButton ?? presetConfig.closeButton),
   );
 
-  const useDialog = isMediumScreen;
   const presentation = $derived<ModalPresentation>(
-    $useDialog || dialogOnly ? 'dialog' : 'sheet',
+    $isMediumScreen || dialogOnly ? 'dialog' : 'sheet',
   );
 
   const modalId = generateUUID();
@@ -170,7 +164,7 @@
     beforeConfirm?: () => void,
   ) => {
     const decision = decideModalDismissal({
-      mode: dismissalMode,
+      mode: dismissal,
       presentation,
       reason,
       dirty,
@@ -203,7 +197,7 @@
       }
     }
 
-    if (dismissalMode === 'form' && dirty) await onDiscard?.();
+    if (dismissal === 'form' && dirty) await onDiscard?.();
     return true;
   };
 
@@ -238,9 +232,6 @@
     } else {
       void requestClose('escape');
     }
-  };
-  const handleInteractOutside = (event: PointerEvent) => {
-    event.preventDefault();
   };
   const handleOverlayClick = (event: MouseEvent) => {
     if (event.target !== event.currentTarget) return;
@@ -292,7 +283,7 @@
   });
 </script>
 
-{#if $useDialog || dialogOnly}
+{#if presentation === 'dialog'}
   <Dialog.Root bind:open>
     <Dialog.Content
       bind:ref={contentRef}
@@ -307,12 +298,9 @@
       onClose={() =>
         void requestClose(confirmExplicitClose ? 'programmatic' : 'explicit')}
       preventScroll={false}
-      escapeKeydownBehavior="close"
       onEscapeKeydown={handleDialogEscape}
       interactOutsideBehavior="ignore"
-      onInteractOutside={handleInteractOutside}
       onOverlayClick={handleOverlayClick}
-      {overlayClass}
       {overlayStyle}
       style={contentStyle}
     >
@@ -333,13 +321,9 @@
       noPadding={drawerNoPadding || modalState.hasHeader}
       raw={drawerRawContent}
       class={className}
-      {overlayClass}
       {overlayStyle}
       style={contentStyle}
-      escapeKeydownBehavior="close"
       onEscapeKeydown={handleDialogEscape}
-      interactOutsideBehavior="ignore"
-      onInteractOutside={handleInteractOutside}
       onOverlayClick={handleOverlayClick}
     >
       {@render children()}

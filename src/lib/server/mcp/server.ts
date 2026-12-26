@@ -379,22 +379,8 @@ export const handleMcpRequest = async (
   });
   await server.connect(transport);
   try {
-    return await transport.handleRequest(request, {
-      authInfo: {
-        token: 'redacted',
-        clientId:
-          principal.credential.kind === 'oauth'
-            ? principal.credential.clientId
-            : `api-key:${principal.credential.keyId}`,
-        scopes: [...principal.credential.scopes],
-        resource:
-          principal.credential.kind === 'oauth'
-            ? new URL(principal.credential.resource)
-            : undefined,
-      },
-    });
+    return await transport.handleRequest(request);
   } finally {
-    await transport.close();
     await server.close();
   }
 };

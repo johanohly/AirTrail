@@ -77,7 +77,7 @@ const principal = (scopes: ApiScope[]): ApiPrincipal =>
       roleAssignmentSource: 'local',
       permissions: new Set(),
     },
-    credential: { kind: 'apiKey', keyId: 1, scopes: new Set(scopes) },
+    credential: { kind: 'apiKey', scopes: new Set(scopes) },
   }) as unknown as ApiPrincipal;
 
 describe('operation registry', () => {

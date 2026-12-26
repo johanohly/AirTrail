@@ -67,15 +67,8 @@ interface SanitizedFlight {
 /**
  * Delete all expired shares from the database (global cleanup)
  */
-export async function deleteExpiredShares() {
-  const result = await db
-    .deleteFrom('publicShare')
-    .where('expiresAt', '<', new Date())
-    .where('expiresAt', 'is not', null)
-    .execute();
-
-  return result.reduce((total, r) => total + Number(r.numDeletedRows), 0);
-}
+const deleteExpiredShares = () =>
+  db.deleteFrom('publicShare').where('expiresAt', '<', new Date()).execute();
 
 /**
  * List all shares for a user, removing expired ones

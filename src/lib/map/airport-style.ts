@@ -44,9 +44,6 @@ const DARK_AIRPORT_PAINT_OVERRIDES = {
   'airport-overlay-runway-polygon-outline': {
     'line-color': '#2f3640',
   },
-  'airport-overlay-apron-outline': {
-    'line-color': '#2f3640',
-  },
   'airport-overlay-runway-outline': {
     'line-color': '#2f3640',
   },
@@ -144,14 +141,6 @@ const DARK_AIRPORT_LAYOUT_OVERRIDES = {
     ],
   },
 } as const;
-const RUNWAY_WIDTH_VALUE = [
-  'to-number',
-  [
-    'coalesce',
-    ['get', 'width'],
-    ['*', ['to-number', ['get', 'width_m']], 3.28084],
-  ],
-] as const;
 
 const taxiwayAerowayFilter = [
   'match',
@@ -160,16 +149,6 @@ const taxiwayAerowayFilter = [
   true,
   false,
 ] as const;
-
-const terminalFilter = [
-  'any',
-  ['==', ['get', 'aeroway'], 'terminal'],
-  [
-    'all',
-    ['==', ['get', 'aeroway'], 'jet_bridge'],
-    ['==', ['geometry-type'], 'Polygon'],
-  ],
-];
 
 export const AIRPORT_DETAIL_LAYER_IDS = [
   'airport-overlay-runway-threshold-synth',
@@ -321,18 +300,6 @@ const airportGroundLayers = [
     },
   },
   {
-    id: 'airport-overlay-apron-outline',
-    type: 'line',
-    source: AIRPORT_SOURCE,
-    'source-layer': 'airport',
-    filter: ['==', ['get', 'aeroway'], 'apron'],
-    paint: {
-      'line-color': AIRPORT_OUTLINE,
-      'line-width': 0,
-      'line-opacity': 0,
-    },
-  },
-  {
     id: 'airport-overlay-taxiway-polygon',
     type: 'fill',
     source: AIRPORT_SOURCE,
@@ -390,26 +357,11 @@ const airportGroundLayers = [
         11,
         6,
         14,
-        [
-          'case',
-          ['any', ['has', 'width_m'], ['has', 'width']],
-          ['+', ['*', 0.07, RUNWAY_WIDTH_VALUE], 4],
-          9,
-        ],
+        9,
         16,
-        [
-          'case',
-          ['any', ['has', 'width_m'], ['has', 'width']],
-          ['+', ['/', RUNWAY_WIDTH_VALUE, 3.28], 6],
-          31,
-        ],
+        31,
         20,
-        [
-          'case',
-          ['any', ['has', 'width_m'], ['has', 'width']],
-          ['+', ['*', 1.22, RUNWAY_WIDTH_VALUE], 8],
-          99,
-        ],
+        99,
       ],
       'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0, 8, 1],
     },
@@ -442,26 +394,11 @@ const airportGroundLayers = [
         11,
         4,
         14,
-        [
-          'case',
-          ['any', ['has', 'width_m'], ['has', 'width']],
-          ['*', 0.07, RUNWAY_WIDTH_VALUE],
-          5,
-        ],
+        5,
         16,
-        [
-          'case',
-          ['any', ['has', 'width_m'], ['has', 'width']],
-          ['/', RUNWAY_WIDTH_VALUE, 3.28],
-          23,
-        ],
+        23,
         20,
-        [
-          'case',
-          ['any', ['has', 'width_m'], ['has', 'width']],
-          ['*', 1.22, RUNWAY_WIDTH_VALUE],
-          91,
-        ],
+        91,
       ],
       'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0, 8, 1],
     },
@@ -725,7 +662,7 @@ const airportBuildingLayers = [
     source: AIRPORT_SOURCE,
     'source-layer': 'airport',
     minzoom: 13,
-    filter: terminalFilter,
+    filter: ['==', ['get', 'aeroway'], 'terminal'],
     paint: {
       'fill-color': AIRPORT_TERMINAL_SHADOW,
       'fill-opacity': AIRPORT_TERMINAL_SHADOW_OPACITY,
@@ -745,7 +682,7 @@ const airportBuildingLayers = [
     type: 'fill',
     source: AIRPORT_SOURCE,
     'source-layer': 'airport',
-    filter: terminalFilter,
+    filter: ['==', ['get', 'aeroway'], 'terminal'],
     paint: {
       'fill-color': AIRPORT_TERMINAL,
     },
@@ -756,11 +693,7 @@ const airportBuildingLayers = [
     source: AIRPORT_SOURCE,
     'source-layer': 'airport',
     minzoom: 15,
-    filter: [
-      'all',
-      ['==', ['get', 'aeroway'], 'jet_bridge'],
-      ['!=', ['geometry-type'], 'Polygon'],
-    ],
+    filter: ['==', ['get', 'aeroway'], 'jet_bridge'],
     layout: {
       'line-cap': 'butt',
     },
@@ -785,11 +718,7 @@ const airportBuildingLayers = [
     source: AIRPORT_SOURCE,
     'source-layer': 'airport',
     minzoom: 15,
-    filter: [
-      'all',
-      ['==', ['get', 'aeroway'], 'jet_bridge'],
-      ['!=', ['geometry-type'], 'Polygon'],
-    ],
+    filter: ['==', ['get', 'aeroway'], 'jet_bridge'],
     layout: {
       'line-cap': 'butt',
     },
