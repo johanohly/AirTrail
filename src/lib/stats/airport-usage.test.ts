@@ -151,6 +151,37 @@ describe('airport usage', () => {
     ]);
   });
 
+  it.each([
+    [['5', null, 'T5'], [['B36', '5', 3]]],
+    [
+      ['5', null, '3'],
+      [
+        ['B36', null, 1],
+        ['B36', '3', 1],
+        ['B36', '5', 1],
+      ],
+    ],
+    [[null, null], [['B36', null, 2]]],
+  ])(
+    'counts a gate without a terminal at its only known one: %j',
+    (terminals, expected) => {
+      const visits = airportVisits(
+        terminals.map((departureTerminal) =>
+          flight('LHR', 'CPH', { departureTerminal, departureGate: 'B36' }),
+        ),
+        'LHR',
+      );
+
+      expect(
+        airportUsage(visits, 'gate').entries.map((e) => [
+          e.label,
+          e.terminal,
+          e.visits.length,
+        ]),
+      ).toEqual(expected);
+    },
+  );
+
   it('counts a round trip to the same airport twice but lists it once', () => {
     const visits = airportVisits([flight('CPH', 'CPH')], 'CPH');
 

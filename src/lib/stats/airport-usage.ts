@@ -96,6 +96,24 @@ export const airportVisits = (
     return visits;
   });
 
+/**
+ * A gate saved without its terminal belongs to the only terminal that gate was
+ * saved with elsewhere. With several of them, there is no telling which.
+ */
+const terminalOfGate = (
+  visits: AirportVisit[],
+  { gate, terminal }: AirportVisit,
+) => {
+  if (terminal) return terminal;
+  const known = visits
+    .filter((visit) => visit.gate === gate)
+    .map((visit) => visit.terminal)
+    .filter((name) => name !== null);
+  return new Set(known.map((name) => name.toUpperCase())).size === 1
+    ? known[0]!
+    : null;
+};
+
 /** The visits grouped by one field, most used first. */
 export const airportUsage = (
   visits: AirportVisit[],
@@ -110,7 +128,7 @@ export const airportUsage = (
       missing.push(visit);
       continue;
     }
-    const terminal = field === 'gate' ? visit.terminal : null;
+    const terminal = field === 'gate' ? terminalOfGate(visits, visit) : null;
     const key = JSON.stringify([label, terminal]).toUpperCase();
     const entry = entries.get(key);
     if (entry) entry.visits.push(visit);
