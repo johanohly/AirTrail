@@ -2,6 +2,7 @@
   import { X } from '@o7/icon/lucide';
 
   import { fly } from '#lib/components/recap/fly-transition.ts';
+  import { whose } from '#lib/components/recap/recap-url.ts';
   import { openOffline } from '#lib/components/recap/share-picture/picture-options.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
 
@@ -44,7 +45,7 @@
 </script>
 
 <p class="sr-only" role="status">
-  {shown ? `Your ${label} picture is ready to share` : ''}
+  {shown ? `${whose()} ${label} picture is ready to share` : ''}
 </p>
 {#if shown}
   <div
@@ -61,7 +62,10 @@
       class="replay-picture"
     >
       {#if src}<img {src} alt="" />{/if}
-      <span>Share your {label}</span>
+      <span class="label">
+        Share <span class="truncate">{whose('your')}</span>
+        {label}
+      </span>
     </Button>
     <Button
       size="icon-sm"
@@ -82,6 +86,7 @@
     bottom: 132px;
     right: 24px;
     width: max-content;
+    max-width: calc(100% - 84px);
   }
   :global(a.replay-picture) {
     display: flex;
@@ -100,13 +105,16 @@
       0 0 0 1px rgb(0 0 0 / 0.1),
       0 24px 50px -12px rgb(0 0 0 / 0.5);
   }
-  span,
+  .label,
   :global(button.dismiss-picture) {
     background: white;
     color: #0b1220;
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
   }
-  span {
+  .label {
+    display: flex;
+    gap: 4px;
+    max-width: 100%;
     padding: 9px 16px;
     font-weight: 600;
     border-radius: 9px;
