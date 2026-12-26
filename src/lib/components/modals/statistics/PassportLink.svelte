@@ -1,17 +1,22 @@
 <script lang="ts">
   import { ChevronRight } from '@o7/icon/lucide';
 
-  import { recapQuery, whose } from '#lib/components/recap/recap-url.ts';
+  import {
+    recapName,
+    recapQuery,
+    whose,
+  } from '#lib/components/recap/recap-url.ts';
   import { resolve } from '$app/paths';
 
   let {
     year,
     person,
-  }: { year: number; person: { id: string; displayName: string } } = $props();
+  }: { year?: number; person: { id: string; displayName: string } } = $props();
 </script>
 
 <a
   href={`${resolve('/recap')}${recapQuery(year, {}, person)}`}
+  aria-label="{whose('Your', person)} {year ?? 'year'}"
   class="passport group focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
 >
   <svg viewBox="0 0 30 39" aria-hidden="true">
@@ -36,8 +41,10 @@
     </g>
   </svg>
   <span class="flex min-w-0 gap-1 text-sm font-medium">
-    <span class="truncate">{whose('Your', person)}</span>
-    {year}
+    <span class={['truncate', recapName(person) && 'max-sm:hidden']}>
+      {whose('Your', person)}
+    </span>
+    <span class="max-sm:capitalize">{year ?? 'year'}</span>
   </span>
   <ChevronRight
     size={16}

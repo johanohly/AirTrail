@@ -4,6 +4,7 @@ import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
 import { signIn } from '@test/helpers/auth';
 import { db, expect, test } from '@test/index';
+import { generateId } from 'lucia';
 
 const createPassenger = async () => {
   const { user } = await usersFactory.create();
@@ -20,10 +21,10 @@ const createPassenger = async () => {
   return user;
 };
 
-/** Someone, and another person who was with them on one flight. */
+/** Someone, and another person who was with them on one flight of two. */
 const createCompanions = async () => {
   const viewer = await createPassenger();
-  const name = `Robin ${Date.now()}`;
+  const name = `Robin ${generateId(8)}`;
   const { user: other } = await usersFactory.create({ displayName: name });
   const { airport: from } = await airportsFactory.getOrCreate(LHR);
   const { airport: to } = await airportsFactory.getOrCreate(JFK);
@@ -37,6 +38,12 @@ const createCompanions = async () => {
     .insertInto('flightPassenger')
     .values({ flightId: shared.id, userId: viewer.id })
     .execute();
+  await flightsFactory.create({
+    userId: other.id,
+    date: '2025-05-20',
+    fromId: to.id,
+    toId: from.id,
+  });
   return { viewer, name };
 };
 
@@ -119,16 +126,17 @@ test('Statistics links to the recap of the one passenger filtered to', async ({
 
   await page.goto('/statistics');
   const statistics = page.getByRole('dialog').first();
-  const passport = statistics.getByRole('link', { name: /2024$/ });
+  const passport = statistics.getByRole('link', { name: /(2024|year)$/ });
   await expect(passport).toHaveText(/Your\s+2024/);
   await statistics.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('option', { name: 'Passenger' }).click();
   await page.getByRole('menuitemcheckbox', { name }).click();
-  await expect(passport).toContainText(`${name}'s`);
+  await expect(passport).toHaveAccessibleName(`${name}'s year`);
   await page.keyboard.press('Escape');
   await passport.click();
+  // Their latest year, on a flight the viewer wasn't on.
   await expect(
-    page.getByRole('button', { name: /March, 1 flight/ }),
+    page.getByRole('button', { name: /May, 1 flight/ }),
   ).toBeVisible();
 
   // Without the permission, the same address shows the viewer's own year.

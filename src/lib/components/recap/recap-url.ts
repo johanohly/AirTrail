@@ -41,13 +41,16 @@ export const whose = (your = 'Your', person = recapPerson()) => {
 export const recapScope = (person = recapPerson()): FlightScope =>
   isSelf(person) ? { scope: 'mine' } : { scope: 'user', userId: person!.id };
 
-/** The query string for a year, of the same person unless another is given. */
+/**
+ * The query string for a year, or the latest one if left out, of the same
+ * person unless another is given.
+ */
 export const recapQuery = (
-  year: number,
+  year?: number,
   params: Record<string, string> = {},
   person = recapPerson(),
 ) => {
-  const query = new URLSearchParams({ year: String(year) });
+  const query = new URLSearchParams(year ? { year: String(year) } : {});
   if (!isSelf(person)) query.set('user', person!.id);
   for (const [name, value] of Object.entries(params)) query.set(name, value);
   return `?${query}`;

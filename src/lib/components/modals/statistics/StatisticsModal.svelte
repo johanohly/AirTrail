@@ -127,12 +127,16 @@
       !others.length && people.find(({ id }) => `user:${id}` === token);
     return picked || (people.find(({ id }) => id === seatUserId) ?? null);
   });
-  const recapYear = $derived.by(() => {
+  const recapLink = $derived.by(() => {
     if (!open || !recapPerson) return null;
     const years = yearsIn(completedLog(flights, recapPerson.id, new Date()));
-    return selectedYears.length === 1
-      ? (years.find((year) => year === selectedYears[0]) ?? null)
-      : (years[0] ?? null);
+    const picked = selectedYears.length === 1;
+    const year = picked ? years.find((y) => y === selectedYears[0]) : years[0];
+    if (!year) return null;
+    // Of anyone but `seatUserId`, only the flights they shared are loaded.
+    // Without a year, the recap finds their latest one itself.
+    const partial = !!seatUserId && seatUserId !== recapPerson.id;
+    return { person: recapPerson, year: picked || !partial ? year : undefined };
   });
 
   const flightsPerYearSource = $derived.by(() => {
@@ -578,9 +582,9 @@
           </div>
         {/if}
       </div>
-      {#if recapYear && recapPerson}
+      {#if recapLink}
         <div class="col-start-2 row-start-1 flex h-9 min-w-0 items-center pr-8">
-          <PassportLink year={recapYear} person={recapPerson} />
+          <PassportLink {...recapLink} />
         </div>
       {/if}
     </div>
