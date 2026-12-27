@@ -7,7 +7,13 @@ import type {
   ClientAppConfig,
   FullAppConfig,
 } from '#lib/server/utils/config.ts';
-import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight/scope.ts';
+import {
+  canShowFlightScope,
+  DEFAULT_FLIGHT_SCOPE,
+  readFlightScope,
+  writeFlightScope,
+  type FlightScope,
+} from '#lib/flight/scope.ts';
 import {
   readFlightTimeView,
   writeFlightTimeView,
@@ -189,8 +195,29 @@ export const flightScopeState = $state<{
   current: DEFAULT_FLIGHT_SCOPE,
 });
 
+/* The user whose choice of scope is kept, once it has been brought back. */
+let flightScopeUserId: string | undefined;
+
+/**
+ * Brings back the scope `userId` last chose in this browser, once per visit
+ * and again when another user signs in. A scope they can no longer be shown
+ * gives way to their own flights.
+ */
+export const restoreFlightScope = (
+  userId: string,
+  access: Parameters<typeof canShowFlightScope>[1],
+) => {
+  if (flightScopeUserId === userId) return;
+  flightScopeUserId = userId;
+  const stored = readFlightScope(userId);
+  flightScopeState.current = canShowFlightScope(stored, access)
+    ? stored
+    : DEFAULT_FLIGHT_SCOPE;
+};
+
 export const setFlightScope = (scope: FlightScope) => {
   flightScopeState.current = scope;
+  if (flightScopeUserId) writeFlightScope(flightScopeUserId, scope);
 };
 
 export const flightTimeViewState = $state<{ current: FlightTimeView }>({

@@ -38,6 +38,7 @@
     openAirportDetails,
     openFlightDetails,
     openModalsState,
+    restoreFlightScope,
     scopeSeatUserId,
     setFlightScope,
   } from '#lib/state.svelte.ts';
@@ -66,7 +67,18 @@
       hasClientPermission(page.data.authorization, 'flight.import.own'),
   );
 
-  const flightListInput = writable<FlightScope>({ scope: 'mine' });
+  // Before the first request, so a reload asks for the chosen flights at once.
+  if (page.data.user) {
+    restoreFlightScope(page.data.user.id, {
+      canReadAny: hasClientPermission(
+        page.data.authorization,
+        'flight.read.any',
+      ),
+      userIds: new Set(page.data.users.map((user) => user.id)),
+    });
+  }
+
+  const flightListInput = writable<FlightScope>(flightScopeState.current);
 
   $effect(() => {
     let scope = flightScopeState.current;
