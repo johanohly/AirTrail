@@ -16,7 +16,7 @@ const expectFlights = async (page: Page, visible: string[]) => {
   }
 };
 
-// The stored scope has unit tests; this checks that a reload asks for it.
+// The stored scope has unit tests; this checks it in the browser, end to end.
 test('an administrator keeps the chosen flight visibility after a reload', async ({
   page,
 }) => {
@@ -65,6 +65,7 @@ test('an administrator keeps the chosen flight visibility after a reload', async
   await expect(
     page.getByRole('button', { name: 'Open route details' }),
   ).toBeVisible();
+  await expect(page.getByText('Showing flights for')).toHaveCount(0);
   await page.goto('/flights');
   await expect(viewOther).toBeVisible();
 

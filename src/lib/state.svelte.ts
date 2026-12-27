@@ -200,8 +200,8 @@ export const flightScopeState = $state<{
 let flightScopeUserId: string | undefined;
 
 /**
- * Starts `userId` on the scope they last chose in this browser, once per visit
- * and again when another user signs in. A scope they can no longer be shown is
+ * Starts `userId` on the scope they last chose in this browser. Calls for the
+ * same user after the first do nothing. A scope they can no longer be shown is
  * forgotten, so it doesn't return with the permission. `ownFlightsThisVisit`
  * starts on their own flights and keeps the choice for the next visit.
  */

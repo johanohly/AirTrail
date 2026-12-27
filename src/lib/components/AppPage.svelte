@@ -67,22 +67,27 @@
       hasClientPermission(page.data.authorization, 'flight.import.own'),
   );
 
-  // Before the first request, so a reload asks for the chosen flights at once.
   // A flight link opens one of the user's own flights, which another scope can
   // leave out, so that visit starts on their own.
-  if (page.data.user) {
+  const restoreScope = () => {
+    const user = page.data.user;
+    if (!user) return;
     restoreFlightScope(
-      page.data.user.id,
+      user.id,
       {
         canReadAny: hasClientPermission(
           page.data.authorization,
           'flight.read.any',
         ),
-        userIds: new Set(page.data.users.map((user) => user.id)),
+        userIds: new Set(page.data.users.map(({ id }) => id)),
       },
       { ownFlightsThisVisit: readFlightLink() !== null },
     );
-  }
+  };
+  // Before the first request, so a reload asks for the chosen flights at once,
+  // and again if another user takes over this page.
+  restoreScope();
+  $effect.pre(restoreScope);
 
   const flightListInput = writable<FlightScope>(flightScopeState.current);
 

@@ -238,4 +238,14 @@ describe('restoring the flight scope', () => {
     expect(flightScopeState.current).toEqual({ scope: 'mine' });
     expect(readFlightScope(userId)).toEqual({ scope: 'user', userId: 'other' });
   });
+
+  it('forgets an unshowable scope on such a visit too', () => {
+    const userId = nextUser();
+    writeFlightScope(userId, { scope: 'user', userId: 'deleted' });
+
+    restoreFlightScope(userId, admin, { ownFlightsThisVisit: true });
+
+    expect(flightScopeState.current).toEqual({ scope: 'mine' });
+    expect(readFlightScope(userId)).toEqual({ scope: 'mine' });
+  });
 });
