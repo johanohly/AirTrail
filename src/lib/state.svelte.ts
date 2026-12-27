@@ -13,6 +13,7 @@ import {
   readFlightScope,
   writeFlightScope,
   type FlightScope,
+  type FlightScopeAccess,
 } from '#lib/flight/scope.ts';
 import {
   readFlightTimeView,
@@ -199,20 +200,27 @@ export const flightScopeState = $state<{
 let flightScopeUserId: string | undefined;
 
 /**
- * Brings back the scope `userId` last chose in this browser, once per visit
- * and again when another user signs in. A scope they can no longer be shown
- * gives way to their own flights.
+ * Starts `userId` on the scope they last chose in this browser, once per visit
+ * and again when another user signs in. A scope they can no longer be shown is
+ * forgotten, so it doesn't return with the permission. `ownFlightsThisVisit`
+ * starts on their own flights and keeps the choice for the next visit.
  */
 export const restoreFlightScope = (
   userId: string,
-  access: Parameters<typeof canShowFlightScope>[1],
+  access: FlightScopeAccess,
+  { ownFlightsThisVisit = false } = {},
 ) => {
   if (flightScopeUserId === userId) return;
   flightScopeUserId = userId;
   const stored = readFlightScope(userId);
-  flightScopeState.current = canShowFlightScope(stored, access)
-    ? stored
-    : DEFAULT_FLIGHT_SCOPE;
+  if (!canShowFlightScope(stored, access)) {
+    writeFlightScope(userId, DEFAULT_FLIGHT_SCOPE);
+    flightScopeState.current = DEFAULT_FLIGHT_SCOPE;
+    return;
+  }
+  flightScopeState.current = ownFlightsThisVisit
+    ? DEFAULT_FLIGHT_SCOPE
+    : stored;
 };
 
 export const setFlightScope = (scope: FlightScope) => {

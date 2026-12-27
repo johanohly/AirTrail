@@ -68,14 +68,20 @@
   );
 
   // Before the first request, so a reload asks for the chosen flights at once.
+  // A flight link opens one of the user's own flights, which another scope can
+  // leave out, so that visit starts on their own.
   if (page.data.user) {
-    restoreFlightScope(page.data.user.id, {
-      canReadAny: hasClientPermission(
-        page.data.authorization,
-        'flight.read.any',
-      ),
-      userIds: new Set(page.data.users.map((user) => user.id)),
-    });
+    restoreFlightScope(
+      page.data.user.id,
+      {
+        canReadAny: hasClientPermission(
+          page.data.authorization,
+          'flight.read.any',
+        ),
+        userIds: new Set(page.data.users.map((user) => user.id)),
+      },
+      { ownFlightsThisVisit: readFlightLink() !== null },
+    );
   }
 
   const flightListInput = writable<FlightScope>(flightScopeState.current);

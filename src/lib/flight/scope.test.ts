@@ -12,8 +12,10 @@ import {
 const memoryStorage = (initial: Record<string, string> = {}) => {
   const values = new Map(Object.entries(initial));
   return {
+    values,
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
   };
 };
 
@@ -22,6 +24,9 @@ const throwingStorage = () => ({
     throw new Error('storage unavailable');
   },
   setItem: () => {
+    throw new Error('storage unavailable');
+  },
+  removeItem: () => {
     throw new Error('storage unavailable');
   },
 });
@@ -66,31 +71,35 @@ describe('the stored flight scope', () => {
     });
   });
 
-  it('shows another user of the browser their own flights', () => {
+  it('keeps each user of the browser their own choice', () => {
     vi.stubGlobal('localStorage', memoryStorage());
 
     writeFlightScope('admin', { scope: 'all' });
     expect(readFlightScope('someone-else')).toEqual({ scope: 'mine' });
+
+    writeFlightScope('someone-else', { scope: 'user', userId: 'admin' });
+    expect(readFlightScope('admin')).toEqual({ scope: 'all' });
   });
 
-  it('starts with the user\u2019s own flights when nothing is stored', () => {
-    vi.stubGlobal('localStorage', memoryStorage());
+  it('leaves nothing behind for a user back on their own flights', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', storage);
+
+    writeFlightScope('admin', { scope: 'all' });
+    writeFlightScope('admin', { scope: 'mine' });
 
     expect(readFlightScope('admin')).toEqual({ scope: 'mine' });
+    expect(storage.values.size).toBe(0);
   });
 
   it.each([
     ['text that is not JSON', 'all'],
-    ['an unknown scope', '{"userId":"admin","scope":{"scope":"team"}}'],
-    [
-      'a user scope without a user',
-      '{"userId":"admin","scope":{"scope":"user"}}',
-    ],
-    ['a bare scope', '{"scope":"all"}'],
+    ['an unknown scope', '{"scope":"team"}'],
+    ['a user scope without a user', '{"scope":"user"}'],
   ])('ignores %s', (_, stored) => {
     vi.stubGlobal(
       'localStorage',
-      memoryStorage({ [FLIGHT_SCOPE_KEY]: stored }),
+      memoryStorage({ [`${FLIGHT_SCOPE_KEY}:admin`]: stored }),
     );
 
     expect(readFlightScope('admin')).toEqual({ scope: 'mine' });
@@ -100,6 +109,7 @@ describe('the stored flight scope', () => {
     vi.stubGlobal('localStorage', throwingStorage());
 
     expect(() => writeFlightScope('admin', { scope: 'all' })).not.toThrow();
+    expect(() => writeFlightScope('admin', { scope: 'mine' })).not.toThrow();
     expect(readFlightScope('admin')).toEqual({ scope: 'mine' });
   });
 });

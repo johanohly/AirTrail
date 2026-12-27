@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { mapPreferences } from './map/map-preferences.svelte';
+import { readFlightScope, writeFlightScope } from './flight/scope';
 import {
   closeMapDetails,
+  flightScopeState,
   focusAirportRoutes,
   focusMapDetails,
   getFlightRouteDisplay,
@@ -12,6 +14,8 @@ import {
   openAirportDetails,
   openFlightDetails,
   openRouteDetails,
+  restoreFlightScope,
+  setFlightScope,
   setRouteDisplayPreference,
   toggleFocusedRouteDisplay,
 } from './state.svelte';
@@ -162,5 +166,76 @@ describe('airport routes view', () => {
 
     expect(mapDetailsState.selection).toEqual({ type: 'flight', flightId: 1 });
     expect(mapDetailsState.focusRequest).toBe(request);
+  });
+});
+
+describe('restoring the flight scope', () => {
+  const admin = { canReadAny: true, userIds: new Set(['other']) };
+  const member = { canReadAny: false, userIds: new Set<string>() };
+  let user = 0;
+  // The scope comes back once per user, so every test signs in someone new.
+  const nextUser = () => `user-${++user}`;
+
+  beforeEach(() => {
+    const values = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('starts on the stored scope and keeps later choices', () => {
+    const userId = nextUser();
+    writeFlightScope(userId, { scope: 'all' });
+
+    restoreFlightScope(userId, admin);
+    expect(flightScopeState.current).toEqual({ scope: 'all' });
+
+    setFlightScope({ scope: 'user', userId: 'other' });
+    expect(readFlightScope(userId)).toEqual({ scope: 'user', userId: 'other' });
+  });
+
+  it('leaves a choice made during the visit alone', () => {
+    const userId = nextUser();
+    restoreFlightScope(userId, admin);
+    setFlightScope({ scope: 'all' });
+    writeFlightScope(userId, { scope: 'user', userId: 'other' });
+
+    restoreFlightScope(userId, admin);
+
+    expect(flightScopeState.current).toEqual({ scope: 'all' });
+  });
+
+  it('starts the next user on their own flights', () => {
+    const first = nextUser();
+    writeFlightScope(first, { scope: 'all' });
+    restoreFlightScope(first, admin);
+
+    restoreFlightScope(nextUser(), admin);
+
+    expect(flightScopeState.current).toEqual({ scope: 'mine' });
+    expect(readFlightScope(first)).toEqual({ scope: 'all' });
+  });
+
+  it('forgets a scope the user can no longer be shown', () => {
+    const userId = nextUser();
+    writeFlightScope(userId, { scope: 'all' });
+
+    restoreFlightScope(userId, member);
+
+    expect(flightScopeState.current).toEqual({ scope: 'mine' });
+    expect(readFlightScope(userId)).toEqual({ scope: 'mine' });
+  });
+
+  it('can start one visit on the user\u2019s own flights and keep the choice', () => {
+    const userId = nextUser();
+    writeFlightScope(userId, { scope: 'user', userId: 'other' });
+
+    restoreFlightScope(userId, admin, { ownFlightsThisVisit: true });
+
+    expect(flightScopeState.current).toEqual({ scope: 'mine' });
+    expect(readFlightScope(userId)).toEqual({ scope: 'user', userId: 'other' });
   });
 });

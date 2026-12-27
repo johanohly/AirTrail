@@ -13,44 +13,40 @@ export const DEFAULT_FLIGHT_SCOPE = {
   scope: 'mine',
 } satisfies FlightScope;
 
-/** Where the browser keeps the scope an administrator last chose. */
+/** Where the browser keeps the scope a user last chose, one entry per user. */
 export const FLIGHT_SCOPE_KEY = 'airtrail:flight-scope';
 
-const storedFlightScopeSchema = z.object({
-  userId: z.string().min(1),
-  scope: flightScopeSchema,
-});
+const flightScopeKey = (userId: string) => `${FLIGHT_SCOPE_KEY}:${userId}`;
 
-/**
- * The scope `actorUserId` last chose in this browser, or their own flights. A
- * choice another user made here is not theirs.
- */
-export const readFlightScope = (actorUserId: string): FlightScope => {
+/** The scope `userId` last chose in this browser, or their own flights. */
+export const readFlightScope = (userId: string): FlightScope => {
   try {
-    const stored = storedFlightScopeSchema.safeParse(
-      JSON.parse(localStorage.getItem(FLIGHT_SCOPE_KEY) ?? 'null'),
+    const stored = flightScopeSchema.safeParse(
+      JSON.parse(localStorage.getItem(flightScopeKey(userId)) ?? 'null'),
     );
-    return stored.success && stored.data.userId === actorUserId
-      ? stored.data.scope
-      : DEFAULT_FLIGHT_SCOPE;
+    return stored.success ? stored.data : DEFAULT_FLIGHT_SCOPE;
   } catch {
     // Storage can be unavailable, e.g. in private mode.
     return DEFAULT_FLIGHT_SCOPE;
   }
 };
 
-export const writeFlightScope = (
-  actorUserId: string,
-  scope: FlightScope,
-): void => {
+/** Keeps the scope for `userId`. Their own flights need no entry. */
+export const writeFlightScope = (userId: string, scope: FlightScope): void => {
   try {
-    localStorage.setItem(
-      FLIGHT_SCOPE_KEY,
-      JSON.stringify({ userId: actorUserId, scope }),
-    );
+    if (scope.scope === 'mine') {
+      localStorage.removeItem(flightScopeKey(userId));
+    } else {
+      localStorage.setItem(flightScopeKey(userId), JSON.stringify(scope));
+    }
   } catch {
     // Storage can be unavailable, e.g. in private mode.
   }
+};
+
+export type FlightScopeAccess = {
+  canReadAny: boolean;
+  userIds: ReadonlySet<string>;
 };
 
 /**
@@ -59,7 +55,7 @@ export const writeFlightScope = (
  */
 export const canShowFlightScope = (
   scope: FlightScope,
-  access: { canReadAny: boolean; userIds: ReadonlySet<string> },
+  access: FlightScopeAccess,
 ): boolean => {
   if (scope.scope === 'mine') return true;
   if (!access.canReadAny) return false;
