@@ -167,7 +167,13 @@ describe('yearly recap', () => {
       { value: 1000, label: 'nm' },
       { value: 1, label: 'hour in the air' },
     ]);
-    expect(Object.keys(image).sort()).toEqual(['geometry', 'label', 'stats']);
+    expect(Object.keys(image).sort()).toEqual([
+      'geometry',
+      'label',
+      'paths',
+      'stats',
+    ]);
+    expect(image.paths).toEqual([null]);
     expect(image.geometry.routes).toEqual([
       { from: image.geometry.stops[0], to: image.geometry.stops[1] },
     ]);
@@ -184,5 +190,24 @@ describe('yearly recap', () => {
     expect(JSON.stringify(image)).not.toMatch(
       /private-marker|731|2025-|02:05|track|coordinates|passengers|departure|arrival/,
     );
+  });
+
+  it('exports only the line of a recorded track', () => {
+    const y = year([flight(731)]);
+    const image = shareData(y, { distanceUnit: 'km' }, (id) =>
+      id === 731
+        ? [
+            [174.0004, -37, 11000, 1741998300],
+            [-178, -18, 0, 1742001900],
+          ]
+        : undefined,
+    );
+    expect(image.paths).toEqual([
+      [
+        [174, -37],
+        [182, -18],
+      ],
+    ]);
+    expect(JSON.stringify(image)).not.toMatch(/731|11000|1741998300/);
   });
 });

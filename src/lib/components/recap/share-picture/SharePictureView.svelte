@@ -33,8 +33,10 @@
     !story &&
       look === 'blue' &&
       options.projection === mapPreferences.projection &&
-      options.basemap === mapPreferences.basemap,
+      options.basemap === mapPreferences.basemap &&
+      options.routeDisplay === mapPreferences.routeDisplay,
   );
+  const tracked = $derived(data.paths.some(Boolean));
   const cached = $derived(original && preview);
   let failed = $state(false);
   let attempt = $state(0);
@@ -44,7 +46,15 @@
   let message = $state('');
 
   $effect(() => {
-    void [data, story, look, options.projection, options.basemap, attempt];
+    void [
+      data,
+      story,
+      look,
+      options.projection,
+      options.basemap,
+      options.routeDisplay,
+      attempt,
+    ];
     drawn = undefined;
     failed = false;
     message = '';
@@ -190,6 +200,19 @@
           <Tabs.Trigger value="satellite">Satellite</Tabs.Trigger>
         </Tabs.List>
       </Tabs.Root>
+      {#if tracked}
+        <Tabs.Root
+          value={options.routeDisplay}
+          onValueChange={(v) => {
+            options.routeDisplay = v as PictureMap['routeDisplay'];
+          }}
+        >
+          <Tabs.List class="w-full" aria-label="Routes">
+            <Tabs.Trigger value="tracks">Tracks</Tabs.Trigger>
+            <Tabs.Trigger value="points">Arcs</Tabs.Trigger>
+          </Tabs.List>
+        </Tabs.Root>
+      {/if}
       <div class="flex gap-2">
         {#if canShare}
           <Button size="lg" class="flex-1 px-2" disabled={!blob} onclick={send}>
@@ -216,7 +239,7 @@
 </div>
 
 {#if !cached && !failed}
-  {#key `${options.projection}-${options.basemap}-${attempt}`}
+  {#key `${options.projection}-${options.basemap}-${options.routeDisplay}-${attempt}`}
     <SharePictureRenderer
       {data}
       {story}

@@ -18,7 +18,7 @@
   import { createPreviewCache } from '#lib/components/recap/share-picture/preview-cache.svelte.ts';
   import { initMapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import { buildYear, completedLog, yearsIn } from '#lib/recap/recap-year.ts';
-  import { shareData } from '#lib/recap/share-data.ts';
+  import { shareData, sharePaths } from '#lib/recap/share-data.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
   import { getPreferences } from '#lib/utils/preferences/index.ts';
@@ -35,6 +35,20 @@
     // Everyone opened here stays available offline.
     { enabled: allowed, gcTime: Infinity },
   );
+  // The same tracks the recap map draws. The picture can show them or arcs.
+  const trackQuery = trpc.flightTrack.list.query(
+    toStore(() => scope),
+    {
+      enabled: allowed,
+    },
+  );
+  const tracksById = $derived(
+    new Map(($trackQuery.data ?? []).map((t) => [t.flightId, t.coordinates])),
+  );
+  // A picture drawn before the tracks arrive would only be drawn again.
+  const tracksPending = $derived(
+    $trackQuery.isPending && $trackQuery.fetchStatus === 'fetching',
+  );
   const prefs = $derived(getPreferences(page.data.user));
   const now = new Date();
   let supported = $state<boolean>();
@@ -50,7 +64,15 @@
 
   const label = $derived(selectedYear(years[0] ?? now.getFullYear()));
   const year = $derived(buildYear(all, label));
-  const data = $derived(year && shareData(year, prefs));
+  const base = $derived(year && shareData(year, prefs));
+  // Tracks arriving later leave the map's geometry as it was.
+  const data = $derived(
+    year &&
+      base && {
+        ...base,
+        paths: sharePaths(year, (id) => tracksById.get(id)),
+      },
+  );
   const share = $derived(recapUrl().searchParams.get('view') === 'share');
   const canMap = $derived(
     !!supported && !!online.current && !!year?.stops.length,
@@ -80,7 +102,7 @@
     {canMap}
     sofar={year.label === now.getFullYear()}
   />
-{:else if supported === undefined}
+{:else if supported === undefined || tracksPending}
   <p role="status" class="p-6">Drawing {whose('your')} map</p>
 {:else if !canMap}
   <SharePictureFallback {label} src={previewCache.src} />
