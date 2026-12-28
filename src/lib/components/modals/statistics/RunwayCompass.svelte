@@ -5,10 +5,15 @@
   let {
     entries,
     highlighted,
+    onhover,
+    onselect,
   }: {
     entries: AirportUsageEntry[];
-    /** The key of the runway whose row is open. */
+    /** The key of the runway whose row is hovered or open. */
     highlighted?: string | null;
+    /** Called with the key of the arrow under the pointer, or null. */
+    onhover?: (key: string | null) => void;
+    onselect?: (key: string) => void;
   } = $props();
 
   const RING = 74;
@@ -53,12 +58,21 @@
     {/each}
     {#each runways as { key, label, count, heading, side } (key)}
       {@const width = 2 + (count / busiest) * 5}
+      <!-- A pointer shortcut to the runway's row, which is the button that
+           keyboards and screen readers use. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <g
         transform="rotate({heading}) translate({side * PARALLEL_GAP})"
         class={[
-          'text-primary transition-opacity',
+          'transition-[color,opacity]',
+          onselect && 'cursor-pointer',
+          // The same green as a highlighted flight on the map.
+          highlightedArrow === key ? 'text-emerald-500' : 'text-primary',
           highlightedArrow && highlightedArrow !== key && 'opacity-30',
         ]}
+        onpointerenter={() => onhover?.(key)}
+        onpointerleave={() => onhover?.(null)}
+        onclick={() => onselect?.(key)}
       >
         <title>{label}: {count}</title>
         <!-- An arrow outlined in the background color, so close ones stay
@@ -67,6 +81,16 @@
           d="M{-width / 2} -8V{HEAD}H-7L0 {-TIP}L7 {HEAD}H{width / 2}V-8Z"
           fill="currentColor"
           class="stroke-background"
+        />
+        <!-- Thin arrows are hard to hit, so the pointer gets the full width
+             between parallels. -->
+        <rect
+          x={-PARALLEL_GAP / 2}
+          y={-TIP}
+          width={PARALLEL_GAP}
+          height={TIP - 8}
+          fill="none"
+          pointer-events="all"
         />
       </g>
     {/each}

@@ -183,10 +183,23 @@
   });
 
   let expandedRow = $state<string | null>(null);
+  let hoveredRow = $state<string | null>(null);
   let fullyExpanded: string[] = $state([]);
   let longLists: AirportUsageField[] = $state([]);
 
   const toggle = (id: string) => (expandedRow = expandedRow === id ? null : id);
+
+  /** Toggles a runway's row from its arrow, which may be for a hidden row. */
+  const toggleRunway = (key: string) => {
+    const id = `runway:${key}`;
+    toggle(id);
+    if (expandedRow !== id) return;
+    const runways = sections.find(({ field }) => field === 'runway')?.entries;
+    const position = runways?.findIndex((entry) => entry.key === key) ?? -1;
+    if (position >= VISIBLE_ROWS && !longLists.includes('runway')) {
+      longLists = [...longLists, 'runway'];
+    }
+  };
 </script>
 
 {#snippet flightList(
@@ -310,8 +323,10 @@
           <RunwayCompass
             {entries}
             highlighted={entries.find(
-              ({ key }) => expandedRow === `runway:${key}`,
+              ({ key }) => (hoveredRow ?? expandedRow) === `runway:${key}`,
             )?.key}
+            onhover={(key) => (hoveredRow = key && `runway:${key}`)}
+            onselect={toggleRunway}
           />
         {/if}
         <div class="space-y-0.5">
@@ -322,6 +337,10 @@
               value={entry.visits.length}
               expanded={expandedRow === id}
               onclick={() => toggle(id)}
+              onhover={field === 'runway'
+                ? (hovered) => (hoveredRow = hovered ? id : null)
+                : undefined}
+              highlighted={hoveredRow === id}
             >
               {#if labelKey && detailsFor}
                 <BreakdownLabel
