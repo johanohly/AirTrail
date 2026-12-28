@@ -85,6 +85,9 @@ export function countriesByContinentDistribution(
     }
   }
 
+  // Antarctica is one entry and few go there, so it is listed once visited.
+  if (!result.Antarctica?.visited) delete result.Antarctica;
+
   return result;
 }
 
