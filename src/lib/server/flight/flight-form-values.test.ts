@@ -109,3 +109,22 @@ describe('a time without its own date', () => {
     ).toMatchObject({ [field]: expected });
   });
 });
+
+describe('the duration of a flight that lands as the clocks go back', () => {
+  // Copenhagen goes back from 03:00 to 02:00 on 2024-10-27.
+  it.each([
+    ['in the repeated hour', '02:30', '2024-10-27T00:30:00.000+00:00', 110],
+    ['after it', '03:30', '2024-10-27T02:30:00.000+00:00', 230],
+  ])('counts an arrival %s', (_, arrivalTime, arrival, minutes) => {
+    expect(
+      values({
+        from: airport(2, 'EGLL', 'Europe/London'),
+        to: airport(1, 'EKCH', 'Europe/Copenhagen'),
+        departure: '2024-10-26T00:00:00.000Z',
+        departureTime: '23:40',
+        arrival: '2024-10-27T00:00:00.000Z',
+        arrivalTime,
+      }),
+    ).toMatchObject({ arrival, duration: minutes * 60 });
+  });
+});
