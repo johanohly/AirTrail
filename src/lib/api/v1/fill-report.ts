@@ -60,8 +60,13 @@ export const fillAction = ({
   return overwrite ? 'overwritten' : 'kept';
 };
 
+export const RUNWAY_FILL_FIELDS = ['takeoffActual', 'landingActual'] as const;
 /** The fields a track can fill. */
-export const TRACK_FILL_FIELDS = ['takeoffActual', 'landingActual'] as const;
+export const TRACK_FILL_FIELDS = [
+  'departure',
+  ...RUNWAY_FILL_FIELDS,
+  'arrival',
+] as const;
 export type TrackFillField = (typeof TRACK_FILL_FIELDS)[number];
 
 /**

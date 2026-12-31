@@ -15,6 +15,7 @@ import {
   type MissingFlightReferenceUpdate,
 } from './import-matching';
 
+import { RUNWAY_FILL_FIELDS } from '#lib/api/v1/fill-report.ts';
 import { db } from '#lib/db/index.ts';
 import {
   createManyFlightsPrimitive,
@@ -25,6 +26,9 @@ import type { DB } from '#lib/db/schema.d.ts';
 import type { CreateFlight, Flight } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts';
+
+const withRunwayTimes = (flight: CreateFlight) =>
+  withTrackEventTimes(flight, RUNWAY_FILL_FIELDS);
 
 /**
  * Save flights produced by an importer. AirTrail backup custom fields are
@@ -48,7 +52,7 @@ export const createManyFlights = async (
       (acc, f) => acc + (f.passengers?.length ?? 0),
       0,
     );
-    await createManyFlightsPrimitive(db, data.map(withTrackEventTimes));
+    await createManyFlightsPrimitive(db, data.map(withRunwayTimes));
     return { insertedFlights, updatedFlights: 0, attachedPassengers };
   }
 
@@ -165,10 +169,7 @@ export const createManyFlights = async (
   // Insert new flights and their passengers
   let insertedFlights = 0;
   if (flightsToInsert.length) {
-    await createManyFlightsPrimitive(
-      db,
-      flightsToInsert.map(withTrackEventTimes),
-    );
+    await createManyFlightsPrimitive(db, flightsToInsert.map(withRunwayTimes));
     insertedFlights = flightsToInsert.length;
   }
 
@@ -208,7 +209,14 @@ export const createManyFlights = async (
           .executeTakeFirst();
         if (stored) continue;
         await upsertFlightTrackPrimitive(trx, flightId, track);
-        await fillFlightTimesFromTrack(trx, flightId, track, sent);
+        await fillFlightTimesFromTrack(
+          trx,
+          flightId,
+          track,
+          sent,
+          [],
+          RUNWAY_FILL_FIELDS,
+        );
       }
 
       if (passengersToAttach.length) {

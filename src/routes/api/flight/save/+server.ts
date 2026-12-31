@@ -163,10 +163,12 @@ export const POST = legacyApiRoute(async ({ principal, event }) => {
   }
 
   const existingId = parsed.data.id ?? null;
+  const values = withTrackEventTimes(prepared.values);
   const id = await saveFlightAggregate(apiFlightWriter(principal), {
     ...prepared,
     id: existingId,
-    values: withTrackEventTimes(prepared.values),
+    values,
+    durationEstimated: !(values.departure && values.arrival),
   });
   return json({ success: true, ...(existingId === null ? { id } : {}) });
 });

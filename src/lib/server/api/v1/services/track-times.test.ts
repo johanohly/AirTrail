@@ -148,6 +148,34 @@ describe('track times on API and MCP writes', () => {
     });
   });
 
+  it('uses the gate times for the duration unless one is sent', async () => {
+    const parked: FlightTrackInput = {
+      ...track,
+      coordinates: [
+        [0, 0, 0],
+        [0, 0.001, 0],
+        ...track.coordinates.slice(1, 3),
+        [0, 1, 0],
+        [0, 1.001, 0],
+      ],
+      times: [24540, 24600, 25230, 32370, 32940, 33000],
+    };
+    await createFlight(principal, { ...input, track: parked });
+    await createFlight(principal, { ...input, track: parked, duration: 60 });
+    const [filled, sent] = mocks.saveFlightAggregate.mock.calls.map(
+      ([, saved]) => saved,
+    );
+    expect(filled).toMatchObject({
+      values: {
+        departure: '1970-01-01T06:50:00.000Z',
+        arrival: '1970-01-01T09:10:00.000Z',
+        duration: 8400,
+      },
+      durationEstimated: false,
+    });
+    expect(sent.values.duration).toBe(60);
+  });
+
   it('keeps a time sent with the update', async () => {
     await update({ ...input, takeoffActual: '1970-01-01T07:10:00.000Z' });
     expect(savedValues()).toMatchObject({

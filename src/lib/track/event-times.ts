@@ -173,8 +173,9 @@ type TrackEventMismatch = {
 type TrackEventTimes = {
   takeoffActual: TrackEventTime;
   landingActual: TrackEventTime;
-  /** Leaving and reaching the gate, null when the track doesn't show it. */
-  gate: Record<FlightSide, TZDate | null>;
+  /** Leaving and reaching the gate. */
+  departure: TrackEventTime;
+  arrival: TrackEventTime;
   mismatches: TrackEventMismatch[];
 };
 
@@ -258,34 +259,32 @@ const resolveTrackEventTimes = (
         mismatches.push({ side, reference: 'the flight date' });
       }
     }
-    const gateEvent = gateEvents[side];
-    if (gateEvent !== null && flight.datePrecision === 'day') {
-      gate[side] = new TZDate(Math.floor(gateEvent / 60) * 60_000, timezone);
-    }
     if (flight.datePrecision !== 'day') {
       reasons[side] = 'inexact-date';
     } else if (!track.times?.length) {
       reasons[side] = 'no-times';
-    } else if (event === null) {
+    } else {
       reasons[side] = airborne(departure ? 0 : lastIndex)
         ? 'in-air'
         : 'not-detected';
-    } else {
       // The form stores times to the minute, so round down to match what a
       // previous fill saved and avoid a conflict on every re-detection.
-      detected[side] = new TZDate(Math.floor(event / 60) * 60_000, timezone);
+      const toMinute = (at: number | null) =>
+        at === null ? null : new TZDate(Math.floor(at / 60) * 60_000, timezone);
+      detected[side] = toMinute(event);
+      gate[side] = toMinute(gateEvents[side]);
     }
   }
-  const sideResult = (side: FlightSide): TrackEventTime => {
-    const at = detected[side];
+  const sideResult = (side: FlightSide, at: TZDate | null): TrackEventTime => {
     if (mismatches.length) return { at: null, reason: 'mismatch' };
     if (at) return { at, reason: null };
     return { at: null, reason: reasons[side] ?? 'not-detected' };
   };
   return {
-    takeoffActual: sideResult('departure'),
-    landingActual: sideResult('arrival'),
-    gate: mismatches.length ? { departure: null, arrival: null } : gate,
+    departure: sideResult('departure', gate.departure),
+    takeoffActual: sideResult('departure', detected.departure),
+    landingActual: sideResult('arrival', detected.arrival),
+    arrival: sideResult('arrival', gate.arrival),
     mismatches,
   };
 };
@@ -346,7 +345,7 @@ export type StoredEventFlight = Pick<
 > &
   Partial<Pick<CreateFlight, 'date'>>;
 
-/** Detect takeoff and landing for a flight as stored or written through the API. */
+/** Detect the gate, takeoff and landing times for a flight as stored or written through the API. */
 export const resolveStoredTrackEventTimes = (
   track: EventTrack,
   flight: StoredEventFlight,
@@ -365,10 +364,10 @@ export const prepareTrackEventTimes = (
 ) => {
   const result = resolveTrackEventTimes(track, formEventFlight(form));
   const detected: DetectedTrackTimes = {
-    departure: result.gate.departure,
+    departure: result.departure.at,
     takeoffActual: result.takeoffActual.at,
     landingActual: result.landingActual.at,
-    arrival: result.gate.arrival,
+    arrival: result.arrival.at,
   };
   const warnings = result.mismatches.map(
     ({ side, reference }) =>

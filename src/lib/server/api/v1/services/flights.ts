@@ -162,14 +162,16 @@ const saveFlight = async (
   principal: ApiPrincipal,
   id: number | null,
   input: FlightInput,
-) =>
-  saveFlightAggregate(apiFlightWriter(principal), {
+) => {
+  const values = withTrackEventTimes(await resolveReferences(db, input));
+  return saveFlightAggregate(apiFlightWriter(principal), {
     id,
-    values: withTrackEventTimes(await resolveReferences(db, input)),
+    values: { ...values, duration: input.duration ?? values.duration },
     customFields: input.customFields,
     durationEstimated:
-      input.duration === null && !(input.departure && input.arrival),
+      input.duration === null && !(values.departure && values.arrival),
   });
+};
 
 export const createFlight = (principal: ApiPrincipal, input: FlightInput) =>
   saveFlight(principal, null, input);

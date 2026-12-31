@@ -44,7 +44,7 @@ export const getFlightTrack = async (
 };
 
 /**
- * Saves the track, fills empty takeoff and landing times from it and replaces
+ * Saves the track, fills empty actual times from it and replaces
  * the stored ones listed in `overwrite`. Returns the saved track as `data`
  * and, beside it, `fill`: what happened to each time.
  */

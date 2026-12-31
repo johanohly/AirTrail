@@ -424,7 +424,15 @@ describe('takeoff and landing times from a written track', () => {
     const trx = recordingTrx() as unknown as Parameters<
       typeof fillFlightTimesFromTrack
     >[0];
+    const unseen = {
+      current: null,
+      proposed: null,
+      action: 'skipped',
+      reason: 'not-detected',
+    };
     expect(await fillFlightTimesFromTrack(trx, 1, track)).toEqual({
+      departure: unseen,
+      arrival: unseen,
       takeoffActual: {
         current: null,
         proposed: '1970-01-01T07:00:00.000Z',
@@ -504,6 +512,101 @@ describe('takeoff and landing times from a written track', () => {
     ).toMatchObject({
       takeoffActual: '1970-01-01T09:30:00Z',
       landingActual: null,
+    });
+  });
+
+  describe('at the gate', () => {
+    // Leaves at 06:50, takes off at 07:00:30, lands at 08:59:45, parks at 09:10.
+    const gateTrack: FlightTrackInput = {
+      ...track,
+      coordinates: [
+        [0, 0, 0],
+        [0, 0.001, 0],
+        [0, 0.02, 0],
+        [0, 0.03, 10],
+        [0, 1, 10],
+        [0, 1.01, 0],
+        [0, 1.029, 0],
+        [0, 1.03, 0],
+      ],
+      times: [24540, 24600, 25170, 25230, 32370, 32385, 32940, 33000],
+    };
+    const stored = (extra: Partial<CreateFlight> = {}) =>
+      flight({ date: '1970-01-01', track: gateTrack, ...extra });
+    const gateTimes = {
+      departure: '1970-01-01T06:50:00.000Z',
+      arrival: '1970-01-01T09:10:00.000Z',
+    };
+    const fill = async (
+      extra: Partial<CreateFlight>,
+      ...args: [overwrite?: ('departure' | 'arrival')[]]
+    ) => {
+      mocks.getFlightPrimitive.mockResolvedValue(stored(extra));
+      const trx = recordingTrx() as unknown as Parameters<
+        typeof fillFlightTimesFromTrack
+      >[0];
+      return fillFlightTimesFromTrack(trx, 1, gateTrack, {}, ...args);
+    };
+
+    it('fills both gate times and the duration between them', async () => {
+      expect(withTrackEventTimes(stored({ duration: 1 }))).toMatchObject({
+        ...gateTimes,
+        date: '1970-01-01',
+        duration: 8400,
+      });
+      const report = await fill({});
+      expect(report.departure?.action).toBe('filled');
+      expect(report.arrival?.action).toBe('filled');
+      expect(mocks.updates.at(-1)).toEqual([
+        { duration: 8400 },
+        ['id', '=', 1],
+      ]);
+    });
+
+    it('keeps a stored gate time until it is listed in overwrite', async () => {
+      const departure = '1970-01-01T07:00:00.000Z';
+      expect((await fill({ departure })).departure).toEqual({
+        current: departure,
+        proposed: gateTimes.departure,
+        action: 'kept',
+      });
+      expect(planTrackTimes(gateTrack, stored({ departure })).values).toEqual(
+        expect.objectContaining({ duration: 7800 }),
+      );
+      expect(
+        planTrackTimes(gateTrack, stored({ departure }), ['departure']).values,
+      ).toMatchObject({ ...gateTimes, duration: 8400 });
+    });
+
+    it('moves a flight to another day only when asked', async () => {
+      const late = { date: '1969-12-31' };
+      const { values, report } = planTrackTimes(gateTrack, stored(late));
+      expect(report.departure).toEqual({
+        current: null,
+        proposed: gateTimes.departure,
+        action: 'skipped',
+        reason: 'other-date',
+      });
+      expect(values).not.toHaveProperty('date');
+      expect(values).not.toHaveProperty('duration');
+
+      await fill(late, ['departure']);
+      expect(mocks.updates[0]).toEqual([
+        { departure: gateTimes.departure, date: '1970-01-01' },
+        ['id', '=', 1],
+        ['departure', 'is', null],
+      ]);
+    });
+
+    it('leaves the gate times of an import alone', async () => {
+      await createManyFlights(
+        [stored({ from: { id: 1, tz: 'UTC' } } as Partial<CreateFlight>)],
+        importer,
+        false,
+      );
+      const [saved] = mocks.createManyFlightsPrimitive.mock.calls.at(-1)![1];
+      expect(saved.takeoffActual).toBe('1970-01-01T07:00:00.000Z');
+      expect(saved.departure ?? null).toBeNull();
     });
   });
 
