@@ -18,9 +18,14 @@
   import { MONTHS } from '#lib/data/datetime.ts';
   import { DateField } from '#lib/primitives/index.ts';
   import { cn, toTitleCase } from '#lib/utils/index.ts';
-  import { dateValueFromISO } from '#lib/utils/datetime/index.ts';
+  import {
+    dateValueFromISO,
+    mergeTimeWithDate,
+  } from '#lib/utils/datetime/index.ts';
   import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
   import {
+    formatCompactDate,
+    formatTime,
     getPreferences,
     pairToDisplay,
     pairToStorage,
@@ -91,6 +96,23 @@
       counterpartAirportTz,
       editTz,
     ).date;
+
+  // Shown beside an empty time rather than filled in, as these inputs hold the
+  // actual times and saving would store the schedule as one.
+  const scheduledHint = $derived.by(() => {
+    const date = $formData[`${field}Scheduled`];
+    const time = $formData[`${field}ScheduledTime`];
+    if (!date || !time || $formData[timeKey]) return null;
+    try {
+      const at = mergeTimeWithDate(date, time, airportTz);
+      const day = pairToDisplay(date, time, airportTz, editTz).date;
+      const shownDay = getDisplayDate() ?? counterpartDisplayDate();
+      const otherDay = day?.slice(0, 10) !== shownDay?.slice(0, 10);
+      return `Scheduled ${otherDay ? `${formatCompactDate(at, editTz)}, ` : ''}${formatTime(at, prefs, editTz)}`;
+    } catch {
+      return null;
+    }
+  });
 
   const setValue = (
     key: 'departure' | 'arrival' | 'departureTime' | 'arrivalTime',
@@ -469,6 +491,9 @@
               'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
             )}
           />
+          {#if scheduledHint}
+            <p class="text-xs text-muted-foreground">{scheduledHint}</p>
+          {/if}
         {/snippet}
       </Form.Control>
       <Form.FieldErrors />

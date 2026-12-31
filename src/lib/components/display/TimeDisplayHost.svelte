@@ -270,6 +270,11 @@
                         </Popover.Content>
                       </Popover.Root>
                     </div>
+                    {#if payload.isSchedule}
+                      <p class="text-[11px] text-muted-foreground">
+                        Scheduled time
+                      </p>
+                    {/if}
                     {#if payload.note}
                       <p class="text-[11px] text-muted-foreground">
                         {payload.note}{payload.noteZone
