@@ -422,21 +422,23 @@ describe('getFlightRoute movement times', () => {
     expect(result.arrival?.timeZone).toBe('America/New_York');
   });
 
-  it('falls back to scheduledTime when revisedTime is absent', async () => {
+  it('does not take the schedule for the actual time', async () => {
+    // PG 154 USM-BKK on 2026-11-09, which had no live data for the departure.
     const result = await lookup([
       flight(
+        { scheduledTime: { utc: '2026-11-09 09:30Z' } },
         {
-          scheduledTime: { utc: '2026-06-15T08:00:00Z' },
-          runwayTime: { utc: '2026-06-15T08:22:00Z' },
+          scheduledTime: { utc: '2026-11-09 10:45Z' },
+          revisedTime: { utc: '2026-11-09 11:14Z' },
         },
-        { scheduledTime: { utc: '2026-06-15T11:30:00Z' } },
       ),
     ]);
 
-    expect(result.departure?.getTime()).toBe(utc('2026-06-15T08:00:00Z'));
-    expect(result.arrival?.getTime()).toBe(utc('2026-06-15T11:30:00Z'));
-    expect(result.takeoffActual?.getTime()).toBe(utc('2026-06-15T08:22:00Z'));
-    expect(result.landingActual).toBeNull();
+    expect(result.departure).toBeNull();
+    expect(result.departureScheduled?.getTime()).toBe(
+      utc('2026-11-09T09:30:00Z'),
+    );
+    expect(result.arrival?.getTime()).toBe(utc('2026-11-09T11:14:00Z'));
   });
 
   it('matches the aircraft from the model in the flight response', async () => {

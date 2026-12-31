@@ -242,6 +242,17 @@ describe('planFlightCompletion', () => {
     expect(values).not.toHaveProperty('duration');
   });
 
+  it('keeps the duration when the lookup only has one actual time', () => {
+    const { values } = planFlightCompletion(
+      stored(),
+      result({ departure: null }),
+      NOW,
+    );
+    expect(values.arrival).toBe('2026-06-01T19:52:00.000Z');
+    expect(values.departure).toBeUndefined();
+    expect(values.duration).toBeUndefined();
+  });
+
   it('stores times to the minute, as the form does', () => {
     const { values } = planFlightCompletion(
       stored(),

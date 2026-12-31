@@ -121,7 +121,11 @@ export const planFlightCompletion = (
   now = Date.now(),
   overwrite: readonly LookupOverwriteField[] = [],
 ): FlightCompletion => {
-  const sources = getFetchedSources(result, isFutureLookupResult(result, now));
+  const sources = getFetchedSources(
+    result,
+    isFutureLookupResult(result, now),
+    now,
+  );
   const { report, writes } = planFill<FlightCompletionReportField>(
     [
       {
@@ -190,12 +194,18 @@ export const planFlightCompletion = (
       changed.push('date');
     }
   }
-  if (times.departure || times.arrival) {
+  const departure = parseStored(times.departure ?? flight.departure);
+  const arrival = parseStored(times.arrival ?? flight.arrival);
+  // One actual time says nothing about the duration, so a stored one is kept.
+  if (
+    (times.departure || times.arrival) &&
+    ((departure && arrival) || flight.duration === null)
+  ) {
     const duration = flightDuration({
       from: flight.from,
       to: flight.to,
-      departure: parseStored(times.departure ?? flight.departure),
-      arrival: parseStored(times.arrival ?? flight.arrival),
+      departure,
+      arrival,
     });
     if (duration !== flight.duration) {
       values.duration = duration;
