@@ -4,6 +4,7 @@ import { flightDuration } from './flight-duration';
 
 import {
   type FillReport,
+  sameMinute,
   TRACK_FILL_FIELDS,
   type TrackFillField,
 } from '#lib/api/v1/fill-report.ts';
@@ -101,6 +102,28 @@ export const planTrackTimes = (
     });
   }
   return { values, report };
+};
+
+/*
+ * A lookup's report without the conflicts about times that came from the
+ * flight's own track, which the flight form doesn't ask about either. They are
+ * `skipped` with reason `from-track`, and can still be overwritten.
+ */
+export const withoutTrackConflicts = <R extends FillReport<TrackFillField>>(
+  report: R,
+  track: FlightTrackPayload,
+  flight: StoredEventFlight,
+): R => {
+  const detected = resolveStoredTrackEventTimes(track, flight);
+  const settled = { ...report };
+  for (const field of TRACK_FILL_FIELDS) {
+    const entry = report[field];
+    const { at } = detected[field];
+    if (entry?.action !== 'kept' || !entry.current || !at) continue;
+    if (!sameMinute(entry.current, new Date(at).toISOString())) continue;
+    settled[field] = { ...entry, action: 'skipped', reason: 'from-track' };
+  }
+  return settled;
 };
 
 /*

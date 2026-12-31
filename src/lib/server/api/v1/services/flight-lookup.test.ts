@@ -6,6 +6,7 @@ import type { ApiPrincipal } from '../principal';
 
 const mocks = vi.hoisted(() => ({
   flight: null as unknown,
+  track: undefined as unknown,
   match: vi.fn(),
   writes: [] as Record<string, unknown>[],
   isPublicDemo: vi.fn(() => false),
@@ -26,8 +27,9 @@ vi.mock('#lib/db/index.ts', () => {
             mocks.writes.push(values);
             return chain();
           };
-        if (key === 'execute' || key === 'executeTakeFirst')
-          return async () => undefined;
+        if (key === 'execute') return async () => undefined;
+        if (key === 'executeTakeFirst')
+          return async () => ({ track: mocks.track });
         return () => chain();
       },
     });
@@ -109,6 +111,7 @@ const result = {
 
 beforeEach(() => {
   mocks.flight = flight();
+  mocks.track = undefined;
   mocks.writes = [];
   mocks.match.mockReset().mockResolvedValue({ kind: 'match', result });
   mocks.isPublicDemo.mockReset().mockReturnValue(false);
@@ -151,6 +154,47 @@ describe('lookupFlightDetails', () => {
       proposed: 'C33',
       action: 'kept',
     });
+  });
+
+  it('raises no conflict about a time that came from the track', async () => {
+    // Leaves the gate at 11:15 and reaches it at 19:58.
+    const at = (time: string) => Date.parse(`2026-06-01T${time}Z`) / 1000;
+    mocks.track = {
+      coordinates: [
+        [0, 0, 0],
+        [0, 0.001, 0],
+        [0, 0.03, 100],
+        [0, 1, 100],
+        [0, 1.03, 0],
+        [0, 1.031, 0],
+      ],
+      times: [
+        at('11:14:00'),
+        at('11:15:00'),
+        at('11:30:00'),
+        at('19:45:00'),
+        at('19:57:00'),
+        at('19:58:00'),
+      ],
+    };
+    mocks.flight = flight({
+      departure: '2026-06-01T11:15:00.000Z',
+      arrival: '2026-06-01T19:40:00.000Z',
+    });
+    const { fill } = await lookupFlightDetails(principal, 7);
+    expect(fill.departure).toEqual({
+      current: '2026-06-01T11:15:00.000Z',
+      proposed: '2026-06-01T11:21:00.000Z',
+      action: 'skipped',
+      reason: 'from-track',
+    });
+    // This one isn't the track's, so it is still worth asking about.
+    expect(fill.arrival?.action).toBe('kept');
+
+    const forced = await lookupFlightDetails(principal, 7, {
+      overwrite: ['departure'],
+    });
+    expect(forced.fill.departure?.action).toBe('overwritten');
   });
 
   it('overwrites the fields it is asked to', async () => {

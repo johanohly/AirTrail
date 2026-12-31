@@ -1706,7 +1706,9 @@ components:
             also give `mismatch` (more than 24 hours from the flight),
             `inexact-date`, `no-airport`, `no-times`, `in-air`,
             `not-detected` or `other-date` (the departure would move the flight
-            to another day; list `departure` in `overwrite` to accept that).
+            to another day; list `departure` in `overwrite` to accept that). A
+            lookup can give `from-track`: the stored time came from the
+            flight's track, which is more accurate.
     SetTrackResponse:
       type: object
       required: [data, fill]

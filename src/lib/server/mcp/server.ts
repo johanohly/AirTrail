@@ -157,7 +157,8 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     {
       description:
         "Fill a flight's empty details (aircraft, registration, times, terminals, gates and runways) by looking up its flight number, date and route." +
-        FILL_REPORT_HINT,
+        FILL_REPORT_HINT +
+        " A time `skipped` with reason `from-track` came from the flight's track, which is more accurate than the lookup: keep it without asking.",
       inputSchema: {
         ...idInput,
         overwrite: overwriteInput(LOOKUP_OVERWRITE_FIELDS),
@@ -190,7 +191,8 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     {
       description:
         'Replace a flight track and fill empty actual departure, takeoff, landing and arrival times from it.' +
-        FILL_REPORT_HINT,
+        FILL_REPORT_HINT +
+        " Recommend the track's time when you ask, as it was recorded on the flight itself.",
       inputSchema: flightTrackInputSchema.extend({
         ...idInput,
         overwrite: overwriteInput(TRACK_FILL_FIELDS),
