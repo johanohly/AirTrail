@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMergePlan,
   buildTrackTimesMergePlan,
+  preferTrackTimes,
   isConflict,
   isAdded,
   type FormatTime,
@@ -358,6 +359,13 @@ describe('buildMergePlan', () => {
   });
 });
 
+const noTimes = {
+  departure: null,
+  takeoffActual: null,
+  landingActual: null,
+  arrival: null,
+};
+
 describe('buildTrackTimesMergePlan', () => {
   const hkg = airport(4, 'VHHH', 'HKG', 'Asia/Hong_Kong');
   const lhr = airport(2, 'EGLL', 'LHR', 'Europe/London');
@@ -366,7 +374,7 @@ describe('buildTrackTimesMergePlan', () => {
   const plan = (overrides: Partial<FlightFormData> = {}) =>
     buildTrackTimesMergePlan({
       current: baseForm({ from: hkg, to: lhr, ...overrides }),
-      detected: { takeoffActual: takeoff, landingActual: landing },
+      detected: { ...noTimes, takeoffActual: takeoff, landingActual: landing },
       formatTime,
     });
   const present = (states: MergeFieldState[]) =>
@@ -398,6 +406,7 @@ describe('buildTrackTimesMergePlan', () => {
         takeoffActualTime: '22:05',
       }),
       detected: {
+        ...noTimes,
         takeoffActual: new TZDate('2026-01-01T14:05:42Z', 'Asia/Hong_Kong'),
         landingActual: null,
       },
@@ -459,7 +468,7 @@ describe('buildTrackTimesMergePlan', () => {
         landingActual: '2026-01-02T00:00:00.000Z',
         landingActualTime: '03:00',
       }),
-      detected: { takeoffActual: takeoff, landingActual: null },
+      detected: { ...noTimes, takeoffActual: takeoff, landingActual: null },
       formatTime,
     });
     expect(present(states)).toEqual(['takeoffActual']);
@@ -467,6 +476,68 @@ describe('buildTrackTimesMergePlan', () => {
       takeoffActual: '2026-01-01T00:00:00.000Z',
       takeoffActualTime: '22:05',
     });
+  });
+});
+
+describe('gate times from a track', () => {
+  const from = airport(4, 'VHHH', 'HKG', 'Asia/Hong_Kong');
+  const to = airport(2, 'EGLL', 'LHR', 'Europe/London');
+  const detected = {
+    ...noTimes,
+    departure: new TZDate('2026-01-01T13:50:00Z', 'Asia/Hong_Kong'),
+    arrival: new TZDate('2026-01-02T02:18:00Z', 'Europe/London'),
+  };
+  const day = '2026-01-01T00:00:00.000Z';
+  const merge = (overrides: Partial<FlightFormData>) =>
+    buildTrackTimesMergePlan({
+      current: baseForm({ from, to, ...overrides }),
+      detected,
+      formatTime,
+    });
+
+  it('fills the time of a flight that only has its date', () => {
+    const plan = merge({ departure: day });
+    expect(plan.states.some(isConflict)).toBe(false);
+    expect(plan.buildPatch({})).toMatchObject({
+      departure: day,
+      departureTime: '21:50',
+      arrivalTime: '02:18',
+    });
+  });
+
+  it('asks before replacing a typed time or another day', () => {
+    const typed = merge({ departure: day, departureTime: '21:40' });
+    expect(typed.states.filter(isConflict).map((s) => s.key)).toEqual([
+      'departure',
+    ]);
+    const dayBefore = merge({ departure: '2025-12-31T00:00:00.000Z' });
+    expect(dayBefore.states.filter(isConflict)).toHaveLength(1);
+  });
+
+  it('keeps the track times over a lookup, but not over a typed time', () => {
+    const lookup = {
+      departure: new TZDate('2026-01-01T14:05:00Z', 'Asia/Hong_Kong'),
+      arrival: new TZDate('2026-01-02T02:10:00Z', 'Europe/London'),
+      departureScheduled: null,
+      arrivalScheduled: null,
+      takeoffActual: new TZDate('2026-01-01T14:05:00Z', 'Asia/Hong_Kong'),
+      landingActual: null,
+    };
+    const prefer = (overrides: Partial<FlightFormData>) =>
+      preferTrackTimes({
+        current: baseForm({ from, to, ...overrides }),
+        sources: lookup,
+        detected,
+      });
+
+    const fromTrack = { departure: day, departureTime: '21:50' };
+    expect(prefer(fromTrack)).toEqual({
+      ...lookup,
+      departure: detected.departure,
+      arrival: detected.arrival,
+    });
+    const typed = { departure: day, departureTime: '21:40' };
+    expect(prefer(typed).departure).toBe(lookup.departure);
   });
 });
 
@@ -479,6 +550,7 @@ describe('track times and the flight lookup', () => {
     const { states, buildPatch } = buildTrackTimesMergePlan({
       current: baseForm({ from: hkg, to: lhr, takeoffActualTime: '09:00' }),
       detected: {
+        ...noTimes,
         takeoffActual: new TZDate('2026-01-01T14:05:00Z', 'Asia/Hong_Kong'),
         landingActual: null,
       },

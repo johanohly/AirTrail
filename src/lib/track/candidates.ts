@@ -2,13 +2,21 @@ import type { ParsedTrackCandidate } from './parser';
 
 type Location = { lat: number; lon: number };
 
-type TrackCandidateMatchContext = {
+type Route = {
   from: Location | null | undefined;
   to: Location | null | undefined;
+};
+
+type TrackCandidateMatchContext = Route & {
   maxAirportDistanceMeters?: number;
 };
 
-const distanceMeters = (coordinate: readonly number[], airport: Location) => {
+const MAX_AIRPORT_DISTANCE_METERS = 75_000;
+
+export const distanceMeters = (
+  coordinate: readonly number[],
+  airport: Location,
+) => {
   const toRadians = Math.PI / 180;
   const deltaLat = (airport.lat - coordinate[1]!) * toRadians;
   const deltaLon = (airport.lon - coordinate[0]!) * toRadians;
@@ -20,9 +28,27 @@ const distanceMeters = (coordinate: readonly number[], airport: Location) => {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(haversine));
 };
 
+/** Whether a track starts near the departure airport and ends near the arrival. */
+export const isTrackOnRoute = (
+  { coordinates }: { coordinates: readonly (readonly number[])[] },
+  { from, to }: Route,
+): boolean => {
+  const start = coordinates[0];
+  const end = coordinates.at(-1);
+  if (!start || !end || !from || !to) return false;
+  return (
+    distanceMeters(start, from) <= MAX_AIRPORT_DISTANCE_METERS &&
+    distanceMeters(end, to) <= MAX_AIRPORT_DISTANCE_METERS
+  );
+};
+
 export const findAutomaticTrackCandidate = (
   candidates: ParsedTrackCandidate[],
-  { from, to, maxAirportDistanceMeters = 75_000 }: TrackCandidateMatchContext,
+  {
+    from,
+    to,
+    maxAirportDistanceMeters = MAX_AIRPORT_DISTANCE_METERS,
+  }: TrackCandidateMatchContext,
 ): ParsedTrackCandidate | null => {
   if (candidates.length === 1) return candidates[0]!;
   if (!from || !to) return null;

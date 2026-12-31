@@ -14,6 +14,7 @@ import {
   toMinute,
   type FillInput,
 } from '#lib/flight/fill-plan.ts';
+import type { DetectedTrackTimes } from '#lib/track/event-times.ts';
 import { mergeTimeWithDate } from '#lib/utils/datetime/index.ts';
 import type { FlightFormData } from '#lib/zod/flight.ts';
 
@@ -425,16 +426,91 @@ export function buildMergePlan(args: {
   }));
 }
 
+/*
+ * A gate time from the track. A new flight has a departure date before it has
+ * a time, so a date without one counts as empty if the track left that day.
+ */
+const trackGateDescriptor = (
+  key: 'departure' | 'arrival',
+  label: string,
+  current: FlightFormData,
+  detected: TZDate | null,
+  formatTime: FormatTime,
+): MergeDescriptor => {
+  const descriptor = dateTimeDescriptor(
+    key,
+    label,
+    current,
+    detected,
+    formatTime,
+  );
+  const onlyDate =
+    !!detected &&
+    !isPresent(current[dateTimeFields[key].timeField]) &&
+    current[key]?.slice(0, 10) === format(detected, 'yyyy-MM-dd');
+  return onlyDate
+    ? {
+        ...descriptor,
+        currentPresent: false,
+        input: {
+          ...descriptor.input,
+          current: null,
+        } as typeof descriptor.input,
+      }
+    : descriptor;
+};
+
 export function buildTrackTimesMergePlan(args: {
   current: FlightFormData;
-  detected: { takeoffActual: TZDate | null; landingActual: TZDate | null };
+  detected: DetectedTrackTimes;
   formatTime: FormatTime;
 }): MergePlan {
   const { current, detected, formatTime } = args;
   return planFromDescriptors(
-    eventTimeDescriptors(current, detected, formatTime),
+    [
+      trackGateDescriptor(
+        'departure',
+        'Gate departure',
+        current,
+        detected.departure,
+        formatTime,
+      ),
+      ...eventTimeDescriptors(current, detected, formatTime),
+      trackGateDescriptor(
+        'arrival',
+        'Gate arrival',
+        current,
+        detected.arrival,
+        formatTime,
+      ),
+    ],
     () => current,
   );
+}
+
+/**
+ * Puts the track's times in place of a lookup's, as they come from the flight
+ * itself. A current time that differs from the track was set by the user, so
+ * the lookup's value still goes to the conflict picker.
+ */
+export function preferTrackTimes(args: {
+  current: FlightFormData;
+  sources: FetchedSources;
+  detected: DetectedTrackTimes;
+}): FetchedSources {
+  const { current, sources, detected } = args;
+  const { states } = buildTrackTimesMergePlan({
+    current,
+    detected,
+    formatTime: () => '',
+  });
+  const preferred = { ...sources };
+  for (const state of states) {
+    const key = state.key as keyof DetectedTrackTimes;
+    if (state.fetchedPresent && !isConflict(state))
+      preferred[key] = detected[key];
+  }
+  return preferred;
 }
 
 /** A field is a conflict when both sides have a differing value. */

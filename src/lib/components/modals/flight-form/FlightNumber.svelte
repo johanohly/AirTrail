@@ -21,12 +21,15 @@
   import {
     getFetchedSources,
     isFutureLookupResult,
+    type FetchedSources,
   } from '#lib/flight/lookup/fetched-times.ts';
   import {
     foundNearestDate,
     getLookupDate,
   } from '#lib/flight/lookup/lookup-date.ts';
   import { appConfig } from '#lib/state.svelte.ts';
+  import { isTrackOnRoute } from '#lib/track/candidates.ts';
+  import { prepareTrackEventTimes } from '#lib/track/event-times.ts';
   import { api } from '#lib/trpc/index.ts';
   import {
     formatDate,
@@ -40,6 +43,7 @@
     buildMergePlan,
     isAdded,
     isConflict,
+    preferTrackTimes,
     type MergeChoices,
     type MergeField,
   } from './merge-fields';
@@ -133,6 +137,19 @@
     return null;
   }
 
+  /** The lookup's times, or the attached track's where it has them. */
+  function withTrackTimes(sources: FetchedSources, result: LookupResult) {
+    const { track } = $formData;
+    const current = {
+      ...$formData,
+      from: $formData.from ?? result.from,
+      to: $formData.to ?? result.to,
+    };
+    if (!track || !isTrackOnRoute(track, current)) return sources;
+    const { detected } = prepareTrackEventTimes(track, current);
+    return preferTrackTimes({ current, sources, detected });
+  }
+
   async function applyLookupResult(result: LookupResult) {
     if (!result) return;
 
@@ -149,7 +166,10 @@
       isApplying = false;
     }
 
-    const sources = getFetchedSources(result, isFutureLookupResult(result));
+    const sources = withTrackTimes(
+      getFetchedSources(result, isFutureLookupResult(result)),
+      result,
+    );
     const plan = buildMergePlan({
       current: $formData,
       result,

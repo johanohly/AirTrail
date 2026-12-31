@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clearTrackEventTimes,
   detectTrackEventTimes,
+  detectTrackGateTimes,
   prepareTrackEventTimes,
   resolveStoredTrackEventTimes,
   type StoredEventFlight,
@@ -181,10 +182,7 @@ describe('track event times', () => {
   });
   it('fills nothing when either side is over 24 hours from the schedule', () => {
     const result = prepareTrackEventTimes(track([0, 10], [90000, 90001]), form);
-    expect(result.detected).toEqual({
-      takeoffActual: null,
-      landingActual: null,
-    });
+    expect(Object.values(result.detected)).toEqual([null, null, null, null]);
     expect(result.warnings).toHaveLength(1);
   });
   it('does not fill times on partial-date flights', () => {
@@ -192,7 +190,7 @@ describe('track event times', () => {
       ...form,
       datePrecision: 'month',
     });
-    expect(detected).toEqual({ takeoffActual: null, landingActual: null });
+    expect(Object.values(detected)).toEqual([null, null, null, null]);
   });
   it('allows exactly 24 hours and converts arrival to the airport day', () => {
     const result = prepareTrackEventTimes(
@@ -264,6 +262,105 @@ describe('track event times', () => {
         filled,
       ),
     ).toEqual({});
+  });
+});
+
+describe('track gate times', () => {
+  /** Reports `meters` along the ground from the start, at `alt`. */
+  const taxi = (
+    points: [meters: number, alt: number, time: number, speed?: number][],
+  ): FlightTrackInput => ({
+    sourceFormat: 'kml',
+    sourceName: null,
+    coordinates: points.map(([meters, alt]) => [0, meters / 111_195, alt]),
+    times: points.map(([, , time]) => time),
+    groundSpeedKt: points.every(([, , , speed]) => speed !== undefined)
+      ? points.map(([, , , speed]) => speed!)
+      : undefined,
+  });
+  const flown = taxi([
+    [0, 0, 0, 0],
+    [8, 0, 60, 0],
+    [90, 0, 120, 6],
+    [2000, 0, 500, 120],
+    [4000, 100, 530, 150],
+    [90_000, 0, 4200, 110],
+    [92_000, 0, 4300, 12],
+    [92_010, 0, 4330, 0],
+  ]);
+
+  it('goes by leaving the first spot and reaching the last one', () => {
+    expect(detectTrackGateTimes(flown)).toEqual({
+      departure: 120,
+      arrival: 4300,
+    });
+  });
+  it('works out the speed when the track has none', () => {
+    expect(
+      detectTrackGateTimes({ ...flown, groundSpeedKt: undefined }),
+    ).toEqual({ departure: 120, arrival: 4300 });
+    const taxiing = taxi([
+      [0, 0, 0],
+      [500, 0, 30],
+      [4000, 100, 90],
+      [90_000, 0, 4000],
+      [90_600, 0, 4030],
+    ]);
+    expect(detectTrackGateTimes(taxiing)).toEqual({
+      departure: null,
+      arrival: null,
+    });
+  });
+  it('leaves out a side where the track starts or ends while taxiing', () => {
+    const groundSpeedKt = [...flown.groundSpeedKt!];
+    groundSpeedKt[0] = 18;
+    groundSpeedKt[7] = 25;
+    expect(detectTrackGateTimes({ ...flown, groundSpeedKt })).toEqual({
+      departure: null,
+      arrival: null,
+    });
+  });
+  it('leaves out a side where the track starts or ends in the air', () => {
+    expect(
+      detectTrackGateTimes(
+        taxi([
+          [0, 500, 0, 150],
+          [4000, 900, 30, 160],
+          [90_000, 500, 4000, 150],
+        ]),
+      ),
+    ).toEqual({ departure: null, arrival: null });
+  });
+  it('leaves out a departure hidden by a gap in the reports', () => {
+    const times = flown.times!.map((time, i) => (i < 2 ? time - 1700 : time));
+    expect(detectTrackGateTimes({ ...flown, times }).departure).toBeNull();
+  });
+  it('needs a flight, and fits the form in each airport timezone', () => {
+    expect(
+      detectTrackGateTimes(
+        taxi([
+          [0, 0, 0, 0],
+          [90, 0, 60, 5],
+          [95, 0, 90, 0],
+        ]),
+      ),
+    ).toEqual({ departure: null, arrival: null });
+    const { detected } = prepareTrackEventTimes(flown, form);
+    expect(local(detected.departure)).toBe('1970-01-01 00:02');
+    expect(local(detected.arrival)).toBe('1970-01-01 09:11');
+  });
+  it('keeps the departure date when clearing its time', () => {
+    const filled = {
+      departure: '1970-01-01T00:00:00.000Z',
+      departureTime: '00:02',
+      arrival: '1970-01-01T00:00:00.000Z',
+      arrivalTime: '09:11',
+    };
+    expect(clearTrackEventTimes({ ...form, ...filled }, filled)).toEqual({
+      departureTime: null,
+      arrival: null,
+      arrivalTime: null,
+    });
   });
 });
 
@@ -484,7 +581,7 @@ describe('stored flight track times', () => {
         departureScheduled: null,
         departureScheduledTime: null,
       });
-      expect(detected).toEqual({ takeoffActual: null, landingActual: null });
+      expect(Object.values(detected)).toEqual([null, null, null, null]);
       expect(warnings[0]).toBe(
         'Departure track time differs from the flight date by more than 24 hours. Check that this track belongs to this flight.',
       );

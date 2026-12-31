@@ -68,30 +68,24 @@
     resolve: (choices: MergeChoices | null) => void;
   } | null>(null);
 
-  const TIME_FIELDS = [
-    'takeoffActual',
-    'takeoffActualTime',
-    'landingActual',
-    'landingActualTime',
+  const TRACK_TIMES = [
+    { date: 'departure', time: 'departureTime', label: 'gate departure' },
+    { date: 'takeoffActual', time: 'takeoffActualTime', label: 'takeoff' },
+    { date: 'landingActual', time: 'landingActualTime', label: 'landing' },
+    { date: 'arrival', time: 'arrivalTime', label: 'gate arrival' },
   ] as const;
 
   const prefs = $derived(getPreferences(page.data.user));
   const filledTimesNote = $derived.by(() => {
-    const takeoff = Boolean(
-      filledTimes.takeoffActual &&
-      filledTimes.takeoffActual === $formData.takeoffActual &&
-      filledTimes.takeoffActualTime === $formData.takeoffActualTime,
-    );
-    const landing = Boolean(
-      filledTimes.landingActual &&
-      filledTimes.landingActual === $formData.landingActual &&
-      filledTimes.landingActualTime === $formData.landingActualTime,
-    );
-    if (takeoff && landing)
-      return 'Takeoff and landing times filled from track.';
-    if (takeoff) return 'Takeoff time filled from track.';
-    if (landing) return 'Landing time filled from track.';
-    return null;
+    const labels = TRACK_TIMES.filter(
+      ({ date, time }) =>
+        filledTimes[date] &&
+        filledTimes[date] === $formData[date] &&
+        filledTimes[time] === $formData[time],
+    ).map(({ label }) => label);
+    if (!labels.length) return null;
+    const list = new Intl.ListFormat('en', { style: 'long' }).format(labels);
+    return `${list.slice(0, 1).toUpperCase()}${list.slice(1)} ${labels.length > 1 ? 'times' : 'time'} filled from track.`;
   });
 
   const track = $derived($formData.track);
@@ -185,7 +179,7 @@
   });
 
   /**
-   * Detect takeoff and landing from the track and merge them into the form.
+   * Detect the gate, takeoff and landing times and merge them into the form.
    * Empty fields are filled, and differing values go to the conflict picker.
    * `quiet` (on upload) skips the toasts, since the note under the track
    * already says which times were filled.
@@ -223,7 +217,7 @@
     const added = plan.states.filter(isAdded);
 
     if (!applied.length && !conflicts.length) {
-      if (!quiet) toast.info('No takeoff or landing found in this track');
+      if (!quiet) toast.info('No times found in this track');
       return;
     }
     if (!added.length && !conflicts.length) {
@@ -253,10 +247,10 @@
     const filled: Partial<FlightFormData> = {};
     // The patch holds only what the track wrote, including a time the plan
     // held back until the user's choices made its order valid.
-    for (const key of ['takeoffActual', 'landingActual'] as const) {
-      if (!(key in patch)) continue;
-      filled[key] = patch[key];
-      filled[`${key}Time`] = patch[`${key}Time`];
+    for (const { date, time } of TRACK_TIMES) {
+      if (!(date in patch)) continue;
+      filled[date] = patch[date];
+      filled[time] = patch[time];
     }
     filledTimes = { ...filledTimes, ...filled };
 
@@ -329,8 +323,10 @@
   dismissal="form"
   dirty={formSnapshot !== null &&
     (JSON.stringify(track) !== JSON.stringify(formSnapshot.data.track) ||
-      TIME_FIELDS.some(
-        (field) => $formData[field] !== formSnapshot?.data[field],
+      TRACK_TIMES.some(
+        ({ date, time }) =>
+          $formData[date] !== formSnapshot?.data[date] ||
+          $formData[time] !== formSnapshot?.data[time],
       ))}
   busy={parsing}
   onDiscard={() => {
@@ -513,7 +509,7 @@
           size="sm"
           disabled={parsing || !trackSummary?.hasTimes}
           title={trackSummary?.hasTimes
-            ? 'Detect takeoff and landing times from this track'
+            ? 'Detect gate, takeoff and landing times from this track'
             : 'This track has no timestamps'}
           onclick={() => applyDetectedTimes(track, { quiet: false })}
         >
