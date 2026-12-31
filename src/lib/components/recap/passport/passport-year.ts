@@ -1,5 +1,6 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
 
+import { resolveFlightTimeline } from '#lib/flight/timeline.ts';
 import { getSolarPosition } from '#lib/map/time-of-day.ts';
 import type { RecapAirport, RecapYear } from '#lib/recap/types.ts';
 
@@ -36,7 +37,9 @@ export const furthestFrom = (start: RecapAirport, stops: PassportAirport[]) =>
 
 const skyFor = (year: RecapYear, leg: RecapYear['legs'][number]) => {
   const { from, to, minutes, dayOfYear } = leg;
-  const departure = year.flights[leg.i]!.departure;
+  const { effectiveDeparture: departure } = resolveFlightTimeline(
+    year.flights[leg.i]!.raw,
+  );
   if (!departure || !from || !to || !minutes || dayOfYear === null) return null;
   const interpolate = geoInterpolate(position(from), position(to));
   const samples = year.legs.length > 100 ? 8 : 20;

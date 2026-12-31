@@ -105,6 +105,29 @@ describe('yearly recap', () => {
     expect(y.trips[0]?.dest?.id).toBe(c.id);
   });
 
+  it('times a stop on the schedule when an actual time is missing', () => {
+    const y = year([
+      flight(1, {
+        departureScheduled: '2025-03-14T20:00:00Z',
+        arrivalScheduled: '2025-03-14T23:00:00Z',
+      }),
+      flight(2, {
+        from: b,
+        to: c,
+        departureScheduled: '2025-03-15T01:00:00Z',
+        arrival: '2025-03-15T06:00:00Z',
+      }),
+      flight(3, {
+        from: c,
+        to: a,
+        departureScheduled: '2025-03-18T06:00:00Z',
+        date: '2025-03-18',
+      }),
+    ]);
+    expect(y.legs.map((l) => l.connection)).toEqual([true, false, false]);
+    expect(y.legs.map((l) => l.nights)).toEqual([null, 3, null]);
+  });
+
   it('does not choose a destination for an untimed multi-stop route', () => {
     const y = year([
       flight(1),
