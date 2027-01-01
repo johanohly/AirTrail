@@ -162,6 +162,17 @@ describe('a file that is cut off', () => {
     expect(await read('aita', trips)).toEqual({ good: 2, named: 0 });
   });
 
+  it('finds nothing wrong with a trip that only has a hotel', async () => {
+    const hotelOnly = 'Ownership.MINE; trip\nflights:\nhotels:\nHilton;Oslo';
+    const trips = `${hotelOnly}\n${aitaTrip(aitaFlight('2024-05-01'))}\nhotels:`;
+    expect(await read('aita', trips)).toEqual({ good: 1, named: 0 });
+    // And the same with the line endings of Windows.
+    expect(await read('aita', trips.replaceAll('\n', '\r\n'))).toEqual({
+      good: 1,
+      named: 0,
+    });
+  });
+
   it('names the flight that a calendar did not finish, wherever it ends', async () => {
     const whole = `${calendar(TRIP).slice(0, -'END:VCALENDAR'.length)}${TRIP}`;
     const start = whole.lastIndexOf('SUMMARY');
