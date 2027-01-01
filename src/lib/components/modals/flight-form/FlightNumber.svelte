@@ -27,7 +27,7 @@
     foundNearestDate,
     getLookupDate,
   } from '#lib/flight/lookup/lookup-date.ts';
-  import { appConfig } from '#lib/state.svelte.ts';
+  import { lookupProvider } from '#lib/state.svelte.ts';
   import { api } from '#lib/trpc/index.ts';
   import {
     formatDate,
@@ -317,18 +317,18 @@
     {#snippet children({ props })}
       <Form.Label class="flex gap-2">
         Flight Number
-        {#if appConfig.configured?.integrations.aeroDataBoxKey}
+        {#if lookupProvider() !== 'adsbdb'}
           <HelpTooltip
             text="Set the departure date before searching to find that day's flight. Without a date, the search finds the nearest flight with this number, which you confirm before it's filled in. Origin and destination are considered if set."
           />
         {:else}
           <HelpTooltip>
             {#snippet content()}
-              For more detailed results, configure the <a
-                href="https://airtrail.johan.ohly.dk/docs/integrations/aerodatabox"
+              For more detailed results, <a
+                href="https://airtrail.johan.ohly.dk/docs/integrations/flight-lookup"
                 target="_blank"
               >
-                AeroDataBox integration.
+                set up a flight lookup service.
               </a>
             {/snippet}
           </HelpTooltip>

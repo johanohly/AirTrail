@@ -1,3 +1,4 @@
+import { activeLookupProvider } from '#lib/flight/lookup/provider.ts';
 import {
   normalizeRoute,
   routeMatchesEndpoints,
@@ -187,6 +188,16 @@ export const appConfig = $state<{
   configured: null,
   envConfigured: null,
 });
+
+/** The service that answers flight lookups on this instance. */
+export const lookupProvider = () =>
+  activeLookupProvider(
+    {
+      aerodatabox: !!appConfig.configured?.integrations.aeroDataBoxKey,
+      flightera: !!appConfig.configured?.integrations.flighteraKey,
+    },
+    appConfig.config?.integrations.flightLookupProvider,
+  );
 
 export const flightScopeState = $state<{
   current: FlightScope;
