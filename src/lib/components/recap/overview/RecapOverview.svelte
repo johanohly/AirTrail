@@ -258,7 +258,7 @@
     {/key}
   </section>
 </div>
-{#if map && canMap && !previewCache.image && !previewCache.failed && !replay.playing}
+{#if map && canMap && !previewCache.tracksPending && !previewCache.image && !previewCache.failed && !replay.playing}
   {#key previewCache.key}
     <SharePicturePrerender
       {map}
