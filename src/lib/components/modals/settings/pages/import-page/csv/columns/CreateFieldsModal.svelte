@@ -84,17 +84,19 @@
 
   const save = async () => {
     saving = true;
+    // The choice can still change while the fields are being created.
+    const sent = chosen;
     try {
       const created = await api.customField.createDefinitions.mutate({
         entityType,
-        fields: chosen.map(({ label, type }) => ({
+        fields: sent.map(({ label, type }) => ({
           label: label.trim(),
           fieldType: type,
         })),
       });
       // They come back in the order they were sent.
       oncreated(
-        new Map(chosen.map(({ column }, index) => [column, created[index]!])),
+        new Map(sent.map(({ column }, index) => [column, created[index]!])),
       );
       invalidateCustomFields();
       toast.success(
