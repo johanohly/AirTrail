@@ -44,6 +44,7 @@ describe('dates', () => {
     'Total',
     '17.02.2010 25:00',
     '17.02.2010.1',
+    '09:25:00',
     '',
   ])('reads nothing from "%s"', (text) => {
     expect(readDate(text, 'dmy')).toBeNull();
@@ -153,6 +154,10 @@ describe('times', () => {
     expect(at('07:10')).toBe('2010-02-17T06:10:00.000Z');
     expect(at('07:10Z')).toBe('2010-02-17T07:10:00.000Z');
     expect(at('07:10+1')).toBe('2010-02-18T06:10:00.000Z');
+    // The clocks change in between.
+    expect(toInstant('2010-03-27', readTime('06:00+1')!, 'Europe/Zurich')).toBe(
+      Date.parse('2010-03-28T04:00:00Z'),
+    );
   });
 });
 
@@ -179,6 +184,11 @@ describe('numbers', () => {
     expect(read(';', '1.234', '2.5')).toEqual([1.234, 2.5]);
     expect(read(';', '1.234')).toEqual(['unclear']);
     expect(read('\t', '1,234')).toEqual(['unclear']);
+  });
+
+  it('learns from numbers with both marks', () => {
+    expect(read(',', '1.234,5', '2.345')).toEqual([1234.5, 2345]);
+    expect(read(';', '1,234.50', '2,345')).toEqual([1234.5, 2345]);
   });
 
   it('reads thousands', () => {

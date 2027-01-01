@@ -9,6 +9,7 @@
   } from '#lib/import/csv/flight-columns.ts';
   import {
     customTarget,
+    takesSeveral,
     type ColumnTarget,
     type CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
@@ -61,9 +62,8 @@
       .find(({ target }) => target === column.target)?.label ?? 'Not imported',
   );
 
-  // A field takes one column, and only the note can hold several.
   const usedBy = (target: ColumnTarget | null) =>
-    target === null || target === 'note'
+    target === null || takesSeveral(target)
       ? undefined
       : columns.find(
           (other) => other.target === target && other.index !== column.index,

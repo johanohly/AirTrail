@@ -1,7 +1,12 @@
 import type { TimeColumnId } from './flight-columns';
+import { quoted } from './read-custom-values';
 import {
+  addDays,
+  fullYear,
   readDate,
+  readMonth,
   readTime,
+  realDate,
   toInstant,
   type ClockTime,
   type DateOrder,
@@ -16,7 +21,7 @@ const MINUTE_MS = 60_000;
 const MAX_FLIGHT_MS = 2 * DAY_MS;
 
 /** A time cell, with the date when the cell has one too. */
-export type TimeCell = { clock: ClockTime | null; date: string | null };
+type TimeCell = { clock: ClockTime | null; date: string | null };
 
 export const readTimeCell = (
   text: string,
@@ -26,9 +31,6 @@ export const readTimeCell = (
   if (clock) return { clock, date: null };
   return readDate(text, order);
 };
-
-const addDays = (date: string, days: number) =>
-  new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 
 const localDate = (instant: number, timeZone: string) => {
   const local = parseLocalizeISO(new Date(instant).toISOString(), timeZone);
@@ -79,53 +81,66 @@ export const readTimes = ({
   const departureZone = isUtc ? 'UTC' : fromTz;
   const arrivalZone = isUtc ? 'UTC' : toTz;
 
-  /** The time on the day, near `day`, that `pick` prefers. */
+  // The arrival date already says what a `+1` behind the time would.
+  const arrivalCell = (id: (typeof PAIRS)[number][1]): TimeCell | undefined => {
+    const cell = cells[id];
+    if (!arrivalDate || !cell?.clock || cell.date) return cell;
+    return {
+      date: id === 'arrival' ? arrivalDate : null,
+      clock: { ...cell.clock, addDays: 0 },
+    };
+  };
+
+  /** The time of a cell. Without a date, `pick` chooses among `offsets`. */
   const place = (
-    id: TimeColumnId,
+    cell: TimeCell | undefined,
     timeZone: string,
     day: string,
-    pick: ((instants: number[]) => number | undefined) | null,
+    offsets: readonly number[] = [0],
+    pick: (instants: number[]) => number | undefined = ([first]) => first,
   ) => {
-    const cell = cells[id];
     if (!cell?.clock) return null;
     const { clock } = cell;
     if (cell.date) return toInstant(cell.date, clock, timeZone);
-    if (!pick || clock.addDays) return toInstant(day, clock, timeZone);
-    const days = [-1, 0, 1, 2].map((offset) =>
-      toInstant(addDays(day, offset), clock, timeZone),
-    );
-    return pick(days) ?? toInstant(day, clock, timeZone);
+    const onDay = (offset: number) =>
+      toInstant(addDays(day, offset), clock, timeZone);
+    if (clock.addDays) return onDay(0);
+    return pick(offsets.map(onDay)) ?? onDay(0);
   };
   const closestTo = (anchor: number) => (instants: number[]) =>
     instants.toSorted((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor))[0];
-  /** The first time on or after the date of the file that isn't too early. */
-  const firstAfter = (start: number) => (instants: number[]) =>
-    instants.slice(1).find((instant) => instant >= start);
 
-  times.departure = place('departure', departureZone, date, null);
+  times.departure = place(cells.departure, departureZone, date);
   for (const [id] of PAIRS.slice(1))
-    times[id] = place(
-      id,
-      departureZone,
-      date,
-      times.departure === null ? null : closestTo(times.departure),
-    );
+    times[id] =
+      times.departure === null
+        ? place(cells[id], departureZone, date)
+        : place(
+            cells[id],
+            departureZone,
+            date,
+            [-1, 0, 1],
+            closestTo(times.departure),
+          );
 
-  // The column with the arrival date already says what a `+1` would.
-  if (arrivalDate && cells.arrival?.clock && !cells.arrival.date)
-    cells = {
-      ...cells,
-      arrival: {
-        date: arrivalDate,
-        clock: { ...cells.arrival.clock, addDays: 0 },
-      },
-    };
   for (const [startId, id] of PAIRS) {
+    const cell = arrivalCell(id);
+    const day = arrivalDate ?? date;
     const start = times[startId] ?? times.departure ?? times.takeoffActual;
-    let pick = start === null ? null : firstAfter(start);
     if (id !== 'arrival' && times.arrival !== null)
-      pick = closestTo(times.arrival);
-    times[id] = place(id, arrivalZone, arrivalDate ?? date, pick);
+      times[id] = place(
+        cell,
+        arrivalZone,
+        day,
+        [-1, 0, 1, 2],
+        closestTo(times.arrival),
+      );
+    else if (start === null) times[id] = place(cell, arrivalZone, day);
+    else
+      // Across the date line, a flight can land on the day before.
+      times[id] = place(cell, arrivalZone, day, [-1, 0, 1, 2], (instants) =>
+        instants.find((instant) => instant >= start),
+      );
   }
 
   for (const [startId, id] of PAIRS) {
@@ -155,6 +170,54 @@ export const readTimes = ({
         : localDate(times.departure, fromTz),
     times,
     problems,
+  };
+};
+
+/** What a row says about the date of its flight, each null when empty. */
+type DateCells = {
+  date: { text: string; order: DateOrder | null } | null;
+  day: string | null;
+  month: string | null;
+  year: string | null;
+  /** Departure times that can have the date in front. */
+  times: { name: string; text: string; order: DateOrder | null }[];
+};
+
+/** The date of a flight, or why it can't be read. */
+export const readFlightDate = ({
+  date,
+  day,
+  month,
+  year,
+  times,
+}: DateCells): { date: string } | { problem: string } => {
+  if (date) {
+    const read = readDate(date.text, date.order);
+    if (read) return { date: read.date };
+    return {
+      problem: /\d\D+\d+\D+\d/.test(date.text)
+        ? `The date ${date.text} doesn't exist.`
+        : `${quoted(date.text)} isn't a date.`,
+    };
+  }
+  if (day && month && year) {
+    const read =
+      /^\d{1,2}$/.test(day) && /^(?:\d{2}|\d{4})$/.test(year)
+        ? realDate(fullYear(year), readMonth(month) ?? 0, Number(day))
+        : null;
+    return read
+      ? { date: read }
+      : { problem: `The date ${day}.${month}.${year} doesn't exist.` };
+  }
+  const [time] = times;
+  if (time) {
+    const read = readDate(time.text, time.order);
+    return read
+      ? { date: read.date }
+      : { problem: `${time.name}: ${quoted(time.text)} isn't a date.` };
+  }
+  return {
+    problem: day || month || year ? "The date isn't complete." : 'No date.',
   };
 };
 

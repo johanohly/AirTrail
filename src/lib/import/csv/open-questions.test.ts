@@ -1,8 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { matchColumns } from './match-columns';
 import {
-  dateOrders,
   durationForNumberField,
   hasOpenClock,
   unmatchedValues,
@@ -26,38 +25,6 @@ const field = (
 });
 const match = (content: string, fields: CustomField[] = []) =>
   matchColumns(readTable(content), fields);
-
-describe('dateOrders', () => {
-  const booked = [field(1, 'Booked', 'date')];
-
-  it('asks about dates that every row leaves open', () => {
-    const columns = match('Date;From\n03/04/2010;ZRH\n05/06/2010;ZRH');
-    expect(dateOrders(columns, [], null)).toEqual({
-      orders: new Map([[0, null]]),
-      question: { example: '03/04/2010', orders: ['dmy', 'mdy'] },
-    });
-    expect(dateOrders(columns, [], 'mdy').orders.get(0)).toBe('mdy');
-  });
-
-  it('lets another column of the file settle it', () => {
-    const columns = match('Date;Booked\n03/04/2010;23/03/2010', booked);
-    const { orders, question } = dateOrders(columns, booked, null);
-    expect(question).toBeNull();
-    expect([...orders.values()]).toEqual(['dmy', 'dmy']);
-  });
-
-  it('takes no hint from dates that read the same in any order', () => {
-    for (const other of ['2010-03-23', '5/5/2010', '23 March 2010']) {
-      const columns = match(`Date;Booked\n03/04/2010;${other}`, booked);
-      expect(dateOrders(columns, booked, null).question).not.toBeNull();
-    }
-  });
-
-  it('ignores an answer that does not fit the column', () => {
-    const columns = match('Date;From\n03/04/2010;ZRH');
-    expect(dateOrders(columns, [], 'ymd').orders.get(0)).toBeNull();
-  });
-});
 
 it('asks for a time zone only when some times have none', () => {
   expect(hasOpenClock(match('Departure\n07:10'))).toBe(true);

@@ -2,6 +2,10 @@
 export const formatDuration = (minutes: number) =>
   `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 
+/** 1.55 for 93 minutes, as a number field stores it. */
+export const minutesToHours = (minutes: number) =>
+  Math.round((minutes / 60) * 100) / 100;
+
 const CLOCK = /^(\d{1,5}):([0-5]\d)(?::00)?$/;
 const UNITS =
   /^(?:(\d{1,5})\s*h(?:rs?|ours?)?)?\s*(?:(\d{1,6})\s*(?:m(?:in(?:ute)?s?)?)?)?$/i;

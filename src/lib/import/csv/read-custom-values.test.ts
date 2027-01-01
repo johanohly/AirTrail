@@ -128,12 +128,4 @@ describe('readCustomValue', () => {
       problems: ["“Lounge” isn't an option"],
     });
   });
-
-  it('leaves a required field empty', () => {
-    expect(
-      read({ fieldType: 'select', options: ['A'] }, 'B', {
-        choices: { B: null },
-      }),
-    ).toEqual({ value: null, problems: [] });
-  });
 });

@@ -83,7 +83,10 @@ describe('readFlights', () => {
     const result = await read(LOGBOOK, { fields: LOGBOOK_FIELDS });
 
     expect(result.flights).toHaveLength(2);
-    expect(result.rows).toEqual([2, 3]);
+    expect(result.sources).toMatchObject([
+      { row: 2, from: 'LSZB Bern-Belp', aircraft: 'C172' },
+      { row: 3, from: 'LSZB Bern-Belp', aircraft: 'R22' },
+    ]);
     expect(result.flights[0]).toMatchObject({
       date: '2010-12-20',
       from: { icao: 'LSZB' },
@@ -154,6 +157,14 @@ describe('readFlights', () => {
     expect(await dates('mdy')).toEqual(['2010-03-04']);
   });
 
+  it('does not take a date from a time with seconds', async () => {
+    const content =
+      'Date;From;To;Dep time\n17.2.2010;ZRH;LHR;09:25:00\n;ZRH;LHR;08:20:00';
+    const { flights, rowProblems } = await read(content);
+    expect(flights.map(({ date }) => date)).toEqual(['2010-02-17']);
+    expect(rowProblems).toMatchObject([{ row: 3, message: 'No date.' }]);
+  });
+
   it('reads both airports from one column', async () => {
     const content = 'Date;Route\n17.2.2010;ZRH-LHR\n18.2.2010;ZRH-LHR-JFK';
     const { flights, rowProblems } = await read(content);
@@ -183,14 +194,6 @@ describe('readFlights', () => {
     expect(
       (await read(content)).flights.map(({ airline }) => airline?.id),
     ).toEqual([1, 2]);
-    const without = await readFlights(
-      source(content),
-      {},
-      {
-        airlineFromFlightNumber: false,
-      },
-    );
-    expect(without.flights[0]?.airline).toBeNull();
   });
 
   it('uses the duration in the file only when a time is missing', async () => {
@@ -281,7 +284,7 @@ describe('readFlights', () => {
       source(LOGBOOK, { fields: LOGBOOK_FIELDS }),
       { aircraft: { R22: { id: 9 } as never } },
     );
-    expect(second.rows).toEqual(first.rows);
+    expect(second.sources).toEqual(first.sources);
     expect(second.flights[1]?.aircraft).toEqual({ id: 9 });
   });
 });

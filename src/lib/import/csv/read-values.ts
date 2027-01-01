@@ -26,7 +26,7 @@ export type ClockTime = {
   /** For `08:05+1`, an arrival on the next day. */
   addDays: number;
 };
-export type DateText = { date: string; clock: ClockTime | null };
+type DateText = { date: string; clock: ClockTime | null };
 
 const MONTH_NAMES = [
   'jan january januar janvier enero ene januari',
@@ -109,6 +109,8 @@ export const readTime = (text: string): ClockTime | null => {
 const TIME_AFTER_DATE = /[T\s,]+(\d{1,2}:\d{2}\S*(?:\s*[ap]\.?m\.?)?)$/i;
 
 const readDay = (text: string, order: DateOrder | null): string | null => {
+  // `09:25:00` is a time, not the 25th of September.
+  if (text.includes(':')) return null;
   const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(text);
   if (compact)
     return realDate(+compact[1]!, Number(compact[2]), Number(compact[3]));
@@ -156,6 +158,15 @@ export const readDate = (
   return date ? { date, clock } : null;
 };
 
+/** A date in whichever order fits, to tell dates from other text. */
+export const readAnyDate = (text: string): DateText | null => {
+  for (const order of DATE_ORDERS) {
+    const date = readDate(text, order);
+    if (date) return date;
+  }
+  return null;
+};
+
 /*
  * The orders that read the most of a column's dates. Several only remain when
  * the dates themselves can't settle it, and then `example` is a date that
@@ -191,12 +202,15 @@ export const possibleOrders = (
   };
 };
 
+export const addDays = (date: string, days: number) =>
+  new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+
 /** The moment of a local time in `timeZone`, unless the text has its own. */
 export const toInstant = (date: string, clock: ClockTime, timeZone: string) => {
-  const moment = clock.zone
-    ? parseISO(`${date}T${clock.time}${clock.zone}`)
-    : parseLocalISO(`${date}T${clock.time}`, timeZone);
-  return moment.getTime() + clock.addDays * 86_400_000;
+  const local = `${addDays(date, clock.addDays)}T${clock.time}`;
+  return clock.zone
+    ? parseISO(`${local}${clock.zone}`).getTime()
+    : parseLocalISO(local, timeZone).getTime();
 };
 
 type Mark = ',' | '.';
@@ -209,25 +223,38 @@ const ONE_MARK = /^[+-]?(\d+)([.,])(\d+)$/;
 const isSurelyDecimal = (whole: string, fraction: string) =>
   fraction.length !== 3 || whole.length > 3 || whole === '0';
 
+const GROUPED =
+  /^([+-]?)(\d{1,3}(?:([.,' ])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
+
 export const numberMarks = (
   values: readonly string[],
   separator: string,
 ): NumberMarks => {
-  const seen = new Set<string>();
+  const decimals = new Set<string>();
+  const thousands = new Set<string>();
   for (const value of values) {
-    const match = ONE_MARK.exec(value.trim());
-    if (match && isSurelyDecimal(match[1]!, match[3]!)) seen.add(match[2]!);
+    const single = ONE_MARK.exec(value.trim());
+    if (single && isSurelyDecimal(single[1]!, single[3]!))
+      decimals.add(single[2]!);
+    // `1,234.50` and `1.234.567` show what the marks stand for.
+    const grouped = single ? null : GROUPED.exec(value.trim());
+    if (grouped) thousands.add(grouped[3]!);
+    if (grouped?.[4]) decimals.add(grouped[4]);
   }
-  const comma = seen.has(',') || separator === ';';
-  const point = seen.has('.') || (separator === ',' && !seen.has(','));
+
+  const roleOf = (mark: Mark, other: Mark, isUsual: boolean) => {
+    if (decimals.has(mark) && thousands.has(mark)) return null;
+    if (decimals.has(mark)) return 'decimal';
+    if (thousands.has(mark) || decimals.has(other)) return 'thousands';
+    return isUsual ? 'decimal' : null;
+  };
+  const comma = roleOf(',', '.', separator === ';');
+  const point = roleOf('.', ',', separator === ',');
   return {
-    ',': comma ? 'decimal' : point ? 'thousands' : null,
-    '.': point ? 'decimal' : seen.has(',') ? 'thousands' : null,
+    ',': comma ?? (separator === ',' && !decimals.size ? 'thousands' : null),
+    '.': point,
   };
 };
-
-const GROUPED =
-  /^([+-]?)(\d{1,3}(?:([.,' ])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
 
 /** The number, `unclear` when it can be read in two ways, or null. */
 export const readNumber = (
@@ -303,8 +330,7 @@ export const readYesNo = (text: string): boolean | null => {
 
 /** Whether the text is a date, a time or a number rather than a name. */
 export const looksLikeValue = (text: string) =>
-  readDate(text, 'dmy') !== null ||
-  readDate(text, 'mdy') !== null ||
+  readAnyDate(text) !== null ||
   readTime(text) !== null ||
   parseDuration(text) !== null ||
   readNumber(text, { ',': 'decimal', '.': 'decimal' }) !== null;

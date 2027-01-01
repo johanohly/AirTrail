@@ -10,7 +10,7 @@ import type { CsvRow, CsvTable } from './read-table';
 import {
   numberMarks,
   plainText,
-  readDate,
+  readAnyDate,
   readMonth,
   readNumber,
   readTime,
@@ -52,24 +52,23 @@ const share = (values: readonly string[], test: (text: string) => boolean) => {
   return sample.length ? sample.filter(test).length / sample.length : 0;
 };
 
-const dateOf = (text: string) =>
-  readDate(text, 'dmy') ?? readDate(text, 'mdy') ?? readDate(text, 'ymd');
 const isNumber = (text: string) => /^[+-]?\d+(?:[.,]\d+)?$/.test(text);
 const isTime = (text: string) =>
-  readTime(text) !== null || Boolean(dateOf(text)?.clock);
+  readTime(text) !== null || Boolean(readAnyDate(text)?.clock);
 const isWhole = (text: string, max: number) =>
   /^\d{1,4}$/.test(text) && Number(text) >= 1 && Number(text) <= max;
 
 const SEAT_TYPES = columnOptions('seat');
 
 const KIND_TESTS: Record<ColumnKind, (text: string) => boolean> = {
-  date: (text) => dateOf(text) !== null,
+  date: (text) => readAnyDate(text) !== null,
   day: (text) => isWhole(text, 31),
   month: (text) => readMonth(text) !== null,
   year: (text) => /^(?:\d{2}|\d{4})$/.test(text),
   time: isTime,
   duration: (text) => parseDuration(text) !== null || isNumber(text),
-  place: (text) => !isTime(text) && !isNumber(text) && dateOf(text) === null,
+  place: (text) =>
+    !isTime(text) && !isNumber(text) && readAnyDate(text) === null,
   seatType: (text) => findOption(text, SEAT_TYPES) !== null,
   text: () => true,
 };
@@ -83,7 +82,7 @@ const REGISTRATION = /^(?:[A-Z0-9]{1,2}-[A-Z0-9]{3,5}|N\d{1,5}[A-Z]{0,2})$/;
 /** What columns without names hold, in the order files commonly have them. */
 const VALUE_MATCHES: readonly [FlightColumnId[], (text: string) => boolean][] =
   [
-    [['date'], (text) => dateOf(text) !== null],
+    [['date'], (text) => readAnyDate(text) !== null],
     [['route'], (text) => CODE_PAIR.test(text)],
     [['from', 'to'], (text) => CODE.test(text) && !CODE_PAIR.test(text)],
     [['departure', 'arrival'], (text) => /^\d{1,2}:\d{2}/.test(text)],
@@ -94,7 +93,7 @@ const VALUE_MATCHES: readonly [FlightColumnId[], (text: string) => boolean][] =
 
 const hasTimesOfDay = (values: readonly string[]) =>
   values.some((text) => {
-    const time = dateOf(text)?.clock?.time;
+    const time = readAnyDate(text)?.clock?.time;
     return time !== undefined && time !== '00:00:00';
   });
 
@@ -178,7 +177,10 @@ export const matchColumns = (
   return columns;
 };
 
-/** A field takes one column, so choosing it again moves it. Notes add up. */
+/** A field takes one column. Only the note adds several up. */
+export const takesSeveral = (target: ColumnTarget | null) => target === 'note';
+
+/** Gives a field to a column, which takes it from any other. */
 export const assignTarget = (
   columns: readonly CsvColumn[],
   index: number,
@@ -186,7 +188,7 @@ export const assignTarget = (
 ): CsvColumn[] =>
   columns.map((column) => {
     if (column.index === index) return { ...column, target };
-    return target !== null && target !== 'note' && column.target === target
+    return target !== null && !takesSeveral(target) && column.target === target
       ? { ...column, target: null }
       : column;
   });
@@ -196,7 +198,7 @@ export const isDatedTime = ({ target, values }: CsvColumn) =>
   target !== null &&
   target in TIME_COLUMNS &&
   TIME_COLUMNS[target as TimeColumnId] === 'departure' &&
-  share(values, (text) => dateOf(text) !== null) >= 0.5;
+  share(values, (text) => readAnyDate(text) !== null) >= 0.5;
 
 /** What every flight needs and no column has yet. */
 export const missingColumns = (columns: readonly CsvColumn[]): string[] => {
@@ -224,7 +226,7 @@ export const suggestFieldType = (
   if (most((text) => readNumber(text, marks) !== null)) return 'number';
   if (most((text) => parseDuration(text) !== null)) return 'duration';
   if (most((text) => readYesNo(text) !== null)) return 'boolean';
-  if (most((text) => dateOf(text) !== null)) return 'date';
+  if (most((text) => readAnyDate(text) !== null)) return 'date';
   return values.some((text) => text.length > 100 || text.includes('\n'))
     ? 'textarea'
     : 'text';

@@ -104,16 +104,25 @@ const detectSeparator = (text: string) => {
   return best.separator;
 };
 
-/** How many columns there are, also when the header leaves the last ones out. */
+/*
+ * The number of cells a row has unless its values have moved. A row can't be
+ * wider than the names above it, except for the separator that some programs
+ * write at the end of every row.
+ */
 const tableWidth = (
-  header: string[],
+  names: readonly string[] | null,
   rows: readonly Pick<CsvRow, 'cells'>[],
 ) => {
-  const widths = new Map<number, number>();
-  for (const { cells } of rows)
-    widths.set(cells.length, (widths.get(cells.length) ?? 0) + 1);
-  const common = [...widths].find(([, count]) => count > rows.length / 2);
-  return Math.max(header.length, common?.[0] ?? 0);
+  const counts = Map.groupBy(rows, ({ cells }) => cells.length);
+  const [common = 0] =
+    [...counts].toSorted((a, b) => b[1].length - a[1].length)[0] ?? [];
+  if (!names) return common;
+  const isPadded =
+    common > names.length &&
+    counts
+      .get(common)!
+      .every(({ cells }) => !cells.slice(names.length).some(Boolean));
+  return isPadded ? common : names.length;
 };
 
 /** Reads a CSV file, whether its first row holds names or already values. */
@@ -134,8 +143,7 @@ export const readTable = (
   const first = filled[0]?.cells ?? [];
   const named = hasHeader ?? !first.some(looksLikeValue);
   const rows = named ? filled.slice(1) : filled;
-  const width = tableWidth(first, rows);
-  // Some programs end every row with a separator, which isn't a column.
+  const width = tableWidth(named ? first : null, rows);
   let columns = width;
   while (
     columns > 0 &&

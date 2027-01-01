@@ -1,5 +1,5 @@
 import type { FlightColumnId } from './flight-columns';
-import { columnStyles, dateOrders } from './open-questions';
+import { columnStyles, dateOrders } from './column-styles';
 import { readFlights, type CsvAnswers, type CsvSource } from './read-flights';
 import type { CsvRow } from './read-table';
 import { readDuration } from './read-values';
@@ -46,21 +46,21 @@ export const suggestClock = async (
   );
 
   const fits = async (clock: CsvAnswers['clock']) => {
-    const { flights, rows } = await readFlights({
+    const { flights, sources } = await readFlights({
       ...source,
       table: sample,
       answers: { ...source.answers, clock },
     });
     return new Set(
-      rows.filter((row, index) => {
+      sources.flatMap(({ row }, index) => {
         const minutes = stated.get(row);
         const { duration, departure, arrival } = flights[index]!;
-        return (
+        const isFit =
           typeof minutes === 'number' &&
           departure !== null &&
           arrival !== null &&
-          Math.abs((duration ?? 0) / 60 - minutes) <= CLOCK_TOLERANCE
-        );
+          Math.abs((duration ?? 0) / 60 - minutes) <= CLOCK_TOLERANCE;
+        return isFit ? [row] : [];
       }),
     );
   };

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   customTarget,
   findCustomField,
+  takesSeveral,
   type ColumnTarget,
   type CsvColumn,
 } from './match-columns';
@@ -130,7 +131,7 @@ export const applySavedMatching = (
     columns: chosen.map(({ column, target, automatic }) => ({
       ...column,
       target:
-        automatic && target !== 'note' && taken.has(target) ? null : target,
+        automatic && !takesSeveral(target) && taken.has(target) ? null : target,
     })),
     answers: saved.answers,
   };

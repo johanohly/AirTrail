@@ -187,9 +187,10 @@ describe('missingColumns', () => {
     expect(
       missingColumns(match('Route;Dep time\nZRH-LHR;17.2.2010 07:10')),
     ).toEqual([]);
-    expect(missingColumns(match('Route;Dep time\nZRH-LHR;07:10'))).toEqual([
-      'the date',
-    ]);
+    for (const time of ['07:10', '08:20:00'])
+      expect(missingColumns(match(`Route;Dep time\nZRH-LHR;${time}`))).toEqual([
+        'the date',
+      ]);
   });
 });
 

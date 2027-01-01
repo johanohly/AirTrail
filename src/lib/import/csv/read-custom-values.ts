@@ -1,12 +1,5 @@
-import {
-  readDate,
-  readDuration,
-  readNumber,
-  readYesNo,
-  type DateOrder,
-  type DurationStyle,
-  type NumberMarks,
-} from './read-values';
+import { readDate, readDuration, readNumber, readYesNo } from './read-values';
+import type { ColumnStyle } from './column-styles';
 import { findOption, type ValueOption } from './value-options';
 
 import {
@@ -15,7 +8,7 @@ import {
   validateCustomFieldValue,
   type CustomFieldDefinition,
 } from '#lib/utils/custom-fields.ts';
-import { parseDuration } from '#lib/utils/duration-text.ts';
+import { minutesToHours, parseDuration } from '#lib/utils/duration-text.ts';
 
 export type CustomField = Pick<
   CustomFieldDefinition,
@@ -31,13 +24,6 @@ export type CustomField = Pick<
 /** The option chosen for a text, or null to leave the field empty. */
 export type OptionChoices = Record<string, string | null>;
 
-/** How the values of one column are written. */
-export type ColumnStyle = {
-  order: DateOrder | null;
-  marks: NumberMarks;
-  durations: DurationStyle;
-};
-
 type CustomValueContext = {
   style: ColumnStyle;
   /** What a number field stores for a duration. */
@@ -47,7 +33,7 @@ type CustomValueContext = {
 };
 
 /** A value, and what couldn't be read, as text that follows the column name. */
-export type CustomReading = { value: unknown; problems: string[] };
+type CustomReading = { value: unknown; problems: string[] };
 
 const MAX_QUOTED = 60;
 export const quoted = (text: string) =>
@@ -104,7 +90,7 @@ export const readOptionValue = (
   return { value: values[0] ?? null, problem: problems[0] };
 };
 
-export const numberProblem = (text: string) =>
+const numberProblem = (text: string) =>
   `${quoted(text)} can be read in two ways. Write it without a separator for thousands`;
 export const durationProblem = (text: string, reading: 'unclear' | null) =>
   reading === 'unclear'
@@ -121,10 +107,7 @@ const readByType = (
     const minutes = text.includes(':') ? parseDuration(text) : null;
     if (minutes !== null)
       return {
-        value:
-          durationUnit === 'minutes'
-            ? minutes
-            : Math.round((minutes / 60) * 100) / 100,
+        value: durationUnit === 'minutes' ? minutes : minutesToHours(minutes),
         problems: [],
       };
     const value = readNumber(text, style.marks);

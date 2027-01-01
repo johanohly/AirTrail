@@ -92,9 +92,18 @@ describe('readTable', () => {
     });
   });
 
-  it('keeps columns that the header leaves out', () => {
-    expect(readTable('Date,From\n2010-02-17,ZRH,x\n2010-02-18,ZRH,y').names) //
-      .toEqual(['Date', 'From', 'Column 3']);
+  it('keeps columns without a name', () => {
+    expect(
+      readTable('Date,From,\n2010-02-17,ZRH,x\n2010-02-18,ZRH,y').names,
+    ).toEqual(['Date', 'From', 'Column 3']);
+  });
+
+  it('notices decimal commas that move the values of every row', () => {
+    const { names, rows } = readTable(
+      'Date,Night,Note\n2010-02-17,1,5,good\n2010-02-18,0,5,fine',
+    );
+    expect(names).toEqual(['Date', 'Night', 'Note']);
+    expect(rows.every(({ shifted }) => shifted)).toBe(true);
   });
 
   it('notices a row with more cells than columns', () => {

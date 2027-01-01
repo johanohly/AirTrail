@@ -24,6 +24,8 @@ describe('findAirport', () => {
     ['LSZB Bern-Belp', 'LSZB'],
     ['LSZB BERN', 'LSZB'],
     ['Zurich (ZRH)', 'ZRH'],
+    ['Nova Iorque (JFK)', 'JFK'],
+    ['Concord (USA)', 'USA'],
     ['New York JFK', 'JFK'],
     ['ZRH/LSZH', 'ZRH'],
     ['ZRH - Zürich', 'ZRH'],
@@ -32,12 +34,18 @@ describe('findAirport', () => {
     expect(await iata(text)).toBe(code);
   });
 
-  it.each(['Lima', 'SAN FRANCISCO', 'Denver, USA', 'Zurich', 'ZRH/LHR', '???'])(
-    'asks about %s instead of guessing',
-    async (text) => {
-      expect(await iata(text)).toBeNull();
-    },
-  );
+  it.each([
+    'Lima',
+    'SAN FRANCISCO',
+    'Denver, USA',
+    'Denver (USA)',
+    'USA Denver',
+    'Zurich',
+    'ZRH/LHR',
+    '???',
+  ])('asks about %s instead of guessing', async (text) => {
+    expect(await iata(text)).toBeNull();
+  });
 });
 
 it('finds airlines by code or name', async () => {

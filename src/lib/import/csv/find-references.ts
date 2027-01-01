@@ -1,5 +1,7 @@
 import { plainText } from './read-values';
 
+import type { ImportMappings } from '../model';
+
 import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
 import {
   getAircraftByIcao,
@@ -61,12 +63,30 @@ const namesAirport = (text: string, airport: Airport, code: string) => {
     );
 };
 
+/** `Denver (USA)` names a country, which is also the code of Concord. */
+const COUNTRY_CODES = new Set(
+  `AFG ALA ALB DZA ASM AND AGO AIA ATA ATG ARG ARM ABW AUS AUT AZE BHS BHR BGD
+  BRB BLR BEL BLZ BEN BMU BTN BOL BES BIH BWA BVT BRA IOT BRN BGR BFA BDI CPV
+  KHM CMR CAN CYM CAF TCD CHL CHN CXR CCK COL COM COG COD COK CRI CIV HRV CUB
+  CUW CYP CZE DNK DJI DMA DOM ECU EGY SLV GNQ ERI EST SWZ ETH FLK FRO FJI FIN
+  FRA GUF PYF ATF GAB GMB GEO DEU GHA GIB GRC GRL GRD GLP GUM GTM GGY GIN GNB
+  GUY HTI HMD VAT HND HKG HUN ISL IND IDN IRN IRQ IRL IMN ISR ITA JAM JPN JEY
+  JOR KAZ KEN KIR PRK KOR KWT KGZ LAO LVA LBN LSO LBR LBY LIE LTU LUX MAC MDG
+  MWI MYS MDV MLI MLT MHL MTQ MRT MUS MYT MEX FSM MDA MCO MNG MNE MSR MAR MOZ
+  MMR NAM NRU NPL NLD NCL NZL NIC NER NGA NIU NFK MKD MNP NOR OMN PAK PLW PSE
+  PAN PNG PRY PER PHL PCN POL PRT PRI QAT REU ROU RUS RWA BLM SHN KNA LCA MAF
+  SPM VCT WSM SMR STP SAU SEN SRB SYC SLE SGP SXM SVK SVN SLB SOM ZAF SGS SSD
+  ESP LKA SDN SUR SJM SWE CHE SYR TWN TJK TZA THA TLS TGO TKL TON TTO TUN TUR
+  TKM TCA TUV UGA UKR ARE GBR USA UMI URY UZB VUT VEN VNM VGB VIR WLF ESH YEM
+  ZMB ZWE`.split(/\s+/),
+);
+
 /*
  * The airport of a cell that holds a code, or a code among other words such as
  * `LSZB Bern-Belp` and `New York (JFK)`. Any word in capitals can look like a
- * code: `SAN FRANCISCO` isn't San Diego, and `Denver, USA` isn't Concord. So
- * one without brackets only counts when it comes first in front of a name, or
- * when the airport's name agrees.
+ * code: `SAN FRANCISCO` isn't San Diego, and `Denver, USA` isn't Concord. So a
+ * code counts when it is in brackets or comes first in front of a name, unless
+ * it is also a country. Otherwise the airport's name has to agree.
  */
 export const findAirport = async (text: string): Promise<Airport | null> => {
   const cell = text.trim();
@@ -77,7 +97,9 @@ export const findAirport = async (text: string): Promise<Airport | null> => {
 
   for (const code of bracketed(cell)) {
     const airport = code.length > 2 ? await airportByCode(code) : null;
-    if (airport) return airport;
+    if (!airport) continue;
+    if (!COUNTRY_CODES.has(code) || namesAirport(cell, airport, code))
+      return airport;
   }
 
   const hasName = /\p{Ll}/u.test(cell);
@@ -87,7 +109,7 @@ export const findAirport = async (text: string): Promise<Airport | null> => {
     if (!/^[A-Z0-9]{3,4}$/.test(word) || /^\d+$/.test(word)) continue;
     const airport = await airportByCode(word);
     if (!airport) continue;
-    if (position === 0 && hasName) return airport;
+    if (position === 0 && hasName && !COUNTRY_CODES.has(word)) return airport;
     if (namesAirport(cell, airport, word)) return airport;
     // `ZRH/LSZH` gives both codes of one airport.
     if (
@@ -142,4 +164,31 @@ export const findAircraft = async (text: string): Promise<Aircraft | null> => {
     if (aircraft) return aircraft;
   }
   return null;
+};
+
+/** What the airports, airlines and aircraft of a file are in AirTrail. */
+export type References = {
+  airports: Map<string, Airport | null>;
+  airlines: Map<string, Airline | null>;
+  aircraft: Map<string, Aircraft | null>;
+};
+
+/** Looks up every text of a file. What the user mapped it to comes first. */
+export const findReferences = async (
+  texts: Record<keyof References, readonly string[]>,
+  mappings: Partial<ImportMappings>,
+): Promise<References> => {
+  const mappedOr =
+    <Value>(
+      mapping: Record<string, Value> | undefined,
+      find: (text: string) => Promise<Value | null>,
+    ) =>
+    async (text: string) =>
+      mapping && Object.hasOwn(mapping, text) ? mapping[text]! : find(text);
+  const [airports, airlines, aircraft] = await Promise.all([
+    findAll(texts.airports, mappedOr(mappings.airports, findAirport)),
+    findAll(texts.airlines, mappedOr(mappings.airlines, findAirline)),
+    findAll(texts.aircraft, mappedOr(mappings.aircraft, findAircraft)),
+  ]);
+  return { airports, airlines, aircraft };
 };

@@ -83,6 +83,41 @@ describe('readTimes', () => {
     ]);
   });
 
+  it('counts the arrival date and a `+1` once for every arrival time', () => {
+    expect(
+      read(
+        {
+          departure: '23:00',
+          arrival: '00:20+1',
+          landingActual: '00:10+1',
+          arrivalScheduled: '00:15+1',
+        },
+        { arrivalDate: '2010-02-18' },
+      ),
+    ).toMatchObject({
+      arrival: '2010-02-17T23:20',
+      landingActual: '2010-02-17T23:10',
+      arrivalScheduled: '2010-02-17T23:15',
+    });
+  });
+
+  it('lands on the day before across the date line', () => {
+    expect(
+      read(
+        { departure: '00:05', arrival: '17:15' },
+        {
+          date: '2026-01-05',
+          fromTz: 'Asia/Tokyo',
+          toTz: 'America/Los_Angeles',
+        },
+      ),
+    ).toMatchObject({
+      departure: '2026-01-04T15:05',
+      arrival: '2026-01-05T01:15',
+      problems: [],
+    });
+  });
+
   it('leaves out an arrival in the wrong year', () => {
     expect(
       read({ departure: '10:00', arrival: '17.02.2011 12:00' }).problems,

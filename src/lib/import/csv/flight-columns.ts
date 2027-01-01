@@ -60,7 +60,7 @@ export type FlightColumnId =
   | 'seatNumber'
   | 'flightReason';
 
-export type FlightColumn = {
+type FlightColumn = {
   id: FlightColumnId;
   label: string;
   group: ColumnGroup;
@@ -265,8 +265,8 @@ export const FLIGHT_COLUMNS: readonly FlightColumn[] = [
     'You on this flight',
     'seatType',
     'seat',
-    'Seat position',
-    'seat|sitz|siege|asiento|saede|seat type|seat position|sitztyp|sitzposition|type de siege|tipo de asiento|saedetype',
+    'Seat type',
+    'seat|sitz|siege|asiento|saede|seat position|sitztyp|sitzposition|type de siege|tipo de asiento|saedetype',
   ),
   column(
     'You on this flight',

@@ -1,5 +1,3 @@
-import type { CsvSource } from './csv/read-flights';
-
 import type {
   Aircraft,
   Airline,
@@ -43,8 +41,8 @@ export type ProcessResult = {
   exportedUsers: ExportedImportUser[];
   skippedRows?: number;
   rowProblems?: RowProblem[];
-  /** The spreadsheet row of each flight, where the source knows it. */
-  rows?: number[];
+  /** Where each flight is in a spreadsheet, if the source has one. */
+  sources?: { row: number }[];
 };
 
 export type PlatformOptions = {
@@ -55,8 +53,6 @@ export type PlatformOptions = {
   airlineMapping?: ImportMappings['airlines'];
   aircraftMapping?: ImportMappings['aircraft'];
   userMapping?: Record<string, string>;
-  /** The file and the chosen matching, for the CSV source. */
-  csv?: CsvSource;
 };
 
 export type IndexedFlight = {
