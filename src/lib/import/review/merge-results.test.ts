@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createEmptyImportUnknowns, type ProcessResult } from '../model';
 
-import { mergeResults } from './merge-results';
+import { codeOf, mergeResults } from './merge-results';
 
 import type { CreateFlight } from '#lib/db/types.ts';
 
@@ -21,7 +21,7 @@ it('keeps every flight with its codes, its file and its row', () => {
   const problem = { row: 3, message: 'No date.', skipped: true };
   const merged = mergeResults([
     result(['a', 'b'], { skippedRows: 2 }),
-    result(['c'], { flightRows: [{ row: 7 }], rowProblems: [problem] }),
+    result(['c'], { flightRows: [7], rowProblems: [problem] }),
   ]);
   expect(merged.flights.map(({ note }) => note)).toEqual(['a', 'b', 'c']);
   expect(merged.flightCodes).toEqual([
@@ -56,4 +56,25 @@ it('joins a code that several files share, and points at the right flights', () 
 
 it('is empty without files', () => {
   expect(mergeResults([])).toMatchObject({ flights: [], places: [] });
+});
+
+it('joins codes that are also the names of object properties', () => {
+  const unknowns = createEmptyImportUnknowns();
+  Object.assign(unknowns.airports, { constructor: [0] });
+  const merged = mergeResults([result(['a'], { unknowns })]);
+  expect(Object.entries(merged.unknowns.airports)).toEqual([
+    ['constructor', [0]],
+  ]);
+});
+
+it.each([
+  [{ iata: 'CPH', icao: 'EKCH' }, 'CPH'],
+  [{ iata: null, icao: 'EKYT' }, 'EKYT'],
+  [null, 'THF'],
+])('calls the airport %j %s', (from, code) => {
+  const flights = [{ from } as CreateFlight];
+  expect(codeOf({ flights, flightCodes: [{ from: 'THF' }] }, 0, 'from')).toBe(
+    code,
+  );
+  expect(codeOf({ flights, flightCodes: [{}] }, 0, 'to')).toBe('unknown');
 });

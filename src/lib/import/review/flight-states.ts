@@ -1,7 +1,6 @@
 import type { ProcessResult } from '../model';
 
-import type { FlightCheck } from './check-flights';
-
+import type { FlightCheck } from '#lib/server/flight/check-import.ts';
 import type { ImportOutcome } from '#lib/server/flight/plan-import.ts';
 
 /*
@@ -21,7 +20,7 @@ export type FlightState =
   | 'added'
   | 'updated';
 
-export type FlightStatus = { state: FlightState; problem?: string };
+type FlightStatus = { state: FlightState; problem?: string };
 
 const SAVED_STATES: Record<ImportOutcome, FlightState> = {
   new: 'added',
@@ -78,4 +77,3 @@ export const countStates = (statuses: readonly FlightStatus[]) => {
   for (const { state } of statuses) counts[state]++;
   return counts;
 };
-export type StateCounts = ReturnType<typeof countStates>;

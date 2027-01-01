@@ -11,6 +11,7 @@
   import type { ImportSession } from '../../import-session.svelte';
 
   import MapCredits from '#lib/components/map/MapCredits.svelte';
+  import type { Airport } from '#lib/db/types.ts';
   import {
     boundsOf,
     mapRoutes,
@@ -51,7 +52,9 @@
       if (!from || !to || !['new', 'unchecked', 'added'].includes(state))
         return [];
       const drawn = state === 'added' ? ('added' as const) : ('new' as const);
-      return [{ from, to, state: drawn, isQuiet: isQuiet(date) }];
+      // An importer leaves an airport out, or has all of it.
+      const route = { from: from as Airport, to: to as Airport };
+      return [{ ...route, state: drawn, isQuiet: isQuiet(date) }];
     }),
   ]);
   const paths = new Map<string, Point[]>();

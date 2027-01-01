@@ -13,6 +13,7 @@
     getConfiguredAppMapStyleUrl,
     getAppMapImages,
   } from '#lib/map/app-style.ts';
+  import { flightPaths, partOf, routeLines } from '#lib/map/flight-path.ts';
   import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
   import { bindStyleLayerVisibility } from '#lib/map/runtime.ts';
   import type { YearMapData } from '#lib/recap/map-data.ts';
@@ -24,7 +25,6 @@
   import AirportKeyboard from './AirportKeyboard.svelte';
   import AirportLabels from './AirportLabels.svelte';
   import type { Padding } from './camera';
-  import { flightPaths, partOf, routeLines } from '#lib/map/flight-path.ts';
   import { BLANK_SOURCE } from './label-space.svelte';
   import { createMapLayout, type Spot } from './map-layout.svelte';
   import type { RecapScene } from './recap-scene';

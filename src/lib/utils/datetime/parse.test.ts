@@ -1,7 +1,12 @@
 import { TZDate } from '@date-fns/tz';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 
-import { decomposeToLocal, mergeTimeWithDate, parseLocalISO } from './parse';
+import {
+  decomposeToLocal,
+  mergeTimeWithDate,
+  moveAfter,
+  parseLocalISO,
+} from './parse';
 
 describe('mergeTimeWithDate', () => {
   it('should merge date and time correctly for 24-hour format', () => {
@@ -289,5 +294,19 @@ describe('decomposeToLocal', () => {
     const reassembledUtc = new TZDate(reassembled, 'UTC');
     // TZDate uses +00:00 instead of Z, so compare via getTime()
     expect(reassembledUtc.getTime()).toBe(new Date(originalUtc).getTime());
+  });
+});
+
+describe('moveAfter', () => {
+  const at = (iso: string) => new TZDate(iso, 'UTC');
+
+  it.each([
+    ['2024-05-01T08:00Z', '2024-05-02T08:00:00.000Z'],
+    ['2024-05-01T10:00Z', '2024-05-01T10:00:00.000Z'],
+    ['2024-05-01T12:00Z', '2024-05-01T12:00:00.000Z'],
+    ['0202-05-01T12:00Z', '2024-05-01T12:00:00.000Z'],
+  ])('moves %s to %s', (time, moved) => {
+    const result = moveAfter(at(time), at('2024-05-01T10:00Z'));
+    expect(new Date(result.getTime()).toISOString()).toBe(moved);
   });
 });

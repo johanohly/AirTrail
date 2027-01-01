@@ -14,6 +14,12 @@ const flight = (note: string, day = 1) =>
 const many = (count: number) =>
   Array.from({ length: count }, (_, i) => flight(String(i), (i % 28) + 1));
 
+const serverError = (code: string, status: number) =>
+  Object.assign(new Error(code), {
+    data: { code },
+    meta: { response: { status } },
+  });
+
 /** Imports to a server that stores every batch without a `bad` flight. */
 const run = async (flights: CreateFlight[], isReachable = () => true) => {
   const stored: string[] = [];
@@ -24,6 +30,8 @@ const run = async (flights: CreateFlight[], isReachable = () => true) => {
       throw new Error('fetch failed', { cause: new TypeError('fetch failed') });
     if (batch.some(({ note }) => note === 'bad'))
       throw new Error('Arrival must be after departure');
+    if (batch.some(({ note }) => note === 'cursed'))
+      throw serverError('INTERNAL_SERVER_ERROR', 500);
     stored.push(...batch.map(({ note }) => note!));
     return batch.map(({ note }) => (note === 'known' ? 'known' : 'new'));
   });
@@ -96,5 +104,25 @@ describe('runImport', () => {
     expect(saved.size).toBeGreaterThan(50);
     expect(saved.size).toBeLessThan(200);
     expect(refused).toEqual([]);
+  });
+
+  it('goes past a flight the server fails on, without calling it refused', async () => {
+    const flights = many(60);
+    flights[17] = flight('cursed', 18);
+    const { stored, saved, refused, error } = await run(flights);
+    expect(error).toBeUndefined();
+    expect(stored).toHaveLength(59);
+    expect(saved.has(17)).toBe(false);
+    expect(refused).toEqual([]);
+  });
+
+  it('gives up on a server that fails on everything', async () => {
+    const cursed = Array.from({ length: 200 }, (_, i) =>
+      flight('cursed', (i % 28) + 1),
+    );
+    const { send, refused, error } = await run(cursed);
+    expect(error).toBeInstanceOf(Error);
+    expect(refused).toEqual([]);
+    expect(send.mock.calls.length).toBeLessThan(15);
   });
 });

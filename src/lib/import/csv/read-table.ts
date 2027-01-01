@@ -23,7 +23,7 @@ const SEPARATORS = [';', '\t', '|', ','];
 const SAMPLE_ROWS = 20;
 
 /** Older versions of Excel save CSV files as Windows-1252. */
-export const decodeCsv = (bytes: ArrayBuffer): string => {
+export const decodeText = (bytes: ArrayBuffer): string => {
   const [first, second] = new Uint8Array(bytes);
   if (first === 0xff && second === 0xfe)
     return new TextDecoder('utf-16le').decode(bytes);

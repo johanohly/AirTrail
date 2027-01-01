@@ -1,7 +1,8 @@
 <script lang="ts">
   import { LoaderCircle, Upload } from '@o7/icon/lucide';
 
-  import { FILE_TYPES, type ImportFile } from '../import-file.svelte';
+  import FileInput from '../FileInput.svelte';
+  import type { ImportFile } from '../import-file.svelte';
 
   import ExportSteps from './ExportSteps.svelte';
   import SourceButtons from './SourceButtons.svelte';
@@ -85,15 +86,7 @@
       {/if}
     {/if}
   {/if}
-  <!-- Emptied first, or choosing the same file again would do nothing. -->
-  <input
-    type="file"
-    multiple
-    class="sr-only"
-    accept={FILE_TYPES}
-    onclick={(event) => (event.currentTarget.value = '')}
-    onchange={(event) => onfiles([...(event.currentTarget.files ?? [])])}
-  />
+  <FileInput {onfiles} />
 </label>
 
 {#if shown}

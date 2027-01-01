@@ -1,4 +1,4 @@
-import { differenceInSeconds, format } from 'date-fns';
+import { differenceInSeconds, format, isValid } from 'date-fns';
 
 import type { Airline, SeatClasses } from '#lib/db/types.ts';
 import {
@@ -28,6 +28,7 @@ export const processAITAFile = async (
     /^([^;\n\r]*);(\w*);.*?;(\w{2,4};\d{1,4});(\w*);(\w{3});(\w{3});([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);(.*)/gm;
 
   const collector = createFlightCollector();
+  let skippedRows = 0;
 
   for (const match of input.matchAll(tripPattern)) {
     const [, owner, flightsInput] = match;
@@ -68,8 +69,15 @@ export const processAITAFile = async (
         : undefined;
       const arrival = rawArrival ? parseLocalISO(rawArrival, 'UTC') : undefined;
 
-      if (!flightNumber || !departure || !arrival) {
+      if (
+        !flightNumber ||
+        !departure ||
+        !arrival ||
+        !isValid(departure) ||
+        !isValid(arrival)
+      ) {
         console.error('Invalid flight details:', match);
+        skippedRows++;
         continue;
       }
 
@@ -109,5 +117,5 @@ export const processAITAFile = async (
     }
   }
 
-  return collector.result();
+  return collector.result({ skippedRows });
 };

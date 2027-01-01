@@ -239,7 +239,7 @@ export const processAirTrailFile = async (
 
   const result = AirTrailFile.safeParse(parsed);
   if (!result.success) {
-    throw new Error(result.error.issues[0]!.message);
+    throw new Error(result.error.message);
   }
 
   const { users, flights } = result.data;

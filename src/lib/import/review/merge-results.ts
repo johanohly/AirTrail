@@ -49,7 +49,7 @@ export const mergeResults = (
     places: results.flatMap(({ flights, flightRows }, file) =>
       flights.map((_, index) => ({
         file,
-        row: flightRows?.[index]?.row ?? null,
+        row: flightRows?.[index] ?? null,
       })),
     ),
     unread: results.map(({ rowProblems = [], skippedRows = 0 }) => ({
@@ -57,4 +57,16 @@ export const mergeResults = (
       skippedRows,
     })),
   };
+};
+
+/** `CPH`, or what the file calls an airport that AirTrail doesn't know. */
+export const codeOf = (
+  { flights, flightCodes }: Pick<MergedFlights, 'flights' | 'flightCodes'>,
+  index: number,
+  side: 'from' | 'to',
+): string => {
+  const airport = flights[index]![side];
+  return (
+    airport?.iata || airport?.icao || flightCodes[index]?.[side] || 'unknown'
+  );
 };

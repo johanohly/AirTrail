@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   upsertFlightTrackPrimitive: vi.fn(),
   existingFlights: [] as unknown[],
   storedTrack: undefined as object | undefined,
-  storedValues: new Set<string>(),
   updates: [] as unknown[][],
   events: [] as string[],
   saveImportedCustomFields: vi.fn(),
@@ -105,7 +104,7 @@ vi.mock('./import-custom-fields', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./import-custom-fields')>()),
   saveImportedCustomFields: mocks.saveImportedCustomFields,
   valuesOfStoredFlights: mocks.valuesOfStoredFlights,
-  listStoredValues: async () => mocks.storedValues,
+  listStoredValues: async () => new Set(),
 }));
 
 const { createManyFlights } = await import('./import-flights');

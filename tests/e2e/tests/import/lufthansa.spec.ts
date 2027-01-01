@@ -35,14 +35,7 @@ test('a Lufthansa connection is imported once, with its times in UTC', async ({
   page,
 }) => {
   const { user } = await usersFactory.create();
-  for (const attempt of ['first', 'second']) {
-    await login(page, user);
-    if (attempt === 'first') {
-      await importFile(page, FILE);
-    } else {
-      await chooseFiles(page, { name: 'trips.json', contents: FILE });
-      await expect(page.getByText('Nothing new here')).toBeVisible();
-    }
+  const expectImportedOnce = async () => {
     const rows = await db
       .selectFrom('flight')
       .innerJoin('flightPassenger', 'flightPassenger.flightId', 'flight.id')
@@ -59,7 +52,7 @@ test('a Lufthansa connection is imported once, with its times in UTC', async ({
       ])
       .orderBy('origin.iata')
       .execute();
-    expect(rows, `${attempt} import`).toEqual([
+    expect(rows).toEqual([
       {
         origin: 'AMS',
         destination: 'FRA',
@@ -75,5 +68,13 @@ test('a Lufthansa connection is imported once, with its times in UTC', async ({
         arrival: '2024-05-12T12:10:00.000Z',
       },
     ]);
-  }
+  };
+  await login(page, user);
+  await importFile(page, FILE);
+  await expectImportedOnce();
+
+  await login(page, user);
+  await chooseFiles(page, { name: 'trips.json', contents: FILE });
+  await expect(page.getByText('Nothing new here')).toBeVisible();
+  await expectImportedOnce();
 });

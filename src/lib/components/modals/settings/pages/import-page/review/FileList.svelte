@@ -1,7 +1,8 @@
 <script lang="ts">
   import { CircleAlert, LoaderCircle, Plus, X } from '@o7/icon/lucide';
 
-  import { FILE_TYPES, type ImportFile } from '../import-file.svelte';
+  import FileInput from '../FileInput.svelte';
+  import type { ImportFile } from '../import-file.svelte';
   import type { ImportSession } from '../import-session.svelte';
   import SourceIcon from '../SourceIcon.svelte';
 
@@ -151,16 +152,7 @@
     >
       <span class="flex w-9 justify-center"><Plus size={16} /></span>
       Add another file
-      <!-- Emptied first, or choosing the same file again would do nothing. -->
-      <input
-        type="file"
-        multiple
-        class="sr-only"
-        accept={FILE_TYPES}
-        onclick={(event) => (event.currentTarget.value = '')}
-        onchange={(event) =>
-          session.take([...(event.currentTarget.files ?? [])])}
-      />
+      <FileInput onfiles={session.take} />
     </label>
   {/if}
 </Card>

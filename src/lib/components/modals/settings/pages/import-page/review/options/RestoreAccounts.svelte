@@ -21,25 +21,27 @@
     () => toast.error('Failed to load the users'),
   );
 
-  const choose = (account: string, user: string) =>
+  const choose = (chosen: string, user: string) =>
     session.setUsers(
       backup,
       Object.fromEntries(
-        accounts.flatMap(({ id, mappedUserId }) => {
-          const chosen = id === account ? user : mappedUserId;
-          return chosen ? [[id, chosen]] : [];
+        accounts.flatMap((account) => {
+          const to = account.id === chosen ? user : backup.userOf(account);
+          return to ? [[account.id, to]] : [];
         }),
       ),
     );
 </script>
 
 <ul class="space-y-2 border-l pl-4">
-  {#each accounts as { id, username, displayName, mappedUserId } (id)}
+  {#each accounts as account (account.id)}
+    {@const { id, username, displayName } = account}
+    {@const userId = backup.userOf(account)}
     <li class="flex items-center justify-between gap-4">
       <span class="min-w-0 truncate" title="@{username}">{displayName}</span>
       <Select.Root
         type="single"
-        value={mappedUserId ?? ''}
+        value={userId ?? ''}
         onValueChange={(user) => choose(id, user)}
       >
         <Select.Trigger
@@ -48,8 +50,8 @@
           aria-label="Who {displayName} is here"
         >
           <span class="truncate">
-            {users.find((user) => user.id === mappedUserId)?.displayName ??
-              (mappedUserId ? '' : 'Guest')}
+            {users.find((user) => user.id === userId)?.displayName ??
+              (userId ? '' : 'Guest')}
           </span>
         </Select.Trigger>
         <Select.Content>

@@ -1,12 +1,6 @@
 import { batchFlights, type IndexedFlight } from '../model';
 
-import type { ImportOutcome } from '#lib/server/flight/plan-import.ts';
-
-/** What the server would do with a flight, or why it refuses it. */
-export type FlightCheck = {
-  outcome: ImportOutcome | 'refused';
-  problem?: string;
-};
+import type { FlightCheck } from '#lib/server/flight/check-import.ts';
 
 const CHECK_SIZE = 500;
 /** Smaller requests than this don't fail because of their size. */

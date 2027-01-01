@@ -1,8 +1,9 @@
 import { expect, it, vi } from 'vitest';
 
-import { checkFlights, type FlightCheck } from './check-flights';
+import { checkFlights } from './check-flights';
 
 import type { CreateFlight } from '#lib/db/types.ts';
+import type { FlightCheck } from '#lib/server/flight/check-import.ts';
 
 const flights = (count: number, values: object = {}) =>
   Array.from({ length: count }, (_, index) => ({

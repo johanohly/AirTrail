@@ -52,7 +52,7 @@ export type ProcessResult = {
   skippedRows?: number;
   rowProblems?: RowProblem[];
   /** Where each flight is in a spreadsheet, if the source has one. */
-  flightRows?: { row: number }[];
+  flightRows?: number[];
 };
 
 export type PlatformOptions = {
@@ -76,10 +76,12 @@ export const createEmptyImportMappings = (): ImportMappings => ({
   aircraft: {},
 });
 
+// Without a prototype, as a file can name an airport `constructor`.
+const noValues = (): UnknownImportValues => Object.create(null);
 export const createEmptyImportUnknowns = (): ImportUnknowns => ({
-  airports: {},
-  airlines: {},
-  aircraft: {},
+  airports: noValues(),
+  airlines: noValues(),
+  aircraft: noValues(),
 });
 
 /**

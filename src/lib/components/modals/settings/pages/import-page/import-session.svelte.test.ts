@@ -216,7 +216,123 @@ describe('a backup', () => {
     });
     await session.take([file(TRIP)]);
     expect(session.options.restore).toBe(false);
-    for (const [{ mode }] of mocks.checkMany.mock.calls.slice(-1))
-      expect(mode).toBe('personal');
+    expect(mocks.checkMany.mock.lastCall?.[0]).toMatchObject({
+      mode: 'personal',
+    });
   });
+
+  it.each([
+    [
+      'the backup is removed',
+      async (session: InstanceType<typeof ImportSession>) => {
+        session.remove(session.files);
+        await session.take([file(TRIP)]);
+      },
+    ],
+    [
+      'the file turns out to be something else',
+      (session: InstanceType<typeof ImportSession>) =>
+        session.correct(session.files, 'tripit'),
+    ],
+  ])('stops restoring all users when %s', async (_, change) => {
+    const session = new ImportSession();
+    await session.take([file(BACKUP)]);
+    session.setOptions({ restore: true });
+    await settle(session);
+    await change(session);
+    await settle(session);
+    await session.import();
+    for (const call of [mocks.checkMany, mocks.createMany])
+      expect(call.mock.lastCall?.[0]).toMatchObject({ mode: 'personal' });
+  });
+});
+
+describe('changes that cross each other', () => {
+  /** Flights of the file are only the own ones when asked for. */
+  const withFriends = () =>
+    mocks.processFile.mockImplementation(
+      async (_: string, _source: string, options: PlatformOptions) => {
+        const all = trip({ THF: thf });
+        const count = options.filterOwner ? 1 : 2;
+        return {
+          ...all,
+          flights: all.flights.slice(0, count),
+          flightCodes: all.flightCodes.slice(0, count),
+        };
+      },
+    );
+
+  it('keeps an option that another one overtakes', async () => {
+    withFriends();
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    session.setOptions({ ownerOnly: true });
+    session.setOptions({ dedupe: false });
+    await settle(session);
+    expect(session.merged.flights).toHaveLength(1);
+  });
+
+  it('applies an option to a file that was still being read', async () => {
+    withFriends();
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    const adding = session.take([file(TRIP)]);
+    session.setOptions({ ownerOnly: true });
+    await adding;
+    await settle(session);
+    expect(session.merged.flights).toHaveLength(2);
+  });
+
+  it('keeps the files of the flights on the screen while one is read again', async () => {
+    const session = new ImportSession();
+    await session.take([file(TRIP, 'first'), file(TRIP, 'second')]);
+    const correcting = session.correct([session.files[0]!], 'flighty');
+    const { files, places } = session.merged;
+    expect(files[places[0]!.file]?.name).toBe('first');
+    expect(files[places[2]!.file]?.name).toBe('second');
+    await correcting;
+  });
+});
+
+describe('a file that cannot be read again', () => {
+  it('imports nothing of it until a retry works', async () => {
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    mocks.processFile.mockRejectedValueOnce(new Error('No connection'));
+    session.setOptions({ airlineFromFlightNumber: false });
+    await settle(session);
+    expect(session.readProblem).toBe('No connection');
+    expect(session.merged.flights).toEqual([]);
+    await session.import();
+    expect(mocks.createMany).not.toHaveBeenCalled();
+
+    session.retry();
+    await settle(session);
+    expect(session.readProblem).toBeNull();
+    expect(session.counts.new).toBe(1);
+  });
+
+  it('keeps what is saved when an answer cannot be used yet', async () => {
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    await session.import();
+    mocks.processFile.mockRejectedValueOnce(new Error('No connection'));
+    session.answer('airports', 'THF', thf);
+    await settle(session);
+    expect(session.counts).toMatchObject({ added: 1, blocked: 1 });
+    session.retry();
+    await settle(session);
+    expect(session.counts).toMatchObject({ added: 1, new: 1 });
+  });
+});
+
+it('takes the flights of a spreadsheet once its columns are chosen', async () => {
+  const session = new ImportSession();
+  await session.take([file(LOGBOOK)]);
+  const flights = { ...trip(), rowProblems: [], flightRows: [2, 3] };
+  session.useColumns({} as never, flights);
+  await settle(session);
+  expect(session.stage).toBe('review');
+  expect(session.counts).toMatchObject({ new: 1, blocked: 1 });
+  expect(session.merged.places[1]).toEqual({ file: 0, row: 3 });
 });

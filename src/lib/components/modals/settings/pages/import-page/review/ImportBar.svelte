@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { prefersReducedMotion } from 'svelte/motion';
-
   import type { ImportSession } from '../import-session.svelte';
 
   import { Button } from '#lib/components/ui/button/index.ts';
@@ -11,16 +9,19 @@
     session,
     onimport,
     onreset,
+    onshowquestions,
   }: {
     session: ImportSession;
     onimport: () => void;
     /** Starts over with other files. */
     onreset: () => void;
+    onshowquestions: () => void;
   } = $props();
 
   const { run, counts, fresh, waitingAirports } = $derived(session);
   /** What has to be answered before anything can be imported. */
   const hint = $derived.by(() => {
+    if (session.readProblem) return session.readProblem;
     if (session.unmatched)
       return `Choose the columns of ${session.unmatched.name} first`;
     return session.unknownAccounts.length ? 'Choose your account first' : null;
@@ -29,15 +30,6 @@
     const count = fresh || counts.completed;
     return `${fresh ? 'Import' : 'Complete'} ${count.toLocaleString()} ${pluralize(count, 'flight')}`;
   });
-
-  const showQuestions = () => {
-    const card = document.getElementById('import-questions');
-    card?.scrollIntoView({
-      block: 'center',
-      behavior: prefersReducedMotion.current ? 'auto' : 'smooth',
-    });
-    card?.focus({ preventScroll: true });
-  };
 </script>
 
 <div
@@ -53,7 +45,7 @@
       <button
         type="button"
         class="rounded-sm py-2 text-left text-amber-700 outline-none underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring dark:text-amber-500"
-        onclick={showQuestions}
+        onclick={onshowquestions}
       >
         {waitingAirports.toLocaleString()}
         {pluralize(waitingAirports, 'airport')} to choose
@@ -65,6 +57,8 @@
       <Button loading class="tabular-nums">
         {run.progress.done.toLocaleString()} of {run.progress.total.toLocaleString()}
       </Button>
+    {:else if session.readProblem}
+      <Button variant="outline" onclick={session.retry}>Try again</Button>
     {:else if hint}
       <Button disabled aria-describedby="import-hint">Import</Button>
     {:else if session.isBusy}

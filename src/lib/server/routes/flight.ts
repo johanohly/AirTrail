@@ -15,7 +15,7 @@ import type { CreateFlight } from '#lib/db/types.ts';
 import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
 import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
-import { checkManyFlights } from '#lib/server/flight/plan-import.ts';
+import { checkManyFlights } from '#lib/server/flight/check-import.ts';
 import {
   deleteFlight,
   getFlight,
@@ -30,7 +30,6 @@ import {
 } from '#lib/server/flight/lookup/flight-lookup.ts';
 import {
   importModeProblem,
-  personalImportProblem,
   validateFlightImportPermissions,
 } from '#lib/server/flight/import-matching.ts';
 import { findDateOrderError } from '#lib/server/flight/date-order.ts';
@@ -49,10 +48,6 @@ import {
   canExportFlights,
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
-
-const checkedFlightSchema = importedFlightSchema.extend({
-  hasTrack: z.boolean().optional(),
-});
 
 export const flightRouter = router({
   lookup: authedProcedure
@@ -249,31 +244,7 @@ export const flightRouter = router({
         throw new TRPCError({ code: 'FORBIDDEN', message: modeProblem });
       }
 
-      const read = input.flights.map((sent) => {
-        const { data: flight, error } = checkedFlightSchema.safeParse(sent);
-        if (!flight) {
-          return { problem: error.issues[0]?.message ?? 'Invalid flight' };
-        }
-        const dateError = findDateOrderError(flight);
-        if (dateError) return { problem: dateError.message };
-        const passengerProblem =
-          input.mode === 'personal' &&
-          personalImportProblem(flight, authorization.userId);
-        if (passengerProblem) return { problem: `It ${passengerProblem}` };
-        return { flight };
-      });
-      const checks = (
-        await checkManyFlights(
-          read.flatMap(({ flight }) => flight ?? []),
-          authorization,
-          input,
-        )
-      ).values();
-      return read.map(({ flight, problem }) =>
-        flight
-          ? checks.next().value!
-          : { outcome: 'refused' as const, problem },
-      );
+      return await checkManyFlights(input.flights, authorization, input);
     }),
   createMany: authedProcedure
     .input(

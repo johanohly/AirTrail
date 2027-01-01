@@ -1,12 +1,9 @@
 import { listFlightsQuery } from './flight-queries';
 import {
-  customFieldProblem,
   hasCustomFields,
-  listFieldDefinitions,
   listStoredValues,
   valueKeys,
   valuesOfStoredFlight,
-  type FieldDefinitions,
 } from './import-custom-fields';
 import {
   dropRepeatedFlights,
@@ -23,8 +20,8 @@ import type { AuthorizationContext } from '#lib/server/authorization/context.ts'
 import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts';
 
 /** A check leaves out the tracks, which can be megabytes, and only names them. */
-type ImportedFlight = CreateFlight & { hasTrack?: boolean };
-type ImportOptions = { dedupe: boolean; mode: FlightImportMode };
+export type ImportedFlight = CreateFlight & { hasTrack?: boolean };
+export type ImportOptions = { dedupe: boolean; mode: FlightImportMode };
 
 /*
  * What an import does with a flight: it is saved, it repeats another flight of
@@ -79,16 +76,16 @@ const planMatch = (
       mode === 'personal' && isOwn
         ? []
         : getMissingImportPassengers(stored.passengers, flight.passengers),
-    hasTrack: canEnrich && (!!flight.track || !!flight.hasTrack),
-    hasFields: canEnrich && hasCustomFields(flight),
+    mayFillTrack: canEnrich && (!!flight.track || !!flight.hasTrack),
+    mayFillFields: canEnrich && hasCustomFields(flight),
   };
 };
 type PlannedMatch = ReturnType<typeof planMatch>;
 
 /** The stored flights in `matched` that get their first track. */
 const findFirstTracks = async (matched: readonly PlannedMatch[]) => {
-  const ids = matched.flatMap(({ stored, hasTrack }) =>
-    hasTrack ? [stored.id] : [],
+  const ids = matched.flatMap(({ stored, mayFillTrack }) =>
+    mayFillTrack ? [stored.id] : [],
   );
   if (!ids.length) return new Set<number>();
   const tracked = await db
@@ -107,8 +104,8 @@ const findFieldFills = async (
   { userId }: AuthorizationContext,
   mode: FlightImportMode,
 ) => {
-  const imported = matched.flatMap(({ flight, stored, hasFields }) =>
-    hasFields
+  const imported = matched.flatMap(({ flight, stored, mayFillFields }) =>
+    mayFillFields
       ? valuesOfStoredFlight(stored.id, flight, stored.passengers, {
           userId,
           mode,
@@ -170,81 +167,4 @@ export const planImport = async (
     matched,
     outcomes: incoming.map((flight) => outcomes.get(flight) ?? 'repeated'),
   };
-};
-
-type FlightCheck = { outcome: ImportOutcome | 'refused'; problem?: string };
-
-/** Flights whose custom fields the import would refuse, and why. */
-const findFieldProblems = (
-  { created, matched }: Awaited<ReturnType<typeof planImport>>,
-  definitions: FieldDefinitions,
-  { userId }: AuthorizationContext,
-  mode: FlightImportMode,
-) => {
-  const imported = [
-    ...created.map((flight) => ({
-      flight,
-      values: [
-        { entityType: 'flight' as const, values: flight.customFields },
-        ...flight.passengers.map(({ customFields }) => ({
-          entityType: 'flight_passenger' as const,
-          values: customFields,
-        })),
-      ],
-    })),
-    ...matched.flatMap(({ flight, stored, hasFields }) =>
-      hasFields
-        ? [
-            {
-              flight,
-              values: valuesOfStoredFlight(
-                stored.id,
-                flight,
-                stored.passengers,
-                { userId, mode },
-              ),
-            },
-          ]
-        : [],
-    ),
-  ];
-  return new Map(
-    imported.flatMap(({ flight, values }) => {
-      const problem = customFieldProblem(values, definitions);
-      return problem ? [[flight, problem] as const] : [];
-    }),
-  );
-};
-
-/** What an import would do with each flight. Saves nothing. */
-export const checkManyFlights = async (
-  incoming: readonly ImportedFlight[],
-  authorization: AuthorizationContext,
-  options: ImportOptions,
-): Promise<FlightCheck[]> => {
-  const definitions = incoming.some(hasCustomFields)
-    ? await listFieldDefinitions(db)
-    : null;
-  const problems = new Map<CreateFlight, string>();
-  for (;;) {
-    const accepted = incoming.filter((flight) => !problems.has(flight));
-    const plan = await planImport(accepted, authorization, options);
-    const found = definitions
-      ? findFieldProblems(plan, definitions, authorization, options.mode)
-      : new Map<CreateFlight, string>();
-    if (!found.size) {
-      const outcomes = new Map<CreateFlight, ImportOutcome>(
-        accepted.map((flight, index) => [flight, plan.outcomes[index]!]),
-      );
-      return incoming.map((flight) => {
-        const problem = problems.get(flight);
-        return problem
-          ? { outcome: 'refused', problem }
-          : { outcome: outcomes.get(flight)! };
-      });
-    }
-    // An import leaves these out, which can make a flight that repeated one of
-    // them the first of its kind.
-    for (const [flight, problem] of found) problems.set(flight, problem);
-  }
 };

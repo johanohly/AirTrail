@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   tracked: [] as { flightId: number }[],
   values: [] as { entityType: string; entityId: string; key: string }[],
   created: vi.fn(),
+  /** Whose flights were looked at. */
+  listed: vi.fn(),
 }));
 
 /** Answers a query on `table`, whatever it asks. */
@@ -49,7 +51,8 @@ vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
   createManyFlightsPrimitive: mocks.created,
   upsertFlightTrackPrimitive: async () => {},
-  listFlightBaseQuery: () => {
+  listFlightBaseQuery: (_: object, userId?: string) => {
+    mocks.listed(userId);
     const list = {
       where: () => list,
       orderBy: () => list,
@@ -64,7 +67,7 @@ vi.mock('./track-times', () => ({
 }));
 
 const { createManyFlights } = await import('./import-flights');
-const { checkManyFlights } = await import('./plan-import');
+const { checkManyFlights } = await import('./check-import');
 
 const allowed = (...permissions: Permission[]): AuthorizationContext => ({
   userId: 'me',
@@ -128,6 +131,7 @@ const outcomes = async (
 };
 
 beforeEach(() => {
+  mocks.listed.mockReset();
   mocks.stored = [];
   mocks.tracked = [];
   mocks.values = [];
@@ -197,6 +201,24 @@ describe('an import, checked and then saved', () => {
         mode: 'restore',
       }),
     ).toEqual(['completed']);
+  });
+
+  it('adds the importer to a flight of theirs that they are not on', async () => {
+    // Nobody sees such a flight in a personal import unless the query lets it.
+    mocks.stored = [stored({ passengers: [passenger('Anna', { id: 51 })] })];
+    expect(await outcomes([flight()])).toEqual(['completed']);
+  });
+
+  it('compares with the own flights, and with all of them to restore', async () => {
+    await outcomes([flight()]);
+    expect(new Set(mocks.listed.mock.calls.flat())).toEqual(new Set(['me']));
+    mocks.listed.mockClear();
+    mocks.created.mockClear();
+    const authorization = allowed('flight.import.any');
+    await outcomes([flight()], { authorization, mode: 'restore' });
+    expect(new Set(mocks.listed.mock.calls.flat())).toEqual(
+      new Set([undefined]),
+    );
   });
 
   it('completes empty custom fields, and keeps those with a value', async () => {

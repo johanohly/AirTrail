@@ -5,11 +5,9 @@ import {
   preloadStampCard,
 } from '#lib/components/recap/home/save-confirmation.svelte.ts';
 import type { IndexedFlight } from '#lib/import/model.ts';
-import {
-  checkFlights,
-  type FlightCheck,
-} from '#lib/import/review/check-flights.ts';
+import { checkFlights } from '#lib/import/review/check-flights.ts';
 import { runImport } from '#lib/import/run-import.ts';
+import type { FlightCheck } from '#lib/server/flight/check-import.ts';
 import type { ImportOutcome } from '#lib/server/flight/plan-import.ts';
 import { flightAddedState } from '#lib/state.svelte.ts';
 import { api } from '#lib/trpc/index.ts';
@@ -40,10 +38,11 @@ export class ImportRun {
 
   #round = 0;
 
-  /** For other flights than before, or another way to compare them. */
-  forgetChecks() {
+  /** For another list of flights, as all of this goes by place in the list. */
+  forget() {
     this.#round++;
     this.checks = new Map();
+    this.failures = new Map();
     this.isChecking = false;
     this.checkFailed = false;
   }
@@ -53,6 +52,8 @@ export class ImportRun {
     const round = ++this.#round;
     this.isChecking = true;
     this.checkFailed = false;
+    // What failed gets another chance, as an answer can have changed it.
+    this.failures = new Map();
     try {
       const checks = await checkFlights(flights, (batch) =>
         api.flight.checkMany.mutate({ flights: batch, ...comparison }),
@@ -80,7 +81,6 @@ export class ImportRun {
     let shownAt = performance.now();
     this.progress = { done, total };
     preloadStampCard();
-    let isComplete = true;
     try {
       await runImport(flights, {
         send: (batch) =>
@@ -101,7 +101,6 @@ export class ImportRun {
       });
     } catch (error) {
       console.error(error);
-      isComplete = false;
     }
     showSaved();
 
@@ -116,7 +115,7 @@ export class ImportRun {
     }
     this.progress = null;
     this.#notify({ added, updated, refused, left: total - done });
-    return isComplete;
+    return done === total;
   }
 
   /* The screen shows all of this too, but Settings can be closed by now. */
@@ -134,7 +133,7 @@ export class ImportRun {
       toast.error(`${flights(count.refused)} couldn't be imported`);
     if (count.left)
       toast.error(
-        `The connection to AirTrail was lost. ${flights(count.left)} ${count.left === 1 ? 'is' : 'are'} not imported yet`,
+        `AirTrail couldn't save ${flights(count.left)}. Try again in a moment`,
       );
   }
 }

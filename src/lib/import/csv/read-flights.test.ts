@@ -78,7 +78,7 @@ describe('readFlights', () => {
     const result = await read(LOGBOOK, { fields: LOGBOOK_FIELDS });
 
     expect(result.flights).toHaveLength(2);
-    expect(result.flightRows).toEqual([{ row: 2 }, { row: 3 }]);
+    expect(result.flightRows).toEqual([2, 3]);
     expect(result.flightCodes).toMatchObject([
       { from: 'LSZB Bern-Belp', aircraft: 'C172' },
       { from: 'LSZB Bern-Belp', aircraft: 'R22' },

@@ -53,7 +53,7 @@ export const suggestTimesIn = async (
       answers: { ...input.answers, timesIn },
     });
     return new Set(
-      flightRows.flatMap(({ row }, index) => {
+      flightRows.flatMap((row, index) => {
         const minutes = stated.get(row);
         const { duration, departure, arrival } = flights[index]!;
         const isFit =

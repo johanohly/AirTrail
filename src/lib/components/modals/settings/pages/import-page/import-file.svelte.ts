@@ -1,14 +1,15 @@
 import type { CsvInput } from '#lib/import/csv/read-flights.ts';
 import { readFlights } from '#lib/import/csv/read-flights.ts';
-import { decodeCsv, readTable } from '#lib/import/csv/read-table.ts';
+import { decodeText, readTable } from '#lib/import/csv/read-table.ts';
 import { processFile } from '#lib/import/index.ts';
-import type { ImportMappings, ProcessResult } from '#lib/import/model.ts';
+import type {
+  ExportedImportUser,
+  ImportMappings,
+  ProcessResult,
+} from '#lib/import/model.ts';
 import { importErrorMessage } from '#lib/import/run-import.ts';
 import { recognizeSource } from '#lib/import/sources/recognize-source.ts';
 import { sourceOf, type SourceValue } from '#lib/import/sources/sources.ts';
-
-/** What the file picker offers. Any file can still be dropped. */
-export const FILE_TYPES = '.csv,.tsv,.txt,.json,.ics';
 
 export type ImportOptions = {
   dedupe: boolean;
@@ -53,7 +54,7 @@ export class ImportFile {
 
   async open(options: ImportOptions) {
     try {
-      this.content = decodeCsv(await this.#file.arrayBuffer());
+      this.content = decodeText(await this.#file.arrayBuffer());
     } catch (error) {
       console.error(error);
       this.#stop("AirTrail can't open this file. Choose it again");
@@ -102,6 +103,11 @@ export class ImportFile {
     } finally {
       if (round === this.#round) this.isReading = false;
     }
+  }
+
+  /** Who an account of a backup is here, by the last choice of the user. */
+  userOf({ id, mappedUserId }: ExportedImportUser): string | null {
+    return this.users ? (this.users[id] ?? null) : mappedUserId;
   }
 
   /** The flights with the options and answers as they are now. */

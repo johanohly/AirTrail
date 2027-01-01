@@ -24,7 +24,10 @@
   } from '#lib/import/review/open-questions.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
-  let { session }: { session: ImportSession } = $props();
+  let {
+    session,
+    card = $bindable(null),
+  }: { session: ImportSession; card?: HTMLElement | null } = $props();
 
   const SHOWN = 4;
   let showsAll = $state(false);
@@ -33,13 +36,13 @@
     unknownCodes(session.unanswered.unknowns, 'airports'),
   );
   const shown = $derived(showsAll ? airports : airports.slice(0, SHOWN));
-  // Flights were saved without these, so they are only asked before that.
-  const airlines = $derived(
-    session.isDone ? [] : unknownCodes(session.unanswered.unknowns, 'airlines'),
-  );
-  const aircraft = $derived(
-    session.isDone ? [] : unknownCodes(session.unanswered.unknowns, 'aircraft'),
-  );
+  /** Flights can be saved without these, and then the answer is too late. */
+  const optionalCodes = (kind: 'airlines' | 'aircraft') =>
+    unknownCodes(session.unanswered.unknowns, kind).filter(({ flights }) =>
+      flights.some((index) => !session.run.saved.has(index)),
+    );
+  const airlines = $derived(optionalCodes('airlines'));
+  const aircraft = $derived(optionalCodes('aircraft'));
   const notFound = $derived(
     [
       airlines.length &&
@@ -71,7 +74,7 @@
 {#if session.unknownAccounts.length || airports.length || isAnythingWrong || notFound}
   <Card
     class="divide-y outline-none"
-    id="import-questions"
+    bind:ref={card}
     tabindex={-1}
     role="group"
     aria-label="What needs an answer"

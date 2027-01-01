@@ -38,13 +38,17 @@
     top?.scrollIntoView({ block: 'start' });
   });
 
+  const behavior = () => (prefersReducedMotion.current ? 'auto' : 'smooth');
+  let questions = $state<HTMLElement | null>(null);
+  const showQuestions = () => {
+    questions?.scrollIntoView({ block: 'center', behavior: behavior() });
+    questions?.focus({ preventScroll: true });
+  };
+
   const startImport = () => {
     year = null;
     // The map shows how far it is.
-    top?.scrollIntoView({
-      block: 'start',
-      behavior: prefersReducedMotion.current ? 'auto' : 'smooth',
-    });
+    top?.scrollIntoView({ block: 'start', behavior: behavior() });
     void session.import();
   };
 </script>
@@ -72,7 +76,7 @@
       <MapLegend {session} />
     </div>
   {/if}
-  <Questions {session} />
+  <Questions {session} bind:card={questions} />
   {#if hasFlights}
     <FlightList {session} bind:year />
   {/if}
@@ -83,6 +87,11 @@
     <DuplicatesHint count={session.duplicates} />
   {/if}
   {#if session.files.some(({ problem }) => !problem)}
-    <ImportBar {session} onimport={startImport} {onreset} />
+    <ImportBar
+      {session}
+      onimport={startImport}
+      {onreset}
+      onshowquestions={showQuestions}
+    />
   {/if}
 </div>

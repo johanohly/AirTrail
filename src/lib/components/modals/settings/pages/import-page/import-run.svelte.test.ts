@@ -100,6 +100,13 @@ describe('saving', () => {
     );
   });
 
+  it('gives a flight that failed another chance with the next check', async () => {
+    const run = new ImportRun();
+    await run.save(flights('bad'), personal);
+    await run.check(flights('a'), personal);
+    expect(run.failures.size).toBe(0);
+  });
+
   it('adds to what earlier rounds saved', async () => {
     const run = new ImportRun();
     const [first, second] = flights('a', 'b');
@@ -121,14 +128,14 @@ describe('saving', () => {
     expect(run.saved.size).toBe(1);
   });
 
-  it('says how many flights are left when the connection is lost', async () => {
+  it('says how many flights are left when the server is gone', async () => {
     const run = new ImportRun();
     mocks.createMany.mockRejectedValue(unreachable);
     expect(await run.save(flights('a', 'b'), personal)).toBe(false);
     expect(run.isSaving).toBe(false);
     expect(run.failures.size).toBe(0);
     expect(mocks.toast.error).toHaveBeenCalledWith(
-      expect.stringContaining('2 flights are not imported yet'),
+      expect.stringContaining("couldn't save 2 flights"),
     );
   });
 });

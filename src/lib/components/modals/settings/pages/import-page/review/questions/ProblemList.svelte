@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { ImportSession } from '../../import-session.svelte';
-  import { codeOf } from '../flights/airport-code';
 
   import Fold from './Fold.svelte';
   import RowProblems from './RowProblems.svelte';
 
   import { Button } from '#lib/components/ui/button/index.ts';
+  import { codeOf } from '#lib/import/review/merge-results.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
   let { session }: { session: ImportSession } = $props();
@@ -13,7 +13,7 @@
   const SHOWN = 20;
   let showsAll = $state(false);
 
-  const { flights, places, unread } = $derived(session.merged);
+  const { files, flights, places, unread } = $derived(session.merged);
   const refused = $derived(
     session.statuses.flatMap(({ state, problem }, index) => {
       if (state !== 'refused') return [];
@@ -23,10 +23,7 @@
         {
           index,
           title: `${flights[index]!.date}, ${route}`,
-          place: [
-            session.ready.length > 1 && session.ready[file]?.name,
-            row && `row ${row}`,
-          ]
+          place: [files.length > 1 && files[file]?.name, row && `row ${row}`]
             .filter(Boolean)
             .join(', '),
           problem,
@@ -36,15 +33,15 @@
   );
   const shown = $derived(showsAll ? refused : refused.slice(0, SHOWN));
 
-  const files = $derived(
+  const filesWithProblems = $derived(
     unread.flatMap((file, at) =>
       file.rowProblems.length || file.skippedRows
-        ? [{ ...file, name: session.ready[at]?.name }]
+        ? [{ ...file, name: files[at]?.name }]
         : [],
     ),
   );
   const rows = $derived(
-    files.reduce(
+    filesWithProblems.reduce(
       (sum, { rowProblems, skippedRows }) =>
         sum + rowProblems.length + skippedRows,
       0,
@@ -64,8 +61,8 @@
 
 {#if rows || refused.length}
   <Fold {title} isWarning>
-    {#each files as { name, rowProblems, skippedRows } (name)}
-      {#if files.length > 1}
+    {#each filesWithProblems as { name, rowProblems, skippedRows }, index (index)}
+      {#if filesWithProblems.length > 1}
         <p class="pt-2 text-xs text-muted-foreground">{name}</p>
       {/if}
       {#if rowProblems.length}<RowProblems problems={rowProblems} />{/if}

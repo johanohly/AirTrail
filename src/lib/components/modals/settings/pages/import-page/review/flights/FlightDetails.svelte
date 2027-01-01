@@ -74,7 +74,7 @@
   ): Detail => ({ label, value: name ?? code, isUnknown: !name });
 
   const customFields = $derived.by((): Detail[] => {
-    const columns = session.ready[place.file]?.columns;
+    const columns = session.merged.files[place.file]?.columns;
     if (!columns) return [];
     const cells = columns.table.rows.find(
       ({ row }) => row === place.row,

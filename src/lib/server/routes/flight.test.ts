@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   getFlighteraAircraftFromReg: vi.fn(),
   getAdsbdbFlightRoute: vi.fn(),
   createManyFlights: vi.fn(),
-  checkManyFlights: vi.fn(),
+  planImport: vi.fn(),
 }));
 
 vi.mock('#lib/db/index.ts', () => ({ db: {} }));
@@ -41,7 +41,7 @@ vi.mock('#lib/server/flight/import-flights.ts', async (original) => ({
 }));
 
 vi.mock('#lib/server/flight/plan-import.ts', () => ({
-  checkManyFlights: mocks.checkManyFlights,
+  planImport: mocks.planImport,
 }));
 
 const { flightRouter } = await import('./flight');
@@ -67,7 +67,13 @@ beforeEach(() => {
   mocks.getFlighteraAircraftFromReg.mockReset().mockResolvedValue(null);
   mocks.getAdsbdbFlightRoute.mockReset().mockResolvedValue([]);
   mocks.createManyFlights.mockReset().mockResolvedValue([]);
-  mocks.checkManyFlights.mockReset();
+  mocks.planImport
+    .mockReset()
+    .mockImplementation(async (flights: object[]) => ({
+      created: flights,
+      matched: [],
+      outcomes: flights.map(() => 'new'),
+    }));
 });
 
 describe('flight lookups in the public demo', () => {
@@ -228,7 +234,6 @@ describe('importing flights', () => {
     });
     expect(mocks.createManyFlights).not.toHaveBeenCalled();
 
-    mocks.checkManyFlights.mockResolvedValue([{ outcome: 'new' }]);
     const checks = await caller.checkMany({
       flights: [{ ...flight, ...values }, flight],
       dedupe: true,
@@ -238,11 +243,10 @@ describe('importing flights', () => {
       { outcome: 'refused', problem: expect.any(String) },
       { outcome: 'new' },
     ]);
-    expect(mocks.checkManyFlights.mock.calls[0]![0]).toHaveLength(1);
+    expect(mocks.planImport.mock.calls[0]![0]).toHaveLength(1);
   });
 
   it('refuses flights of other users in the check, one by one', async () => {
-    mocks.checkManyFlights.mockResolvedValue([{ outcome: 'new' }]);
     const other = { ...flight, passengers: [{ ...passenger, userId: 'x' }] };
     const check = (mode: 'personal' | 'restore') =>
       caller.checkMany({ flights: [other, flight], dedupe: true, mode });

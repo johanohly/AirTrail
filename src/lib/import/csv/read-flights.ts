@@ -64,7 +64,7 @@ export type CsvInput = {
 
 export type CsvFlights = ProcessResult & {
   rowProblems: RowProblem[];
-  flightRows: { row: number }[];
+  flightRows: number[];
 };
 
 type FormattedColumn = CsvColumn & { format: ColumnFormat };
@@ -356,7 +356,7 @@ export const readFlights = async (
 
   const collector = createFlightCollector();
   const rowProblems: RowProblem[] = [];
-  const flightRows: { row: number }[] = [];
+  const flightRows: number[] = [];
   for (const row of table.rows) {
     try {
       const { flight, codes } = readRow(
@@ -372,7 +372,7 @@ export const readFlights = async (
           }),
       );
       collector.add(flight, codes);
-      flightRows.push({ row: row.row });
+      flightRows.push(row.row);
     } catch (error) {
       if (!(error instanceof UnreadableRow)) throw error;
       rowProblems.push({

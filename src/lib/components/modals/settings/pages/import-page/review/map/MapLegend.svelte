@@ -45,9 +45,7 @@
       },
     ].filter(({ count }) => count),
   );
-  const isComparing = $derived(
-    !run.checkFailed && !run.checks.size && counts.unchecked > 0,
-  );
+  const isComparing = $derived(run.isChecking && !run.checks.size);
 </script>
 
 <div class="space-y-1 text-sm" aria-live="polite">

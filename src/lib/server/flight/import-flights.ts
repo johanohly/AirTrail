@@ -51,8 +51,8 @@ export const createManyFlights = async (
       flightReason: passenger.flightReason,
     })),
   );
-  const flightsToFill = matched.flatMap(({ flight, stored, hasFields }) =>
-    hasFields ? [{ flightId: stored.id, flight }] : [],
+  const flightsToFill = matched.flatMap(({ flight, stored, mayFillFields }) =>
+    mayFillFields ? [{ flightId: stored.id, flight }] : [],
   );
 
   await db.transaction().execute(async (trx) => {
@@ -84,8 +84,8 @@ export const createManyFlights = async (
       }
     }
 
-    for (const { flight, stored, hasTrack } of matched) {
-      if (!hasTrack || !flight.track) continue;
+    for (const { flight, stored, mayFillTrack } of matched) {
+      if (!mayFillTrack || !flight.track) continue;
       const tracked = await trx
         .selectFrom('flightTrack')
         .select('flightId')

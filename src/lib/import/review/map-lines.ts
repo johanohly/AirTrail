@@ -9,7 +9,7 @@ export type MapFlight = {
   /** Not in the year the user looks at. */
   isQuiet: boolean;
 };
-export type MapRoute = MapFlight & { points: Point[] };
+type MapRoute = MapFlight & { points: Point[] };
 
 const IMPORTANCE = { own: 0, new: 1, added: 2 };
 const isMoreImportant = (a: MapFlight, b: MapFlight) =>
@@ -70,7 +70,7 @@ export const routeEnds = (routes: readonly MapRoute[]) =>
     ),
   );
 
-export type Bounds = [west: number, south: number, east: number, north: number];
+type Bounds = [west: number, south: number, east: number, north: number];
 
 /** What the map should show: the flights of the file, or else the others. */
 export const boundsOf = (routes: readonly MapRoute[]): Bounds | null => {

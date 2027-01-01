@@ -198,10 +198,11 @@ export const customFieldProblem = (
 };
 
 /*
- * Fills the custom fields that are still empty. Each value is checked by the rules of the form, but required
- * fields can stay empty and defaults aren't filled in, as the file says nothing
- * about either. An unknown field is an error rather than dropped, because the
- * user has seen its value in the preview.
+ * Fills the custom fields that are still empty. Each value is checked by the
+ * rules of the form, but required fields can stay empty and defaults aren't
+ * filled in, as the file says nothing about either. An unknown field is an
+ * error rather than dropped, because the user has seen its value in the
+ * preview.
  */
 export const saveImportedCustomFields = async (
   trx: Transaction<DB>,

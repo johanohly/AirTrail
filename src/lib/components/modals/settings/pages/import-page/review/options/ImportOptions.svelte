@@ -1,18 +1,19 @@
 <script lang="ts">
   import type { ImportSession } from '../../import-session.svelte';
 
+  import AccountSelect from '../AccountSelect.svelte';
+
   import RestoreAccounts from './RestoreAccounts.svelte';
 
   import { page } from '$app/state';
   import { canRestoreAllFlights } from '#lib/authorization/permissions.ts';
-  import * as Select from '#lib/components/ui/select/index.ts';
   import { Switch } from '#lib/components/ui/switch/index.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
   let { session }: { session: ImportSession } = $props();
 
-  const me = $derived(page.data.user!.id);
-  const { options, backups, ready, counts } = $derived(session);
+  const { options, backups, unknownAccounts, ready, counts } =
+    $derived(session);
   const known = $derived(counts.known + counts.completed);
   const others = $derived(
     ready.reduce((sum, { othersCount }) => sum + othersCount, 0),
@@ -54,9 +55,7 @@
 >
   {#if !options.restore}
     {#each backups as backup (backup)}
-      {@const accounts = backup.result!.exportedUsers}
-      {@const mine = accounts.find(({ mappedUserId }) => mappedUserId === me)}
-      {#if mine}
+      {#if !unknownAccounts.includes(backup)}
         <div class="flex items-center justify-between gap-4">
           <span class="min-w-0 [overflow-wrap:anywhere]">
             Your account in {backups.length > 1 ? backup.name : 'the backup'}
@@ -64,24 +63,7 @@
               Other people on its flights become guests
             </span>
           </span>
-          <Select.Root
-            type="single"
-            value={mine.id}
-            onValueChange={(id) => session.setUsers(backup, { [id]: me })}
-          >
-            <Select.Trigger
-              size="sm"
-              class="w-40 min-w-0"
-              aria-label="Your account"
-            >
-              <span class="truncate">{mine.displayName}</span>
-            </Select.Trigger>
-            <Select.Content>
-              {#each accounts as { id, displayName, username } (id)}
-                <Select.Item value={id} label="{displayName} (@{username})" />
-              {/each}
-            </Select.Content>
-          </Select.Root>
+          <AccountSelect {session} {backup} size="sm" class="w-40 min-w-0" />
         </div>
       {/if}
     {/each}

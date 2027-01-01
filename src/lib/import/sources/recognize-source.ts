@@ -44,7 +44,7 @@ const fromJson = (content: string): AppSource | null => {
   return null;
 };
 
-export type Recognized =
+type Recognized =
   | { source: SourceValue }
   /** No flights, and the source whose export steps show what to do instead. */
   | { source: null; problem: string; help?: SourceValue };

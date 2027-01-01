@@ -3,9 +3,7 @@
 
   import type { ImportFile } from '../../import-file.svelte';
   import type { ImportSession } from '../../import-session.svelte';
-
-  import { page } from '$app/state';
-  import * as Select from '#lib/components/ui/select/index.ts';
+  import AccountSelect from '../AccountSelect.svelte';
 
   let { session, backup }: { session: ImportSession; backup: ImportFile } =
     $props();
@@ -32,19 +30,5 @@
       </p>
     </div>
   </div>
-  <Select.Root
-    type="single"
-    onValueChange={(id) =>
-      session.setUsers(backup, { [id]: page.data.user!.id })}
-  >
-    <Select.Trigger aria-label="Your account in {where}">Choose</Select.Trigger>
-    <Select.Content>
-      {#each backup.result!.exportedUsers as user (user.id)}
-        <Select.Item
-          value={user.id}
-          label="{user.displayName} (@{user.username})"
-        />
-      {/each}
-    </Select.Content>
-  </Select.Root>
+  <AccountSelect {session} {backup} />
 </div>
