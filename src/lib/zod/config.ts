@@ -8,13 +8,7 @@ const DEFAULT_PROTOMAPS_ASSETS_BASE_URL =
 const AERODATABOX_ENDPOINTS = ['rapidapi', 'direct'] as const;
 export type AeroDataBoxEndpoint = (typeof AERODATABOX_ENDPOINTS)[number];
 
-export const FLIGHT_LOOKUP_PROVIDERS = [
-  'auto',
-  'aerodatabox',
-  'flightera',
-  'all',
-  'adsbdb',
-] as const;
+const FLIGHT_LOOKUP_PROVIDERS = ['aerodatabox', 'flightera'] as const;
 export type FlightLookupProviderId = (typeof FLIGHT_LOOKUP_PROVIDERS)[number];
 
 const nullableTrimmedString = z
@@ -79,7 +73,7 @@ export const integrationsConfigSchema = z.object({
   aeroDataBoxKey: z.string().nullable(),
   aeroDataBoxEndpoint: z.enum(AERODATABOX_ENDPOINTS).default('rapidapi'),
   flighteraKey: z.string().nullable().default(null),
-  flightLookupProvider: z.enum(FLIGHT_LOOKUP_PROVIDERS).default('auto'),
+  flightLookupProvider: z.enum(FLIGHT_LOOKUP_PROVIDERS).default('aerodatabox'),
   openAipKey: z.string().nullable(),
   aircraftPhotosEnabled: z.boolean().default(false),
 });

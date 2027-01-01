@@ -6,13 +6,12 @@ import {
   getAircraftFromReg as getAerodataboxAircraftFromReg,
   getFlightRoute as getAerodataboxFlightRoute,
 } from './aerodatabox';
-import { FlightLookupError } from './errors';
 import {
   getAircraftFromReg as getFlighteraAircraftFromReg,
   getFlightRoute as getFlighteraFlightRoute,
 } from './flightera';
-import { mergeFlightResults } from './merge';
 
+import { activeLookupProvider } from '#lib/flight/lookup/provider.ts';
 import type { AirportDetails } from '#lib/flight/fields.ts';
 import type { Airport, Aircraft, Airline } from '#lib/db/types.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
@@ -58,95 +57,35 @@ interface FlightLookupProvider {
   getAircraftFromReg?: (reg: string) => Promise<Aircraft | null>;
 }
 
-const aerodataboxProvider: FlightLookupProvider = {
-  getFlightRoute: getAerodataboxFlightRoute,
-  getAircraftFromReg: getAerodataboxAircraftFromReg,
-};
-
-const flighteraProvider: FlightLookupProvider = {
-  getFlightRoute: getFlighteraFlightRoute,
-  getAircraftFromReg: getFlighteraAircraftFromReg,
-};
-
-const adsbdbProvider: FlightLookupProvider = {
-  getFlightRoute: (flightNumber: string) => getAdsbdbFlightRoute(flightNumber),
-};
-
-/* Configured providers in merge order: Flightera, AeroDataBox, adsbdb. */
-const allProvidersProvider: FlightLookupProvider = {
-  getFlightRoute: async (flightNumber, opts) => {
-    const providers = await configuredProviders();
-    const settled = await Promise.allSettled(
-      providers.map((provider) => provider.getFlightRoute(flightNumber, opts)),
-    );
-
-    const results = settled
-      .filter(
-        (outcome): outcome is PromiseFulfilledResult<FlightLookupResult> =>
-          outcome.status === 'fulfilled',
-      )
-      .map((outcome) => outcome.value);
-
-    // One failing provider must not break the lookup; only a total failure is
-    // reported, and then with the first provider's reason.
-    if (results.length === 0) {
-      const [first] = settled;
-      if (first?.status === 'rejected') throw first.reason;
-      throw new FlightLookupError('not_found', 'No matching flights found');
-    }
-
-    return mergeFlightResults(results);
+const PROVIDERS: Record<
+  ReturnType<typeof activeLookupProvider>,
+  FlightLookupProvider
+> = {
+  aerodatabox: {
+    getFlightRoute: getAerodataboxFlightRoute,
+    getAircraftFromReg: getAerodataboxAircraftFromReg,
   },
-  getAircraftFromReg: async (reg) => {
-    for (const provider of await configuredProviders()) {
-      if (!provider.getAircraftFromReg) continue;
-      try {
-        const aircraft = await provider.getAircraftFromReg(reg);
-        if (aircraft) return aircraft;
-      } catch {
-        // Try the next provider.
-      }
-    }
-    return null;
+  flightera: {
+    getFlightRoute: getFlighteraFlightRoute,
+    getAircraftFromReg: getFlighteraAircraftFromReg,
+  },
+  adsbdb: {
+    getFlightRoute: (flightNumber) => getAdsbdbFlightRoute(flightNumber),
   },
 };
 
-/** The providers the instance has credentials for, in merge priority order. */
-async function configuredProviders(): Promise<FlightLookupProvider[]> {
+const getProvider = async (): Promise<FlightLookupProvider> => {
   const integrations = (await appConfig.get())?.integrations;
-  const providers: FlightLookupProvider[] = [];
-  if (integrations?.flighteraKey?.trim()) providers.push(flighteraProvider);
-  if (integrations?.aeroDataBoxKey?.trim()) providers.push(aerodataboxProvider);
-  providers.push(adsbdbProvider);
-  return providers;
-}
-
-/*
- * An explicit choice wins when its key is set. Otherwise AeroDataBox, then
- * Flightera, then adsbdb, so existing instances keep the provider they have.
- */
-async function getProvider(): Promise<FlightLookupProvider> {
-  const integrations = (await appConfig.get())?.integrations;
-  const hasAeroDataBox = !!integrations?.aeroDataBoxKey?.trim();
-  const hasFlightera = !!integrations?.flighteraKey?.trim();
-
-  switch (integrations?.flightLookupProvider) {
-    case 'aerodatabox':
-      if (hasAeroDataBox) return aerodataboxProvider;
-      break;
-    case 'flightera':
-      if (hasFlightera) return flighteraProvider;
-      break;
-    case 'all':
-      return allProvidersProvider;
-    case 'adsbdb':
-      return adsbdbProvider;
-  }
-
-  if (hasAeroDataBox) return aerodataboxProvider;
-  if (hasFlightera) return flighteraProvider;
-  return adsbdbProvider;
-}
+  return PROVIDERS[
+    activeLookupProvider(
+      {
+        aerodatabox: !!integrations?.aeroDataBoxKey?.trim(),
+        flightera: !!integrations?.flighteraKey?.trim(),
+      },
+      integrations?.flightLookupProvider,
+    )
+  ];
+};
 
 function matchesAirport(airport: Airport, code: string | undefined): boolean {
   const wanted = code?.trim().toUpperCase();

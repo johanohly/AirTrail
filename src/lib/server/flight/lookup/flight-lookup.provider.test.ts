@@ -121,72 +121,7 @@ describe('flight lookup provider selection', () => {
     expect(flightera).not.toHaveBeenCalled();
   });
 
-  it('honours an explicit adsbdb choice regardless of keys', async () => {
-    getConfig.mockResolvedValue({
-      integrations: {
-        aeroDataBoxKey: 'aedbx',
-        flighteraKey: 'flightera',
-        flightLookupProvider: 'adsbdb',
-      },
-    });
-
-    await getFlightRoute('UA1668');
-
-    expect(adsbdb).toHaveBeenCalledTimes(1);
-    expect(aerodatabox).not.toHaveBeenCalled();
-    expect(flightera).not.toHaveBeenCalled();
-  });
-
-  it('queries and merges every configured provider on the all setting', async () => {
-    const from = { id: 1, icao: 'KAUS', iata: 'AUS' };
-    const to = { id: 2, icao: 'KSFO', iata: 'SFO' };
-    flightera.mockResolvedValue([
-      { from, to, aircraftReg: 'N484UA', takeoffActual: 'flightera' },
-    ]);
-    aerodatabox.mockResolvedValue([
-      { from, to, departureRunway: '17R', aircraftReg: 'N484UA' },
-    ]);
-    getConfig.mockResolvedValue({
-      integrations: {
-        aeroDataBoxKey: 'aedbx',
-        flighteraKey: 'flightera',
-        flightLookupProvider: 'all',
-      },
-    });
-
-    const results = await getFlightRoute('UA1668');
-
-    expect(flightera).toHaveBeenCalledTimes(1);
-    expect(aerodatabox).toHaveBeenCalledTimes(1);
-    expect(adsbdb).toHaveBeenCalledTimes(1);
-    expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({
-      aircraftReg: 'N484UA',
-      takeoffActual: 'flightera',
-      departureRunway: '17R',
-    });
-  });
-
-  it('returns what it can when one merged provider fails', async () => {
-    const from = { id: 1, icao: 'KAUS', iata: 'AUS' };
-    const to = { id: 2, icao: 'KSFO', iata: 'SFO' };
-    flightera.mockRejectedValue(new Error('quota exceeded'));
-    aerodatabox.mockResolvedValue([{ from, to, aircraftReg: 'N484UA' }]);
-    getConfig.mockResolvedValue({
-      integrations: {
-        aeroDataBoxKey: 'aedbx',
-        flighteraKey: 'flightera',
-        flightLookupProvider: 'all',
-      },
-    });
-
-    const results = await getFlightRoute('UA1668');
-
-    expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({ aircraftReg: 'N484UA' });
-  });
-
-  it('falls back to automatic when the chosen provider has no key', async () => {
+  it('uses the other key when the chosen provider has no key', async () => {
     getConfig.mockResolvedValue({
       integrations: {
         flighteraKey: 'flightera',

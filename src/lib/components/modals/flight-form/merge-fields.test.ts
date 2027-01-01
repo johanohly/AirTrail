@@ -558,3 +558,30 @@ describe('track times and the flight lookup', () => {
     expect(patch.takeoffActualTime).toBe('15:05');
   });
 });
+
+describe('the date of a flight without an actual departure', () => {
+  const scheduled = baseResult({
+    departureScheduled: new TZDate('2026-12-11T20:30:00Z', 'UTC'),
+  });
+  const patch = (current: Partial<FlightFormData>, result = scheduled) =>
+    buildMergePlan({
+      current: baseForm({ datePrecision: 'day', ...current }),
+      result,
+      aircraft: null,
+      sources: getFetchedSources(result, false),
+      formatTime,
+    }).buildPatch({});
+
+  it('moves the date that was searched for to the scheduled day', () => {
+    expect(patch({ departure: '2026-12-12T00:00:00.000Z' }).departure).toBe(
+      '2026-12-11T00:00:00.000Z',
+    );
+  });
+
+  it('leaves a departure with a time, and an empty one, alone', () => {
+    expect(
+      patch({ departure: '2026-12-12T00:00:00.000Z', departureTime: '00:10' }),
+    ).not.toHaveProperty('departure');
+    expect(patch({})).not.toHaveProperty('departure');
+  });
+});

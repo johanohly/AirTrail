@@ -15,7 +15,7 @@ describe('airportContinent', () => {
     { name: 'Asian Istanbul', from: 'AS', at: 'TR-34', expected: 'AS' },
     { name: 'an Antarctic airport', from: 'AN', at: 'TF-U-A', expected: 'AN' },
     {
-      name: 'Taiwan, which has no continent',
+      name: 'Taiwan',
       from: 'AS',
       at: 'TW-TPE',
       expected: 'AS',

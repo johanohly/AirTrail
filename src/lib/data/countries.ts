@@ -52,7 +52,7 @@ export const COUNTRIES: Country[] = [
   {
     name: 'Antarctica',
     alpha2: 'AQ',
-    continent: '',
+    continent: 'Antarctica',
   },
   {
     name: 'Antigua and Barbuda',
@@ -1107,7 +1107,7 @@ export const COUNTRIES: Country[] = [
   {
     name: 'Taiwan',
     alpha2: 'TW',
-    continent: null,
+    continent: 'Asia',
   },
   {
     name: 'Tajikistan',

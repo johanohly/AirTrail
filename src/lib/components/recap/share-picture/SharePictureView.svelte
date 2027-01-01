@@ -33,7 +33,8 @@
     !story &&
       look === 'blue' &&
       options.projection === mapPreferences.projection &&
-      options.basemap === mapPreferences.basemap,
+      options.basemap === mapPreferences.basemap &&
+      options.routeDisplay === mapPreferences.routeDisplay,
   );
   const cached = $derived(original && preview);
   let failed = $state(false);
@@ -44,7 +45,15 @@
   let message = $state('');
 
   $effect(() => {
-    void [data, story, look, options.projection, options.basemap, attempt];
+    void [
+      data,
+      story,
+      look,
+      options.projection,
+      options.basemap,
+      options.routeDisplay,
+      attempt,
+    ];
     drawn = undefined;
     failed = false;
     message = '';
@@ -216,7 +225,7 @@
 </div>
 
 {#if !cached && !failed}
-  {#key `${options.projection}-${options.basemap}-${attempt}`}
+  {#key `${options.projection}-${options.basemap}-${options.routeDisplay}-${attempt}`}
     <SharePictureRenderer
       {data}
       {story}

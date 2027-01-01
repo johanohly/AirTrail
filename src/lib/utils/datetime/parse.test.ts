@@ -1,7 +1,7 @@
 import { TZDate } from '@date-fns/tz';
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
-import { decomposeToLocal, mergeTimeWithDate } from './parse';
+import { decomposeToLocal, mergeTimeWithDate, parseLocalISO } from './parse';
 
 describe('mergeTimeWithDate', () => {
   it('should merge date and time correctly for 24-hour format', () => {
@@ -123,6 +123,28 @@ describe('mergeTimeWithDate', () => {
     expect(result.getTime()).toBe(Date.parse('2024-11-03T05:30:00Z'));
   });
 
+  it.each([
+    ['Europe/Copenhagen', '2024-10-27', '02:30', '2024-10-27T00:30:00Z'],
+    ['Australia/Sydney', '2024-04-07', '02:30', '2024-04-06T15:30:00Z'],
+    // The clocks only go back half an hour.
+    ['Australia/Lord_Howe', '2024-04-07', '01:45', '2024-04-06T14:45:00Z'],
+  ])(
+    'should take the first of a repeated time in %s',
+    (tz, date, time, utc) => {
+      const result = mergeTimeWithDate(date, time, tz);
+      expect(result.getTime()).toBe(Date.parse(utc));
+      expect(result.timeZone).toBe(tz);
+    },
+  );
+
+  it.each([
+    ['00:59', '2024-11-03T04:59:00Z'],
+    ['02:00', '2024-11-03T07:00:00Z'],
+  ])('should leave %s next to the repeated hour alone', (time, utc) => {
+    const result = mergeTimeWithDate('2024-11-03', time, 'America/New_York');
+    expect(result.getTime()).toBe(Date.parse(utc));
+  });
+
   it('should throw an error for invalid date format', () => {
     expect(() =>
       mergeTimeWithDate('10-10-2023', '10:30', 'America/New_York'),
@@ -139,6 +161,56 @@ describe('mergeTimeWithDate', () => {
     expect(() =>
       mergeTimeWithDate('2023-10-10', '10:', 'America/New_York'),
     ).toThrow('Invalid format');
+  });
+});
+
+describe('parseLocalISO', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    // Skipped on the computer, but not at the airport.
+    [
+      'America/Los_Angeles',
+      '2024-03-10T02:30',
+      'America/Phoenix',
+      '2024-03-10T09:30:00Z',
+    ],
+    ['Europe/Rome', '2024-03-31T02:30', 'Africa/Cairo', '2024-03-31T00:30:00Z'],
+    // Repeated at the airport.
+    [
+      'America/Los_Angeles',
+      '2024-11-03T01:30',
+      'America/New_York',
+      '2024-11-03T05:30:00Z',
+    ],
+    ['UTC', '2024-10-27T02:30', 'Europe/Copenhagen', '2024-10-27T00:30:00Z'],
+  ])(
+    'should not depend on a computer in %s for %s in %s',
+    (system, iso, tz, utc) => {
+      vi.stubEnv('TZ', system);
+      expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(system);
+      expect(parseLocalISO(iso, tz).getTime()).toBe(Date.parse(utc));
+    },
+  );
+
+  it.each(['2024-11-03T06:30:00Z', '2024-11-03T01:30:00-05:00'])(
+    'should keep the exact moment of %s in a repeated hour',
+    (iso) => {
+      expect(parseLocalISO(iso, 'America/New_York').getTime()).toBe(
+        Date.parse('2024-11-03T06:30:00Z'),
+      );
+    },
+  );
+
+  it('should take the last of a repeated time when asked to', () => {
+    const result = parseLocalISO(
+      '2024-11-03T01:30',
+      'America/New_York',
+      'last',
+    );
+    expect(result.getTime()).toBe(Date.parse('2024-11-03T06:30:00Z'));
   });
 });
 

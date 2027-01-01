@@ -207,12 +207,13 @@ paths:
         the airline, aircraft, registration, scheduled and actual departure
         and arrival times, takeoff and landing times, terminals and gates.
         The route, flight number and an existing airline are never changed.
-        Only a result on the flight's route is used. Actual times are not
-        filled for a flight that hasn't departed yet. When the departure or
-        arrival time is filled, the duration is recalculated, and the flight
-        date follows the departure's local day. Without an AeroDataBox key,
-        the lookup only provides the airline. `fill` reports every field the
-        lookup offered; a stored value that differs is `kept` unless it is
+        Only a result on the flight's route is used. An actual time is only
+        filled once it has passed, and left out when AeroDataBox only has the
+        schedule. The duration is recalculated when a departure or arrival time
+        is filled and both are known, and the flight date follows the
+        departure's local day. Without an API key for a
+        lookup service, the lookup only provides the airline. `fill` reports
+        every field the lookup offered; a stored value that differs is `kept` unless it is
         listed in `overwrite`.
       x-conditional-scopes: [flight.update.any]
       responses:

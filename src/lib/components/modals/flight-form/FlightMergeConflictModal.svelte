@@ -30,8 +30,7 @@
 
   const COPY = {
     lookup: {
-      description:
-        'Some values fetched from AeroDataBox conflict with the current values.',
+      description: 'Some fetched values conflict with the current values.',
       fetched: 'Fetched',
       useAll: 'Use all fetched',
       applied: 'Also filled in from the lookup',

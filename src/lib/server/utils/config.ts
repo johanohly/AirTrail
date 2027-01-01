@@ -100,7 +100,7 @@ class AppConfig {
           aeroDataBoxKey: null,
           aeroDataBoxEndpoint: 'rapidapi',
           flighteraKey: null,
-          flightLookupProvider: 'auto',
+          flightLookupProvider: 'aerodatabox',
           openAipKey: null,
           aircraftPhotosEnabled: false,
         },

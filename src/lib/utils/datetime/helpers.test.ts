@@ -53,6 +53,19 @@ describe('getFlightDateRange', () => {
   );
 });
 
+describe('getFlightDateRange when the clocks go back at midnight', () => {
+  it('ends the day after its repeated last hour', () => {
+    // São Paulo went back from 24:00 to 23:00 on this day.
+    const { start, end } = getFlightDateRange(
+      '2018-02-17',
+      'day',
+      'America/Sao_Paulo',
+    );
+    expect(start?.getTime()).toBe(Date.parse('2018-02-17T02:00:00Z'));
+    expect(end?.getTime()).toBe(Date.parse('2018-02-18T02:59:59.999Z'));
+  });
+});
+
 describe('date precision helpers', () => {
   it('only allows month breakdowns when month is known', () => {
     expect(supportsMonthBreakdown('day')).toBe(true);

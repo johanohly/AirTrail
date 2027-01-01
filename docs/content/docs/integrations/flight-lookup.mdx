@@ -1,89 +1,19 @@
 ---
-title: Flight lookup providers
+title: Flight lookup services
+description: Which service fills in a flight from its number, and how to choose one.
 ---
 
-AirTrail fills in a flight from its number. Which data you get depends on the
-provider: the free adsbdb, AeroDataBox, or Flightera. You choose the provider in
-Settings → Integrations.
+AirTrail fills in a flight from its number. Without an API key it uses adsbdb, which only knows the route and airline. An API key for [AeroDataBox](/docs/integrations/aerodatabox) or [Flightera](/docs/integrations/flightera) adds dates, times, aircraft, terminals and gates.
 
-A lookup only fills fields that are empty. Nothing you already stored is
-overwritten.
+| | adsbdb | AeroDataBox | Flightera |
+| --- | --- | --- | --- |
+| Route and airline | Yes | Yes | Yes |
+| Lookup by date | No | Yes | Yes |
+| Scheduled, gate and runway times | No | Yes | Yes |
+| Aircraft, terminals and gates | No | Yes | Yes |
+| Runway names | No | Yes | No |
+| History | None | Up to 365 days | Since September 2017 on a paid plan |
 
-## What each provider gives AirTrail
+## Use both
 
-| Data                        | adsbdb | AeroDataBox     | Flightera           |
-| --------------------------- | ------ | --------------- | ------------------- |
-| Airports (route)            | Yes    | Yes             | Yes                 |
-| Airline                     | Yes    | Yes             | Yes                 |
-| Scheduled departure/arrival | No     | Yes             | Yes                 |
-| Gate departure/arrival      | No     | Yes (revised)   | Yes (`gate_*`)      |
-| Takeoff and landing         | No     | Yes (runway)    | Yes (runway)        |
-| Terminals and gates         | No     | Yes             | Yes                 |
-| Runway identifiers          | No     | Yes             | No                  |
-| Aircraft type               | No     | Yes             | Yes                 |
-| Registration                | No     | Yes             | Yes                 |
-| Lookup by date              | No     | Yes             | Yes                 |
-| API key needed              | No     | Yes             | Yes                 |
-| Cost                        | Free   | Free tier, paid | Free tier, paid     |
-
-"Gate" and "takeoff and landing" are separate fields in AirTrail: the gate times
-fill `departure` and `arrival`, the runway times fill `takeoffActual` and
-`landingActual`. A provider that reports only one of the two leaves the other
-empty rather than copying it across.
-
-## How far back each one goes
-
-| Provider    | History                          |
-| ----------- | -------------------------------- |
-| adsbdb      | Not applicable, routes only      |
-| AeroDataBox | 365 days on self-serve plans     |
-| Flightera   | 7 days free, September 2017 paid |
-
-adsbdb has no dates at all: it maps a callsign to a route from a static table,
-so it cannot tell you which airports a flight used on a particular day, and it
-gets a reused flight number wrong. It is a convenient fallback when no key is
-configured, not a source of times.
-
-## Which one to choose
-
-- **adsbdb** for a quick route hint with no account and no cost.
-- **AeroDataBox** for recent flights when you also want runway identifiers, and
-  when a monthly price matters more than depth of history.
-- **Flightera** when you want a complete log. It reports gate times, runway
-  times and the schedule as separate fields, keeps them labelled with their
-  source and quality, reaches back to 2017 on a paid plan, and its terms allow
-  storing the data while you are subscribed.
-
-AeroDataBox and Flightera can both be configured. The provider is chosen by the
-`Flight lookup provider` setting:
-
-- **Automatic** uses AeroDataBox when its key is set, then Flightera, then
-  adsbdb. This is what existing installations already do.
-- Choosing a provider explicitly uses it even when another key is also set, and
-  falls back to Automatic when the chosen provider has no key.
-- **All providers (merged)** queries every provider that has a key and combines
-  the answers, described below.
-
-## Merging all providers
-
-No provider is complete on its own, so `All providers (merged)` asks all of them
-and keeps the best field of each answer:
-
-- A field keeps the value of the first provider that has one, in the order
-  Flightera, AeroDataBox, adsbdb. Flightera leads because it reports gate times
-  and runway times as separate fields; AeroDataBox follows because it is the only
-  provider that returns runway identifiers, which Flightera never does.
-- Legs are matched by route and departure time, so providers that disagree about
-  how many legs a flight number has cannot overwrite each other.
-- A leg that only one provider knows is kept when that provider has a time for
-  it, so a route-only source cannot add a flight that can never be filled in.
-- If a provider fails, because its key is rejected, its credits are used up or it
-  is rate limited, the lookup still returns what the others found.
-
-Merging costs one lookup per provider: a Flightera credit and an AeroDataBox
-request for each search, where a single provider costs only its own.
-
-Each provider's page covers setup and limits:
-
-- [AeroDataBox](/docs/integrations/aerodatabox)
-- [Flightera](/docs/integrations/flightera)
+AirTrail uses one service per lookup. With a key for both, it uses AeroDataBox unless you choose Flightera in **Settings → Integrations → Flight lookup service** or set `INTEGRATIONS_FLIGHT_LOOKUP_PROVIDER=flightera`.

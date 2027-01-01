@@ -16,6 +16,7 @@
   import { BLANK_SOURCE } from '#lib/components/recap/map/label-space.svelte.ts';
   import { createMapLayout } from '#lib/components/recap/map/map-layout.svelte.ts';
   import type { YearMapData } from '#lib/recap/map-data.ts';
+  import type { ShareData } from '#lib/recap/share-data.ts';
 
   import {
     hasWater,
@@ -27,13 +28,16 @@
 
   let {
     geometry,
+    paths,
     projection,
     basemap,
+    routeDisplay,
     style,
     padding,
     paint,
   }: PictureMap & {
     geometry: YearMapData;
+    paths: ShareData['paths'];
     style: StyleSpecification;
     padding: Padding;
     paint: MapPaint;
@@ -52,7 +56,11 @@
   });
 
   const covered = $derived({ ...padding, top: 40, right: 8, left: 8 });
-  const routes = $derived(flightPaths(geometry));
+  const routes = $derived(
+    flightPaths(geometry, (index) =>
+      routeDisplay === 'tracks' ? paths[index] : undefined,
+    ),
+  );
   const indices = $derived(routes.map((_, index) => index));
   const scene = $derived({
     lit: indices,

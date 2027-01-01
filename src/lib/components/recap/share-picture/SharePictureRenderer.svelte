@@ -22,6 +22,7 @@
     data,
     projection,
     basemap,
+    routeDisplay,
     story = false,
     look = 'blue',
     onready,
@@ -241,8 +242,10 @@
       {style}
       bind:this={view}
       {geometry}
+      paths={data.paths}
       {projection}
       {basemap}
+      {routeDisplay}
       padding={inset}
       paint={LOOKS[look]}
     />

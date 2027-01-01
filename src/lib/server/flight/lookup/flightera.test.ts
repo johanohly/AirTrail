@@ -1,3 +1,4 @@
+import { parseISO } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FlightLookupError } from './errors';
@@ -111,13 +112,14 @@ describe('Flightera flight lookup', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('maps gate times, runway times and the schedule to separate fields', async () => {
     mockFetch([leg]);
 
     const [result] = await getFlightRoute('UA 1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result).toBeDefined();
@@ -145,7 +147,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.arrival?.getTime()).toBe(utc('2026-12-18T18:45:00Z'));
@@ -165,7 +167,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.arrival?.getTime()).toBe(utc('2026-12-18T18:45:00Z'));
@@ -183,7 +185,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.takeoffActual).toBeNull();
@@ -201,7 +203,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.landingActual).toBeNull();
@@ -221,7 +223,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.takeoffActual).toBeNull();
@@ -239,7 +241,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.departure).toBeNull();
@@ -255,7 +257,7 @@ describe('Flightera flight lookup', () => {
     mockFetch([leg]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.departureTerminal).toBe('1');
@@ -268,7 +270,7 @@ describe('Flightera flight lookup', () => {
     mockFetch([leg]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.airline).toEqual({ id: 1329, icao: 'UAL' });
@@ -281,7 +283,7 @@ describe('Flightera flight lookup', () => {
     const fetchMock = mockFetch([leg]);
 
     await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
@@ -294,62 +296,34 @@ describe('Flightera flight lookup', () => {
     );
   });
 
-  it('searches a window when no date is given, so the form can offer a choice', async () => {
-    const secondLeg = { ...leg, arrival_icao: 'KSAN', arrival_iata: 'SAN' };
-    const fetchMock = mockFetch([leg, secondLeg]);
+  it('asks for the current flight without a date', async () => {
+    const fetchMock = mockFetch([leg]);
 
-    const results = await getFlightRoute('UA1668');
+    await getFlightRoute('UA1668');
 
-    const [url] = fetchMock.mock.calls[0] as unknown as [string];
-    expect(url).toContain('/flight/search?flnr=UA1668');
-    expect(url).toContain('detail=full');
-    expect(url).toMatch(/dtFrom=\d{4}-\d{2}-\d{2}&dtTo=\d{4}-\d{2}-\d{2}/);
-    expect(results.length).toBeGreaterThan(1);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://www.flightera.net/dapi/v1/flight/info?flnr=UA1668',
+    ]);
   });
 
-  it('falls back to the current flight when the window is outside the plan', async () => {
-    const fetchMock = vi.fn(async (url: string) =>
-      url.includes('/flight/search')
-        ? Response.json(
-            { error: 'out of range', code: 'date_out_of_range' },
-            { status: 400 },
-          )
-        : Response.json([leg]),
-    );
-    vi.stubGlobal('fetch', fetchMock);
+  it.each(['Europe/Copenhagen', 'America/New_York'])(
+    'asks for the chosen day on a server in %s',
+    async (zone) => {
+      vi.stubEnv('TZ', zone);
+      const fetchMock = mockFetch([leg]);
 
-    const results = await getFlightRoute('UA1668');
+      await getFlightRoute('UA1668', { date: parseISO('2026-12-18') });
 
-    expect(results).toHaveLength(1);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(checkRequest).toHaveBeenCalledTimes(2);
-  });
+      expect(fetchMock.mock.calls[0]![0]).toContain('&date=2026-12-18');
+    },
+  );
 
-  it('falls back to the current flight when the search returns nothing', async () => {
-    const fetchMock = vi.fn(async (url: string) =>
-      url.includes('/flight/search')
-        ? Response.json({ flights: [] })
-        : Response.json([leg]),
-    );
-    vi.stubGlobal('fetch', fetchMock);
+  it('keeps a terminal name that starts with a T', async () => {
+    mockFetch([{ ...leg, arrival_terminal: 'TBIT' }]);
 
-    const results = await getFlightRoute('UA1668');
+    const [result] = await getFlightRoute('UA1668');
 
-    expect(results).toHaveLength(1);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(checkRequest).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not fall back to the current flight on other search errors', async () => {
-    const fetchMock = mockFetch(
-      { error: 'bad parameter', code: 'invalid_parameter' },
-      400,
-    );
-
-    await expect(getFlightRoute('UA1668')).rejects.toThrow(
-      'Failed to fetch flight data',
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result!.arrivalTerminal).toBe('TBIT');
   });
 
   it('drops estimated landing times used as a runway fallback', async () => {
@@ -365,7 +339,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.takeoffActual).toBeNull();
@@ -385,7 +359,7 @@ describe('Flightera flight lookup', () => {
     ]);
 
     const [result] = await getFlightRoute('UA1668', {
-      date: new Date('2026-12-18T00:00:00.000Z'),
+      date: parseISO('2026-12-18'),
     });
 
     expect(result!.takeoffActual).toBeNull();
@@ -412,19 +386,19 @@ describe('Flightera flight lookup', () => {
     });
   });
 
-  it('maps a rejected key to unauthorized', async () => {
+  it('says when the key is rejected', async () => {
     mockFetch({ error: 'invalid key', code: 'invalid_key' }, 403);
 
     await expect(getFlightRoute('UA1668')).rejects.toMatchObject({
-      kind: 'unauthorized',
+      message: 'Flightera rejected the API key',
     });
   });
 
-  it('maps exhausted credits to quota_exceeded', async () => {
+  it('says when the credits are used up', async () => {
     mockFetch({ error: 'quota exceeded', code: 'quota_exceeded' }, 402);
 
     await expect(getFlightRoute('UA1668')).rejects.toMatchObject({
-      kind: 'quota_exceeded',
+      message: 'Your Flightera credits are used up',
     });
   });
 
@@ -432,7 +406,7 @@ describe('Flightera flight lookup', () => {
     mockFetch({ error: 'out of range', code: 'date_out_of_range' }, 400);
 
     await expect(
-      getFlightRoute('UA644', { date: new Date('2023-04-11T00:00:00.000Z') }),
+      getFlightRoute('UA644', { date: parseISO('2023-04-11') }),
     ).rejects.toMatchObject({ kind: 'invalid_date' });
   });
 
@@ -440,7 +414,7 @@ describe('Flightera flight lookup', () => {
     mockFetch({ error: 'nothing found', code: 'not_found' }, 404);
 
     await expect(
-      getFlightRoute('UA1668', { date: new Date('2026-12-18T00:00:00.000Z') }),
+      getFlightRoute('UA1668', { date: parseISO('2026-12-18') }),
     ).rejects.toMatchObject({ kind: 'not_found' });
   });
 });

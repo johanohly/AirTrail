@@ -63,7 +63,7 @@ describe('map configuration', () => {
     expect(clientConfig.integrations).not.toHaveProperty('aeroDataBoxKey');
     expect(clientConfig.integrations).not.toHaveProperty('flighteraKey');
     expect(clientConfig.integrations.aeroDataBoxEndpoint).toBe('direct');
-    expect(clientConfig.integrations.flightLookupProvider).toBe('auto');
+    expect(clientConfig.integrations.flightLookupProvider).toBe('aerodatabox');
   });
 
   test('accepts same-origin Protomaps assets and rejects unsafe schemes', () => {

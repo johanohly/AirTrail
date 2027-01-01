@@ -40,22 +40,6 @@ import {
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
 
-const lookupErrorCode = (
-  kind: FlightLookupError['kind'],
-): TRPCError['code'] => {
-  switch (kind) {
-    case 'not_found':
-      return 'NOT_FOUND';
-    case 'unauthorized':
-      return 'UNAUTHORIZED';
-    case 'rate_limited':
-      return 'TOO_MANY_REQUESTS';
-    case 'invalid_date':
-    case 'quota_exceeded':
-      return 'BAD_REQUEST';
-  }
-};
-
 export const flightRouter = router({
   lookup: authedProcedure
     .input(
@@ -81,9 +65,13 @@ export const flightRouter = router({
         return results.map((r) => ({
           ...r,
           departure: r.departure ? r.departure.toISOString() : null,
-          departureTz: (r.departure ?? r.takeoffActual)?.timeZone ?? null,
+          departureTz:
+            (r.departure ?? r.takeoffActual ?? r.departureScheduled)
+              ?.timeZone ?? null,
           arrival: r.arrival ? r.arrival.toISOString() : null,
-          arrivalTz: (r.arrival ?? r.landingActual)?.timeZone ?? null,
+          arrivalTz:
+            (r.arrival ?? r.landingActual ?? r.arrivalScheduled)?.timeZone ??
+            null,
           departureScheduled: r.departureScheduled
             ? r.departureScheduled.toISOString()
             : null,
@@ -96,7 +84,7 @@ export const flightRouter = router({
       } catch (error) {
         if (!(error instanceof FlightLookupError)) throw error;
         throw new TRPCError({
-          code: lookupErrorCode(error.kind),
+          code: error.kind === 'not_found' ? 'NOT_FOUND' : 'BAD_REQUEST',
           message: error.message,
         });
       }

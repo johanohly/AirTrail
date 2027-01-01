@@ -19,7 +19,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     config?.integrations?.aeroDataBoxEndpoint ?? 'rapidapi';
   const flighteraKey = config?.integrations?.flighteraKey ?? null;
   const flightLookupProvider =
-    config?.integrations?.flightLookupProvider ?? 'auto';
+    config?.integrations?.flightLookupProvider ?? 'aerodatabox';
   const openAipKey = config?.integrations?.openAipKey ?? null;
   const aircraftPhotosEnabled =
     config?.integrations?.aircraftPhotosEnabled ?? false;

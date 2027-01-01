@@ -201,6 +201,7 @@ describe('buildFlightSideTimes', () => {
       'departure',
     );
     expect(times.at).toBe(actual);
+    expect(times.timing.isSchedule).toBeUndefined();
     expect(times.timing.status).toBe('late');
     expect(times.timing.scheduled).toEqual(new Date('2026-06-15T12:00:00Z'));
   });
@@ -216,6 +217,7 @@ describe('buildFlightSideTimes', () => {
       'departure',
     );
     expect(times.at).toEqual(new Date('2026-06-15T12:00:00Z'));
+    expect(times.timing.isSchedule).toBe(true);
     expect(times.timing.status).toBe('early');
     expect(times.timing.scheduled).toBeNull();
   });

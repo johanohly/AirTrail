@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
@@ -85,6 +86,20 @@ describe('flight lookups outside the demo', () => {
     expect(mocks.getFlightRoute).toHaveBeenCalledOnce();
   });
 
+  it('keeps the timezone of a result with only scheduled times', async () => {
+    mocks.getFlightRoute.mockResolvedValue([
+      {
+        departure: null,
+        arrival: null,
+        departureScheduled: new TZDate('2026-11-09T09:30:00Z', 'Asia/Bangkok'),
+        arrivalScheduled: new TZDate('2026-11-09T10:45:00Z', 'Asia/Tokyo'),
+      },
+    ]);
+    expect(await caller.lookup({ flightNumber: 'PG154' })).toMatchObject([
+      { departureTz: 'Asia/Bangkok', arrivalTz: 'Asia/Tokyo' },
+    ]);
+  });
+
   it('looks up an aircraft registration with the selected provider', async () => {
     await caller.lookupAircraftByReg('OY-KBO');
     expect(mocks.getAircraftFromReg).toHaveBeenCalledWith('OY-KBO');
@@ -111,19 +126,13 @@ describe('flight lookups outside the demo', () => {
 describe('flight lookup errors', () => {
   it.each([
     ['not_found', 'NOT_FOUND', 'No matching flights found'],
-    ['unauthorized', 'UNAUTHORIZED', 'Flightera rejected the API key'],
-    [
-      'rate_limited',
-      'TOO_MANY_REQUESTS',
-      'Flightera is rate limiting requests, try again in a moment',
-    ],
     [
       'invalid_date',
       'BAD_REQUEST',
       'Flightera has no data for this date on your plan',
     ],
     [
-      'quota_exceeded',
+      'provider_error',
       'BAD_REQUEST',
       'The Flightera API credits for this period are used up',
     ],

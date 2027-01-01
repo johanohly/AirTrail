@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { appConfig } from '#lib/state.svelte.ts';
+  import { lookupProvider } from '#lib/state.svelte.ts';
 
   /*
    * AeroDataBox's terms (§5.4) require a linked credit on free and trial
-   * plans, wherever its data is shown. Without a key, lookups use another
-   * service.
+   * plans, wherever its data is shown. Lookups from another service don't
+   * need it.
    */
 </script>
 
-{#if appConfig.configured?.integrations.aeroDataBoxKey}
+{#if lookupProvider() === 'aerodatabox'}
   <p class="text-xs text-muted-foreground">
     Flight data by
     <a

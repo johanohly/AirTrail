@@ -27,11 +27,8 @@
   };
 
   const LOOKUP_PROVIDER_LABELS: Record<FlightLookupProviderId, string> = {
-    auto: 'Automatic',
     aerodatabox: 'AeroDataBox',
     flightera: 'Flightera',
-    all: 'All providers (merged)',
-    adsbdb: 'adsbdb (free, no key)',
   };
 
   const form = superForm(
@@ -40,7 +37,7 @@
         aeroDataBoxKey: null,
         aeroDataBoxEndpoint: 'rapidapi',
         flighteraKey: null,
-        flightLookupProvider: 'auto',
+        flightLookupProvider: 'aerodatabox',
         openAipKey: null,
         aircraftPhotosEnabled: false,
       },
@@ -101,43 +98,6 @@
     class="space-y-4"
     use:enhance
   >
-    <Locked
-      locked={appConfig.envConfigured?.integrations?.flightLookupProvider ??
-        false}
-      tooltip={lockedTooltip}
-    >
-      <Form.Field {form} name="flightLookupProvider">
-        <Form.Control>
-          {#snippet children({ props })}
-            <Form.Label>Flight lookup provider</Form.Label>
-            <Form.Description>
-              Which provider fills in airports, times, airline and aircraft from
-              a flight number. Automatic uses AeroDataBox when its key is set,
-              then Flightera, then the free adsbdb. All providers queries every
-              configured provider and merges the answers, which fills the most
-              fields but costs a lookup on each. Choosing a provider without its
-              key falls back to automatic.
-            </Form.Description>
-            <Select.Root
-              type="single"
-              name={props.name}
-              bind:value={$formData.flightLookupProvider}
-            >
-              <Select.Trigger {...props} class="w-full">
-                {LOOKUP_PROVIDER_LABELS[$formData.flightLookupProvider]}
-              </Select.Trigger>
-              <Select.Content>
-                {#each Object.entries(LOOKUP_PROVIDER_LABELS) as [value, label] (value)}
-                  <Select.Item {value} {label} />
-                {/each}
-              </Select.Content>
-            </Select.Root>
-          {/snippet}
-        </Form.Control>
-        <Form.FieldErrors />
-      </Form.Field>
-    </Locked>
-
     <Locked
       locked={appConfig.envConfigured?.integrations?.aeroDataBoxKey ?? false}
       tooltip={lockedTooltip}
@@ -222,8 +182,9 @@
               </a>
             </Form.Label>
             <Form.Description>
-              API key for the Flightera Direct API. The Flight lookup provider
-              setting above controls when it is used.
+              API key for Flightera, another flight lookup service, with
+              separate gate and runway times and flights back to 2017 on a paid
+              plan.
             </Form.Description>
             <Input
               bind:value={$formData.flighteraKey}
@@ -235,6 +196,46 @@
         <Form.FieldErrors />
       </Form.Field>
     </Locked>
+
+    {#if $formData.aeroDataBoxKey && $formData.flighteraKey}
+      <Locked
+        locked={appConfig.envConfigured?.integrations?.flightLookupProvider ??
+          false}
+        tooltip={lockedTooltip}
+      >
+        <Form.Field {form} name="flightLookupProvider">
+          <Form.Control>
+            {#snippet children({ props })}
+              <Form.Label>Flight lookup service</Form.Label>
+              <Form.Description>
+                Which service to use, since both have an API key.
+              </Form.Description>
+              <Select.Root
+                type="single"
+                name={props.name}
+                bind:value={$formData.flightLookupProvider}
+              >
+                <Select.Trigger {...props} class="w-full">
+                  {LOOKUP_PROVIDER_LABELS[$formData.flightLookupProvider]}
+                </Select.Trigger>
+                <Select.Content>
+                  {#each Object.entries(LOOKUP_PROVIDER_LABELS) as [value, label] (value)}
+                    <Select.Item {value} {label} />
+                  {/each}
+                </Select.Content>
+              </Select.Root>
+            {/snippet}
+          </Form.Control>
+          <Form.FieldErrors />
+        </Form.Field>
+      </Locked>
+    {:else}
+      <input
+        type="hidden"
+        name="flightLookupProvider"
+        value={$formData.flightLookupProvider}
+      />
+    {/if}
 
     <Locked
       locked={appConfig.envConfigured?.integrations?.openAipKey ?? false}

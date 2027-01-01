@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz';
-import { addDays, isValid, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 
 import { FlightLookupError } from './errors';
 import type {
@@ -21,9 +21,6 @@ import { appConfig } from '#lib/server/utils/config.ts';
 import { RequestRateLimiter } from '#lib/utils/ratelimiter.ts';
 
 const BASE_URL = 'https://www.flightera.net/dapi/v1';
-
-/* Without a date, search this many UTC days either side of today. */
-const LOOKUP_WINDOW_DAYS = 1;
 
 // Free plan allows one request per second; staying there works for any key.
 const rateLimiter = new RequestRateLimiter(1, 1, 2, 1, 1000);
@@ -53,8 +50,6 @@ type FlighteraFlight = {
   reg?: string | null;
   model?: string | null;
 };
-
-type FlighteraError = { error?: string; code?: string };
 
 type FlighteraAircraft = {
   reg?: string | null;
@@ -101,11 +96,12 @@ function parseActual(
   return actual && actual.getTime() <= Date.now() ? actual : null;
 }
 
-/* Flightera writes some terminals as "T2" while AirTrail stores "2". */
+/* Flightera writes some terminals as "T2" while AirTrail stores "2". A name
+ * such as "TBIT" is kept. */
 function normalizeTerminal(value: string | null | undefined): string | null {
   const terminal = value?.trim();
   if (!terminal) return null;
-  const prefixed = /^T(\w+)$/i.exec(terminal);
+  const prefixed = /^T(\d\w*)$/i.exec(terminal);
   return prefixed?.[1] ?? terminal;
 }
 
@@ -129,108 +125,34 @@ async function resolveAirline(item: FlighteraFlight): Promise<Airline | null> {
   return null;
 }
 
-async function readErrorBody(resp: Response): Promise<FlighteraError> {
-  try {
-    return (await resp.json()) as FlighteraError;
-  } catch {
-    return {};
-  }
-}
+async function throwForErrorResponse(resp: Response): Promise<never> {
+  const { code } = (await resp.json().catch(() => ({}))) as { code?: string };
 
-function throwForError(resp: Response, body: FlighteraError): never {
-  switch (resp.status) {
-    case 400:
-      if (body.code === 'date_out_of_range') {
-        throw new FlightLookupError(
-          'invalid_date',
-          'Flightera has no data for this date on your plan',
-        );
-      }
-      break;
-    case 401:
-    case 403:
-      throw new FlightLookupError(
-        'unauthorized',
-        'Flightera rejected the API key',
-      );
-    case 402:
-      throw new FlightLookupError(
-        'quota_exceeded',
-        'The Flightera API credits for this period are used up',
-      );
-    case 404:
-      throw new FlightLookupError('not_found', 'No matching flights found');
-    case 429:
-      throw new FlightLookupError(
-        'rate_limited',
-        'Flightera is rate limiting requests, try again in a moment',
-      );
-  }
-
-  if (body.code === 'not_found') {
+  if (resp.status === 404 || code === 'not_found')
     throw new FlightLookupError('not_found', 'No matching flights found');
-  }
+  if (code === 'date_out_of_range')
+    throw new FlightLookupError(
+      'invalid_date',
+      'Your Flightera plan does not cover this date',
+    );
+  if (resp.status === 401 || resp.status === 403)
+    throw new FlightLookupError(
+      'provider_error',
+      'Flightera rejected the API key',
+    );
+  if (resp.status === 402)
+    throw new FlightLookupError(
+      'provider_error',
+      'Your Flightera credits are used up',
+    );
+  if (resp.status === 429)
+    throw new FlightLookupError(
+      'provider_error',
+      'Too many Flightera requests, try again in a moment',
+    );
 
   console.error('Failed to fetch flight data from Flightera:', resp.status);
   throw new Error('Failed to fetch flight data');
-}
-
-async function throwForErrorResponse(resp: Response): Promise<never> {
-  throwForError(resp, await readErrorBody(resp));
-}
-
-const utcDay = (date: Date) => date.toISOString().slice(0, 10);
-
-/*
- * `/flight/search` answers with an object holding `flights`; `/flight/info`
- * answers with an array. Both return the same full records with `detail=full`.
- */
-async function searchWindow(
-  flightNumber: string,
-  date?: Date,
-): Promise<FlighteraFlight[]> {
-  if (date) {
-    if (!isValid(date)) {
-      throw new FlightLookupError('invalid_date', 'The date is not valid');
-    }
-    const resp = await fetchFlightera(
-      `/flight/info?flnr=${encodeURIComponent(flightNumber)}&date=${utcDay(date)}`,
-    );
-    if (!resp.ok) await throwForErrorResponse(resp);
-    const data = (await resp.json()) as FlighteraFlight[] | FlighteraFlight;
-    return Array.isArray(data) ? data : [data];
-  }
-
-  const now = new Date();
-  const from = utcDay(addDays(now, -LOOKUP_WINDOW_DAYS));
-  const to = utcDay(addDays(now, LOOKUP_WINDOW_DAYS));
-  const resp = await fetchFlightera(
-    `/flight/search?flnr=${encodeURIComponent(flightNumber)}&dtFrom=${from}&dtTo=${to}&detail=full`,
-  );
-
-  if (resp.status === 400) {
-    const body = await readErrorBody(resp);
-    if (body.code === 'date_out_of_range') {
-      return currentFlight(flightNumber);
-    }
-    throwForError(resp, body);
-  }
-  if (!resp.ok) await throwForErrorResponse(resp);
-
-  const body = (await resp.json()) as
-    { flights?: FlighteraFlight[] | null } | FlighteraFlight[];
-  const legs = Array.isArray(body) ? body : (body.flights ?? []);
-  if (legs.length === 0) return currentFlight(flightNumber);
-  return legs;
-}
-
-async function currentFlight(flightNumber: string): Promise<FlighteraFlight[]> {
-  const resp = await fetchFlightera(
-    `/flight/info?flnr=${encodeURIComponent(flightNumber)}`,
-  );
-  if (!resp.ok) await throwForErrorResponse(resp);
-  const data = (await resp.json()) as FlighteraFlight[] | FlighteraFlight;
-  return Array.isArray(data) ? data : [data];
 }
 
 function gateTimes(
@@ -269,16 +191,15 @@ export async function getFlightRoute(
   flightNumber: string,
   opts?: FlightLookupProviderOptions,
 ): Promise<FlightLookupResult> {
-  const cleaned = sanitizeFlightNumber(flightNumber);
+  const flnr = encodeURIComponent(sanitizeFlightNumber(flightNumber));
+  // `date` is the local day of departure. Without one, Flightera answers with
+  // the current flight.
+  const date = opts?.date ? `&date=${format(opts.date, 'yyyy-MM-dd')}` : '';
+  const resp = await fetchFlightera(`/flight/info?flnr=${flnr}${date}`);
+  if (!resp.ok) await throwForErrorResponse(resp);
 
-  /*
-   * The day comes from the UTC instant: the form passes `parseISO('2026-12-18')`,
-   * and a local-time format would move the date back a day west of UTC.
-   */
-  const legs = await searchWindow(cleaned, opts?.date);
-  if (legs.length === 0) {
-    throw new FlightLookupError('not_found', 'No matching flights found');
-  }
+  const data = (await resp.json()) as FlighteraFlight[] | FlighteraFlight;
+  const legs = Array.isArray(data) ? data : [data];
 
   const result: FlightLookupResult = [];
   for (const item of legs) {

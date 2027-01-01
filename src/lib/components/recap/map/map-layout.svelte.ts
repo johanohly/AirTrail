@@ -9,7 +9,7 @@ import type { YearMapData } from '#lib/recap/map-data.ts';
 
 import { cameraTarget, type Viewport } from './camera';
 import { hideCities } from './city-labels';
-import type { FlightPaths, Point } from './flight-path';
+import { type FlightPaths, type Point, spreadAlong } from './flight-path';
 import {
   forgetWidths,
   type Label,
@@ -121,9 +121,8 @@ export const createMapLayout = (
     project(map, viewport, lon, lat);
   const samples = $derived(
     lit.flatMap((id) => {
-      const points = routes[id]?.path?.points ?? [];
-      const step = Math.max(4, Math.ceil(points.length / 30));
-      return points.filter((_, i) => i % step === 0);
+      const path = routes[id]?.path;
+      return path ? spreadAlong(path, 30) : [];
     }),
   );
 
