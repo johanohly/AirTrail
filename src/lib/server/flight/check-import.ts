@@ -76,15 +76,27 @@ const findProblems = (
         values: customFields,
       })),
     ]);
-  for (const { flight, stored, mayFillFields } of matched)
-    if (mayFillFields)
-      check(
+  for (const { flight, stored, passengers, mayFillFields } of matched) {
+    if (!mayFillFields) continue;
+    // The import adds these first, and then fills in their values too.
+    const added = passengers.map(({ userId, guestName }) => ({
+      id: 0,
+      userId,
+      guestName,
+    }));
+    check(
+      flight,
+      valuesOfStoredFlight(
+        stored.id,
         flight,
-        valuesOfStoredFlight(stored.id, flight, stored.passengers, {
+        [...stored.passengers, ...added],
+        {
           userId,
           mode,
-        }),
-      );
+        },
+      ),
+    );
+  }
   return problems;
 };
 

@@ -109,9 +109,4 @@
     options.dedupe,
     (dedupe) => session.setOptions({ dedupe }),
   )}
-  {#if backups.length}
-    <p class="text-xs text-muted-foreground">
-      Custom fields in a backup aren't restored.
-    </p>
-  {/if}
 </div>

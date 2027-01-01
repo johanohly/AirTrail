@@ -61,11 +61,21 @@ Any calendar file works, as long as its flights are named like `SK2535 CPH to BH
 
 ## AirTrail backups
 
-Use the `.json` file from **Settings → Export**, from any version of AirTrail. Flight tracks are restored. Custom fields are in the file for reference, but are not restored.
+Use the `.json` file from **Settings → Export**, from any version of AirTrail. Flight tracks and [custom fields](#custom-fields-in-a-backup) are restored too.
 
 If your username is the same in the backup, AirTrail finds your flights by itself. Otherwise, choose which account in the backup is yours. Only the flights of that account are imported, and other people on them become guests.
 
 To bring back everyone's flights, turn on **Restore the flights of all users** and check who each account is on this instance. Accounts without a match become guests. This needs a role with the `flight.import.any` and `users.directory.read` permissions, and the backup must be the only file.
+
+### Custom fields in a backup
+
+A value goes to the [custom field](/docs/features/custom-fields) with the same key. On flights you already have, only empty fields are filled.
+
+- **Fields that don't exist here**: If your role can manage custom fields, click **Create fields** to add them as they were in the backup. Otherwise AirTrail shows which ones are left out. Fields that were turned off in the backup are only created if you tick them.
+- **Options that don't exist here**: Choose another option for each value, leave it empty, or add it to the field if your role can manage custom fields.
+- **Values that don't fit**: AirTrail lists every value it has to leave out, and why. That happens when a field has another type or stricter limits here, when it is turned off, or when AirTrail doesn't know an airport, airline or aircraft. Correct the field or add what is missing, then import the backup again to fill in the rest.
+
+Older backups only have the values, and don't say what the fields were. AirTrail then suggests a name and a type for each field it has to create, which you can change first. A field that already exists is used as it is.
 
 ## Any CSV file
 

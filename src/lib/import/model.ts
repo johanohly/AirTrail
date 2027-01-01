@@ -1,3 +1,5 @@
+import type { BackupFields, FieldChoices } from './backup-fields/model';
+
 import type {
   Aircraft,
   Airline,
@@ -53,6 +55,8 @@ export type ProcessResult = {
   rowProblems?: RowProblem[];
   /** Where each flight is in a spreadsheet, if the source has one. */
   flightRows?: number[];
+  /** How the custom fields of a backup fit the ones here. */
+  backupFields?: BackupFields;
 };
 
 export type PlatformOptions = {
@@ -63,6 +67,8 @@ export type PlatformOptions = {
   airlineMapping?: ImportMappings['airlines'];
   aircraftMapping?: ImportMappings['aircraft'];
   userMapping?: Record<string, string>;
+  /** What the user chose for options that a custom field doesn't have. */
+  fieldChoices?: FieldChoices;
 };
 
 export type IndexedFlight = {

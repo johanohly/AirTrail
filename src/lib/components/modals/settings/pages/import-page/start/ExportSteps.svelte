@@ -3,11 +3,11 @@
   import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
 
-  import { loadCustomFields } from '../csv/load-custom-fields';
   import SourceIcon from '../SourceIcon.svelte';
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import { csvTemplate } from '#lib/import/csv/template.ts';
+  import { loadCustomFields } from '#lib/import/load-custom-fields.ts';
   import { EXPORT_STEPS } from '#lib/import/sources/export-steps.ts';
   import { sourceOf, type SourceValue } from '#lib/import/sources/sources.ts';
 

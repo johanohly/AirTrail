@@ -1,8 +1,9 @@
 <script lang="ts">
   import { CircleAlert } from '@o7/icon/lucide';
 
+  import CreateFieldsModal from '../../fields/CreateFieldsModal.svelte';
+
   import ColumnList from './ColumnList.svelte';
-  import CreateFieldsModal from './CreateFieldsModal.svelte';
   import ReadingOptions from './ReadingOptions.svelte';
   import UnmatchedNotice from './UnmatchedNotice.svelte';
 
@@ -15,6 +16,7 @@
   import {
     assignTarget,
     missingColumns,
+    suggestFieldType,
     type CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
   import {
@@ -23,7 +25,10 @@
     unmatchedValues,
   } from '#lib/import/csv/open-questions.ts';
   import type { CsvAnswers, CsvInput } from '#lib/import/csv/read-flights.ts';
-  import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
+  import type {
+    CustomFieldDefinition,
+    FieldType,
+  } from '#lib/utils/custom-fields.ts';
 
   let {
     input,
@@ -49,6 +54,16 @@
   } = $props();
 
   const { table, columns, fields, answers, ownReasons } = $derived(input);
+
+  /** A select field needs options first, and a file doesn't say which. */
+  const NEW_FIELD_TYPES: FieldType[] = [
+    'text',
+    'textarea',
+    'number',
+    'duration',
+    'boolean',
+    'date',
+  ];
 
   let filter = $state('all');
   let creating = $state(false);
@@ -176,8 +191,19 @@
 {#if canCreate}
   <CreateFieldsModal
     bind:open={creating}
-    columns={unmatched}
-    separator={table.separator}
+    suggestions={unmatched.map(({ index, name, values }) => ({
+      id: index,
+      label: name,
+      type: suggestFieldType(values, table.separator),
+      types: NEW_FIELD_TYPES,
+      sample: values.slice(0, 3).join(' · '),
+      toField: ({ label, type, entityType }) => ({
+        entityType,
+        label,
+        fieldType: type,
+      }),
+    }))}
+    asksOwner
     oncreated={onfieldscreated}
   />
 {/if}

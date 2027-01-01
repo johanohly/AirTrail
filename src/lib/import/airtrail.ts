@@ -8,6 +8,7 @@ import {
   type Airport,
 } from '#lib/db/types.ts';
 import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
+import { readBackupFields } from '#lib/import/backup-fields/read-fields.ts';
 import {
   createFlightCollector,
   findMapped,
@@ -78,8 +79,6 @@ const normalizePassengerProperty = (value: unknown) => {
   return { ...rest, passengers };
 };
 
-// Custom-field values in AirTrail backups are reference-only. Flight values
-// are omitted here, and passenger values are discarded during user mapping.
 const airTrailFlightSchema = z.preprocess(
   normalizePassengerProperty,
   z
@@ -115,6 +114,7 @@ const airTrailFlightSchema = z.preprocess(
       passengers: flightPassengerSchema
         .array()
         .min(1, 'Add at least one passenger'),
+      customFields: z.record(z.string(), z.unknown()).default({}),
     }),
 );
 
@@ -134,6 +134,8 @@ const AirTrailFile = z.object({
     }))
     .array()
     .min(1, 'At least one user is required'),
+  /** What the custom fields are. Older exports only have their values. */
+  customFields: z.unknown().array().catch([]),
 });
 
 type AirportRef = z.infer<typeof airportRefSchema>;
@@ -304,7 +306,7 @@ export const processAirTrailFile = async (
     };
   });
 
-  const rawFlights =
+  const ownFlights =
     options.importMode === 'restore'
       ? data.flights
       : data.flights.filter((flight) =>
@@ -315,10 +317,21 @@ export const processAirTrailFile = async (
           ),
         );
 
+  const { flights: rawFlights, backupFields } = await readBackupFields(
+    ownFlights,
+    result.data.customFields,
+    {
+      mappings: {
+        airports: options.airportMapping,
+        airlines: options.airlineMapping,
+        aircraft: options.aircraftMapping,
+      },
+      choices: options.fieldChoices,
+    },
+  );
+
   for (const rawFlight of rawFlights) {
-    const passengers = rawFlight.passengers.map((rawPassenger) => {
-      const { customFields: _exportOnlyCustomFields, ...passenger } =
-        rawPassenger;
+    const passengers = rawFlight.passengers.map((passenger) => {
       const dataUser = dataUsers?.[passenger.userId ?? ''];
       const mappedUserId = dataUser ? getMappedUserId(dataUser.id) : null;
       const user = mappedUserId
@@ -342,7 +355,6 @@ export const processAirTrailFile = async (
         ...passenger,
         userId: user?.id ?? null,
         guestName,
-        customFields: {},
       };
     });
 
@@ -378,5 +390,8 @@ export const processAirTrailFile = async (
     );
   }
 
-  return collector.result({ exportedUsers, skippedRows: skipped.length });
+  return {
+    ...collector.result({ exportedUsers, skippedRows: skipped.length }),
+    backupFields,
+  };
 };

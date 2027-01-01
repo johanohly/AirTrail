@@ -206,6 +206,28 @@ describe('choosing files', () => {
 });
 
 describe('a backup', () => {
+  it('is read again after an answer about its custom fields', async () => {
+    const lastOptions = () => mocks.processFile.mock.lastCall![2];
+    const session = new ImportSession();
+    await session.take([file(BACKUP)]);
+    session.chooseOptions('flight:rules', { IFR: 'VFR' });
+    await settle(session);
+    expect(lastOptions().fieldChoices).toEqual({
+      'flight:rules': { IFR: 'VFR' },
+    });
+
+    // The fields exist now, so the flights can have their values.
+    const flights = [{ date: '2024-01-01', customFields: { rules: 'VFR' } }];
+    mocks.processFile.mockResolvedValue({ ...backup(), flights });
+    session.useNewFields();
+    await settle(session);
+    expect(session.merged.flights).toEqual(flights);
+    expect(session.unanswered.flights).toEqual(flights);
+
+    session.remove(session.files);
+    expect(session.fieldChoices).toEqual({});
+  });
+
   it('waits for the account of the user', async () => {
     const session = new ImportSession();
     await session.take([file(BACKUP)]);
