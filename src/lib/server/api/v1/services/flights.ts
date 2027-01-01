@@ -144,6 +144,12 @@ const resolveReferences = async (
       to,
       departure: input.departure ? new Date(input.departure) : null,
       arrival: input.arrival ? new Date(input.arrival) : null,
+      departureScheduled: input.departureScheduled
+        ? new Date(input.departureScheduled)
+        : null,
+      arrivalScheduled: input.arrivalScheduled
+        ? new Date(input.arrivalScheduled)
+        : null,
     });
   if (duration !== null && duration > MAX_DURATION)
     throw new ApiOperationError('validation_failed', 'Duration is too long');

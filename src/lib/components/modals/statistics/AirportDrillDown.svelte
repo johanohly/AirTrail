@@ -183,10 +183,21 @@
   });
 
   let expandedRow = $state<string | null>(null);
+  let hoveredRow = $state<string | null>(null);
+  let focusedRow = $state<string | null>(null);
+  const highlightedRow = $derived(hoveredRow ?? focusedRow);
   let fullyExpanded: string[] = $state([]);
   let longLists: AirportUsageField[] = $state([]);
 
   const toggle = (id: string) => (expandedRow = expandedRow === id ? null : id);
+
+  /** Toggles a runway's row from its arrow, or shows the row if it's hidden. */
+  const selectRunway = (key: string, rowVisible: boolean) => {
+    const id = `runway:${key}`;
+    if (rowVisible) return toggle(id);
+    expandedRow = id;
+    longLists = [...longLists, 'runway'];
+  };
 </script>
 
 {#snippet flightList(
@@ -286,7 +297,11 @@
 >
   <Tabs.Root
     value={direction}
-    onValueChange={(value) => (direction = value as Direction)}
+    onValueChange={(value) => {
+      direction = value as Direction;
+      // A row or arrow that goes away never reports that the pointer left.
+      hoveredRow = null;
+    }}
   >
     <Tabs.List class="grid h-9 w-full grid-cols-3">
       {#each [{ value: 'all', label: 'All', count: allVisits.length }, { value: 'departure', label: 'Departures', count: departures.length }, { value: 'arrival', label: 'Arrivals', count: arrivals.length }] as tab (tab.value)}
@@ -310,8 +325,14 @@
           <RunwayCompass
             {entries}
             highlighted={entries.find(
-              ({ key }) => expandedRow === `runway:${key}`,
+              ({ key }) => (highlightedRow ?? expandedRow) === `runway:${key}`,
             )?.key}
+            onhover={(key) => (hoveredRow = key && `runway:${key}`)}
+            onselect={(key) =>
+              selectRunway(
+                key,
+                visible.some((entry) => entry.key === key),
+              )}
           />
         {/if}
         <div class="space-y-0.5">
@@ -322,6 +343,13 @@
               value={entry.visits.length}
               expanded={expandedRow === id}
               onclick={() => toggle(id)}
+              onhover={field === 'runway'
+                ? (hovered) => (hoveredRow = hovered ? id : null)
+                : undefined}
+              onfocusvisible={field === 'runway'
+                ? (focused) => (focusedRow = focused ? id : null)
+                : undefined}
+              highlighted={highlightedRow === id}
             >
               {#if labelKey && detailsFor}
                 <BreakdownLabel

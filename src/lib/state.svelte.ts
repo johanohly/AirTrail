@@ -1,3 +1,4 @@
+import { activeLookupProvider } from '#lib/flight/lookup/provider.ts';
 import {
   normalizeRoute,
   routeMatchesEndpoints,
@@ -7,7 +8,12 @@ import type {
   ClientAppConfig,
   FullAppConfig,
 } from '#lib/server/utils/config.ts';
-import { DEFAULT_FLIGHT_SCOPE, type FlightScope } from '#lib/flight/scope.ts';
+import {
+  DEFAULT_FLIGHT_SCOPE,
+  readFlightScope,
+  writeFlightScope,
+  type FlightScope,
+} from '#lib/flight/scope.ts';
 import {
   readFlightTimeView,
   writeFlightTimeView,
@@ -183,14 +189,42 @@ export const appConfig = $state<{
   envConfigured: null,
 });
 
+/** The service that answers flight lookups on this instance. */
+export const lookupProvider = () =>
+  activeLookupProvider(
+    {
+      aerodatabox: !!appConfig.configured?.integrations.aeroDataBoxKey,
+      flightera: !!appConfig.configured?.integrations.flighteraKey,
+    },
+    appConfig.config?.integrations.flightLookupProvider,
+  );
+
 export const flightScopeState = $state<{
   current: FlightScope;
 }>({
   current: DEFAULT_FLIGHT_SCOPE,
 });
 
+let flightScopeUserId: string | undefined;
+
+/**
+ * Brings back the scope `userId` last chose in this browser, once per user.
+ * `startOnMine` skips it for this visit but keeps it for the next.
+ */
+export const restoreFlightScope = (
+  userId: string,
+  { startOnMine = false } = {},
+) => {
+  if (flightScopeUserId === userId) return;
+  flightScopeUserId = userId;
+  flightScopeState.current = startOnMine
+    ? DEFAULT_FLIGHT_SCOPE
+    : readFlightScope(userId);
+};
+
 export const setFlightScope = (scope: FlightScope) => {
   flightScopeState.current = scope;
+  if (flightScopeUserId) writeFlightScope(flightScopeUserId, scope);
 };
 
 export const flightTimeViewState = $state<{ current: FlightTimeView }>({

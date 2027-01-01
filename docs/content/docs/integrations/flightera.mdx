@@ -1,0 +1,18 @@
+---
+title: Flightera
+description: Look up flights with Flightera, including flights back to 2017.
+---
+
+Flightera is a paid [flight lookup service](/docs/integrations/flight-lookup). It reports gate and runway times as separate fields, and its paid plans cover flights since September 2017.
+
+## Set it up
+
+1. Get an API key from [Flightera](https://www.flightera.net/en/data).
+2. Enter it in **Settings → Integrations → Flightera API Key**, or set `INTEGRATIONS_FLIGHTERA_KEY` and restart AirTrail.
+
+The key stays on the server, which makes every lookup. A lookup costs one credit.
+
+## Limits
+
+- The Free plan only covers the last seven days.
+- Takeoff and landing are only filled in once they've happened.

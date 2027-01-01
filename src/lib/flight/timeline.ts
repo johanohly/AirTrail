@@ -26,6 +26,12 @@ export type FlightTimelineWindow = {
 const parseTime = (value: string | null, timezone: string) =>
   value ? parseLocalizeISO(value, timezone) : null;
 
+/** How late the flight left, as it then can't be expected to land on time. */
+const departureDelay = (flight: Flight, departure: TZDate | null) =>
+  departure && flight.departureScheduled
+    ? Math.max(0, departure.getTime() - Date.parse(flight.departureScheduled))
+    : 0;
+
 export const resolveFlightTimeline = (flight: Flight): FlightTimeline => {
   const fromTimezone = flight.from?.tz ?? 'UTC';
   const toTimezone = flight.to?.tz ?? 'UTC';
@@ -46,11 +52,17 @@ export const resolveFlightTimeline = (flight: Flight): FlightTimeline => {
     parseTime(flight.takeoffActual, fromTimezone) ??
     parseTime(flight.departureScheduled, fromTimezone) ??
     parseTime(flight.takeoffScheduled, fromTimezone);
+  const scheduledArrival =
+    parseTime(flight.arrivalScheduled, toTimezone) ??
+    parseTime(flight.landingScheduled, toTimezone);
   const recordedOrScheduledArrival =
     recordedArrival ??
     parseTime(flight.landingActual, toTimezone) ??
-    parseTime(flight.arrivalScheduled, toTimezone) ??
-    parseTime(flight.landingScheduled, toTimezone);
+    (scheduledArrival &&
+      new TZDate(
+        scheduledArrival.getTime() + departureDelay(flight, effectiveDeparture),
+        toTimezone,
+      ));
   const effectiveArrival =
     recordedOrScheduledArrival ??
     (effectiveDeparture && flight.duration !== null

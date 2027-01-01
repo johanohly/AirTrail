@@ -1,19 +1,12 @@
-import type {
-  McpServer,
-  ToolCallback,
-} from '@modelcontextprotocol/sdk/server/mcp.js';
-import type {
-  AnySchema,
-  SchemaOutput,
-  ShapeOutput,
-  ZodRawShapeCompat,
-} from '@modelcontextprotocol/sdk/server/zod-compat.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
+import type { z } from 'zod';
 
 import { API_OPERATIONS, type McpOperationId } from '#lib/api/v1/operations.ts';
 import { requireOperation } from '#lib/server/api/v1/access.ts';
 import type { ApiPrincipal } from '#lib/server/api/v1/principal.ts';
 import { asApiOperationError } from '#lib/server/api/v1/response.ts';
+import { withPortableJsonSchema } from './input-schema';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -40,9 +33,11 @@ export const toolError = (message: string) => ({
   content: [{ type: 'text' as const, text: message }],
 });
 
-type ToolInput<Args> = Args extends ZodRawShapeCompat
-  ? ShapeOutput<Args>
-  : SchemaOutput<Args>;
+type ToolInput<Args> = Args extends z.ZodObject
+  ? z.output<Args>
+  : Args extends z.ZodRawShape
+    ? z.output<z.ZodObject<Args>>
+    : never;
 
 /*
  * Registers the MCP tool for a registry operation: its name and required
@@ -52,7 +47,7 @@ type ToolInput<Args> = Args extends ZodRawShapeCompat
  */
 export const operationTools =
   (server: McpServer, principal: ApiPrincipal) =>
-  <Args extends ZodRawShapeCompat | AnySchema>(
+  <Args extends z.ZodObject | z.ZodRawShape>(
     operation: McpOperationId,
     config: {
       description: string;
@@ -62,10 +57,11 @@ export const operationTools =
     fallbackMessage: string,
     run: (input: ToolInput<Args>) => unknown,
   ) => {
-    const handler = async (input: ToolInput<Args>) => {
+    const handler = async (input: Record<string, unknown>) => {
       try {
         requireOperation(principal, operation);
-        return toolResult(await run(input));
+        // The SDK has parsed `input` with this tool's schema.
+        return toolResult(await run(input as ToolInput<Args>));
       } catch (error) {
         const known = asApiOperationError(error);
         if (known) return toolError(known.message);
@@ -75,9 +71,7 @@ export const operationTools =
     };
     server.registerTool(
       API_OPERATIONS[operation].mcpTool,
-      config,
-      // ToolCallback<Args> is ToolInput<Args> spelled as a conditional type TS
-      // cannot resolve for a generic Args.
-      handler as unknown as ToolCallback<Args>,
+      { ...config, inputSchema: withPortableJsonSchema(config.inputSchema) },
+      handler,
     );
   };

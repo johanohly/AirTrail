@@ -5,14 +5,23 @@
     share = 0,
     value,
     onclick,
+    onhover,
+    onfocusvisible,
     expanded,
+    highlighted = false,
     children,
   }: {
     /** The bar's length, from 0 to 1. */
     share?: number;
     value: number | string;
     onclick?: () => void;
+    /** Called when a clickable row gains or loses the pointer. */
+    onhover?: (hovered: boolean) => void;
+    /** Called when a clickable row gains or loses keyboard focus. */
+    onfocusvisible?: (focused: boolean) => void;
     expanded?: boolean;
+    /** Shows a clickable row as hovered, for a hover elsewhere. */
+    highlighted?: boolean;
     children: Snippet;
   } = $props();
 </script>
@@ -33,9 +42,17 @@
 {#if onclick}
   <button
     type="button"
-    class="relative flex h-7 w-full items-center justify-between gap-2.5 rounded px-2 text-left text-[13px] outline-none transition-colors hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring"
+    class={[
+      'relative flex h-7 w-full items-center justify-between gap-2.5 rounded px-2 text-left text-[13px] outline-none transition-colors hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring',
+      highlighted && 'bg-hover',
+    ]}
     aria-expanded={expanded}
     {onclick}
+    onpointerenter={() => onhover?.(true)}
+    onpointerleave={() => onhover?.(false)}
+    onfocus={({ currentTarget }) =>
+      onfocusvisible?.(currentTarget.matches(':focus-visible'))}
+    onblur={() => onfocusvisible?.(false)}
   >
     {@render content()}
   </button>

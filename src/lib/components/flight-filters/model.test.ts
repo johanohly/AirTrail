@@ -76,7 +76,7 @@ const flight = ({
   passengers = [{ userId: 'maya' }],
   custom = [],
 }: FlightInput = {}) => {
-  const day = new TZDate(date, 'UTC');
+  const day = new TZDate(`${date}Z`, 'UTC');
   return {
     id,
     from: airport(from),

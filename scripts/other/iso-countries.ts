@@ -64,9 +64,12 @@ const NAME_OVERRIDES: Record<string, string> = {
 };
 
 // UN M49 places Cyprus in Western Asia, but as an EU member it's commonly
-// grouped with Europe, which is what users expect.
+// grouped with Europe, which is what users expect. It gives no region for
+// Taiwan or Antarctica, which would leave them out of the continent statistics.
 const CONTINENT_OVERRIDES: Record<string, string> = {
   CY: 'Europe',
+  TW: 'Asia',
+  AQ: 'Antarctica',
 };
 
 function mapContinentFromRawCountry(country: RawCountry): string {

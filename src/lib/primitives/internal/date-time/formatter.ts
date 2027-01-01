@@ -16,6 +16,22 @@ const defaultPartOptions: Intl.DateTimeFormatOptions = {
 	second: "numeric",
 };
 
+/**
+ * AM or PM, however the locale writes it ("pm", "p.m."). Locales with a
+ * 24-hour clock write neither and always get AM.
+ */
+function getDayPeriod(locale: string, date: Date, hourCycle: HourCycle | undefined): "AM" | "PM" {
+	const options = {
+		hour: "numeric",
+		minute: "numeric",
+		hourCycle: hourCycle === 24 ? "h23" : undefined,
+	} as const;
+	const read = (from: string) =>
+		new DateFormatter(from, options).formatToParts(date).find((p) => p.type === "dayPeriod")
+			?.value;
+	return read(locale) !== undefined && read("en-US") === "PM" ? "PM" : "AM";
+}
+
 type CreateFormatterOptions = {
 	initialLocale: string;
 	monthFormat: ReadableBox<Intl.DateTimeFormatOptions["month"] | ((month: number) => string)>;
@@ -104,16 +120,7 @@ export function createFormatter(opts: CreateFormatterOptions) {
 	}
 
 	function dayPeriod(date: Date, hourCycle: HourCycle | undefined = undefined) {
-		const parts = new DateFormatter(locale, {
-			hour: "numeric",
-			minute: "numeric",
-			hourCycle: hourCycle === 24 ? "h23" : undefined,
-		}).formatToParts(date);
-		const value = parts.find((p) => p.type === "dayPeriod")?.value;
-		if (value === "PM") {
-			return "PM";
-		}
-		return "AM";
+		return getDayPeriod(locale, date, hourCycle);
 	}
 
 	function part(
@@ -177,14 +184,7 @@ export function createTimeFormatter(initialLocale: string) {
 	}
 
 	function dayPeriod(date: Date, hourCycle: HourCycle | undefined = undefined) {
-		const parts = new DateFormatter(locale, {
-			hour: "numeric",
-			minute: "numeric",
-			hourCycle: hourCycle === 24 ? "h23" : undefined,
-		}).formatToParts(date);
-		const value = parts.find((p) => p.type === "dayPeriod")?.value;
-		if (value === "PM") return "PM";
-		return "AM";
+		return getDayPeriod(locale, date, hourCycle);
 	}
 
 	function part(

@@ -578,7 +578,11 @@ function matchesTempFilters(
 }
 
 const dateBoundary = (date: CalendarDate, tzId: string, end = false) =>
-  parseLocalISO(`${date.toString()}T${end ? '23:59:59.999' : '00:00'}`, tzId);
+  parseLocalISO(
+    `${date.toString()}T${end ? '23:59:59.999' : '00:00'}`,
+    tzId,
+    end ? 'last' : 'first',
+  );
 
 function matchesDateRange(flight: FlightData, filters: FlightFilters) {
   const { fromDate, toDate } = filters;

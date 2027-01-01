@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Airport, Flight } from '#lib/db/types.ts';
 import { prepareFlightData } from '#lib/utils/data/data.ts';
 
+import { mapData } from './map-data';
 import { buildYear, completedLog, yearOrLatest, yearsIn } from './recap-year';
 import { shareData } from './share-data';
 import { totals } from './totals';
@@ -128,6 +129,22 @@ describe('yearly recap', () => {
     expect(y.legs.map((l) => l.nights)).toEqual([null, 3, null]);
   });
 
+  it('keeps a connection that landed after the next scheduled departure', () => {
+    const y = year([
+      flight(1, {
+        departure: '2025-03-15T00:00:00Z',
+        arrival: '2025-03-15T03:10:00Z',
+      }),
+      flight(2, {
+        from: b,
+        to: c,
+        departureScheduled: '2025-03-15T03:00:00Z',
+        arrivalScheduled: '2025-03-15T06:00:00Z',
+      }),
+    ]);
+    expect(y.legs[0]?.connection).toBe(true);
+  });
+
   it('does not choose a destination for an untimed multi-stop route', () => {
     const y = year([
       flight(1),
@@ -184,13 +201,24 @@ describe('yearly recap', () => {
         ],
       }),
     ]);
-    const image = shareData(y, { distanceUnit: 'nm' });
+    const image = shareData(
+      y,
+      mapData(y),
+      { distanceUnit: 'nm' },
+      () => undefined,
+    );
     expect(image.stats).toEqual([
       { value: 1, label: 'flight' },
       { value: 1000, label: 'nm' },
       { value: 1, label: 'hour in the air' },
     ]);
-    expect(Object.keys(image).sort()).toEqual(['geometry', 'label', 'stats']);
+    expect(Object.keys(image).sort()).toEqual([
+      'geometry',
+      'label',
+      'paths',
+      'stats',
+    ]);
+    expect(image.paths).toEqual([undefined]);
     expect(image.geometry.routes).toEqual([
       { from: image.geometry.stops[0], to: image.geometry.stops[1] },
     ]);
@@ -207,5 +235,24 @@ describe('yearly recap', () => {
     expect(JSON.stringify(image)).not.toMatch(
       /private-marker|731|2025-|02:05|track|coordinates|passengers|departure|arrival/,
     );
+  });
+
+  it('exports only the line of a recorded track', () => {
+    const y = year([flight(731)]);
+    const image = shareData(y, mapData(y), { distanceUnit: 'km' }, (id) =>
+      id === 731
+        ? [
+            [174.0004, -37, 11000],
+            [-178, -18, 0],
+          ]
+        : undefined,
+    );
+    expect(image.paths).toEqual([
+      [
+        [174, -37],
+        [-178, -18],
+      ],
+    ]);
+    expect(JSON.stringify(image)).not.toMatch(/731|11000/);
   });
 });

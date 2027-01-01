@@ -6,6 +6,7 @@ import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { isoInstant, latestFlightFor } from '@test/helpers/flight-db';
 import {
+  datetimeField,
   openAddFlightModal,
   openEditFlightModal,
   pickAirport,
@@ -82,12 +83,19 @@ test('editing with 12h time and UTC display keeps the flight at its time', async
   });
 
   await setDateTime(modal, 'departure', { date: '2024-01-17' });
+  const minute = datetimeField(modal, 'departure').locator(
+    '[data-segment="minute"]',
+  );
+  await minute.focus();
+  await minute.press('Backspace');
+  await minute.press('Backspace');
+  await minute.pressSequentially('45');
   await setDateTime(modal, 'arrival', { date: '2024-01-17', time: '1:15 pm' });
   await modal.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Flight updated successfully')).toBeVisible();
 
   const flight = await latestFlightFor(user.id, from.id, to.id);
-  expect(isoInstant(flight.departure)).toBe('2024-01-17T03:30:00.000Z');
+  expect(isoInstant(flight.departure)).toBe('2024-01-17T03:45:00.000Z');
   expect(isoInstant(flight.arrival)).toBe('2024-01-17T13:15:00.000Z');
   expect(flight.date).toBe('2024-01-16');
 });

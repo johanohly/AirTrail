@@ -13,6 +13,40 @@ export const DEFAULT_FLIGHT_SCOPE = {
   scope: 'mine',
 } satisfies FlightScope;
 
+const storageKey = (userId: string) => `airtrail:flight-scope:${userId}`;
+
+export const readFlightScope = (userId: string): FlightScope => {
+  try {
+    const stored = localStorage.getItem(storageKey(userId));
+    return stored
+      ? flightScopeSchema.parse(JSON.parse(stored))
+      : DEFAULT_FLIGHT_SCOPE;
+  } catch {
+    // Storage can be unavailable, e.g. in private mode.
+    return DEFAULT_FLIGHT_SCOPE;
+  }
+};
+
+export const writeFlightScope = (userId: string, scope: FlightScope): void => {
+  try {
+    localStorage.setItem(storageKey(userId), JSON.stringify(scope));
+  } catch {
+    // Storage can be unavailable, e.g. in private mode.
+  }
+};
+
+/** False once the permission is taken away or the chosen user is deleted. */
+export const canShowFlightScope = (
+  scope: FlightScope,
+  access: { canReadAny: boolean; users: readonly { id: string }[] },
+): boolean => {
+  if (scope.scope === 'mine') return true;
+  if (!access.canReadAny) return false;
+  return (
+    scope.scope === 'all' || access.users.some(({ id }) => id === scope.userId)
+  );
+};
+
 export const resolveFlightScope = (
   scope: FlightScope,
   actorUserId: string,

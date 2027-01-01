@@ -5,7 +5,7 @@ import { processJetLogFile } from './jetlog';
 import { processTripItFile } from './tripit';
 
 import type { PlatformOptions } from './model';
-import type { Airline, Airport } from '#lib/db/types.ts';
+import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
 
 vi.mock('$app/state', () => ({
   page: { data: { user: { id: 'me' } } },
@@ -136,6 +136,20 @@ it('holds back a flight whose airport is left blank', async () => {
   );
   expect(flights[1]!.to).toBeNull();
   expect(unknowns.airports).toEqual({ '': [1] });
+});
+
+it('offers aircraft JetLog has but AirTrail does not for mapping', async () => {
+  const file = jetLog.replace('Airbus A330 (A333)', 'R22');
+  const { flights, unknowns } = await processJetLogFile(file, options);
+  expect(flights[0]!.aircraft).toBeNull();
+  expect(unknowns.aircraft).toEqual({ R22: [0] });
+
+  const resolved = await processJetLogFile(file, {
+    ...options,
+    aircraftMapping: { R22: { id: 7 } as Aircraft },
+  });
+  expect(resolved.flights[0]!.aircraft).toEqual({ id: 7 });
+  expect(resolved.unknowns.aircraft).toEqual({});
 });
 
 describe('airline codes with a digit', () => {

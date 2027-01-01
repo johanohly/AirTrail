@@ -27,7 +27,7 @@
     foundNearestDate,
     getLookupDate,
   } from '#lib/flight/lookup/lookup-date.ts';
-  import { appConfig } from '#lib/state.svelte.ts';
+  import { lookupProvider } from '#lib/state.svelte.ts';
   import { isTrackOnRoute } from '#lib/track/candidates.ts';
   import { prepareTrackEventTimes } from '#lib/track/event-times.ts';
   import { api } from '#lib/trpc/index.ts';
@@ -119,22 +119,19 @@
     lookupResults = null;
   }
 
-  function getPreferredTimetableTab(result: LookupResult): TimetableTab | null {
-    const futureFlight = isFutureLookupResult(result);
-    const hasActualTimes = !!(
-      (!futureFlight && (result.departure || result.arrival)) ||
-      result.takeoffActual ||
-      result.landingActual
-    );
-    const hasScheduledTimes = !!(
-      result.departureScheduled ||
-      result.arrivalScheduled ||
-      (futureFlight && (result.departure || result.arrival))
-    );
-
-    if (hasActualTimes) return 'actual';
-    if (hasScheduledTimes) return 'scheduled';
-    return null;
+  function getPreferredTimetableTab(
+    sources: FetchedSources,
+  ): TimetableTab | null {
+    if (
+      sources.departure ||
+      sources.arrival ||
+      sources.takeoffActual ||
+      sources.landingActual
+    )
+      return 'actual';
+    return sources.departureScheduled || sources.arrivalScheduled
+      ? 'scheduled'
+      : null;
   }
 
   /** The lookup's times, or the attached track's where it has them. */
@@ -213,7 +210,7 @@
     const patch = plan.buildPatch(choices);
     formData.update((current) => ({ ...current, ...patch }));
 
-    const preferredTimetableTab = getPreferredTimetableTab(result);
+    const preferredTimetableTab = getPreferredTimetableTab(sources);
 
     if (preferredTimetableTab) {
       onLookupApplied(preferredTimetableTab);
@@ -339,18 +336,18 @@
     {#snippet children({ props })}
       <Form.Label class="flex gap-2">
         Flight Number
-        {#if appConfig.configured?.integrations.aeroDataBoxKey}
+        {#if lookupProvider() !== 'adsbdb'}
           <HelpTooltip
             text="Set the departure date before searching to find that day's flight. Without a date, the search finds the nearest flight with this number, which you confirm before it's filled in. Origin and destination are considered if set."
           />
         {:else}
           <HelpTooltip>
             {#snippet content()}
-              For more detailed results, configure the <a
-                href="https://airtrail.johan.ohly.dk/docs/integrations/aerodatabox"
+              For more detailed results, <a
+                href="https://airtrail.johan.ohly.dk/docs/integrations/flight-lookup"
                 target="_blank"
               >
-                AeroDataBox integration.
+                set up a flight lookup service.
               </a>
             {/snippet}
           </HelpTooltip>

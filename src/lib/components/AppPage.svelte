@@ -38,6 +38,7 @@
     openAirportDetails,
     openFlightDetails,
     openModalsState,
+    restoreFlightScope,
     scopeSeatUserId,
     setFlightScope,
   } from '#lib/state.svelte.ts';
@@ -45,7 +46,11 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
-  import type { FlightScope } from '#lib/flight/scope.ts';
+  import {
+    canShowFlightScope,
+    DEFAULT_FLIGHT_SCOPE,
+    type FlightScope,
+  } from '#lib/flight/scope.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
   import type { MoveDirection } from '#lib/flight/order.ts';
   import { readViewFromPath, stripViewPath } from '#lib/view-paths.ts';
@@ -66,16 +71,22 @@
       hasClientPermission(page.data.authorization, 'flight.import.own'),
   );
 
-  const flightListInput = writable<FlightScope>({ scope: 'mine' });
-
-  $effect(() => {
-    let scope = flightScopeState.current;
-    if (scope.scope !== 'mine' && !canReadAnyFlights) {
-      scope = { scope: 'mine' };
-      setFlightScope(scope);
+  // A flight link opens one of the user's own flights, which another scope can
+  // leave out, so that visit starts on their own.
+  const syncFlightScope = () => {
+    if (!user) return;
+    restoreFlightScope(user.id, { startOnMine: readFlightLink() !== null });
+    const access = { canReadAny: canReadAnyFlights, users: page.data.users };
+    if (!canShowFlightScope(flightScopeState.current, access)) {
+      setFlightScope(DEFAULT_FLIGHT_SCOPE);
     }
-    flightListInput.set(scope);
-  });
+  };
+  // Before the first request, so a reload asks for the chosen flights at once.
+  syncFlightScope();
+  $effect.pre(syncFlightScope);
+
+  const flightListInput = writable<FlightScope>(flightScopeState.current);
+  $effect(() => flightListInput.set(flightScopeState.current));
 
   const rawFlights = trpc.flight.list.query(flightListInput, {
     enabled: canReadOwnFlightsAtLoad,
@@ -319,7 +330,7 @@
 </script>
 
 {#if canReadOwnFlights}
-  {#if !$rawFlights.isLoading && canOnboardFlights}
+  {#if !$rawFlights.isLoading && canOnboardFlights && flightScopeState.current.scope === 'mine'}
     <FlightsOnboarding flightsCount={flights.length} />
   {/if}
   <ListFlightsModal

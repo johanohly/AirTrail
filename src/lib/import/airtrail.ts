@@ -3,11 +3,15 @@ import { z } from 'zod';
 import { page } from '$app/state';
 import {
   FlightDatePrecisions,
+  type Aircraft,
   type Airline,
   type Airport,
 } from '#lib/db/types.ts';
 import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
-import { createFlightCollector } from '#lib/import/flight-collector.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import {
   legacyFlightSchema,
   processLegacyAirTrailData,
@@ -173,15 +177,20 @@ const resolveAirline = async (
   return null;
 };
 
-const resolveAircraft = async (aircraft: AircraftRef) => {
-  if (!aircraft) return null;
-
+const resolveAircraft = async (
+  aircraft: AircraftRef,
+  aircraftMapping?: Record<string, Aircraft>,
+) => {
   const code = getAircraftCode(aircraft);
-  const name = getAircraftName(aircraft);
-  if (code) return await getAircraftByIcao(code);
-  if (name) return await getAircraftByName(name);
-
-  return null;
+  const key = code || getAircraftName(aircraft);
+  return {
+    aircraft: await findMapped(
+      aircraftMapping,
+      key,
+      code ? getAircraftByIcao : getAircraftByName,
+    ),
+    aircraftKey: key,
+  };
 };
 
 const parseFlights = <T>(flights: unknown[], schema: z.ZodType<T>) => {
@@ -346,7 +355,10 @@ export const processAirTrailFile = async (
       rawFlight.airline,
       options.airlineMapping,
     );
-    const aircraft = await resolveAircraft(rawFlight.aircraft);
+    const { aircraft, aircraftKey } = await resolveAircraft(
+      rawFlight.aircraft,
+      options.aircraftMapping,
+    );
 
     collector.add(
       {
@@ -357,7 +369,12 @@ export const processAirTrailFile = async (
         aircraft,
         passengers,
       },
-      { from: fromCode, to: toCode, airline: airlineCode },
+      {
+        from: fromCode,
+        to: toCode,
+        airline: airlineCode,
+        aircraft: aircraftKey,
+      },
     );
   }
 

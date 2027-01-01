@@ -1,11 +1,19 @@
 import type { MapPreferences } from '#lib/map/map-preferences.svelte.ts';
 import { goto } from '$app/navigation';
 
-export type PictureMap = Pick<MapPreferences, 'projection' | 'basemap'>;
+export type PictureMap = Pick<
+  MapPreferences,
+  'projection' | 'basemap' | 'routeDisplay'
+>;
 
-export const pictureDefaults = ({ projection, basemap }: PictureMap) => ({
+export const pictureDefaults = ({
   projection,
   basemap,
+  routeDisplay,
+}: PictureMap) => ({
+  projection,
+  basemap,
+  routeDisplay,
 });
 
 export const whenIdle = (draw: () => void) => {

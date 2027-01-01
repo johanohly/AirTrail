@@ -1,0 +1,19 @@
+---
+title: Flight lookup services
+description: Which service fills in a flight from its number, and how to choose one.
+---
+
+AirTrail fills in a flight from its number. Without an API key it uses adsbdb, which only knows the route and airline. An API key for [AeroDataBox](/docs/integrations/aerodatabox) or [Flightera](/docs/integrations/flightera) adds dates, times, aircraft, terminals and gates.
+
+| | adsbdb | AeroDataBox | Flightera |
+| --- | --- | --- | --- |
+| Route and airline | Yes | Yes | Yes |
+| Lookup by date | No | Yes | Yes |
+| Scheduled, gate and runway times | No | Yes | Yes |
+| Aircraft, terminals and gates | No | Yes | Yes |
+| Runway names | No | Yes | No |
+| History | None | Up to 365 days | Since September 2017 on a paid plan |
+
+## Use both
+
+AirTrail uses one service per lookup. With a key for both, it uses AeroDataBox unless you choose Flightera in **Settings → Integrations → Flight lookup service** or set `INTEGRATIONS_FLIGHT_LOOKUP_PROVIDER=flightera`.

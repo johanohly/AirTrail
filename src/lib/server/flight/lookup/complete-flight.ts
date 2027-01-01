@@ -183,12 +183,12 @@ export const planFlightCompletion = (
     changed.push(field);
   }
 
-  // The form files a flight under its departure's local day.
-  if (times.departure) {
-    const date = format(
-      new TZDate(times.departure, flight.from.tz),
-      'yyyy-MM-dd',
-    );
+  // The form files a flight under its departure's local day, or the scheduled
+  // one without an actual departure.
+  const filedUnder =
+    times.departure ?? (flight.departure ? null : times.departureScheduled);
+  if (filedUnder) {
+    const date = format(new TZDate(filedUnder, flight.from.tz), 'yyyy-MM-dd');
     if (date !== flight.date) {
       values.date = date;
       changed.push('date');
@@ -206,6 +206,12 @@ export const planFlightCompletion = (
       to: flight.to,
       departure,
       arrival,
+      departureScheduled: parseStored(
+        times.departureScheduled ?? flight.departureScheduled,
+      ),
+      arrivalScheduled: parseStored(
+        times.arrivalScheduled ?? flight.arrivalScheduled,
+      ),
     });
     if (duration !== flight.duration) {
       values.duration = duration;

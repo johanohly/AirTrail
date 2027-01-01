@@ -572,6 +572,40 @@ describe('processAirTrailFile', () => {
     });
   });
 
+  it.each([
+    ['R22', { name: 'Robinson R22', icao: 'R22' }, getAircraftByIcao],
+    ['Homebuilt', { name: 'Homebuilt', icao: null }, getAircraftByName],
+  ])(
+    'reports and applies mappings for the unknown aircraft %s',
+    async (key, aircraft, lookup) => {
+      const content = JSON.stringify({
+        users: exportedUsers,
+        flights: [
+          {
+            ...flightBase,
+            from: airportObject('EKCH'),
+            to: airportObject('EIDW'),
+            airline: null,
+            aircraft,
+          },
+        ],
+      });
+      lookup.mockResolvedValueOnce(null as never);
+
+      const unresolved = await processAirTrailFile(content, baseOptions);
+      expect(unresolved.flights[0]?.aircraft).toBeNull();
+      expect(unresolved.unknowns.aircraft).toEqual({ [key]: [0] });
+
+      const mapped = { id: 7, name: 'Mapped', icao: null, sourceId: null };
+      const resolved = await processAirTrailFile(content, {
+        ...baseOptions,
+        aircraftMapping: { [key]: mapped },
+      });
+      expect(resolved.flights[0]?.aircraft).toEqual(mapped);
+      expect(resolved.unknowns.aircraft).toEqual({});
+    },
+  );
+
   it('limits personal imports to the selected exported account', async () => {
     const otherUser = {
       id: 'export-other',

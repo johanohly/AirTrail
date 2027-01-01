@@ -97,6 +97,20 @@
       editTz,
     ).date;
 
+  // The day a time typed without one is on. The schedule knows it better than
+  // the other end does, unless an actual departure may have moved the arrival.
+  const fallbackDisplayDate = (): string | null => {
+    const departed =
+      field === 'arrival' && $formData.departure && $formData.departureTime;
+    const scheduled = pairToDisplay(
+      $formData[`${field}Scheduled`],
+      $formData[`${field}ScheduledTime`],
+      airportTz,
+      editTz,
+    ).date;
+    return (departed ? null : scheduled) ?? counterpartDisplayDate();
+  };
+
   // Shown beside an empty time rather than filled in, as these inputs hold the
   // actual times and saving would store the schedule as one.
   const scheduledHint = $derived.by(() => {
@@ -135,10 +149,10 @@
     }
 
     // Anchor on this field's date when present; otherwise borrow the
-    // counterpart's editTz date so the user can type a time alone. We don't
+    // schedule's or counterpart's so the user can type a time alone. We don't
     // borrow when the user is writing a date (a null date write is an
     // explicit clear, not a request to inherit).
-    const anchor = ownDate ?? (writingTime ? counterpartDisplayDate() : null);
+    const anchor = ownDate ?? (writingTime ? fallbackDisplayDate() : null);
     if (!anchor) {
       formData.update((current) => ({ ...current, [key]: value }));
       return;
