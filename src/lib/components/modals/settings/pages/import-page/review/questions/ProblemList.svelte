@@ -2,16 +2,13 @@
   import type { ImportSession } from '../../import-session.svelte';
 
   import Fold from './Fold.svelte';
+  import LongList from './LongList.svelte';
   import RowProblems from './RowProblems.svelte';
 
-  import { Button } from '#lib/components/ui/button/index.ts';
   import { codeOf } from '#lib/import/review/merge-results.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
   let { session }: { session: ImportSession } = $props();
-
-  const SHOWN = 20;
-  let showsAll = $state(false);
 
   const { files, flights, places, unread } = $derived(session.merged);
   const refused = $derived(
@@ -21,7 +18,6 @@
       const route = `${codeOf(session.merged, index, 'from')} to ${codeOf(session.merged, index, 'to')}`;
       return [
         {
-          index,
           title: `${flights[index]!.date}, ${route}`,
           place: [files.length > 1 && files[file]?.name, row && `row ${row}`]
             .filter(Boolean)
@@ -31,7 +27,6 @@
       ];
     }),
   );
-  const shown = $derived(showsAll ? refused : refused.slice(0, SHOWN));
 
   const filesWithProblems = $derived(
     unread.flatMap((file, at) =>
@@ -75,13 +70,8 @@
       {/if}
     {/each}
     {#if refused.length}
-      <ul
-        class={[
-          'divide-y text-sm',
-          showsAll && 'max-h-96 overflow-y-auto overscroll-contain',
-        ]}
-      >
-        {#each shown as { index, title, place, problem } (index)}
+      <LongList items={refused} noun="flights">
+        {#snippet row({ title, place, problem })}
           <li class="py-2 [overflow-wrap:anywhere]">
             <span class="font-medium tabular-nums">{title}</span>
             {#if place}
@@ -89,18 +79,8 @@
             {/if}
             <span class="block text-muted-foreground">{problem}</span>
           </li>
-        {/each}
-      </ul>
-      {#if refused.length > shown.length}
-        <Button
-          variant="outline"
-          size="sm"
-          class="mt-2"
-          onclick={() => (showsAll = true)}
-        >
-          Show all {refused.length.toLocaleString()} flights
-        </Button>
-      {/if}
+        {/snippet}
+      </LongList>
     {/if}
   </Fold>
 {/if}

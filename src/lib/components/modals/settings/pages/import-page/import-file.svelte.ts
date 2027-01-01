@@ -1,3 +1,4 @@
+import type { FieldChoices } from '#lib/import/backup-fields/model.ts';
 import type { CsvInput } from '#lib/import/csv/read-flights.ts';
 import { readFlights } from '#lib/import/csv/read-flights.ts';
 import { decodeText, readTable } from '#lib/import/csv/read-table.ts';
@@ -115,6 +116,7 @@ export class ImportFile {
   read(
     options: ImportOptions,
     mappings?: ImportMappings,
+    fieldChoices?: FieldChoices,
   ): Promise<ProcessResult> {
     if (this.columns) return readFlights(this.columns, mappings);
     const { source } = this;
@@ -128,6 +130,7 @@ export class ImportFile {
       airportMapping: mappings?.airports,
       airlineMapping: mappings?.airlines,
       aircraftMapping: mappings?.aircraft,
+      fieldChoices,
     });
   }
 }

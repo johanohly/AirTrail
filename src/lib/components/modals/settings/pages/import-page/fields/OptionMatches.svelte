@@ -12,13 +12,16 @@
   import { pluralize } from '#lib/utils/index.ts';
 
   let {
+    name,
     unmatched,
     choices,
     canAdd,
     onchoose,
     onadded,
   }: {
-    unmatched: UnmatchedValues;
+    /** What the file calls the field. */
+    name: string;
+    unmatched: Omit<UnmatchedValues, 'column'>;
     choices: OptionChoices;
     canAdd: boolean;
     onchoose: (choices: OptionChoices) => void;
@@ -34,7 +37,7 @@
   let showsAll = $state(false);
   let adding = $state(false);
 
-  const { column, field, options, values } = $derived(unmatched);
+  const { field, options, values } = $derived(unmatched);
   const shown = $derived(showsAll ? values : values.slice(0, SHOWN));
   const chosen = (text: string) =>
     Object.hasOwn(choices, text) ? choices[text] : undefined;
@@ -98,7 +101,7 @@
           <Select.Trigger
             size="sm"
             class="bg-background"
-            aria-label={`${column.name}, ${text}: ${label(text)}`}
+            aria-label={`${name}, ${text}: ${label(text)}`}
           >
             <span
               class={['truncate', !chosen(text) && 'text-muted-foreground']}

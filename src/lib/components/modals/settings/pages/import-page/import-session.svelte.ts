@@ -3,6 +3,7 @@ import { ImportRun } from './import-run.svelte';
 
 import { page } from '$app/state';
 import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
+import type { FieldChoices, FieldId } from '#lib/import/backup-fields/model.ts';
 import type { CsvInput } from '#lib/import/csv/read-flights.ts';
 import {
   createEmptyImportMappings,
@@ -19,6 +20,7 @@ import {
   type UnknownKind,
 } from '#lib/import/review/open-questions.ts';
 import { importErrorMessage } from '#lib/import/run-import.ts';
+import type { OptionChoices } from '#lib/import/csv/value-options.ts';
 import type { SourceValue } from '#lib/import/sources/sources.ts';
 import { api } from '#lib/trpc/index.ts';
 
@@ -49,6 +51,8 @@ export class ImportSession {
   options = $state.raw(DEFAULT_OPTIONS);
   /** What the user chose for codes that AirTrail doesn't know. */
   mappings = $state.raw<ImportMappings>(createEmptyImportMappings());
+  /** What the user chose for options that a custom field doesn't have. */
+  fieldChoices = $state.raw<FieldChoices>({});
   /** The flights with the options and answers as they are now. */
   merged = $state.raw(NO_FLIGHTS);
   /** The same flights without the answers, which say what was unknown. */
@@ -205,6 +209,15 @@ export class ImportSession {
     };
     void this.#update();
   };
+  chooseOptions = (field: FieldId, choices: OptionChoices) => {
+    this.fieldChoices = { ...this.fieldChoices, [field]: choices };
+    void this.#update();
+  };
+  /** Values of a backup can have a place now that they didn't have before. */
+  useNewFields = () => {
+    this.#needsReread = true;
+    void this.#update();
+  };
   retry = () => void this.#update();
 
   /** Nothing of the files before may reach the next ones. */
@@ -215,6 +228,7 @@ export class ImportSession {
     this.stage = 'start';
     this.options = DEFAULT_OPTIONS;
     this.mappings = createEmptyImportMappings();
+    this.fieldChoices = {};
     this.merged = NO_FLIGHTS;
     this.unanswered = NO_FLIGHTS;
     this.isReading = false;
@@ -267,7 +281,7 @@ export class ImportSession {
   }
 
   async #read(isCurrent: () => boolean) {
-    const { ready, options, mappings } = this;
+    const { ready, options, mappings, fieldChoices } = this;
     if (this.#needsReread) {
       const results = await Promise.all(
         ready.map((file) => file.read(options)),
@@ -277,11 +291,13 @@ export class ImportSession {
       this.#needsReread = false;
     }
     const unanswered = ready.map(({ result }) => result!);
-    const hasAnswers = Object.values(mappings).some(
+    const hasAnswers = [...Object.values(mappings), fieldChoices].some(
       (chosen) => Object.keys(chosen).length,
     );
     const answered = hasAnswers
-      ? await Promise.all(ready.map((file) => file.read(options, mappings)))
+      ? await Promise.all(
+          ready.map((file) => file.read(options, mappings, fieldChoices)),
+        )
       : unanswered;
     if (!isCurrent()) return;
     this.#show(mergeFiles(ready, answered), mergeFiles(ready, unanswered));

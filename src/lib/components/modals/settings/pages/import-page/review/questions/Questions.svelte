@@ -4,7 +4,10 @@
   import type { ImportSession } from '../../import-session.svelte';
 
   import AccountQuestion from './AccountQuestion.svelte';
+  import FieldOptions from './FieldOptions.svelte';
+  import FieldProblems from './FieldProblems.svelte';
   import Fold from './Fold.svelte';
+  import MissingFields from './MissingFields.svelte';
   import ProblemList from './ProblemList.svelte';
   import UnknownRow from './UnknownRow.svelte';
 
@@ -59,6 +62,13 @@
       ),
   );
 
+  const { missing, missingOptions } = $derived(session.unanswered.backupFields);
+  const hasFieldQuestions = $derived(
+    missing.length > 0 ||
+      missingOptions.length > 0 ||
+      session.merged.backupFields.problems.length > 0,
+  );
+
   const PERMISSIONS: Record<UnknownKind, Permission> = {
     airports: 'data.airports.manage',
     airlines: 'data.airlines.manage',
@@ -71,7 +81,7 @@
     canCreate(kind) ? () => (creating[kind] = true) : undefined;
 </script>
 
-{#if session.unknownAccounts.length || airports.length || isAnythingWrong || notFound}
+{#if session.unknownAccounts.length || airports.length || hasFieldQuestions || isAnythingWrong || notFound}
   <Card
     class="divide-y outline-none"
     bind:ref={card}
@@ -111,6 +121,13 @@
         </Button>
       </div>
     {/if}
+    {#if missing.length}
+      <MissingFields {session} {missing} />
+    {/if}
+    {#each missingOptions as unmatched (unmatched.id)}
+      <FieldOptions {session} {unmatched} />
+    {/each}
+    <FieldProblems {session} />
     <ProblemList {session} />
     {#if notFound}
       <Fold title="{notFound} not found" note="Left empty, unless you choose">

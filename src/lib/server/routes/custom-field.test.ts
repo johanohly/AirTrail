@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { NewCustomField } from '#lib/zod/custom-field.ts';
+
 const mocks = vi.hoisted(() => ({
   existing: [] as object[],
   field: undefined as object | undefined,
@@ -62,10 +64,13 @@ const callerWith = (...permissions: string[]) =>
     },
   } as never);
 const create = (caller: ReturnType<typeof callerWith>, ...labels: string[]) =>
-  caller.createDefinitions({
-    entityType: 'flight',
-    fields: labels.map((label) => ({ label, fieldType: 'duration' })),
-  });
+  caller.createDefinitions(
+    labels.map((label) => ({
+      entityType: 'flight',
+      label,
+      fieldType: 'duration',
+    })),
+  );
 
 beforeEach(() => {
   mocks.existing = [];
@@ -76,7 +81,7 @@ beforeEach(() => {
 
 describe('creating several custom fields', () => {
   it('puts them behind the fields there are, each with its own key', async () => {
-    mocks.existing = [{ key: 'night', order: 4 }];
+    mocks.existing = [{ entityType: 'flight', key: 'night', order: 4 }];
     await create(callerWith('custom_fields.manage'), 'Night', 'IFR', 'IFR');
     expect(mocks.inserted).toMatchObject([
       { key: 'night_2', order: 5 },
@@ -87,15 +92,54 @@ describe('creating several custom fields', () => {
 
   it('creates none of them when one needs options', async () => {
     await expect(
-      callerWith('custom_fields.manage').createDefinitions({
-        entityType: 'flight',
-        fields: [
-          { label: 'Night', fieldType: 'duration' },
-          { label: 'Rules', fieldType: 'select' },
-        ],
-      }),
+      callerWith('custom_fields.manage').createDefinitions([
+        { entityType: 'flight', label: 'Night', fieldType: 'duration' },
+        { entityType: 'flight', label: 'Rules', fieldType: 'select' },
+      ]),
     ).rejects.toThrow();
     expect(mocks.inserted).toEqual([]);
+  });
+
+  it('keeps what a backup says about them, in both lists at once', async () => {
+    mocks.existing = [{ entityType: 'flight', key: 'night', order: 4 }];
+    const manager = callerWith('custom_fields.manage');
+    const meal = {
+      entityType: 'flight_passenger',
+      key: 'meal__type',
+      label: 'Meal',
+      fieldType: 'select',
+      options: ['Vegan', 'Standard'],
+      defaultValue: 'Standard',
+      required: true,
+    } satisfies NewCustomField;
+    const rules = {
+      entityType: 'flight',
+      key: 'rules',
+      label: 'Rules',
+      fieldType: 'text',
+    } as const;
+    const created = await manager.createDefinitions([meal, rules]);
+    expect(created).toMatchObject([
+      { key: 'meal__type', order: 0, required: true, active: true },
+      { key: 'rules', order: 5 },
+    ]);
+  });
+
+  it('refuses a key that is taken, and says which field it is', async () => {
+    mocks.existing = [{ entityType: 'flight', key: 'night', order: 4 }];
+    const night = {
+      entityType: 'flight',
+      key: 'night',
+      label: 'Night time',
+      fieldType: 'duration',
+    } as const;
+    const manager = callerWith('custom_fields.manage');
+    await expect(manager.createDefinitions([night])).rejects.toThrow(
+      'Night time: there is a custom field "night" already',
+    );
+    await expect(
+      manager.createDefinitions([{ ...night, entityType: 'flight_passenger' }]),
+    ).resolves.toHaveLength(1);
   });
 
   it('is only for those who manage custom fields', async () => {

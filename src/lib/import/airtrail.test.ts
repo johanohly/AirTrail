@@ -18,8 +18,10 @@ const {
   getAircraftByIcao,
   getAircraftByName,
   userListQuery,
+  listDefinitions,
   currentUser,
 } = vi.hoisted(() => ({
+  listDefinitions: vi.fn(),
   getAirportByIcao: vi.fn(async (icao: string) => ({
     id: 1,
     icao,
@@ -74,6 +76,7 @@ vi.mock('#lib/trpc/index.ts', () => ({
         query: userListQuery,
       },
     },
+    customField: { listDefinitions: { query: listDefinitions } },
   },
 }));
 
@@ -209,6 +212,66 @@ describe('processAirTrailFile', () => {
       seatNumber: guest.seatNumber,
     });
   });
+
+  it.each(['personal', 'restore'] as const)(
+    'keeps the custom fields of everyone on a flight in a %s import',
+    async (importMode) => {
+      listDefinitions.mockImplementation(
+        async ({ entityType }: { entityType: string }) => [
+          {
+            id: 1,
+            entityType,
+            key: 'meal',
+            label: 'Meal',
+            fieldType: 'text',
+            active: true,
+            order: 0,
+          },
+        ],
+      );
+      const other = { id: 'other', username: 'jane', displayName: 'Jane' };
+      const withMeal = (meal: string, values: object) => ({
+        ...seat,
+        ...values,
+        customFields: { meal },
+      });
+      const { flights, backupFields } = await processAirTrailFile(
+        JSON.stringify({
+          schemaVersion: BACKUP_SCHEMA_VERSION,
+          users: [...exportedUsers, other],
+          customFields: 'broken',
+          flights: [
+            {
+              ...flightBase,
+              from: airportObject('EKCH'),
+              to: airportObject('EIDW'),
+              airline: null,
+              aircraft: null,
+              passengers: [
+                withMeal('Vegan', {}),
+                // Both become the guest Jane.
+                withMeal('Kosher', { userId: 'other' }),
+                withMeal('Other', { userId: null, guestName: 'Jane' }),
+              ],
+              customFields: { meal: 'Shared' },
+            },
+          ],
+        }),
+        { ...baseOptions, importMode },
+      );
+      expect(flights).toMatchObject([
+        {
+          customFields: { meal: 'Shared' },
+          passengers: [
+            { userId: 'local-user', customFields: { meal: 'Vegan' } },
+            { guestName: 'Jane', customFields: { meal: 'Kosher' } },
+          ],
+        },
+      ]);
+      expect(flights[0]!.passengers).toHaveLength(2);
+      expect(backupFields).toMatchObject({ missing: [], problems: [] });
+    },
+  );
 
   it('restores a flight with only guests', async () => {
     const { flights } = await processAirTrailFile(

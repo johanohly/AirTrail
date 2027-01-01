@@ -78,7 +78,11 @@ export const listFlights = async (
 export const exportFlights = async (
   principal: ApiPrincipal,
   scope: FlightScope,
-) => generateBackup(visibleFlightScope(principal, scope, 'export'));
+) =>
+  generateBackup(
+    visibleFlightScope(principal, scope, 'export'),
+    principal.authorization,
+  );
 
 export const flightDto = async (id: number) => {
   const flight = await loadFlight(id);

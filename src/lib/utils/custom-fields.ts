@@ -69,10 +69,14 @@ export type CustomFieldDefinition = {
 export const isTextLike = (fieldType: string) =>
   fieldType === 'text' || fieldType === 'textarea';
 
-export const isEntityType = (fieldType: string) =>
+export type EntityFieldType = 'airport' | 'airline' | 'aircraft';
+export const isEntityType = (fieldType: string): fieldType is EntityFieldType =>
   fieldType === 'airport' ||
   fieldType === 'airline' ||
   fieldType === 'aircraft';
+
+export const hasOptions = (fieldType: string) =>
+  fieldType === 'select' || fieldType === 'multi-select';
 
 /** Extract a string[] from an unknown options value (typically JSON from DB). */
 export const normalizeOptions = (value: unknown): string[] =>
@@ -275,11 +279,7 @@ export const validateCustomFieldDefinition = (
   definition: DefinitionInput,
 ): string | null => {
   const options = normalizeOptions(definition.options);
-  if (
-    (definition.fieldType === 'select' ||
-      definition.fieldType === 'multi-select') &&
-    options.length === 0
-  ) {
+  if (hasOptions(definition.fieldType) && options.length === 0) {
     return 'Select fields require at least one option';
   }
 
