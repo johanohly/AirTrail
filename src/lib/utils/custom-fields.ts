@@ -74,6 +74,9 @@ export const isEntityType = (fieldType: string) =>
   fieldType === 'airline' ||
   fieldType === 'aircraft';
 
+export const hasOptions = (fieldType: string) =>
+  fieldType === 'select' || fieldType === 'multi-select';
+
 /** Extract a string[] from an unknown options value (typically JSON from DB). */
 export const normalizeOptions = (value: unknown): string[] =>
   Array.isArray(value)

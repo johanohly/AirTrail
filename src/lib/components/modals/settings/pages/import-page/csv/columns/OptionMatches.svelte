@@ -18,7 +18,8 @@
     onchoose,
     onadded,
   }: {
-    unmatched: UnmatchedValues;
+    /** The name is enough of a column, as a backup has none. */
+    unmatched: Omit<UnmatchedValues, 'column'> & { column: { name: string } };
     choices: OptionChoices;
     canAdd: boolean;
     onchoose: (choices: OptionChoices) => void;

@@ -323,6 +323,7 @@ export const flightRouter = router({
       }
       const backup = await generateBackup(
         resolveFlightScope(DEFAULT_FLIGHT_SCOPE, user.id),
+        authorization,
       );
       return serializeBackup(backup, 'json');
     },

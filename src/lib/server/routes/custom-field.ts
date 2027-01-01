@@ -13,54 +13,25 @@ import type { AuthorizationContext } from '#lib/server/authorization/context.ts'
 import { canAccessFlight } from '#lib/server/authorization/flight.ts';
 import {
   CUSTOM_FIELD_ENTITY_TYPES,
-  CUSTOM_FIELD_KEY_PATTERN,
-  CUSTOM_FIELD_TYPES,
-  MAX_CUSTOM_FIELD_KEY_LENGTH,
-  MAX_CUSTOM_FIELD_LABEL_LENGTH,
   MAX_NEW_CUSTOM_FIELDS,
-  MIN_CUSTOM_FIELD_KEY_LENGTH,
   newFieldKeys,
   normalizeOptions,
   type EntityType,
   validateCustomFieldDefinition,
 } from '#lib/utils/custom-fields.ts';
+import {
+  customFieldInputSchema,
+  newCustomFieldSchema,
+  type CustomFieldInput,
+} from '#lib/zod/custom-field.ts';
 
 const entityTypeSchema = z.enum(CUSTOM_FIELD_ENTITY_TYPES);
 
 /** Convert a JS value to a Kysely `::jsonb` expression, or null. */
 const toJsonb = (value: unknown): RawBuilder<unknown> | null =>
   value != null ? sql`${JSON.stringify(value)}::jsonb` : null;
-const fieldTypeSchema = z.enum(CUSTOM_FIELD_TYPES);
 
-const validationSchema = z
-  .object({
-    regex: z.string().optional(),
-    min: z.number().optional(),
-    max: z.number().optional(),
-    minLength: z.number().int().optional(),
-    maxLength: z.number().int().optional(),
-  })
-  .partial();
-
-const definitionInputSchema = z.object({
-  entityType: entityTypeSchema,
-  key: z
-    .string()
-    .min(MIN_CUSTOM_FIELD_KEY_LENGTH)
-    .max(MAX_CUSTOM_FIELD_KEY_LENGTH)
-    .regex(CUSTOM_FIELD_KEY_PATTERN),
-  label: z.string().min(1).max(MAX_CUSTOM_FIELD_LABEL_LENGTH),
-  description: z.string().max(200).nullable().optional(),
-  fieldType: fieldTypeSchema,
-  required: z.boolean().default(false),
-  active: z.boolean().default(true),
-  order: z.number().int().default(0),
-  options: z.array(z.string().min(1)).optional(),
-  defaultValue: z.any().optional(),
-  validationJson: validationSchema.nullable().optional(),
-});
-
-const definitionColumns = (input: z.infer<typeof definitionInputSchema>) => ({
+const definitionColumns = (input: CustomFieldInput) => ({
   entityType: input.entityType,
   key: input.key,
   label: input.label,
@@ -79,11 +50,45 @@ const badRequest = (message: string): never => {
   throw new TRPCError({ code: 'BAD_REQUEST', message });
 };
 
-const ensureDefinitionIsValid = (
-  input: z.infer<typeof definitionInputSchema>,
-) => {
+const ensureDefinitionIsValid = (input: CustomFieldInput) => {
   const message = validateCustomFieldDefinition(input);
   if (message) badRequest(message);
+};
+
+/** Gives each new field its key, and a place behind the fields there are. */
+const placeNewFields = (
+  fields: z.infer<typeof newCustomFieldSchema>[],
+  existing: readonly { entityType: EntityType; key: string; order: number }[],
+): CustomFieldInput[] => {
+  const placed = new Map<(typeof fields)[number], CustomFieldInput>();
+  for (const entityType of CUSTOM_FIELD_ENTITY_TYPES) {
+    const own = fields.filter((field) => field.entityType === entityType);
+    const others = existing.filter((field) => field.entityType === entityType);
+    const taken = new Set(others.map(({ key }) => key));
+    for (const { key, label } of own) {
+      if (!key) continue;
+      if (taken.has(key))
+        badRequest(`${label}: there is a custom field "${key}" already`);
+      taken.add(key);
+    }
+    const newKeys = newFieldKeys(
+      own.flatMap(({ key, label }) => (key ? [] : [label])),
+      taken,
+    ).values();
+    const first = Math.max(0, ...others.map(({ order }) => order + 1));
+    for (const [index, field] of own.entries()) {
+      const definition = {
+        ...field,
+        key: field.key ?? newKeys.next().value!,
+        order: first + (field.order ?? index),
+        active: true,
+      };
+      const message = validateCustomFieldDefinition(definition);
+      if (message) badRequest(`${field.label}: ${message}`);
+      placed.set(field, definition);
+    }
+  }
+  return fields.map((field) => placed.get(field)!);
 };
 
 async function assertEntityAccess(
@@ -159,7 +164,7 @@ export const customFieldRouter = router({
     }),
 
   createDefinition: permissionProcedure('custom_fields.manage')
-    .input(definitionInputSchema)
+    .input(customFieldInputSchema)
     .mutation(async ({ input }) => {
       ensureDefinitionIsValid(input);
 
@@ -170,49 +175,32 @@ export const customFieldRouter = router({
         .executeTakeFirstOrThrow();
     }),
 
-  /** Creates them all or none, behind the fields there are and in that order. */
+  /** Creates them all or none, behind the fields there are. */
   createDefinitions: permissionProcedure('custom_fields.manage')
-    .input(
-      z.object({
-        entityType: entityTypeSchema,
-        fields: z
-          .array(definitionInputSchema.pick({ label: true, fieldType: true }))
-          .min(1)
-          .max(MAX_NEW_CUSTOM_FIELDS),
-      }),
-    )
-    .mutation(async ({ input: { entityType, fields } }) => {
+    .input(z.array(newCustomFieldSchema).min(1).max(MAX_NEW_CUSTOM_FIELDS))
+    .mutation(async ({ input }) => {
       return await db.transaction().execute(async (trx) => {
         const existing = await trx
           .selectFrom('customFieldDefinition')
-          .select(['key', 'order'])
-          .where('entityType', '=', entityType)
+          .select(['entityType', 'key', 'order'])
           .execute();
-        const keys = newFieldKeys(
-          fields.map(({ label }) => label),
-          existing.map(({ key }) => key),
-        );
-        const first = Math.max(0, ...existing.map(({ order }) => order + 1));
-        const definitions = fields.map((field, index) =>
-          definitionInputSchema.parse({
-            ...field,
-            entityType,
-            key: keys[index],
-            order: first + index,
-          }),
-        );
-        definitions.forEach(ensureDefinitionIsValid);
+        const definitions = placeNewFields(input, existing);
         const created = await trx
           .insertInto('customFieldDefinition')
           .values(definitions.map(definitionColumns))
           .returningAll()
           .execute();
-        return created.toSorted((a, b) => a.order - b.order);
+        // In the order they were sent.
+        return definitions.map(({ entityType, key }) =>
+          created.find(
+            (field) => field.entityType === entityType && field.key === key,
+          )!,
+        );
       });
     }),
 
   updateDefinition: permissionProcedure('custom_fields.manage')
-    .input(definitionInputSchema.extend({ id: z.number().int() }))
+    .input(customFieldInputSchema.extend({ id: z.number().int() }))
     .mutation(async ({ input }) => {
       ensureDefinitionIsValid(input);
 
