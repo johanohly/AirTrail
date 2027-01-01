@@ -10,7 +10,7 @@ import {
 	type WritableBoxedValues,
 	simpleBox,
 } from "svelte-toolbelt";
-import { onMount, untrack } from "svelte";
+import { flushSync, onMount, untrack } from "svelte";
 import { Context, watch } from "runed";
 import type { DateRangeFieldRootState } from "../date-range-field/date-range-field.svelte.js";
 import type {
@@ -47,7 +47,10 @@ import { type Announcer, getAnnouncer } from "#lib/primitives/internal/date-time
 import {
 	areAllSegmentsFilled,
 	createContent,
+	get24HourValueFromTypedHour,
 	getDefaultHourCycle,
+	getTypedHourFrom24HourValue,
+	setDayPeriodOfHour,
 	getValueFromSegments,
 	inferGranularity,
 	initSegmentStates,
@@ -95,7 +98,7 @@ interface SegmentConfig {
 
 /**
  * Whether the year segment holds a year that is still being typed. The segment
- * is zero-padded, so "0202" is what typing "202" towards "2024" looks like.
+ * is usually zero-padded, so "0202" is what typing "202" towards "2024" looks like.
  */
 function isPartialYear(year: string | null) {
 	return year !== null && Number.parseInt(year) < 1000;
@@ -227,7 +230,11 @@ export class DateFieldRootState {
 	descriptionNode = $state<HTMLElement | null>(null);
 	validationNode = $state<HTMLElement | null>(null);
 	states = initSegmentStates();
+	#segmentClearedValue = false;
 	dayPeriodNode = $state<HTMLElement | null>(null);
+	hourInputDayPeriodHint: DateAndTimeSegmentObj["dayPeriod"] = null;
+	#segmentBeforeInput: { node: HTMLElement; children: [ChildNode, string | null][] } | null =
+		null;
 	rangeRoot: DateRangeFieldRootState | undefined = undefined;
 	name = $state("");
 	domContext: DOMContext = new DOMContext(() => null);
@@ -327,6 +334,10 @@ export class DateFieldRootState {
 
 		$effect(() => {
 			if (this.value.current === undefined) {
+				if (this.#segmentClearedValue) {
+					this.#segmentClearedValue = false;
+					return;
+				}
 				this.segmentValues = initializeSegmentValues(this.inferredGranularity);
 			}
 		});
@@ -583,9 +594,38 @@ export class DateFieldRootState {
 			caretColor: "transparent",
 		},
 		onbeforeinput: (e: InputEvent) => {
-			if (!e.data || e.data.length <= 1) {
-				e.preventDefault();
+			e.preventDefault();
+			const node = e.currentTarget as HTMLElement;
+			// Android keyboards send `keydown` with an "Unidentified" key and deliver the
+			// typed text here, so we replay it as keydowns for the segment to handle.
+			const keys =
+				e.inputType === "deleteContentBackward"
+					? [kbd.BACKSPACE]
+					: Array.from(e.data ?? "");
+			for (const key of keys) {
+				if (!this.domContext.isActiveElement(node)) break;
+				node.dispatchEvent(
+					new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+				);
 			}
+			flushSync();
+			this.#segmentBeforeInput = {
+				node,
+				children: Array.from(node.childNodes, (child) => [child, child.nodeValue]),
+			};
+		},
+		oninput: (e: Event) => {
+			// some edits (composition, Android deletions) can't be cancelled, so we put back
+			// the segment's content as it was after the replayed keydown
+			const prev = this.#segmentBeforeInput;
+			this.#segmentBeforeInput = null;
+			if (!prev || prev.node !== e.currentTarget) return;
+			prev.node.replaceChildren(
+				...prev.children.map(([child, value]) => {
+					child.nodeValue = value;
+					return child;
+				})
+			);
 		},
 	};
 
@@ -628,30 +668,35 @@ export class DateFieldRootState {
 			} else if (part === "dayPeriod") {
 				const next = castCb(pVal) as DateAndTimeSegmentObj["dayPeriod"];
 				this.states.dayPeriod.updating = next;
-				const date = this.value.current;
-				if (date && "hour" in date) {
-					const trueHour = date.hour;
-					if (next === "AM") {
-						if (trueHour >= 12) {
-							prev.hour = `${trueHour - 12}`;
-						}
-					} else if (next === "PM") {
-						if (trueHour < 12) {
-							prev.hour = `${trueHour + 12}`;
-						}
-					}
+				// move the hour with the day period even while other segments are still empty
+				if (prev.hour !== null && next !== null) {
+					prev.hour = setDayPeriodOfHour(prev.hour, next);
+					this.states.hour.updating = prev.hour;
 				}
 				newSegmentValues = { ...prev, [part]: next };
 			} else if (part === "hour") {
-				const next = castCb(pVal) as DateAndTimeSegmentObj["hour"];
+				const dayPeriodHint = this.hourInputDayPeriodHint;
+				const typed = castCb(
+					(dayPeriodHint !== null
+						? getTypedHourFrom24HourValue(prev.hour)
+						: pVal) as DateAndTimeSegmentObj[T]
+				) as DateAndTimeSegmentObj["hour"];
+				const next =
+					typed !== null && dayPeriodHint !== null
+						? get24HourValueFromTypedHour(typed, dayPeriodHint)
+						: typed;
 				this.states.hour.updating = next;
 				if (next !== null && prev.dayPeriod !== null) {
-					const dayPeriod = this.formatter.dayPeriod(
-						toDate(dateRef.set({ hour: Number.parseInt(next) })),
-						this.hourCycle.current
-					);
-					if (dayPeriod === "AM" || dayPeriod === "PM") {
-						prev.dayPeriod = dayPeriod;
+					if (dayPeriodHint !== null) {
+						prev.dayPeriod = dayPeriodHint;
+					} else {
+						const dayPeriod = this.formatter.dayPeriod(
+							toDate(dateRef.set({ hour: Number.parseInt(next) })),
+							this.hourCycle.current
+						);
+						if (dayPeriod === "AM" || dayPeriod === "PM") {
+							prev.dayPeriod = dayPeriod;
+						}
 					}
 				}
 				newSegmentValues = { ...prev, [part]: next };
@@ -716,8 +761,16 @@ export class DateFieldRootState {
 				})
 			);
 		} else {
+			// only flag the clear when the value actually changes, otherwise the effect
+			// that consumes the flag never runs and it would skip the next external reset
+			if (this.value.current !== undefined) {
+				this.#segmentClearedValue = true;
+			}
 			this.setValue(undefined);
 			this.segmentValues = newSegmentValues;
+			// Nothing was committed, so the next value comes from outside, such as
+			// the calendar, and must replace every part.
+			this.#clearUpdating();
 		}
 	}
 
@@ -1256,7 +1309,7 @@ class DateFieldYearSegmentState extends BaseNumericSegmentState {
 
 			if (prev === null) {
 				this.announcer.announce(num);
-				return `000${num}`;
+				return `${num}`;
 			}
 
 			const str = prev.toString() + num.toString();
@@ -1270,6 +1323,9 @@ class DateFieldYearSegmentState extends BaseNumericSegmentState {
 					str.length <= 4
 				) {
 					this.announcer.announce(mergedInt);
+					if (str.length === 4) {
+						moveToNext = true;
+					}
 					return str;
 				}
 
@@ -1289,7 +1345,7 @@ class DateFieldYearSegmentState extends BaseNumericSegmentState {
 			return mergedIntStr;
 		});
 
-		if (this.#pressedKeys.length === 4 || this.#pressedKeys.length === this.#backspaceCount) {
+		if (this.#pressedKeys.length === 4) {
 			moveToNext = true;
 		}
 
@@ -1316,9 +1372,8 @@ class DateFieldYearSegmentState extends BaseNumericSegmentState {
 				return null;
 			}
 			const next = str.slice(0, -1);
-			this.announcer.announce(next);
-
-			return `${next}`;
+			this.announcer.announce(Number.parseInt(next));
+			return next;
 		});
 
 		if (moveToPrev) {
@@ -1356,35 +1411,20 @@ class DateFieldHourSegmentState extends BaseNumericSegmentState {
 		super(opts, root, "hour", SEGMENT_CONFIGS.hour);
 	}
 
-	// Override to handle special hour logic
 	onkeydown(e: BitsKeyboardEvent) {
-		// Add special handling for hour display with dayPeriod
-		if (isNumberString(e.key)) {
-			const oldUpdateSegment = this.root.updateSegment.bind(this.root);
-			// oxlint-disable-next-line no-explicit-any
-			this.root.updateSegment = (part: any, cb: any) => {
-				const result = oldUpdateSegment(part, cb);
-
-				// After updating hour, check if we need to display "12" instead of "0"
-				if (part === "hour" && "hour" in this.root.segmentValues) {
-					const hourValue = this.root.segmentValues.hour;
-					if (
-						hourValue === "0" &&
-						this.root.dayPeriodNode &&
-						this.root.hourCycle.current !== 24
-					) {
-						this.root.segmentValues.hour = "12";
-					}
-				}
-
-				return result;
-			};
+		// in a 12-hour cycle, typed hours are relative to the current day period
+		const segmentValues = this.root.segmentValues;
+		if (
+			(isNumberString(e.key) || isBackspace(e.key)) &&
+			this.root.dayPeriodNode &&
+			isDateAndTimeSegmentObj(segmentValues)
+		) {
+			this.root.hourInputDayPeriodHint = segmentValues.dayPeriod;
 		}
 
 		super.onkeydown(e);
 
-		// Restore original updateSegment
-		this.root.updateSegment = this.root.updateSegment.bind(this.root);
+		this.root.hourInputDayPeriodHint = null;
 	}
 }
 

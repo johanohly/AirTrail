@@ -9,11 +9,10 @@ import {
 	type WritableBoxedValues,
 	simpleBox,
 } from "svelte-toolbelt";
-import { onMount, untrack } from "svelte";
+import { flushSync, onMount, untrack } from "svelte";
 import { Context, watch } from "runed";
 import type {
 	BitsFocusEvent,
-	BitsInputEvent,
 	BitsKeyboardEvent,
 	BitsMouseEvent,
 	RefAttachment,
@@ -63,7 +62,10 @@ import {
 	moveToPrevTimeSegment,
 } from "#lib/primitives/internal/date-time/field/segments.js";
 import {
+	get24HourValueFromTypedHour,
 	getDefaultHourCycle,
+	getTypedHourFrom24HourValue,
+	setDayPeriodOfHour,
 	isAcceptableSegmentKey,
 } from "#lib/primitives/internal/date-time/field/helpers.js";
 import type { TimeRangeFieldRootState } from "../time-range-field/time-range-field.svelte.js";
@@ -111,18 +113,6 @@ const SEGMENT_CONFIGS: Record<"hour" | "minute" | "second", SegmentConfig> = {
 		padZero: true,
 	},
 };
-
-function get24HourValueFromTypedHour(
-	hour: string,
-	dayPeriod: Exclude<TimeSegmentObj["dayPeriod"], null>
-): string {
-	const parsedHour = Number.parseInt(hour);
-	if (Number.isNaN(parsedHour)) return hour;
-	if (dayPeriod === "AM") {
-		return parsedHour === 12 ? "0" : `${parsedHour}`;
-	}
-	return parsedHour < 12 ? `${parsedHour + 12}` : `${parsedHour}`;
-}
 
 export interface TimeFieldRootStateOpts<T extends TimeValue = Time>
 	extends WritableBoxedValues<{
@@ -204,6 +194,8 @@ export class TimeFieldRootState<T extends TimeValue = Time> {
 	});
 	readonly rangeRoot: TimeRangeFieldRootState<T> | undefined = undefined;
 	domContext = new DOMContext(() => null);
+	#segmentBeforeInput: { node: HTMLElement; children: [ChildNode, string | null][] } | null =
+		null;
 
 	constructor(props: TimeFieldRootStateOpts<T>, rangeRoot?: TimeRangeFieldRootState<T>) {
 		this.rangeRoot = rangeRoot;
@@ -500,6 +492,38 @@ export class TimeFieldRootState<T extends TimeValue = Time> {
 		style: {
 			caretColor: "transparent",
 		},
+		onbeforeinput: (e: InputEvent) => {
+			e.preventDefault();
+			const node = e.currentTarget as HTMLElement;
+			// Android keyboards send `keydown` with an "Unidentified" key and deliver the
+			// typed text here, so we replay it as keydowns for the segment to handle.
+			const keys =
+				e.inputType === "deleteContentBackward" ? [kbd.BACKSPACE] : Array.from(e.data ?? "");
+			for (const key of keys) {
+				if (!this.domContext.isActiveElement(node)) break;
+				node.dispatchEvent(
+					new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+				);
+			}
+			flushSync();
+			this.#segmentBeforeInput = {
+				node,
+				children: Array.from(node.childNodes, (child) => [child, child.nodeValue]),
+			};
+		},
+		oninput: (e: Event) => {
+			// some edits (composition, Android deletions) can't be cancelled, so we put back
+			// the segment's content as it was after the replayed keydown
+			const prev = this.#segmentBeforeInput;
+			this.#segmentBeforeInput = null;
+			if (!prev || prev.node !== e.currentTarget) return;
+			prev.node.replaceChildren(
+				...prev.children.map(([child, value]) => {
+					child.nodeValue = value;
+					return child;
+				})
+			);
+		},
 	};
 
 	#getLabelledBy(segmentId: string) {
@@ -518,26 +542,27 @@ export class TimeFieldRootState<T extends TimeValue = Time> {
 		if (part === "dayPeriod") {
 			const next = cb(prev[part]) as TimeSegmentObj["dayPeriod"];
 			this.states.dayPeriod.updating = next;
-			const value = this.value.current;
-			if (value && "hour" in value) {
-				const trueHour = value.hour;
-				if (next === "AM") {
-					if (trueHour >= 12) {
-						prev.hour = `${trueHour - 12}`;
-					}
-				} else if (next === "PM") {
-					if (trueHour < 12) {
-						prev.hour = `${trueHour + 12}`;
-					}
-				}
+			// move the hour with the day period even while other segments are still empty
+			if (prev.hour !== null && next !== null) {
+				prev.hour = setDayPeriodOfHour(prev.hour, next);
+				this.states.hour.updating = prev.hour;
 			}
 			newSegmentValues = { ...prev, [part]: next };
 		} else if (part === "hour") {
-			const next = cb(prev[part]) as TimeSegmentObj["hour"];
+			const dayPeriodHint = this.hourCycle !== 24 ? this.hourInputDayPeriodHint : null;
+			const typed = cb(
+				(dayPeriodHint !== null
+					? getTypedHourFrom24HourValue(prev.hour)
+					: prev.hour) as TimeSegmentObj[T]
+			) as TimeSegmentObj["hour"];
+			const next =
+				typed !== null && dayPeriodHint !== null
+					? get24HourValueFromTypedHour(typed, dayPeriodHint)
+					: typed;
 			this.states.hour.updating = next;
 			if (next !== null && prev.dayPeriod !== null) {
-				if (this.hourCycle !== 24 && this.hourInputDayPeriodHint !== null) {
-					prev.dayPeriod = this.hourInputDayPeriodHint;
+				if (dayPeriodHint !== null) {
+					prev.dayPeriod = dayPeriodHint;
 				} else {
 					const dayPeriod = this.formatter.dayPeriod(
 						toDate(
@@ -563,24 +588,10 @@ export class TimeFieldRootState<T extends TimeValue = Time> {
 
 		this.segmentValues = newSegmentValues;
 
-		const segmentObjForValue: TimeSegmentObj =
-			part === "hour" &&
-			this.hourCycle !== 24 &&
-			this.hourInputDayPeriodHint !== null &&
-			newSegmentValues.hour !== null
-				? {
-						...newSegmentValues,
-						hour: get24HourValueFromTypedHour(
-							newSegmentValues.hour,
-							this.hourInputDayPeriodHint
-						),
-					}
-				: newSegmentValues;
-
 		if (areAllTimeSegmentsFilled(newSegmentValues, this.#fieldNode)) {
 			this.setValue(
 				getTimeValueFromSegments({
-					segmentObj: segmentObjForValue,
+					segmentObj: newSegmentValues,
 					fieldNode: this.#fieldNode,
 					timeRef: this.timeRef,
 				})
@@ -1045,34 +1056,13 @@ class TimeFieldHourSegmentState extends BaseTimeSegmentState {
 	}
 
 	onkeydown(e: BitsKeyboardEvent) {
-		const oldUpdateSegment = this.root.updateSegment.bind(this.root);
-
-		if (isNumberString(e.key)) {
+		if (isNumberString(e.key) || isBackspace(e.key)) {
 			this.root.hourInputDayPeriodHint =
 				this.root.hourCycle === 24 ? null : this.root.segmentValues.dayPeriod;
-			this.root.updateSegment = <T extends EditableTimeSegmentPart>(
-				part: T,
-				cb: Updater<TimeSegmentObj[T]>
-			): void => {
-				oldUpdateSegment(part, cb);
-
-				// after updating hour, check if we need to display "12" instead of "0"
-				if (part === "hour" && "hour" in this.root.segmentValues) {
-					const hourValue = this.root.segmentValues.hour;
-					if (
-						hourValue === "0" &&
-						this.root.dayPeriodNode &&
-						this.root.hourCycle !== 24
-					) {
-						this.root.segmentValues.hour = "12";
-					}
-				}
-			};
 		}
 
 		super.onkeydown(e);
 
-		this.root.updateSegment = oldUpdateSegment;
 		this.root.hourInputDayPeriodHint = null;
 	}
 }
@@ -1103,24 +1093,6 @@ class TimeFieldDayPeriodSegmentState {
 		this.#announcer = this.root.announcer;
 		this.attachment = attachRef(opts.ref, (v) => (this.root.dayPeriodNode = v));
 		this.onkeydown = this.onkeydown.bind(this);
-		this.onbeforeinput = this.onbeforeinput.bind(this);
-	}
-
-	onbeforeinput(e: BitsInputEvent) {
-		if (this.root.disabled.current) return;
-
-		const data = typeof e.data === "string" ? e.data.trim().toLowerCase() : "";
-		if (!data) return;
-
-		e.preventDefault();
-
-		if (data === "a" || data === "p") {
-			this.root.updateSegment("dayPeriod", () => {
-				const next = data === "a" ? "AM" : "PM";
-				this.#announcer.announce(next);
-				return next;
-			});
-		}
 	}
 
 	onkeydown(e: BitsKeyboardEvent) {
@@ -1184,7 +1156,6 @@ class TimeFieldDayPeriodSegmentState {
 			"aria-valuenow": valueNow,
 			"aria-valuetext": valueText,
 			onkeydown: this.onkeydown,
-			onbeforeinput: this.onbeforeinput,
 			onclick: this.root.handleSegmentClick,
 			...this.root.getBaseSegmentAttrs("dayPeriod", this.opts.id.current),
 			...this.attachment,
