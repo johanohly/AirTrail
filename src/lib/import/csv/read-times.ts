@@ -91,29 +91,33 @@ export const readTimes = ({
     };
   };
 
-  /** The time of a cell. Without a date, `chooseDay` chooses the day. */
+  type ChooseDay = (instants: number[]) => number | undefined;
+  /** The time of a cell. Without a date, `chooseDay` can move it off `day`. */
   const instantOf = (
     cell: TimeCell | undefined,
     timeZone: string,
     day: string,
-    chooseDay: (instants: number[]) => number | undefined = () => undefined,
+    chooseDay?: ChooseDay,
   ) => {
     if (!cell?.clock) return null;
     const { clock } = cell;
     if (cell.date) return toInstant(cell.date, clock, timeZone);
     const onDay = (offset: number) =>
       toInstant(addDays(day, offset), clock, timeZone);
-    if (clock.addDays) return onDay(0);
+    if (clock.addDays || !chooseDay) return onDay(0);
     return chooseDay(DAYS_AROUND.map(onDay)) ?? onDay(0);
   };
-  const closestTo = (anchor: number | null) => (instants: number[]) =>
+  const closestTo = (anchor: number | null): ChooseDay | undefined =>
     anchor === null
       ? undefined
-      : instants.toSorted(
-          (a, b) => Math.abs(a - anchor) - Math.abs(b - anchor),
-        )[0];
-  const firstAfter = (start: number | null) => (instants: number[]) =>
-    start === null ? undefined : instants.find((instant) => instant >= start);
+      : (instants) =>
+          instants.toSorted(
+            (a, b) => Math.abs(a - anchor) - Math.abs(b - anchor),
+          )[0];
+  const firstAfter = (start: number | null): ChooseDay | undefined =>
+    start === null
+      ? undefined
+      : (instants) => instants.find((instant) => instant >= start);
 
   times.departure = instantOf(cells.departure, departureZone, date);
   for (const [id] of DEPARTURE_ARRIVAL_PAIRS.slice(1))
