@@ -21,6 +21,7 @@
   import {
     getFetchedSources,
     isFutureLookupResult,
+    type FetchedSources,
   } from '#lib/flight/lookup/fetched-times.ts';
   import {
     foundNearestDate,
@@ -50,10 +51,16 @@
     formatDate(date, prefs, date.timeZone);
   // A delay past midnight moves the departure off the day the flight is
   // filed under, and both cards would otherwise show the same date.
-  const departsOffSchedule = (r: LookupResult) =>
-    !!r.departure &&
-    !!r.departureScheduled &&
-    differenceInCalendarDays(r.departure, r.departureScheduled) !== 0;
+  const departsOffSchedule = (r: LookupResult) => {
+    const departed = r.departure ?? r.takeoffActual;
+    return (
+      !!departed &&
+      !!r.departureScheduled &&
+      differenceInCalendarDays(departed, r.departureScheduled) !== 0
+    );
+  };
+  const timeRange = (from: TZDate, to: TZDate) =>
+    `${formatTime(from, prefs, from.timeZone)} – ${formatTime(to, prefs, to.timeZone)}`;
   const resultRelativeLabel = (date: TZDate) => {
     if (isYesterday(date)) return 'Yesterday';
     if (isTomorrow(date)) return 'Tomorrow';
@@ -109,22 +116,19 @@
     lookupResults = null;
   }
 
-  function getPreferredTimetableTab(result: LookupResult): TimetableTab | null {
-    const futureFlight = isFutureLookupResult(result);
-    const hasActualTimes = !!(
-      result.departure &&
-      result.arrival &&
-      !futureFlight
-    );
-    const hasScheduledTimes = !!(
-      result.departureScheduled ||
-      result.arrivalScheduled ||
-      (futureFlight && (result.departure || result.arrival))
-    );
-
-    if (hasActualTimes) return 'actual';
-    if (hasScheduledTimes) return 'scheduled';
-    return null;
+  function getPreferredTimetableTab(
+    sources: FetchedSources,
+  ): TimetableTab | null {
+    if (
+      sources.departure ||
+      sources.arrival ||
+      sources.takeoffActual ||
+      sources.landingActual
+    )
+      return 'actual';
+    return sources.departureScheduled || sources.arrivalScheduled
+      ? 'scheduled'
+      : null;
   }
 
   async function applyLookupResult(result: LookupResult) {
@@ -187,7 +191,7 @@
     const patch = plan.buildPatch(choices);
     formData.update((current) => ({ ...current, ...patch }));
 
-    const preferredTimetableTab = getPreferredTimetableTab(result);
+    const preferredTimetableTab = getPreferredTimetableTab(sources);
 
     if (preferredTimetableTab) {
       onLookupApplied(preferredTimetableTab);
@@ -208,8 +212,10 @@
     return (
       item.departure ??
       item.takeoffActual ??
+      item.departureScheduled ??
       item.arrival ??
       item.landingActual ??
+      item.arrivalScheduled ??
       null
     );
   }
@@ -428,17 +434,22 @@
                 <div
                   class="text-sm font-medium tabular-nums text-muted-foreground"
                 >
-                  {formatTime(r.departure, prefs, r.departure.timeZone)} – {formatTime(
-                    r.arrival,
-                    prefs,
-                    r.arrival.timeZone,
+                  {timeRange(r.departure, r.arrival)}
+                </div>
+              {:else if r.departureScheduled && r.arrivalScheduled}
+                <div
+                  class="text-sm font-medium tabular-nums text-muted-foreground"
+                >
+                  Scheduled {timeRange(
+                    r.departureScheduled,
+                    r.arrivalScheduled,
                   )}
                 </div>
               {/if}
 
               {#if r.departureScheduled && departsOffSchedule(r)}
                 <div class="text-sm font-medium text-muted-foreground">
-                  Scheduled {resultDateLabel(r.departureScheduled)}
+                  Scheduled for {resultDateLabel(r.departureScheduled)}
                 </div>
               {/if}
 

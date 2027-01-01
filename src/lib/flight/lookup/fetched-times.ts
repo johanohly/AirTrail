@@ -37,20 +37,22 @@ export const isFutureLookupResult = (
 };
 
 /**
- * Resolve which datetimes the lookup provides: actual times are only used for
- * non-future flights that have both a departure and an arrival; scheduled
- * times fall back to the lookup time for future flights. Takeoff and landing
- * need no guard, since the server only returns them once they happened.
+ * Resolve which datetimes the lookup provides. An actual time is only used
+ * once it has passed, as the arrival of a flight in the air is an estimate.
+ * Scheduled times fall back to the lookup time for future flights. Takeoff and
+ * landing need no guard, since the server only returns them once they happened.
  */
 export function getFetchedSources(
   result: LookupResultTimes,
   isFuture: boolean,
+  now = Date.now(),
 ): FetchedSources {
-  const actualAvailable = !!(result.departure && result.arrival && !isFuture);
+  const happened = (time: TZDate | null | undefined) =>
+    time && !isFuture && time.getTime() <= now ? time : null;
 
   return {
-    departure: actualAvailable ? (result.departure ?? null) : null,
-    arrival: actualAvailable ? (result.arrival ?? null) : null,
+    departure: happened(result.departure),
+    arrival: happened(result.arrival),
     departureScheduled:
       result.departureScheduled ??
       (isFuture ? (result.departure ?? null) : null),

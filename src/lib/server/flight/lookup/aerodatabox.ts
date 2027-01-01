@@ -181,12 +181,11 @@ export async function getFlightRoute(
       item.arrival.scheduledTime,
       arrTz,
     );
-    // `predictedTime` is left out: in live tests it was 30-40 minutes off.
-    const departureTime =
-      parseMovementTime(item.departure.revisedTime, depTz) ??
-      departureScheduled;
-    const arrivalTime =
-      parseMovementTime(item.arrival.revisedTime, arrTz) ?? arrivalScheduled;
+    // Without a `revisedTime` the actual time is unknown, and the schedule
+    // would make the flight look on time. `predictedTime` is left out: in live
+    // tests it was 30-40 minutes off.
+    const departureTime = parseMovementTime(item.departure.revisedTime, depTz);
+    const arrivalTime = parseMovementTime(item.arrival.revisedTime, arrTz);
 
     let airline: Airline | null = null;
     if (item.airline?.icao) {

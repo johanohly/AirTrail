@@ -38,6 +38,19 @@ describe('completed flights', () => {
     ).toBe(false);
   });
 
+  it('does not expect a flight that left late to land on time', () => {
+    const late = flight({
+      departureScheduled: '2026-06-15T09:30:00Z',
+      departure: '2026-06-15T11:30:00Z',
+      arrivalScheduled: '2026-06-15T11:45:00Z',
+    });
+
+    expect(isCompletedFlight(late, now)).toBe(false);
+    expect(
+      isCompletedFlight(late, new TZDate(2026, 5, 15, 13, 45, 1, 'UTC')),
+    ).toBe(true);
+  });
+
   it('uses the scheduled departure of a flight flying later today', () => {
     const tonight = flight({
       departureScheduled: '2026-06-15T18:00:00Z',

@@ -108,6 +108,34 @@ describe('a time without its own date', () => {
       }),
     ).toMatchObject({ [field]: expected });
   });
+
+  it.each(['arrival', 'landingActual'])(
+    'puts %s on the scheduled arrival date without an actual departure',
+    (field) => {
+      expect(
+        values({
+          departure: '2025-01-15T00:00:00.000Z',
+          departureScheduled: '2025-01-15T00:00:00.000Z',
+          departureScheduledTime: '20:30',
+          arrivalScheduled: '2025-01-16T00:00:00.000Z',
+          arrivalScheduledTime: '08:30',
+          [`${field}Time`]: '08:55',
+        }),
+      ).toMatchObject({ [field]: '2025-01-16T08:55:00.000+00:00' });
+    },
+  );
+
+  it('takes the flight time from the schedule without both actual times', () => {
+    expect(
+      values({
+        departureScheduled: '2025-01-15T00:00:00.000Z',
+        departureScheduledTime: '12:00',
+        arrivalScheduled: '2025-01-15T00:00:00.000Z',
+        arrivalScheduledTime: '13:05',
+        arrivalTime: '13:40',
+      }),
+    ).toMatchObject({ duration: 125 * 60 });
+  });
 });
 
 describe('the duration of a flight that lands as the clocks go back', () => {

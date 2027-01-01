@@ -419,10 +419,26 @@ export function buildMergePlan(args: {
     ),
   ];
 
-  return planFromDescriptors(descriptors, (fetchedKeys) => ({
+  const plan = planFromDescriptors(descriptors, (fetchedKeys) => ({
     from: fetchedKeys.has('from') ? result.from : current.from,
     to: fetchedKeys.has('to') ? result.to : current.to,
   }));
+  // A departure date without a time is what was searched for, so it follows
+  // the flight that was found.
+  const followsSchedule =
+    !sources.departure &&
+    current.departure &&
+    !current.departureTime &&
+    current.datePrecision === 'day';
+  return {
+    ...plan,
+    buildPatch: (choices) => {
+      const patch = plan.buildPatch(choices);
+      return followsSchedule && patch.departureScheduled
+        ? { ...patch, departure: patch.departureScheduled }
+        : patch;
+    },
+  };
 }
 
 export function buildTrackTimesMergePlan(args: {

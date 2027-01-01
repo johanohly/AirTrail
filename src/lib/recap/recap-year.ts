@@ -3,7 +3,10 @@ import { differenceInCalendarDays, getDayOfYear } from 'date-fns';
 import type { Airport } from '#lib/db/types.ts';
 import type { FlightData } from '#lib/utils/data/data.ts';
 import { orderNewestFirst } from '#lib/flight/order.ts';
-import { isCompletedFlight } from '#lib/flight/timeline.ts';
+import {
+  isCompletedFlight,
+  resolveFlightTimeline,
+} from '#lib/flight/timeline.ts';
 
 import { airportCity } from './airport-city';
 import { groupTrips, sameArea } from './trips';
@@ -58,11 +61,24 @@ export const yearOrLatest = (years: number[], label: number) =>
 
 const DAY = 86_400_000;
 
+/** The stop between two flights, on their actual times or else the schedule. */
+const stopBetween = (flight: FlightData, next: FlightData) => {
+  if (flight.datePrecision !== 'day' || next.datePrecision !== 'day')
+    return null;
+  const { effectiveArrival: arrival } = resolveFlightTimeline(flight.raw);
+  const { effectiveDeparture: departure } = resolveFlightTimeline(next.raw);
+  if (!arrival || !departure) return null;
+  // A late arrival against the next flight's schedule only says that the next
+  // one left late too, not when.
+  const recorded = flight.arrival && next.departure;
+  return recorded || departure >= arrival ? { arrival, departure } : null;
+};
+
 /** Days until the next departure, whole ones where either time is unknown. */
 const daysBetween = (flight: FlightData, next?: FlightData) => {
   if (!next) return null;
-  if (flight.arrival && next.departure)
-    return (+next.departure - +flight.arrival) / DAY;
+  const stop = stopBetween(flight, next);
+  if (stop) return (+stop.departure - +stop.arrival) / DAY;
   if (flight.datePrecision !== 'day' || next.datePrecision !== 'day')
     return null;
   return (Date.parse(next.raw.date) - Date.parse(flight.raw.date)) / DAY;
@@ -79,14 +95,15 @@ const classifyStay = (flight: FlightData, next?: FlightData) => {
     return unknown;
   if (next.from.id !== flight.to.id) return { ...unknown, stayed: true };
   const back = !!next.to && next.to.id === flight.from?.id;
-  if (flight.arrival && next.departure) {
+  const stop = stopBetween(flight, next);
+  if (stop) {
     const stayed = back || pause! >= 1;
     return {
       pause,
       connection: !stayed,
       stayed,
       nights: stayed
-        ? differenceInCalendarDays(next.departure, flight.arrival)
+        ? differenceInCalendarDays(stop.departure, stop.arrival)
         : null,
     };
   }

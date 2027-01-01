@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -63,6 +64,20 @@ describe('flight lookups outside the demo', () => {
   it('looks up a flight number', async () => {
     await caller.lookup({ flightNumber: 'SK1' });
     expect(mocks.getFlightRoute).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the timezone of a result with only scheduled times', async () => {
+    mocks.getFlightRoute.mockResolvedValue([
+      {
+        departure: null,
+        arrival: null,
+        departureScheduled: new TZDate('2026-11-09T09:30:00Z', 'Asia/Bangkok'),
+        arrivalScheduled: new TZDate('2026-11-09T10:45:00Z', 'Asia/Tokyo'),
+      },
+    ]);
+    expect(await caller.lookup({ flightNumber: 'PG154' })).toMatchObject([
+      { departureTz: 'Asia/Bangkok', arrivalTz: 'Asia/Tokyo' },
+    ]);
   });
 
   it('looks up an aircraft registration', async () => {

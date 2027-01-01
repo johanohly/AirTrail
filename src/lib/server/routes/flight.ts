@@ -61,9 +61,13 @@ export const flightRouter = router({
       return results.map((r) => ({
         ...r,
         departure: r.departure ? r.departure.toISOString() : null,
-        departureTz: (r.departure ?? r.takeoffActual)?.timeZone ?? null,
+        departureTz:
+          (r.departure ?? r.takeoffActual ?? r.departureScheduled)?.timeZone ??
+          null,
         arrival: r.arrival ? r.arrival.toISOString() : null,
-        arrivalTz: (r.arrival ?? r.landingActual)?.timeZone ?? null,
+        arrivalTz:
+          (r.arrival ?? r.landingActual ?? r.arrivalScheduled)?.timeZone ??
+          null,
         departureScheduled: r.departureScheduled
           ? r.departureScheduled.toISOString()
           : null,

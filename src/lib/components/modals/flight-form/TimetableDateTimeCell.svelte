@@ -128,28 +128,40 @@
     pairToDisplay(defaultDate, defaultTime, airportTz, editTz),
   );
 
-  // The day of departure as the departure cells show it. A departure with a
-  // time comes first, as a day alone can't be converted to another zone.
-  const departureDay = $derived.by(() => {
-    const fields = dateField.endsWith('Scheduled')
-      ? (['departureScheduled', 'departure'] as const)
-      : (['departure', 'departureScheduled'] as const);
+  const dayFields = (): (
+    'departure' | 'departureScheduled' | 'arrivalScheduled'
+  )[] => {
+    if (dateField.endsWith('Scheduled'))
+      return ['departureScheduled', 'departure'];
+    // An overnight flight lands on another day than it was due to leave.
+    return dateField === 'arrival' || dateField === 'landingActual'
+      ? ['departure', 'arrivalScheduled', 'departureScheduled']
+      : ['departure', 'departureScheduled'];
+  };
+
+  // The day a time typed without one is on: the departure's, or the scheduled
+  // arrival's for an arrival without an actual departure. One with a time comes
+  // first, as a day alone can't be converted to another zone.
+  const fallbackDay = $derived.by(() => {
+    const fields = dayFields();
     const field =
       fields.find((name) => $formData[name] && $formData[`${name}Time`]) ??
       fields.find((name) => $formData[name]);
     if (!field) return null;
-    const departureTz = $formData.from?.tz ?? fallbackTimezone;
+    const fieldTz =
+      (field === 'arrivalScheduled' ? $formData.to : $formData.from)?.tz ??
+      fallbackTimezone;
     return pairToDisplay(
       $formData[field],
       $formData[`${field}Time`],
-      departureTz,
-      resolveFlightEditTimeZone(prefs, departureTz),
+      fieldTz,
+      resolveFlightEditTimeZone(prefs, fieldTz),
     ).date;
   });
 
   const applyDefaultDate = () => {
     if (dateValue) return;
-    const fallback = defaultPair.date ?? departureDay;
+    const fallback = defaultPair.date ?? fallbackDay;
     if (fallback) {
       const fallbackDate = dateValueFromISO(fallback);
       dateValue = fallbackDate;
@@ -161,7 +173,7 @@
   // A time typed before there was a departure gets its date here, while the
   // zone it was typed in is still known.
   watch(
-    () => departureDay,
+    () => fallbackDay,
     (day, previousDay) => {
       if (day && !previousDay && getValue(timeField) && !getValue(dateField)) {
         applyDefaultDate();
