@@ -1,6 +1,7 @@
 import { TZDate } from '@date-fns/tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ImportBusyError } from '#lib/server/flight/import-lock.ts';
 import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
 import { CustomFieldValidationError } from '#lib/server/utils/custom-fields.ts';
 
@@ -69,7 +70,7 @@ beforeEach(() => {
   mocks.createManyFlights.mockReset().mockResolvedValue([]);
   mocks.planImport
     .mockReset()
-    .mockImplementation(async (flights: object[]) => ({
+    .mockImplementation(async (_: object, flights: object[]) => ({
       created: flights,
       matched: [],
       outcomes: flights.map(() => 'new'),
@@ -209,6 +210,39 @@ describe('importing flights', () => {
     });
   });
 
+  it.each([
+    ['a guest twice', { code: '23505' }, 'The same person is on it twice'],
+    ['an airport that is gone', { code: '23503' }, 'is gone'],
+    ['a number too large', { code: '22003' }, "can't be stored"],
+  ])(
+    'blames the flight when the database refuses %s',
+    async (_, error, message) => {
+      mocks.createManyFlights.mockRejectedValue(
+        Object.assign(new Error('database'), error),
+      );
+      await expect(importFlight({})).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message: expect.stringContaining(message),
+      });
+    },
+  );
+
+  it.each([
+    ['is down', Object.assign(new Error('gone'), { code: '57P01' })],
+    ['cannot be reached', Object.assign(new Error(), { code: 'ECONNREFUSED' })],
+    ['has a deadlock', Object.assign(new Error(), { code: '40P01' })],
+  ])('blames no flight when the database %s', async (_, error) => {
+    mocks.createManyFlights.mockRejectedValue(error);
+    await expect(importFlight({})).rejects.toMatchObject({
+      code: 'INTERNAL_SERVER_ERROR',
+    });
+  });
+
+  it('asks to wait while another import of the user is running', async () => {
+    mocks.createManyFlights.mockRejectedValue(new ImportBusyError());
+    await expect(importFlight({})).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
   it('says which custom field was refused', async () => {
     const message = 'Custom field "Night" must be a duration like 1:33';
     mocks.createManyFlights.mockRejectedValue(
@@ -243,7 +277,7 @@ describe('importing flights', () => {
       { outcome: 'refused', problem: expect.any(String) },
       { outcome: 'new' },
     ]);
-    expect(mocks.planImport.mock.calls[0]![0]).toHaveLength(1);
+    expect(mocks.planImport.mock.calls[0]![1]).toHaveLength(1);
   });
 
   it('refuses flights of other users in the check, one by one', async () => {

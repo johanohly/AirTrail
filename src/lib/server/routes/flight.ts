@@ -15,6 +15,11 @@ import type { CreateFlight } from '#lib/db/types.ts';
 import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
 import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
+import { ImportBusyError } from '#lib/server/flight/import-lock.ts';
+import {
+  databaseRefusal,
+  RefusedFlightError,
+} from '#lib/server/flight/refused-flight.ts';
 import { checkManyFlights } from '#lib/server/flight/check-import.ts';
 import {
   deleteFlight,
@@ -287,8 +292,16 @@ export const flightRouter = router({
           input.mode,
         );
       } catch (error) {
-        if (error instanceof CustomFieldValidationError)
-          throw new TRPCError({ code: 'BAD_REQUEST', message: error.message });
+        if (error instanceof ImportBusyError)
+          throw new TRPCError({ code: 'CONFLICT', message: error.message });
+        const problem =
+          error instanceof CustomFieldValidationError ||
+          error instanceof RefusedFlightError
+            ? error.message
+            : databaseRefusal(error);
+        // The client finds the flight at fault and saves the others.
+        if (problem)
+          throw new TRPCError({ code: 'BAD_REQUEST', message: problem });
         throw error;
       }
     }),

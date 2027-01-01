@@ -15,6 +15,7 @@ import {
   type ImportOptions,
   type ImportOutcome,
 } from './plan-import';
+import { newFlightProblem } from './refused-flight';
 
 import { db } from '#lib/db/index.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
@@ -46,20 +47,26 @@ const readFlight = (
   return passengerProblem ? { problem: `It ${passengerProblem}` } : { flight };
 };
 
-/** The flights whose custom fields an import would refuse, and why. */
-const findFieldProblems = (
+/** The flights that an import would refuse, and why. */
+const findProblems = (
   { created, matched }: Awaited<ReturnType<typeof planImport>>,
-  definitions: FieldDefinitions,
+  definitions: FieldDefinitions | null,
   { mode }: ImportOptions,
   { userId }: AuthorizationContext,
 ) => {
   const problems = new Map<CreateFlight, string>();
+  for (const flight of created) {
+    const problem = newFlightProblem(flight);
+    if (problem) problems.set(flight, problem);
+  }
+  if (!definitions) return problems;
+
   const check = (
     flight: CreateFlight,
     values: Parameters<typeof customFieldProblem>[0],
   ) => {
     const problem = customFieldProblem(values, definitions);
-    if (problem) problems.set(flight, problem);
+    if (problem && !problems.has(flight)) problems.set(flight, problem);
   };
   for (const flight of created)
     check(flight, [
@@ -87,10 +94,8 @@ const checkReadFlights = async (
   options: ImportOptions,
   definitions: FieldDefinitions | null,
 ): Promise<FlightCheck[]> => {
-  const plan = await planImport(flights, authorization, options);
-  const problems = definitions
-    ? findFieldProblems(plan, definitions, options, authorization)
-    : new Map<CreateFlight, string>();
+  const plan = await planImport(db, flights, authorization, options);
+  const problems = findProblems(plan, definitions, options, authorization);
   if (!problems.size) return plan.outcomes.map((outcome) => ({ outcome }));
 
   // An import leaves these out, which can make a flight that repeated one of

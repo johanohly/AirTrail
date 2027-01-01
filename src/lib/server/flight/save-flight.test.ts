@@ -39,6 +39,7 @@ const recordingTrx = () => {
   const track = {
     select: () => track,
     where: () => track,
+    execute: async () => (mocks.storedTrack ? [mocks.storedTrack] : []),
     executeTakeFirst: async () => mocks.storedTrack,
   };
   return {
@@ -49,18 +50,15 @@ const recordingTrx = () => {
 
 vi.mock('#lib/db/index.ts', () => ({
   db: {
-    selectFrom: () => {
-      const tracks = {
-        select: () => tracks,
-        where: () => tracks,
-        execute: async () => (mocks.storedTrack ? [mocks.storedTrack] : []),
-      };
-      return tracks;
-    },
     transaction: () => ({
       execute: (run: (trx: object) => unknown) => run(recordingTrx()),
     }),
   },
+}));
+
+vi.mock('./import-lock', () => ({
+  withImportLock: (_: string, save: (trx: object) => unknown) =>
+    save(recordingTrx()),
 }));
 
 vi.mock('#lib/db/queries.ts', async (importOriginal) => ({

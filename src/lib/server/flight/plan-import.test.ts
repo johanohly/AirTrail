@@ -40,12 +40,10 @@ const trx = {
   insertInto: query,
 };
 vi.mock('#lib/db/index.ts', () => ({
-  db: {
-    selectFrom: (table: string) => query(table),
-    transaction: () => ({
-      execute: (run: (db: object) => unknown) => run(trx),
-    }),
-  },
+  db: { selectFrom: (table: string) => query(table) },
+}));
+vi.mock('./import-lock', () => ({
+  withImportLock: (_: string, save: (db: object) => unknown) => save(trx),
 }));
 vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
@@ -264,5 +262,46 @@ describe('a custom field the import would refuse', () => {
       refused,
       { outcome: 'new' },
     ]);
+  });
+});
+
+describe('a flight that cannot be stored', () => {
+  const personal = { dedupe: true, mode: 'personal' } as const;
+  const anna = passenger('Anna');
+
+  it.each([
+    [
+      'the same guest twice',
+      { passengers: [passenger('me'), anna, anna] },
+      'It has two guests named Anna',
+    ],
+    [
+      'the same account twice',
+      { passengers: [passenger('me'), passenger('me')] },
+      'The same person is on it twice',
+    ],
+    ['a duration of centuries', { duration: 57_000_000_000 }, 'too long'],
+    ['a character without a place', { note: 'a\0b' }, "can't be stored"],
+  ])('with %s is refused by both', async (_, values, problem) => {
+    const broken = flight(values);
+    const [check] = await checkManyFlights([broken], me, personal);
+    expect(check).toMatchObject({ outcome: 'refused' });
+    expect(check!.problem).toContain(problem);
+    await expect(createManyFlights([broken], me)).rejects.toThrow(
+      check!.problem!,
+    );
+    expect(mocks.created).not.toHaveBeenCalled();
+  });
+
+  it('is fine when it is in AirTrail already', async () => {
+    mocks.stored = [stored()];
+    const twice = flight({ passengers: [passenger('me'), anna, anna] });
+    expect(await outcomes([twice])).toEqual(['known']);
+  });
+
+  it('can have several passengers nobody named', async () => {
+    const nobody = { userId: null, guestName: null };
+    const passengers = [passenger('me'), nobody, nobody];
+    expect(await outcomes([flight({ passengers })])).toEqual(['new']);
   });
 });

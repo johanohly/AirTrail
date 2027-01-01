@@ -1,4 +1,5 @@
-import { listFlightsQuery } from './flight-queries';
+import type { Kysely } from 'kysely';
+
 import {
   hasCustomFields,
   listStoredValues,
@@ -13,8 +14,8 @@ import {
   matchImportedFlights,
 } from './import-matching';
 
-import { db } from '#lib/db/index.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { CreateFlight, Flight } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts';
@@ -31,6 +32,7 @@ export type ImportOptions = { dedupe: boolean; mode: FlightImportMode };
 export type ImportOutcome = 'new' | 'repeated' | 'known' | 'completed';
 
 const findStoredFlights = async (
+  db: Kysely<DB>,
   flights: readonly CreateFlight[],
   userId: string,
   mode: FlightImportMode,
@@ -39,9 +41,7 @@ const findStoredFlights = async (
   const froms = new Set(flights.flatMap(({ from }) => from?.id ?? []));
   const tos = new Set(flights.flatMap(({ to }) => to?.id ?? []));
   if (!dates.size || !froms.size || !tos.size) return [];
-  const query =
-    mode === 'restore' ? listFlightBaseQuery(db) : listFlightsQuery(userId);
-  return await query
+  return await listFlightBaseQuery(db, mode === 'restore' ? undefined : userId)
     .where('date', 'in', [...dates])
     .where('fromId', 'in', [...froms])
     .where('toId', 'in', [...tos])
@@ -83,7 +83,10 @@ const planMatch = (
 type PlannedMatch = ReturnType<typeof planMatch>;
 
 /** The stored flights in `matched` that get their first track. */
-const findFirstTracks = async (matched: readonly PlannedMatch[]) => {
+const findFirstTracks = async (
+  db: Kysely<DB>,
+  matched: readonly PlannedMatch[],
+) => {
   const ids = matched.flatMap(({ stored, mayFillTrack }) =>
     mayFillTrack ? [stored.id] : [],
   );
@@ -100,6 +103,7 @@ const findFirstTracks = async (matched: readonly PlannedMatch[]) => {
 
 /** The stored flights in `matched` with an empty custom field to fill. */
 const findFieldFills = async (
+  db: Kysely<DB>,
   matched: readonly PlannedMatch[],
   { userId }: AuthorizationContext,
   mode: FlightImportMode,
@@ -128,6 +132,7 @@ const findFieldFills = async (
  * checking both start here, so a check can't promise anything else.
  */
 export const planImport = async (
+  db: Kysely<DB>,
   incoming: readonly ImportedFlight[],
   authorization: AuthorizationContext,
   { dedupe, mode }: ImportOptions,
@@ -136,7 +141,7 @@ export const planImport = async (
   const matches = dedupe
     ? matchImportedFlights(
         flights,
-        await findStoredFlights(flights, authorization.userId, mode),
+        await findStoredFlights(db, flights, authorization.userId, mode),
       )
     : new Map<CreateFlight, Flight>();
   const created = flights.filter((flight) => !matches.has(flight));
@@ -147,10 +152,8 @@ export const planImport = async (
     return stored ? [planMatch(flight, stored, authorization, mode)] : [];
   });
 
-  const [tracks, fields] = await Promise.all([
-    findFirstTracks(matched),
-    findFieldFills(matched, authorization, mode),
-  ]);
+  const tracks = await findFirstTracks(db, matched);
+  const fields = await findFieldFills(db, matched, authorization, mode);
   const outcomes = new Map<CreateFlight, ImportOutcome>(
     created.map((flight) => [flight, 'new']),
   );

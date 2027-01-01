@@ -6,12 +6,13 @@ import {
   valuesOfNewFlights,
   valuesOfStoredFlights,
 } from './import-custom-fields';
+import { withImportLock } from './import-lock';
 import type { FlightImportMode } from './import-matching';
 import { planImport, type ImportOutcome } from './plan-import';
+import { newFlightProblem, RefusedFlightError } from './refused-flight';
 import { fillFlightTimesFromTrack, withTrackEventTimes } from './track-times';
 
 import { RUNWAY_FILL_FIELDS } from '#lib/api/v1/fill-report.ts';
-import { db } from '#lib/db/index.ts';
 import {
   createManyFlightsPrimitive,
   upsertFlightTrackPrimitive,
@@ -35,27 +36,33 @@ export const createManyFlights = async (
   mode: FlightImportMode = 'personal',
 ): Promise<ImportOutcome[]> => {
   const { userId } = authorization;
-  const { created, matched, outcomes } = await planImport(
-    incoming,
-    authorization,
-    { dedupe, mode },
-  );
-  const passengersToAttach = matched.flatMap(({ stored, passengers }) =>
-    passengers.map((passenger): Insertable<DB['flightPassenger']> => ({
-      flightId: stored.id,
-      userId: passenger.userId,
-      guestName: passenger.guestName,
-      seat: passenger.seat,
-      seatNumber: passenger.seatNumber,
-      seatClass: passenger.seatClass,
-      flightReason: passenger.flightReason,
-    })),
-  );
-  const flightsToFill = matched.flatMap(({ flight, stored, mayFillFields }) =>
-    mayFillFields ? [{ flightId: stored.id, flight }] : [],
-  );
+  return await withImportLock(userId, async (trx) => {
+    const { created, matched, outcomes } = await planImport(
+      trx,
+      incoming,
+      authorization,
+      { dedupe, mode },
+    );
+    for (const flight of created) {
+      const problem = newFlightProblem(flight);
+      if (problem) throw new RefusedFlightError(problem);
+    }
+    const passengersToAttach = matched.flatMap(({ stored, passengers }) =>
+      passengers.map((passenger): Insertable<DB['flightPassenger']> => ({
+        flightId: stored.id,
+        userId: passenger.userId,
+        guestName: passenger.guestName,
+        seat: passenger.seat,
+        seatNumber: passenger.seatNumber,
+        seatClass: passenger.seatClass,
+        flightReason: passenger.flightReason,
+      })),
+    );
+    const flightsToFill = matched.flatMap(
+      ({ flight, stored, mayFillFields }) =>
+        mayFillFields ? [{ flightId: stored.id, flight }] : [],
+    );
 
-  await db.transaction().execute(async (trx) => {
     if (created.length) {
       const ids = await createManyFlightsPrimitive(
         trx,
@@ -115,6 +122,6 @@ export const createManyFlights = async (
         await valuesOfStoredFlights(trx, flightsToFill, { userId, mode }),
       );
     }
+    return outcomes;
   });
-  return outcomes;
 };
