@@ -211,7 +211,14 @@ export const flightValuesFromForm = (
   if (landingActualResult.error) return landingActualResult.error;
   const landingActual = landingActualResult.value;
 
-  const duration = flightDuration({ from, to, departure, arrival });
+  const duration = flightDuration({
+    from,
+    to,
+    departure,
+    arrival,
+    departureScheduled,
+    arrivalScheduled,
+  });
 
   const values = {
     from,

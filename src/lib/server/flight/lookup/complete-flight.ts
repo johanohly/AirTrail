@@ -206,6 +206,12 @@ export const planFlightCompletion = (
       to: flight.to,
       departure,
       arrival,
+      departureScheduled: parseStored(
+        times.departureScheduled ?? flight.departureScheduled,
+      ),
+      arrivalScheduled: parseStored(
+        times.arrivalScheduled ?? flight.arrivalScheduled,
+      ),
     });
     if (duration !== flight.duration) {
       values.duration = duration;
