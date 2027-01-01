@@ -16,7 +16,7 @@ import {
   normalizeOptions,
 } from '#lib/utils/custom-fields.ts';
 
-export const parseValidation = (value: unknown): Validation => {
+const parseValidation = (value: unknown): Validation => {
   if (!value || typeof value !== 'object') return {};
 
   const v = value as Record<string, unknown>;
@@ -198,7 +198,7 @@ export const buildPayload = (editing: EditingState, entityType: EntityType) => {
   };
 };
 
-export type PayloadValidationError = { message: string };
+type PayloadValidationError = { message: string };
 
 export const validatePayload = (
   editing: EditingState,

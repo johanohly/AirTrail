@@ -44,7 +44,6 @@
         invalid={!!props['aria-invalid']}
         onCreateNew={isAdmin ? () => (createAirport = true) : undefined}
       />
-      <input hidden bind:value={$formData[field]} name={props.name} />
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />

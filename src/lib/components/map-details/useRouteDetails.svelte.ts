@@ -139,9 +139,6 @@ export function useRouteDetails(
     get now() {
       return now;
     },
-    get selectedRoute() {
-      return selectedRoute;
-    },
     get routeFlights() {
       return routeFlights;
     },

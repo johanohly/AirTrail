@@ -4,11 +4,7 @@ import type {
 } from './flight-list-groups';
 import type { FlightListWindow } from './flight-list-window.svelte';
 
-export type YearMark = FlightListYearSummary & {
-  /** Offset of the year's first block in the list. */
-  top: number;
-  inView: boolean;
-};
+export type YearMark = FlightListYearSummary & { inView: boolean };
 
 type FlightList<T> = {
   blocks: FlightListBlock<T>[];
@@ -25,7 +21,7 @@ export class FlightListYears<T> {
   constructor(
     list: () => FlightList<T>,
     listWindow: FlightListWindow<FlightListBlock<T>>,
-    inset: () => number = () => 0,
+    inset: () => number,
   ) {
     this.#list = list;
     this.#window = listWindow;
@@ -42,7 +38,6 @@ export class FlightListYears<T> {
       const bottom = offsets[years[i + 1]?.firstBlock ?? blocks.length] ?? top;
       return {
         ...summary,
-        top,
         inView: bottom > visibleStart && top < viewEnd,
       };
     });

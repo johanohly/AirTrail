@@ -28,7 +28,6 @@
       class="name bg-background/95 dark:bg-dark-2/95"
       class:fresh={dotted.includes(l.key)}
       class:active={l.key === active}
-      data-name={l.key}
       style:translate="{l.left}px {l.top}px"
       style:width="{l.width}px"
       style:height="{LABEL_HEIGHT}px"

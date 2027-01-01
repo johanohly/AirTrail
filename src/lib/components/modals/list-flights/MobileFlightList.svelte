@@ -18,8 +18,8 @@
     selectedFlights = $bindable<number[]>([]),
     onEdit,
     onDelete,
-    canUpdateFlight = () => true,
-    canDeleteFlight = () => true,
+    canUpdateFlight,
+    canDeleteFlight,
     onShowOnMap,
     moveOptions,
     onMove,
@@ -30,8 +30,8 @@
     selectedFlights?: number[];
     onEdit?: (flight: FlightData) => void;
     onDelete?: (flight: FlightData) => void;
-    canUpdateFlight?: (flight: FlightData) => boolean;
-    canDeleteFlight?: (flight: FlightData) => boolean;
+    canUpdateFlight: (flight: FlightData) => boolean;
+    canDeleteFlight: (flight: FlightData) => boolean;
     onShowOnMap?: (flight: FlightData) => void;
     moveOptions?: Map<number, MoveOptions>;
     onMove?: (flight: FlightData, direction: MoveDirection) => void;

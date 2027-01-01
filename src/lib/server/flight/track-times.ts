@@ -84,7 +84,7 @@ export const withTrackEventTimes = (values: CreateFlight): CreateFlight =>
  * leaving a side alone when `sent` has a time for it, and replaces the stored
  * times listed in `overwrite`. Returns what it did with each side.
  */
-export const fillFlightTimesFromTrackWithConnection = async (
+export const fillFlightTimesFromTrack = async (
   trx: DatabaseConnection,
   flightId: number,
   track: FlightTrackPayload,

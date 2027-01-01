@@ -42,7 +42,6 @@
   {@attach toBody}
   bind:offsetWidth={width}
   bind:offsetHeight={height}
-  data-hover-card
   class="bg-popover dark:bg-dark-2 text-popover-foreground pointer-events-none fixed top-0 left-0 z-50 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg shadow-2xl ring-1 ring-black/5 dark:ring-white/10"
   style:translate="{spot.left}px {spot.top}px"
   style:visibility={height ? 'visible' : 'hidden'}

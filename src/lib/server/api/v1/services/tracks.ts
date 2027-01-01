@@ -1,14 +1,14 @@
 import { db } from '#lib/db/index.ts';
 import {
-  deleteFlightTrackPrimitiveWithConnection,
-  upsertFlightTrackPrimitiveWithConnection,
+  deleteFlightTrackPrimitive,
+  upsertFlightTrackPrimitive,
 } from '#lib/db/queries.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
 import type { TrackFillField } from '#lib/api/v1/fill-report.ts';
-import { fillFlightTimesFromTrackWithConnection } from '#lib/server/flight/track-times.ts';
+import { fillFlightTimesFromTrack } from '#lib/server/flight/track-times.ts';
 import { requireFlightScope } from '../access';
 import type { ApiPrincipal } from '../principal';
 
@@ -56,14 +56,8 @@ export const setFlightTrack = async (
 ) => {
   await requireFlightScope(principal, 'update', flightId);
   const fill = await db.transaction().execute(async (trx) => {
-    await upsertFlightTrackPrimitiveWithConnection(trx, flightId, track);
-    return fillFlightTimesFromTrackWithConnection(
-      trx,
-      flightId,
-      track,
-      {},
-      overwrite,
-    );
+    await upsertFlightTrackPrimitive(trx, flightId, track);
+    return fillFlightTimesFromTrack(trx, flightId, track, {}, overwrite);
   });
   return { data: await readTrack(flightId), fill };
 };
@@ -73,5 +67,5 @@ export const deleteFlightTrack = async (
   flightId: number,
 ) => {
   await requireFlightScope(principal, 'update', flightId);
-  await deleteFlightTrackPrimitiveWithConnection(db, flightId);
+  await deleteFlightTrackPrimitive(db, flightId);
 };

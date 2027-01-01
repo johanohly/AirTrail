@@ -16,7 +16,6 @@
   } from '#lib/components/ui/modal/index.ts';
   import { shareSchema } from '#lib/zod/share.ts';
   import { trpc } from '#lib/trpc/index.ts';
-  import { generateRandomString } from '#lib/utils/string.ts';
   import { toastSaveError } from '#lib/utils/toast-save-error.ts';
 
   let open = $state(false);

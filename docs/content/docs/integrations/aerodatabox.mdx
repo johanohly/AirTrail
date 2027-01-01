@@ -3,6 +3,8 @@ title: AeroDataBox
 ---
 
 AeroDataBox is an alternative flight lookup provider for AirTrail flight number lookups.
+See [Flight lookup providers](/docs/integrations/flight-lookup) for how it compares
+with adsbdb and Flightera.
 
 ## Why Use AeroDataBox?
 
@@ -16,7 +18,7 @@ AeroDataBox adds:
 
 - **Broader flight data coverage** and accuracy
 - **Date search capability** - look up flights by date
-- **Departure and arrival times** for matching flights
+- **Departure and arrival times** for matching flights. An actual time is left empty when AeroDataBox only has the schedule
 - **Aircraft and airline details** when AeroDataBox returns them
 - **AeroDataBox history limit** - results are typically available for flights within the last year
 
@@ -46,6 +48,10 @@ With AeroDataBox enabled, you can:
 - Server‑side only usage: The API key is kept on the server and never exposed to regular users. For non‑admin users the client never receives the key.
 - Admin visibility only: The key is only ever sent to the frontend when requested by an authenticated admin (used to prefill the field in Settings). Requests by non‑admins are rejected.
 - Proxied lookups: All flight number lookups are performed by the server, which adds the API key in the request to AeroDataBox. The browser never talks to AeroDataBox directly.
+
+### Attribution
+
+AeroDataBox's terms require a credit on free and trial plans, so AirTrail shows "Flight data by AeroDataBox" next to lookup results.
 
 ### What happens without a key?
 

@@ -1,3 +1,9 @@
 {
-  "pages": ["aerodatabox", "aircraft-photos", "openaip"]
+  "pages": [
+    "flight-lookup",
+    "aerodatabox",
+    "flightera",
+    "aircraft-photos",
+    "openaip"
+  ]
 }

@@ -46,6 +46,8 @@ export type TimingSummary = {
   evidence: TimingNoteTime[];
   /** The gate schedule the shown gate time is judged against. */
   scheduled: Date | null;
+  /** The shown time is itself the schedule, as there is no gate actual. */
+  isSchedule?: boolean;
 };
 
 const minutesBetween = (a: Date, b: Date) =>
@@ -153,7 +155,8 @@ export const buildFlightSideTimes = (
     ),
     side,
   });
-  return { at: gateActual ?? gateScheduled, timing };
+  if (gateActual || !gateScheduled) return { at: gateActual, timing };
+  return { at: gateScheduled, timing: { ...timing, isSchedule: true } };
 };
 
 export const timingClass = (status: TimingStatus) => ({

@@ -154,11 +154,6 @@
                           <Select.Item value="private" label="Private" />
                         </Select.Content>
                       </Select.Root>
-                      <input
-                        type="hidden"
-                        value={$formData.passengers[index]?.seatClass}
-                        name={props.name}
-                      />
                     {/snippet}
                   </Form.Control>
                   <Form.FieldErrors />
@@ -203,11 +198,6 @@
                           {/each}
                         </Select.Content>
                       </Select.Root>
-                      <input
-                        type="hidden"
-                        value={$formData.passengers[index]?.flightReason}
-                        name={props.name}
-                      />
                     {/snippet}
                   </Form.Control>
                   <Form.FieldErrors />
@@ -238,7 +228,7 @@
 
                 <Form.ElementField {form} name="passengers[{index}].seat">
                   <Form.Control>
-                    {#snippet children({ props })}
+                    {#snippet children()}
                       <Form.Label class="sr-only">Seat Type</Form.Label>
                       <div class="flex flex-wrap gap-1.5">
                         {#each SeatTypes as type}
@@ -263,11 +253,6 @@
                           </button>
                         {/each}
                       </div>
-                      <input
-                        type="hidden"
-                        value={$formData.passengers[index]?.seat}
-                        name={props.name}
-                      />
                     {/snippet}
                   </Form.Control>
                 </Form.ElementField>

@@ -90,6 +90,15 @@ describe('passport artwork', () => {
     const code = passportCode(year, { distanceUnit: 'km' });
     expect(code.lines.flat().some((r) => r.text === '???')).toBe(true);
   });
+  it('draws the Sky from the schedule without an actual departure', () => {
+    const scheduled = {
+      departure: null,
+      departureScheduled: '2025-03-15T09:18:00Z',
+      duration: 12_900,
+    };
+    const year = project([flight(1, scheduled), flight(2, scheduled)]);
+    expect(hasSky(year)).toBe(true);
+  });
   it('keeps new airports distinct by id and marks an unflown gap', () => {
     const year = project([
       flight(1),

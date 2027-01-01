@@ -25,7 +25,6 @@
     id: number;
     slug: string;
     expiresAt: Date | null;
-    createdAt: Date;
     showMap: boolean;
     showStats: boolean;
     showFlightList: boolean;

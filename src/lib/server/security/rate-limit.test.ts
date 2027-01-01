@@ -12,11 +12,10 @@ import {
 const rule: RateLimitRule = { name: 'test', limit: 3, windowMs: 60_000 };
 
 describe('fixed window', () => {
-  it('allows up to the limit and reports the remaining budget', () => {
+  it('allows up to the limit', () => {
     const limiter = createRateLimiter();
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 2 });
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 1 });
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 0 });
+    for (let i = 0; i < rule.limit; i += 1)
+      expect(limiter.check(rule, 'a').allowed).toBe(true);
   });
 
   it('blocks the request past the limit and says when to retry', () => {
@@ -35,7 +34,7 @@ describe('fixed window', () => {
     expect(limiter.check(rule, 'a').allowed).toBe(false);
 
     current = rule.windowMs;
-    expect(limiter.check(rule, 'a')).toEqual({ allowed: true, remaining: 2 });
+    expect(limiter.check(rule, 'a')).toEqual({ allowed: true });
   });
 
   it('counts each identity and each rule separately', () => {
@@ -50,8 +49,11 @@ describe('fixed window', () => {
 describe('memory guard', () => {
   it('does not track more keys than it is allowed to', () => {
     const limiter = createRateLimiter({ maxKeys: 10 });
-    for (let i = 0; i < 200; i += 1) limiter.check(rule, `identity-${i}`);
-    expect(limiter.tracked()).toBeLessThanOrEqual(10);
+    for (let i = 0; i <= rule.limit; i += 1) limiter.check(rule, 'a');
+    expect(limiter.check(rule, 'a').allowed).toBe(false);
+
+    for (let i = 0; i < 10; i += 1) limiter.check(rule, `identity-${i}`);
+    expect(limiter.check(rule, 'a').allowed).toBe(true);
   });
 });
 
@@ -112,36 +114,36 @@ describe('guarded endpoints', () => {
     [
       'token',
       RATE_LIMITS.oauthToken,
-      () => import('../../../routes/oauth/token/+server'),
+      () => import('../../../routes/oauth/token/+server').then((m) => m.POST),
       'POST',
     ],
     [
       'revoke',
       RATE_LIMITS.oauthRevoke,
-      () => import('../../../routes/oauth/revoke/+server'),
+      () => import('../../../routes/oauth/revoke/+server').then((m) => m.POST),
       'POST',
     ],
     [
       'register',
       RATE_LIMITS.oauthRegister,
-      () => import('../../../routes/oauth/register/+server'),
+      () =>
+        import('../../../routes/oauth/register/+server').then((m) => m.POST),
       'POST',
     ],
     [
       'authorize',
       RATE_LIMITS.oauthAuthorize,
-      () => import('../../../routes/oauth/authorize/+server'),
+      () =>
+        import('../../../routes/oauth/authorize/+server').then((m) => m.GET),
       'GET',
     ],
   ] as const)('/oauth/%s answers 429', async (name, limit, load, method) => {
     const address = `198.51.100.${name.length}`;
     exhaust(address, limit);
-    const handler = (await load())[method] as (
-      event: unknown,
-    ) => Promise<Response>;
+    const handler = await load();
     const url = `https://airtrail.example/oauth/${name}`;
     const response = await handler(
-      event(address, method === 'GET' ? new Request(url) : form(url)),
+      event(address, method === 'GET' ? new Request(url) : form(url)) as never,
     );
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBeTruthy();

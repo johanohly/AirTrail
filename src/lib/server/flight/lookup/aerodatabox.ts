@@ -5,8 +5,6 @@ import {
   isValid,
   parse,
   parseISO,
-  subDays,
-  addDays,
 } from 'date-fns';
 
 import { FlightLookupError } from './errors';
@@ -136,19 +134,13 @@ export async function getFlightRoute(
     );
   }
 
-  let path: string;
-  if (date) {
-    path = `/flights/number/${encodeURIComponent(
-      cleaned,
-    )}/${format(date, 'yyyy-MM-dd')}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`;
-  } else {
-    const now = new Date();
-    const fromDate = format(subDays(now, 2), 'yyyy-MM-dd');
-    const toDate = format(addDays(now, 2), 'yyyy-MM-dd');
-    path = `/flights/number/${encodeURIComponent(
-      cleaned,
-    )}/${fromDate}/${toDate}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`;
-  }
+  // Without a date, AeroDataBox answers with the flight's nearest date. A
+  // range around today would also find the days either side, but a range
+  // search costs three times as much.
+  const datePath = date ? `/${format(date, 'yyyy-MM-dd')}` : '';
+  const path = `/flights/number/${encodeURIComponent(
+    cleaned,
+  )}${datePath}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`;
 
   const resp = await fetchAeroDataBox(path);
 
@@ -189,12 +181,11 @@ export async function getFlightRoute(
       item.arrival.scheduledTime,
       arrTz,
     );
-    // `predictedTime` is left out: in live tests it was 30-40 minutes off.
-    const departureTime =
-      parseMovementTime(item.departure.revisedTime, depTz) ??
-      departureScheduled;
-    const arrivalTime =
-      parseMovementTime(item.arrival.revisedTime, arrTz) ?? arrivalScheduled;
+    // Without a `revisedTime` the actual time is unknown, and the schedule
+    // would make the flight look on time. `predictedTime` is left out: in live
+    // tests it was 30-40 minutes off.
+    const departureTime = parseMovementTime(item.departure.revisedTime, depTz);
+    const arrivalTime = parseMovementTime(item.arrival.revisedTime, arrTz);
 
     let airline: Airline | null = null;
     if (item.airline?.icao) {

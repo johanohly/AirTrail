@@ -33,7 +33,7 @@ export type LookupTarget = Omit<Flight, 'flightNumber' | 'from' | 'to'> & {
   to: Airport;
 };
 
-export type FlightLookupMatch =
+type FlightLookupMatch =
   | { kind: 'match'; result: FlightLookupResultItem }
   | { kind: 'none' }
   | { kind: 'ambiguous'; count: number };
@@ -82,11 +82,11 @@ type TimeField = (typeof TIME_FIELDS)[number];
 type TextField = (typeof TEXT_FIELDS)[number];
 
 /** A field a completion can change, named as in the API flight. */
-export type FlightCompletionField =
+type FlightCompletionField =
   'airline' | 'aircraft' | TextField | TimeField | 'date' | 'duration';
 
 /** The flight columns a completion writes. */
-export type FlightCompletionValues = Partial<
+type FlightCompletionValues = Partial<
   Record<TextField | TimeField | 'date', string> & {
     airlineId: number;
     aircraftId: number;
@@ -95,9 +95,9 @@ export type FlightCompletionValues = Partial<
 >;
 
 /** The fields a lookup reports on: what it can fill, the airline included. */
-export type FlightCompletionReportField = 'airline' | LookupOverwriteField;
+type FlightCompletionReportField = 'airline' | LookupOverwriteField;
 
-export type FlightCompletion = {
+type FlightCompletion = {
   values: FlightCompletionValues;
   changed: FlightCompletionField[];
   report: FillReport<FlightCompletionReportField>;
@@ -121,7 +121,11 @@ export const planFlightCompletion = (
   now = Date.now(),
   overwrite: readonly LookupOverwriteField[] = [],
 ): FlightCompletion => {
-  const sources = getFetchedSources(result, isFutureLookupResult(result, now));
+  const sources = getFetchedSources(
+    result,
+    isFutureLookupResult(result, now),
+    now,
+  );
   const { report, writes } = planFill<FlightCompletionReportField>(
     [
       {
@@ -179,23 +183,35 @@ export const planFlightCompletion = (
     changed.push(field);
   }
 
-  // The form files a flight under its departure's local day.
-  if (times.departure) {
-    const date = format(
-      new TZDate(times.departure, flight.from.tz),
-      'yyyy-MM-dd',
-    );
+  // The form files a flight under its departure's local day, or the scheduled
+  // one without an actual departure.
+  const filedUnder =
+    times.departure ?? (flight.departure ? null : times.departureScheduled);
+  if (filedUnder) {
+    const date = format(new TZDate(filedUnder, flight.from.tz), 'yyyy-MM-dd');
     if (date !== flight.date) {
       values.date = date;
       changed.push('date');
     }
   }
-  if (times.departure || times.arrival) {
+  const departure = parseStored(times.departure ?? flight.departure);
+  const arrival = parseStored(times.arrival ?? flight.arrival);
+  // One actual time says nothing about the duration, so a stored one is kept.
+  if (
+    (times.departure || times.arrival) &&
+    ((departure && arrival) || flight.duration === null)
+  ) {
     const duration = flightDuration({
       from: flight.from,
       to: flight.to,
-      departure: parseStored(times.departure ?? flight.departure),
-      arrival: parseStored(times.arrival ?? flight.arrival),
+      departure,
+      arrival,
+      departureScheduled: parseStored(
+        times.departureScheduled ?? flight.departureScheduled,
+      ),
+      arrivalScheduled: parseStored(
+        times.arrivalScheduled ?? flight.arrivalScheduled,
+      ),
     });
     if (duration !== flight.duration) {
       values.duration = duration;

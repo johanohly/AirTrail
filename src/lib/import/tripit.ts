@@ -112,7 +112,6 @@ export const processTripItFile = async (
     summary?: string;
     dtstart?: { value: string; tzid?: string; isDate?: boolean };
     dtend?: { value: string; tzid?: string; isDate?: boolean };
-    location?: string;
   };
 
   const events: Event[] = [];
@@ -133,8 +132,6 @@ export const processTripItFile = async (
     if (!prop) continue;
     if (prop.name === 'SUMMARY') {
       current.summary = unescapeText(prop.value);
-    } else if (prop.name === 'LOCATION') {
-      current.location = unescapeText(prop.value);
     } else if (prop.name === 'DTSTART') {
       current.dtstart = {
         value: prop.value,

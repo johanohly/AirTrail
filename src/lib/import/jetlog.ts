@@ -141,12 +141,12 @@ export const processJetLogFile = async (
       }
     }
 
-    let aircraft = null;
-    if (row.airplane) {
-      const aircraftIcao =
-        row.airplane.match(/\((.{4})\)/)?.[1] ?? row.airplane;
-      aircraft = (await getAircraftByIcao(aircraftIcao)) ?? null;
-    }
+    const aircraftCode = row.airplane?.match(/\((.{4})\)/)?.[1] ?? row.airplane;
+    const aircraft = await findMapped(
+      options.aircraftMapping,
+      aircraftCode,
+      getAircraftByIcao,
+    );
 
     collector.add(
       {
@@ -169,7 +169,12 @@ export const processJetLogFile = async (
           flightReason: row.purpose as BuiltinFlightReason | null,
         },
       },
-      { from: row.origin, to: row.destination, airline: airlineCode },
+      {
+        from: row.origin,
+        to: row.destination,
+        airline: airlineCode,
+        aircraft: aircraftCode,
+      },
     );
   }
 

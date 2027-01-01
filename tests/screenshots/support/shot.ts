@@ -14,11 +14,7 @@ import { authStatePath, RAW_DIR } from './constants';
 
 type CaptureTarget =
   /** A floating dialog with its frame and some of the page around it. */
-  | { dialog: Locator; margin?: number }
-  | { element: Locator; padding?: number }
-  | { viewport: true }
-  | { fullPage: true }
-  | { clip: { x: number; y: number; width: number; height: number } };
+  { dialog: Locator } | { element: Locator; padding?: number };
 
 type ShotFixtures = {
   /** Log in as a demo account and open `path`. */
@@ -108,14 +104,13 @@ export const test = base.extend<ShotFixtures>({
 
   capture: async ({ page }, use, testInfo) => {
     await use(async (name, target, themeOverride) => {
-      target ??= { viewport: true };
       await settle(page);
       await page.addStyleTag({ content: hideForCapture });
       // Focus rings and scroll offsets left by filling in forms vary per run.
       await page.evaluate(() =>
         (document.activeElement as HTMLElement | null)?.blur(),
       );
-      if ('dialog' in target)
+      if (target && 'dialog' in target)
         await target.dialog.evaluate((dialog) => {
           for (const el of [dialog, ...dialog.querySelectorAll('*')])
             el.scrollTop = 0;
@@ -128,11 +123,11 @@ export const test = base.extend<ShotFixtures>({
       const path = join(RAW_DIR, `${name}.${theme}.png`);
       const options = { path, animations: 'disabled', caret: 'hide' } as const;
 
-      if ('dialog' in target) {
+      if (target && 'dialog' in target) {
         const box = await stableBox(page, target.dialog);
         if (!box) throw new Error(`${name}: dialog is not visible`);
         const viewport = page.viewportSize()!;
-        const margin = target.margin ?? 56;
+        const margin = 56;
         if (box.y < margin || box.y + box.height + margin > viewport.height)
           throw new Error(
             `${name}: the dialog doesn't fit the viewport with its margin; give the shot a taller viewport`,
@@ -148,7 +143,7 @@ export const test = base.extend<ShotFixtures>({
             height: Math.min(viewport.height, box.y + box.height + margin) - y,
           },
         });
-      } else if ('element' in target) {
+      } else if (target) {
         const box = await target.element.boundingBox();
         if (!box) throw new Error(`${name}: element is not visible`);
         const padding = target.padding ?? 0;
@@ -161,11 +156,7 @@ export const test = base.extend<ShotFixtures>({
             height: box.height + padding * 2,
           },
         });
-      } else if ('clip' in target) {
-        await page.screenshot({ ...options, clip: target.clip });
-      } else {
-        await page.screenshot({ ...options, fullPage: 'fullPage' in target });
-      }
+      } else await page.screenshot(options);
     });
   },
 });

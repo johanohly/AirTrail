@@ -34,7 +34,6 @@ export const userRouter = router({
         .set({ customFlightReasons: input })
         .where('id', '=', ctx.user.id)
         .execute();
-      return true;
     }),
   delete: authedProcedure.input(z.string()).mutation(async ({ ctx, input }) => {
     return await db.transaction().execute(async (trx) => {
@@ -156,6 +155,5 @@ export const userRouter = router({
     .input(updatePreferencesSchema)
     .mutation(async ({ ctx, input }) => {
       await updateUserPreferences(ctx.user.id, input);
-      return true;
     }),
 });

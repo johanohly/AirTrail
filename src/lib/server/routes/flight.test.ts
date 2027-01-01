@@ -1,9 +1,16 @@
+import { TZDate } from '@date-fns/tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
 
 const mocks = vi.hoisted(() => ({
   isPublicDemo: vi.fn(() => false),
+  getConfig: vi.fn(),
   getFlightRoute: vi.fn(),
   getAircraftFromReg: vi.fn(),
+  getFlighteraFlightRoute: vi.fn(),
+  getFlighteraAircraftFromReg: vi.fn(),
+  getAdsbdbFlightRoute: vi.fn(),
   createManyFlights: vi.fn(),
 }));
 
@@ -12,11 +19,18 @@ vi.mock('#lib/server/demo/mode.ts', () => ({
   isPublicDemo: mocks.isPublicDemo,
 }));
 vi.mock('#lib/server/utils/config.ts', () => ({
-  appConfig: { get: async () => ({ integrations: { aeroDataBoxKey: 'key' } }) },
+  appConfig: { get: mocks.getConfig },
 }));
 vi.mock('#lib/server/flight/lookup/aerodatabox.ts', () => ({
   getFlightRoute: mocks.getFlightRoute,
   getAircraftFromReg: mocks.getAircraftFromReg,
+}));
+vi.mock('#lib/server/flight/lookup/flightera.ts', () => ({
+  getFlightRoute: mocks.getFlighteraFlightRoute,
+  getAircraftFromReg: mocks.getFlighteraAircraftFromReg,
+}));
+vi.mock('#lib/server/flight/lookup/adsbdb.ts', () => ({
+  getFlightRoute: mocks.getAdsbdbFlightRoute,
 }));
 
 vi.mock('#lib/server/flight/import-flights.ts', async (original) => ({
@@ -38,8 +52,14 @@ const caller = flightRouter.createCaller({
 
 beforeEach(() => {
   mocks.isPublicDemo.mockReset().mockReturnValue(false);
+  mocks.getConfig.mockReset().mockResolvedValue({
+    integrations: { aeroDataBoxKey: 'key' },
+  });
   mocks.getFlightRoute.mockReset().mockResolvedValue([]);
   mocks.getAircraftFromReg.mockReset().mockResolvedValue(null);
+  mocks.getFlighteraFlightRoute.mockReset().mockResolvedValue([]);
+  mocks.getFlighteraAircraftFromReg.mockReset().mockResolvedValue(null);
+  mocks.getAdsbdbFlightRoute.mockReset().mockResolvedValue([]);
   mocks.createManyFlights.mockReset().mockResolvedValue({});
 });
 
@@ -56,6 +76,7 @@ describe('flight lookups in the public demo', () => {
   it('does not look up an aircraft registration', async () => {
     expect(await caller.lookupAircraftByReg('OY-KBO')).toBeNull();
     expect(mocks.getAircraftFromReg).not.toHaveBeenCalled();
+    expect(mocks.getFlighteraAircraftFromReg).not.toHaveBeenCalled();
   });
 });
 
@@ -65,9 +86,65 @@ describe('flight lookups outside the demo', () => {
     expect(mocks.getFlightRoute).toHaveBeenCalledOnce();
   });
 
-  it('looks up an aircraft registration', async () => {
+  it('keeps the timezone of a result with only scheduled times', async () => {
+    mocks.getFlightRoute.mockResolvedValue([
+      {
+        departure: null,
+        arrival: null,
+        departureScheduled: new TZDate('2026-11-09T09:30:00Z', 'Asia/Bangkok'),
+        arrivalScheduled: new TZDate('2026-11-09T10:45:00Z', 'Asia/Tokyo'),
+      },
+    ]);
+    expect(await caller.lookup({ flightNumber: 'PG154' })).toMatchObject([
+      { departureTz: 'Asia/Bangkok', arrivalTz: 'Asia/Tokyo' },
+    ]);
+  });
+
+  it('looks up an aircraft registration with the selected provider', async () => {
     await caller.lookupAircraftByReg('OY-KBO');
     expect(mocks.getAircraftFromReg).toHaveBeenCalledWith('OY-KBO');
+    expect(mocks.getFlighteraAircraftFromReg).not.toHaveBeenCalled();
+  });
+
+  it('looks up an aircraft registration with Flightera when it is selected', async () => {
+    const aircraft = { id: 11, icao: 'A20N' };
+    mocks.getConfig.mockResolvedValue({
+      integrations: {
+        aeroDataBoxKey: 'aedbx',
+        flighteraKey: 'flightera',
+        flightLookupProvider: 'flightera',
+      },
+    });
+    mocks.getFlighteraAircraftFromReg.mockResolvedValue(aircraft);
+
+    await expect(caller.lookupAircraftByReg('D-AINH')).resolves.toBe(aircraft);
+    expect(mocks.getFlighteraAircraftFromReg).toHaveBeenCalledWith('D-AINH');
+    expect(mocks.getAircraftFromReg).not.toHaveBeenCalled();
+  });
+});
+
+describe('flight lookup errors', () => {
+  it.each([
+    ['not_found', 'NOT_FOUND', 'No matching flights found'],
+    [
+      'invalid_date',
+      'BAD_REQUEST',
+      'Flightera has no data for this date on your plan',
+    ],
+    [
+      'provider_error',
+      'BAD_REQUEST',
+      'The Flightera API credits for this period are used up',
+    ],
+  ] as const)('maps %s to %s', async (kind, code, message) => {
+    mocks.getFlightRoute.mockRejectedValue(
+      new FlightLookupError(kind, message),
+    );
+
+    await expect(caller.lookup({ flightNumber: 'SK1' })).rejects.toMatchObject({
+      code,
+      message,
+    });
   });
 });
 

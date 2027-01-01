@@ -33,10 +33,9 @@ export const visitedCountriesRouter = router({
       const { code, status, note } = input;
       if (status) {
         await setVisitedCountry(ctx.user.id, { code, status, note });
-        return true;
+      } else {
+        await removeVisitedCountry(ctx.user.id, code);
       }
-      const result = await removeVisitedCountry(ctx.user.id, code);
-      return result.length > 0;
     }),
   importFlights: permissionProcedure('flight.read.own').mutation(
     async ({ ctx }) => {

@@ -289,12 +289,11 @@ const fitsHemisphere = (points: Vec3[]) => {
  */
 export const smallestEnclosingCap = (
   points: Vec3[],
-  random: () => number = Math.random,
 ): { center: Vec3; radius: number } | undefined => {
   if (!points.length || !fitsHemisphere(points)) return undefined;
   const shuffled = [...points];
   for (let index = shuffled.length - 1; index > 0; index--) {
-    const swap = Math.floor(random() * (index + 1));
+    const swap = Math.floor(Math.random() * (index + 1));
     [shuffled[index], shuffled[swap]] = [shuffled[swap]!, shuffled[index]!];
   }
 

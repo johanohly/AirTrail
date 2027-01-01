@@ -59,11 +59,6 @@ export type CustomFieldDefinition = {
   validationJson: unknown;
 };
 
-export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
-  flight: 'Flight fields',
-  flight_passenger: 'Passenger fields',
-};
-
 export const isTextLike = (fieldType: string) =>
   fieldType === 'text' || fieldType === 'textarea';
 

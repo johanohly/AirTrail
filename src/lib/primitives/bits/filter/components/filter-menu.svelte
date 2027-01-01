@@ -69,8 +69,8 @@
 	<Portal>
 		<Content align="start" sideOffset={8} data-filter-menu-content>
 			<DataSurface content={nodes} deepSearch={{ match: "word-prefix", sortGroups: false }}>
-				<DataInput placeholder="Search filters..." data-filter-menu-input />
-				<DataList data-filter-menu-list>
+				<DataInput placeholder="Search filters..." />
+				<DataList>
 					{#snippet children({ nodes: displayNodes })}
 						{#each displayNodes as node, index (`filter-menu-${index}-${"kind" in node ? node.kind : node.node.id}`)}
 							<FilterMenuNode
@@ -83,7 +83,7 @@
 						{/each}
 					{/snippet}
 				</DataList>
-				<DataEmpty data-filter-menu-empty>No matching filters.</DataEmpty>
+				<DataEmpty>No matching filters.</DataEmpty>
 			</DataSurface>
 		</Content>
 	</Portal>

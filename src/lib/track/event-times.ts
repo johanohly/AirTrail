@@ -88,15 +88,15 @@ export type TrackEventSkipReason =
   | 'in-air'
   | 'not-detected';
 
-export type TrackEventTime =
+type TrackEventTime =
   { at: TZDate; reason: null } | { at: null; reason: TrackEventSkipReason };
 
-export type TrackEventMismatch = {
+type TrackEventMismatch = {
   side: FlightSide;
   reference: 'the original schedule' | 'the entered time' | 'the flight date';
 };
 
-export type TrackEventTimes = {
+type TrackEventTimes = {
   takeoffActual: TrackEventTime;
   landingActual: TrackEventTime;
   mismatches: TrackEventMismatch[];
@@ -266,18 +266,13 @@ export const resolveStoredTrackEventTimes = (
   flight: StoredEventFlight,
 ) => resolveTrackEventTimes(track, storedEventFlight(flight));
 
-export type DetectedTrackEventTimes = {
-  takeoffActual: TZDate | null;
-  landingActual: TZDate | null;
-};
-
 /** Detect takeoff and landing for the flight form's current values. */
 export const prepareTrackEventTimes = (
   track: FlightTrackInput,
   form: FlightFormData,
 ) => {
   const result = resolveTrackEventTimes(track, formEventFlight(form));
-  const detected: DetectedTrackEventTimes = {
+  const detected = {
     takeoffActual: result.takeoffActual.at,
     landingActual: result.landingActual.at,
   };

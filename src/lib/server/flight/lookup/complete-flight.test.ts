@@ -160,7 +160,12 @@ describe('planFlightCompletion', () => {
   it('keeps fields that already have a value', () => {
     const { values, changed } = planFlightCompletion(
       stored({
-        aircraft: { id: 21, name: 'Airbus A330-200', icao: 'A332' },
+        aircraft: {
+          id: 21,
+          name: 'Airbus A330-200',
+          icao: 'A332',
+          sourceId: null,
+        },
         aircraftReg: 'LN-RKG',
         departureGate: 'C30',
         departure: '2026-06-01T11:30:00.000Z',
@@ -235,6 +240,28 @@ describe('planFlightCompletion', () => {
     expect(values.departureScheduled).toBe('2026-06-01T11:21:00.000Z');
     expect(values.arrivalScheduled).toBe('2026-06-01T19:52:00.000Z');
     expect(values).not.toHaveProperty('duration');
+  });
+
+  it('files a flight without an actual departure under the scheduled one', () => {
+    const scheduleOnly = result({ departure: null, arrival: null });
+    const plan = (overrides: Partial<LookupTarget>) =>
+      planFlightCompletion(stored(overrides), scheduleOnly, NOW).values;
+    expect(plan({ date: '2026-06-02' }).date).toBe('2026-06-01');
+    expect(plan({ date: '2026-06-01' }).date).toBeUndefined();
+    expect(
+      plan({ date: '2026-06-02', departure: '2026-06-01T23:10:00.000Z' }).date,
+    ).toBeUndefined();
+  });
+
+  it('keeps the duration when the lookup only has one actual time', () => {
+    const { values } = planFlightCompletion(
+      stored(),
+      result({ departure: null }),
+      NOW,
+    );
+    expect(values.arrival).toBe('2026-06-01T19:52:00.000Z');
+    expect(values.departure).toBeUndefined();
+    expect(values.duration).toBeUndefined();
   });
 
   it('stores times to the minute, as the form does', () => {

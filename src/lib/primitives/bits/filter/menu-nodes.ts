@@ -6,49 +6,27 @@ import type {
 	SubmenuDef,
 } from "#lib/primitives/bits/menu-data/types.js";
 import {
-	booleanFilterOperators,
 	dateFilterOperators,
 	multiOptionFilterOperators,
-	numberFilterOperators,
 	optionFilterOperators,
-	textFilterOperators,
 } from "./operators.js";
-import { parseNumberInput } from "./units.js";
 import { t } from "./i18n.js";
 import type {
 	Column,
 	ColumnDataType,
 	ColumnOptionExtended,
 	DataTableFilterActions,
-	DurationUnit,
 	FilterIcon,
 	FilterMenuGroup,
 	FilterModel,
 	FilterStrategy,
 	Locale,
-	NumberFilterOperator,
-	TextFilterOperator,
 } from "./types.js";
 import {
-	isBooleanColumn,
 	isDateColumn,
 	isMultiOptionColumn,
-	isNumberColumn,
 	isOptionColumn,
-	isTextColumn,
 } from "./type-guards.js";
-
-export interface TextFilterItemData {
-	operator: TextFilterOperator;
-	values: string[];
-}
-
-export interface NumberFilterItemData {
-	operator: NumberFilterOperator;
-	values: number[];
-	isRange: boolean;
-	displayUnit?: DurationUnit;
-}
 
 export type FilterMenuNodeMeta =
 	| {
@@ -62,122 +40,13 @@ export type FilterMenuNodeMeta =
 			option: ColumnOptionExtended;
 			column: Column<unknown, "option" | "multiOption">;
 	  }
-	| { kind: "text"; data: TextFilterItemData }
-	| { kind: "number"; data: NumberFilterItemData }
 	| { kind: "operator"; label: string; shortcut?: string }
-	| { kind: "boolean"; column: Column<unknown, "boolean"> }
 	| { kind: "custom"; icon?: FilterIcon; search?: boolean };
 
 export type FilterNodeDef = NodeDef<FilterMenuNodeMeta>;
 export type FilterItemDef = ItemDef<FilterMenuNodeMeta>;
 export type FilterCheckboxItemDef = CheckboxItemDef<FilterMenuNodeMeta>;
 export type FilterSubmenuDef = SubmenuDef<FilterMenuNodeMeta>;
-
-export function createTextFilterItems<TData>({
-	query,
-	column,
-	actions,
-}: {
-	query: string;
-	column: Column<TData, "text">;
-	actions: DataTableFilterActions;
-}): FilterItemDef[] {
-	if (!query.trim()) return [];
-
-	function changeText(value: string, operator: TextFilterOperator) {
-		actions.batch((tx) => {
-			tx.setFilterValue(column, [String(value)]);
-			tx.setFilterOperator(column.id, operator);
-		});
-	}
-
-	return [
-		{
-			kind: "item",
-			id: `${column.id}-text-contains-${query}`,
-			label: `contains ${query}`,
-			keywords: [query],
-			onSelect: () => changeText(query, "contains"),
-			meta: { kind: "text", data: { operator: "contains", values: [query] } },
-		},
-		{
-			kind: "item",
-			id: `${column.id}-text-does-not-contain-${query}`,
-			label: `does not contain ${query}`,
-			keywords: [query],
-			onSelect: () => changeText(query, "does not contain"),
-			meta: {
-				kind: "text",
-				data: { operator: "does not contain", values: [query] },
-			},
-		},
-	];
-}
-
-const SINGLE_VALUE_OPERATORS: NumberFilterOperator[] = [
-	"is",
-	"is not",
-	"is greater than",
-	"is greater than or equal to",
-	"is less than",
-	"is less than or equal to",
-];
-
-const RANGE_OPERATORS: NumberFilterOperator[] = ["is between", "is not between"];
-
-export function createNumberFilterItems<TData>({
-	query,
-	column,
-	actions,
-	baseUnit = "ms",
-}: {
-	query: string;
-	column: Column<TData, "number">;
-	actions: DataTableFilterActions;
-	baseUnit?: DurationUnit;
-}): FilterItemDef[] {
-	if (!query.trim()) return [];
-
-	const parsed = parseNumberInput(query, baseUnit);
-	if (!parsed) return [];
-
-	function changeNumber(values: number[], operator: NumberFilterOperator) {
-		actions.batch((tx) => {
-			tx.setFilterValue(column, values);
-			tx.setFilterOperator(column.id, operator);
-		});
-	}
-
-	const displayUnit = baseUnit && baseUnit !== "ms" ? baseUnit : undefined;
-
-	if (parsed.isRange && parsed.rangeValues) {
-		const [min, max] = parsed.rangeValues;
-		return RANGE_OPERATORS.map((operator) => ({
-			kind: "item" as const,
-			id: `${column.id}-number-${operator.replace(/\s+/g, "-")}-${min}-${max}`,
-			label: `${operator} ${min} and ${max}`,
-			keywords: [query, String(min), String(max)],
-			onSelect: () => changeNumber([min, max], operator),
-			meta: {
-				kind: "number",
-				data: { operator, values: [min, max], isRange: true, displayUnit },
-			},
-		}));
-	}
-
-	const value = parsed.value;
-	return SINGLE_VALUE_OPERATORS.map((operator) => ({
-		kind: "item" as const,
-		id: `${column.id}-number-${operator.replace(/\s+/g, "-")}-${value}`,
-		label: `${operator} ${value}`,
-		keywords: [query, String(value)],
-		onSelect: () => changeNumber([value], operator),
-		meta: {
-			kind: "number",
-			data: { operator, values: [value], isRange: false, displayUnit },
-		},
-	}));
-}
 
 function createSelectableMenuInternal({
 	column,
@@ -252,12 +121,9 @@ export function createMultiOptionMenu<TData>({
 }
 
 function getOperatorRecord(column: Column<unknown>) {
-	if (isTextColumn(column)) return textFilterOperators;
 	if (isOptionColumn(column)) return optionFilterOperators;
 	if (isMultiOptionColumn(column)) return multiOptionFilterOperators;
 	if (isDateColumn(column)) return dateFilterOperators;
-	if (isNumberColumn(column)) return numberFilterOperators;
-	if (isBooleanColumn(column)) return booleanFilterOperators;
 	return {};
 }
 
@@ -324,41 +190,6 @@ export function createColumnNodes<TData>({
 	return columns
 		.filter((column) => !column.hidden)
 		.map((column): FilterNodeDef => {
-			if (isTextColumn(column)) {
-				return {
-					kind: "submenu",
-					id: column.id,
-					title: column.displayName,
-					label: column.displayName,
-					meta: {
-						kind: "column",
-						column: column as Column<unknown>,
-						editor: "text",
-						inputPlaceholder: "Type to filter...",
-					},
-				};
-			}
-
-			if (isNumberColumn(column)) {
-				const unit = (column.meta as { number?: { unit?: DurationUnit } } | undefined)
-					?.number?.unit;
-				return {
-					kind: "submenu",
-					id: column.id,
-					title: column.displayName,
-					label: column.displayName,
-					meta: {
-						kind: "column",
-						column: column as Column<unknown>,
-						editor: "number",
-						inputPlaceholder:
-							unit && unit !== "ms"
-								? "Type number or duration (e.g. 1hr, 30min)..."
-								: "Type a number...",
-					},
-				};
-			}
-
 			if (isDateColumn(column)) {
 				return {
 					kind: "submenu",
@@ -366,16 +197,6 @@ export function createColumnNodes<TData>({
 					title: column.displayName,
 					label: column.displayName,
 					meta: { kind: "column", column: column as Column<unknown>, editor: "date" },
-				};
-			}
-
-			if (isBooleanColumn(column)) {
-				return {
-					kind: "item",
-					id: `filter-value-${column.id}`,
-					label: column.displayName,
-					onSelect: () => actions.setFilterValue(column, [false]),
-					meta: { kind: "boolean", column: column as Column<unknown, "boolean"> },
 				};
 			}
 
@@ -440,9 +261,7 @@ export function createGroupedColumnNodes<TData>({
 }): FilterNodeDef[] {
 	const columnNodes = createColumnNodes(opts);
 	const groupOf = (node: FilterNodeDef) =>
-		node.meta?.kind === "column" || node.meta?.kind === "boolean"
-			? node.meta.column.group
-			: undefined;
+		node.meta?.kind === "column" ? node.meta.column.group : undefined;
 	const knownGroups = new Set(groups.map((group) => group.id));
 	const result: FilterNodeDef[] = [];
 

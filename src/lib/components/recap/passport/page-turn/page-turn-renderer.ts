@@ -22,7 +22,7 @@ const ROWS = 14;
 
 const BOARD = 5;
 
-export type Sheet = {
+type Sheet = {
   turn: TurningPage;
   front: HTMLCanvasElement | null;
   back: HTMLCanvasElement | null;
@@ -30,14 +30,13 @@ export type Sheet = {
   tabs: { front: HTMLCanvasElement; back: HTMLCanvasElement; top: number }[];
 };
 
-export type Scene = {
+type Scene = {
   sheets: Sheet[];
   /** Where the spine is, in the middle of the page's height. */
   origin: { x: number; y: number };
   page: { w: number; h: number };
-  /** Whether there is a page to shade on each side. */
+  /** Whether there is a page to shade on the left. */
   left: boolean;
-  right: boolean;
 };
 
 export class PageTurnRenderer {
@@ -49,7 +48,7 @@ export class PageTurnRenderer {
   private readonly grid: WebGLVertexArrayObject;
   private readonly spots = new Map<string, WebGLUniformLocation | null>();
   private readonly anisotropy: EXT_texture_filter_anisotropic | null;
-  private readonly count = 0;
+  private readonly count: number;
   private width = 0;
   private height = 0;
 
@@ -84,7 +83,6 @@ export class PageTurnRenderer {
 
   private static create() {
     const canvas = document.createElement('canvas');
-    canvas.className = 'page-turn';
     canvas.style.cssText = 'display:block;width:100%;height:100%';
     const gl = canvas.getContext('webgl2', {
       alpha: true,
@@ -333,7 +331,7 @@ export class PageTurnRenderer {
   }
 
   private cast(scene: Scene, side: 1 | -1) {
-    if (!(side > 0 ? scene.right : scene.left)) return;
+    if (side < 0 && !scene.left) return;
     const { gl, shade } = this;
     const { page } = scene;
     // Only the lowest sheet on a side throws a shadow that can be seen.

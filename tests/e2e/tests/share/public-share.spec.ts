@@ -6,7 +6,7 @@ import { JFK, LHR } from '@test/fixtures/airports';
 import { db, expect, test } from '@test/index';
 import type { Insertable } from 'kysely';
 
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import { hashSha256 } from '#lib/server/utils/hash.ts';
 import { transformer } from '#lib/trpc/transformer.ts';
 
@@ -83,6 +83,10 @@ test('a signed-out visitor sees the flights but nothing internal', async ({
   await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible();
   // The recap belongs to the owner.
   await expect(page.locator('a[href*="recap"]')).toHaveCount(0);
+  // An airport lists its flights, without the owner's runways and gates.
+  await page.getByRole('button', { name: /LHR/ }).first().click();
+  const sheet = page.getByTestId('statistics-drill-down');
+  await expect(sheet.getByRole('heading', { name: 'Airports' })).toBeVisible();
 });
 
 test('a share stops at its flight selection and its expiry', async ({
@@ -150,6 +154,20 @@ test('a share made over the API with only dates stays within them', async ({
   });
   expect(created.status()).toBe(201);
   const { data } = await created.json();
+  // The database decides what a new share shows.
+  expect(data).toMatchObject({
+    expiresAt: null,
+    showMap: true,
+    showStats: false,
+    showFlightList: false,
+    showFlightNumbers: true,
+    showAirlines: true,
+    showAircraft: false,
+    showTimes: false,
+    showTracks: false,
+    showDates: true,
+    showSeat: false,
+  });
 
   const payload = await (await queryShare(request, data.slug)).text();
   expect(payload).toContain('2024-06-01');

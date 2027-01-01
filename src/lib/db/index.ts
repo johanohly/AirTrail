@@ -1,10 +1,4 @@
-import {
-  CamelCasePlugin,
-  Kysely,
-  PostgresDialect,
-  type RawBuilder,
-  sql,
-} from 'kysely';
+import { CamelCasePlugin, Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 
 import type { DB } from './schema';
@@ -23,7 +17,3 @@ export const db = new Kysely<DB>({
   dialect,
   plugins: [new CamelCasePlugin()],
 });
-
-export function json<T>(obj: T): RawBuilder<T> {
-  return sql`${JSON.stringify(obj)}`;
-}

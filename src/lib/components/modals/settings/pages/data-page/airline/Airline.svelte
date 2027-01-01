@@ -34,12 +34,12 @@
     });
     if (!confirmed) return;
 
-    const success = await api.airline.delete.mutate(airline.id);
-    if (success) {
+    try {
+      await api.airline.delete.mutate(airline.id);
       await trpc.airline.list.utils.invalidate();
       await trpc.flight.list.utils.invalidate();
       toast.success('Airline removed');
-    } else {
+    } catch {
       toast.error('Failed to remove airline');
     }
   };

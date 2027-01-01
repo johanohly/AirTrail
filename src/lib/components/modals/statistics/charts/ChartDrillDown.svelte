@@ -26,6 +26,7 @@
     flights,
     onBack,
     onOpenFlight,
+    onOpenEntry,
     seatUserId,
   }: {
     chartKey: FlightChartKey;
@@ -33,6 +34,8 @@
     flights: FlightData[];
     onBack: () => void;
     onOpenFlight?: (flightId: number) => void;
+    /** Opens a row's own sheet, instead of its flights below it. */
+    onOpenEntry?: (key: string) => void;
     seatUserId?: string;
   } = $props();
 
@@ -132,8 +135,11 @@
       <BreakdownRow
         share={amountOf(key) / largest}
         value={formatAmount(key)}
-        expanded={expandedKey === key}
-        onclick={() => (expandedKey = expandedKey === key ? null : key)}
+        expanded={onOpenEntry ? undefined : expandedKey === key}
+        onclick={() =>
+          onOpenEntry
+            ? onOpenEntry(key)
+            : (expandedKey = expandedKey === key ? null : key)}
       >
         <BreakdownLabel {chartKey} entryKey={key} details={detailsFor(key)} />
       </BreakdownRow>

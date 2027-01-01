@@ -7,7 +7,7 @@ import {
   type TempFilters,
 } from './drill-down-filters';
 
-export type FlightListFocus =
+type FlightListFocus =
   | { type: 'flight'; flightId: number }
   | { type: 'route'; route: Route }
   | {
@@ -16,10 +16,10 @@ export type FlightListFocus =
       direction: 'departure' | 'arrival';
     };
 
-export type MapFocus =
+type MapFocus =
   { type: 'flight'; flightId: number } | { type: 'airport'; airportId: number };
 
-export type FlightNavigationIntent =
+type FlightNavigationIntent =
   | { destination: 'list'; focus: FlightListFocus }
   | { destination: 'map'; focus: MapFocus };
 
@@ -27,7 +27,7 @@ export type NavigateFlights = (
   intent: FlightNavigationIntent,
 ) => void | Promise<void>;
 
-export type FlightNavigationState = {
+type FlightNavigationState = {
   tempFilters: TempFilters;
   focusedListFlightId: number | null;
   listOpen: boolean;
@@ -40,7 +40,7 @@ type FlightNavigationTransition = {
   mapFocus?: MapFocus;
 };
 
-export type FlightNavigatorDependencies = {
+type FlightNavigatorDependencies = {
   getState: () => FlightNavigationState;
   commitState: (state: FlightNavigationState) => void;
   focusFlightInList: (flightId: number) => void;

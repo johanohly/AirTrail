@@ -3,10 +3,15 @@ import { parseISO } from 'date-fns';
 
 import { getFlightRoute as getAdsbdbFlightRoute } from './adsbdb';
 import {
-  getAircraftFromReg,
+  getAircraftFromReg as getAerodataboxAircraftFromReg,
   getFlightRoute as getAerodataboxFlightRoute,
 } from './aerodatabox';
+import {
+  getAircraftFromReg as getFlighteraAircraftFromReg,
+  getFlightRoute as getFlighteraFlightRoute,
+} from './flightera';
 
+import { activeLookupProvider } from '#lib/flight/lookup/provider.ts';
 import type { AirportDetails } from '#lib/flight/fields.ts';
 import type { Airport, Aircraft, Airline } from '#lib/db/types.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
@@ -48,22 +53,39 @@ interface FlightLookupProvider {
     flightNumber: string,
     opts?: FlightLookupProviderOptions,
   ) => Promise<FlightLookupResult>;
+  /** Resolve an aircraft from a registration, when the provider can. */
+  getAircraftFromReg?: (reg: string) => Promise<Aircraft | null>;
 }
 
-const aerodataboxProvider: FlightLookupProvider = {
-  getFlightRoute: getAerodataboxFlightRoute,
+const PROVIDERS: Record<
+  ReturnType<typeof activeLookupProvider>,
+  FlightLookupProvider
+> = {
+  aerodatabox: {
+    getFlightRoute: getAerodataboxFlightRoute,
+    getAircraftFromReg: getAerodataboxAircraftFromReg,
+  },
+  flightera: {
+    getFlightRoute: getFlighteraFlightRoute,
+    getAircraftFromReg: getFlighteraAircraftFromReg,
+  },
+  adsbdb: {
+    getFlightRoute: (flightNumber) => getAdsbdbFlightRoute(flightNumber),
+  },
 };
 
-const adsbdbProvider: FlightLookupProvider = {
-  getFlightRoute: (flightNumber: string) => getAdsbdbFlightRoute(flightNumber),
+const getProvider = async (): Promise<FlightLookupProvider> => {
+  const integrations = (await appConfig.get())?.integrations;
+  return PROVIDERS[
+    activeLookupProvider(
+      {
+        aerodatabox: !!integrations?.aeroDataBoxKey?.trim(),
+        flightera: !!integrations?.flighteraKey?.trim(),
+      },
+      integrations?.flightLookupProvider,
+    )
+  ];
 };
-
-async function getProvider(): Promise<FlightLookupProvider> {
-  const config = await appConfig.get();
-  const apiKey = config?.integrations?.aeroDataBoxKey;
-  if (apiKey && apiKey.trim().length > 0) return aerodataboxProvider;
-  return adsbdbProvider;
-}
 
 function matchesAirport(airport: Airport, code: string | undefined): boolean {
   const wanted = code?.trim().toUpperCase();
@@ -106,19 +128,29 @@ export async function getFlightRoute(
   return preferRouteMatches(results, opts?.preferredRoute);
 }
 
+/** The aircraft the selected provider has for this registration. */
+export async function lookupAircraftFromReg(
+  reg: string,
+): Promise<Aircraft | null> {
+  if (isPublicDemo()) return null;
+  try {
+    const provider = await getProvider();
+    if (!provider.getAircraftFromReg) return null;
+    return await provider.getAircraftFromReg(reg.trim());
+  } catch {
+    return null;
+  }
+}
+
 /** The result's aircraft, or the one its registration belongs to. */
-export const withAircraftFromReg = async (
+const withAircraftFromReg = async (
   result: FlightLookupResultItem,
 ): Promise<FlightLookupResultItem> => {
   if (result.aircraft || !result.aircraftReg) return result;
-  try {
-    return {
-      ...result,
-      aircraft: await getAircraftFromReg(result.aircraftReg),
-    };
-  } catch {
-    return result;
-  }
+  return {
+    ...result,
+    aircraft: await lookupAircraftFromReg(result.aircraftReg),
+  };
 };
 
 /*

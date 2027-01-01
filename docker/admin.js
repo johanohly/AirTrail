@@ -128,7 +128,7 @@ const ADMINISTRATOR_ROLE_ID = 'role-administrator';
 
 const USER_WITH_ROLE = `
   SELECT u.id, u.username, u.display_name, u.is_owner, u.oauth_id,
-         u.role_id, u.role_assignment_source, r.name AS role_name
+         u.role_id, r.name AS role_name
   FROM "user" u
   LEFT JOIN access_role r ON r.id = u.role_id`;
 

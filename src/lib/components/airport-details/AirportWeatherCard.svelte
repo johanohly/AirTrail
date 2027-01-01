@@ -59,26 +59,23 @@
 
   const CATEGORY_META: Record<
     FlightCategory,
-    { label: string; color: string; bg: string; index: number }
+    { label: string; color: string; bg: string }
   > = {
     LIFR: {
       label: 'Low IFR',
       color: 'text-fuchsia-500',
       bg: 'bg-fuchsia-500',
-      index: 0,
     },
-    IFR: { label: 'IFR', color: 'text-rose-500', bg: 'bg-rose-500', index: 1 },
+    IFR: { label: 'IFR', color: 'text-rose-500', bg: 'bg-rose-500' },
     MVFR: {
       label: 'Marginal VFR',
       color: 'text-blue-500',
       bg: 'bg-blue-500',
-      index: 2,
     },
     VFR: {
       label: 'Visual Flight Rules',
       color: 'text-emerald-500',
       bg: 'bg-emerald-500',
-      index: 3,
     },
   };
 
@@ -234,15 +231,7 @@
   const WIND_GRADIENT =
     'linear-gradient(to right, rgb(83, 177, 253) 0%, rgb(22, 179, 100) 45%, rgb(247, 144, 9) 55%, rgb(240, 68, 56) 75%, rgb(180, 35, 24) 95%)';
 
-  type WindLevel = 'Calm' | 'Light' | 'Moderate' | 'Strong' | 'Storm';
-  const WIND_META: Record<WindLevel, { label: string; bg: string }> = {
-    Calm: { label: 'Calm', bg: 'bg-sky-500' },
-    Light: { label: 'Light', bg: 'bg-emerald-500' },
-    Moderate: { label: 'Moderate', bg: 'bg-amber-500' },
-    Strong: { label: 'Strong', bg: 'bg-orange-500' },
-    Storm: { label: 'Storm', bg: 'bg-rose-500' },
-  };
-  function levelFor(kt: number): WindLevel {
+  function levelFor(kt: number) {
     if (kt <= 3) return 'Calm';
     if (kt <= 10) return 'Light';
     if (kt <= 21) return 'Moderate';
@@ -266,7 +255,6 @@
 </script>
 
 {#snippet windStrengthBar(kt: number, label: string)}
-  {@const lvl = levelFor(kt)}
   {@const litCount = Math.round(
     Math.min(1, kt / WIND_SCALE_MAX) * WIND_TICK_COUNT,
   )}
@@ -279,7 +267,7 @@
         {Math.round(convertWindSpeed(kt, prefs))}<span
           class="text-muted-foreground font-normal"
         >
-          {windSpeedUnitLabel(prefs)} · {WIND_META[lvl].label}
+          {windSpeedUnitLabel(prefs)} · {levelFor(kt)}
         </span>
       </span>
     </div>
@@ -305,8 +293,8 @@
 {/snippet}
 
 {#snippet categoryBar(active: FlightCategory)}
-  {@const activeMeta = CATEGORY_META[active]}
-  {@const markerLeft = ((activeMeta.index + 1) / categoryOrder.length) * 100}
+  {@const markerLeft =
+    ((categoryOrder.indexOf(active) + 1) / categoryOrder.length) * 100}
   <div class="mt-1.5">
     <div class="relative flex items-center gap-1">
       {#each categoryOrder as cat}
@@ -325,7 +313,7 @@
       <span
         class={cn(
           'absolute -translate-x-full text-[10px] font-semibold uppercase',
-          activeMeta.color,
+          CATEGORY_META[active].color,
         )}
         style="left: {markerLeft}%"
       >

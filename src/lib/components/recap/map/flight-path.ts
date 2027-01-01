@@ -1,11 +1,13 @@
 import { geoDistance, geoInterpolate } from 'd3-geo';
 
 import type { FitRoute } from '#lib/map/fit-geometry.ts';
+import { prepareFlightTrackDisplaySegments } from '#lib/map/flight-track-display-geometry.ts';
 import type { YearMapData } from '#lib/recap/map-data.ts';
+import type { FlightTrackCoordinate } from '#lib/track/schema.ts';
 
 export type Point = [number, number];
 
-export type Path = {
+type Path = {
   points: Point[];
   /** Share of the way covered at each point. */
   progress: number[];
@@ -22,17 +24,32 @@ const unwrap = (points: Point[]) => {
   });
 };
 
+// A track only keeps the points a great circle between its neighbours misses,
+// so the curve has to be put back, most visibly over an ocean.
+const trackPoints = (track: FlightTrackCoordinate[]): Point[] => [
+  [track[0]![0], track[0]![1]],
+  ...prepareFlightTrackDisplaySegments(track).flatMap(
+    ({ subdivisionDepth, coordinateAt }) => {
+      const steps = 2 ** subdivisionDepth;
+      return Array.from({ length: steps }, (_, i): Point => {
+        const [lon, lat] = coordinateAt((i + 1) / steps);
+        return [lon, lat];
+      });
+    },
+  ),
+];
+
 /** The line the map draws for a flight: its recorded track or a great circle. */
 export const flightPath = (
   flight: FitRoute,
-  track?: readonly (readonly number[])[],
+  track?: FlightTrackCoordinate[],
 ): Path => {
   const from: Point = [flight.from.lon, flight.from.lat];
   const to: Point = [flight.to.lon, flight.to.lat];
   const along = geoInterpolate(from, to);
   const points = unwrap(
     track
-      ? track.map((c): Point => [c[0]!, c[1]!])
+      ? trackPoints(track)
       : Array.from({ length: 97 }, (_, i) => along(i / 96)),
   );
   let sum = 0;
@@ -41,6 +58,20 @@ export const flightPath = (
     return sum;
   });
   return { points, progress: run.map((d) => (sum ? d / sum : 0)) };
+};
+
+/** Points spread evenly along a path, however unevenly it was recorded. */
+export const spreadAlong = ({ points, progress }: Path, count: number) => {
+  let next = 1;
+  return Array.from({ length: count }, (_, i): Point => {
+    const t = i / count;
+    while (next < points.length - 1 && progress[next]! < t) next += 1;
+    const a = points[next - 1]!;
+    const b = points[next]!;
+    const span = progress[next]! - progress[next - 1]!;
+    const k = span ? (t - progress[next - 1]!) / span : 0;
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  });
 };
 
 /** The first part of a path, with the exact end point added. */
@@ -59,7 +90,7 @@ export const partOf = (path: Path, t: number): Point[] => {
 
 export const flightPaths = (
   geometry: YearMapData,
-  trackFor?: (index: number) => readonly (readonly number[])[] | undefined,
+  trackFor?: (index: number) => FlightTrackCoordinate[] | undefined,
 ) =>
   geometry.routes.map(({ from, to }, index) => {
     const track = trackFor?.(index);

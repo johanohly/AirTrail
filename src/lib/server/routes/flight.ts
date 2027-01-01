@@ -12,6 +12,7 @@ import {
 import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/flight/move-flight.ts';
+import type { CreateFlight } from '#lib/db/types.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
 import {
   deleteFlight,
@@ -20,8 +21,11 @@ import {
   listFlightsInScope,
   listGuestNames,
 } from '#lib/server/flight/flight-queries.ts';
-import { getAircraftFromReg } from '#lib/server/flight/lookup/aerodatabox.ts';
-import { findFlights } from '#lib/server/flight/lookup/flight-lookup.ts';
+import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
+import {
+  findFlights,
+  lookupAircraftFromReg,
+} from '#lib/server/flight/lookup/flight-lookup.ts';
 import { validateFlightImportPermissions } from '#lib/server/flight/import-matching.ts';
 import { findDateOrderError } from '#lib/server/flight/date-order.ts';
 import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
@@ -51,33 +55,45 @@ export const flightRouter = router({
       }),
     )
     .query(async ({ input }) => {
-      const results = await findFlights(input.flightNumber, {
-        date: input.date,
-        preferredRoute: input.preferredRoute,
-      });
+      try {
+        const results = await findFlights(input.flightNumber, {
+          date: input.date,
+          preferredRoute: input.preferredRoute,
+        });
 
-      // The below mess is required to maintain timezone through serialization
-      return results.map((r) => ({
-        ...r,
-        departure: r.departure ? r.departure.toISOString() : null,
-        departureTz: (r.departure ?? r.takeoffActual)?.timeZone ?? null,
-        arrival: r.arrival ? r.arrival.toISOString() : null,
-        arrivalTz: (r.arrival ?? r.landingActual)?.timeZone ?? null,
-        departureScheduled: r.departureScheduled
-          ? r.departureScheduled.toISOString()
-          : null,
-        arrivalScheduled: r.arrivalScheduled
-          ? r.arrivalScheduled.toISOString()
-          : null,
-        takeoffActual: r.takeoffActual ? r.takeoffActual.toISOString() : null,
-        landingActual: r.landingActual ? r.landingActual.toISOString() : null,
-      }));
+        // The below mess is required to maintain timezone through serialization
+        return results.map((r) => ({
+          ...r,
+          departure: r.departure ? r.departure.toISOString() : null,
+          departureTz:
+            (r.departure ?? r.takeoffActual ?? r.departureScheduled)
+              ?.timeZone ?? null,
+          arrival: r.arrival ? r.arrival.toISOString() : null,
+          arrivalTz:
+            (r.arrival ?? r.landingActual ?? r.arrivalScheduled)?.timeZone ??
+            null,
+          departureScheduled: r.departureScheduled
+            ? r.departureScheduled.toISOString()
+            : null,
+          arrivalScheduled: r.arrivalScheduled
+            ? r.arrivalScheduled.toISOString()
+            : null,
+          takeoffActual: r.takeoffActual ? r.takeoffActual.toISOString() : null,
+          landingActual: r.landingActual ? r.landingActual.toISOString() : null,
+        }));
+      } catch (error) {
+        if (!(error instanceof FlightLookupError)) throw error;
+        throw new TRPCError({
+          code: error.kind === 'not_found' ? 'NOT_FOUND' : 'BAD_REQUEST',
+          message: error.message,
+        });
+      }
     }),
   lookupAircraftByReg: authedProcedure
     .input(z.string())
     .query(async ({ input }) => {
       if (isPublicDemo()) return null;
-      return await getAircraftFromReg(input);
+      return await lookupAircraftFromReg(input);
     }),
   list: authedProcedure
     .input(flightScopeSchema.optional().default(DEFAULT_FLIGHT_SCOPE))
@@ -204,7 +220,13 @@ export const flightRouter = router({
   createMany: authedProcedure
     .input(
       z.object({
-        flights: z.array(importedFlightSchema),
+        // An importer can leave out what a file doesn't say. The schema decides
+        // whether the flight is complete enough to store.
+        flights: z.preprocess(
+          (flights: (CreateFlight | z.input<typeof importedFlightSchema>)[]) =>
+            flights,
+          z.array(importedFlightSchema),
+        ),
         dedupe: z.boolean().optional(),
         mode: z.enum(['personal', 'restore']).default('personal'),
       }),

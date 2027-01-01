@@ -22,7 +22,7 @@
     onOpenChange?: (open: boolean) => void;
   } = $props();
 
-  const defaultSnapPoint = 0.55;
+  const defaultSnapPoint = 0.5;
   let activeSnapPoint: string | number | null = $state(defaultSnapPoint);
 
   $effect(() => {
@@ -74,10 +74,9 @@
     bind:activeSnapPoint
     drawerRawContent
     drawerModal={false}
-    drawerSnapPoints={[0.55, 0.95]}
+    drawerSnapPoints={[defaultSnapPoint, 0.9]}
     shouldScaleBackground={false}
-    class="glass-pane h-[95vh] rounded-t-2xl outline-none"
-    overlayClass="pointer-events-none bg-black/30"
+    class="glass-pane h-[90dvh] rounded-t-2xl outline-none"
     onOpenChange={(v) => onOpenChange?.(v)}
   >
     <div

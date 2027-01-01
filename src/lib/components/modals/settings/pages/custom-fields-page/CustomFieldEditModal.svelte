@@ -75,11 +75,6 @@
   const onLabelInput = (value: string) => {
     if (!editing) return;
 
-    const previousAutoKey = toKey(editing.label);
-    if (editing.key !== previousAutoKey) {
-      autoKey = false;
-    }
-
     editing.label = value;
 
     if (autoKey) {

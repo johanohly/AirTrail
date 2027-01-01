@@ -583,6 +583,7 @@ const completeConnection = (
   const end = parseLocalISO(
     last.arrival ?? `${arrivalDate}T23:59:59`,
     route.at(-1)!.tz,
+    last.arrival ? 'first' : 'last',
   ).getTime();
   // The same as for a trip without stops below: only the dates are kept.
   if (end <= start) {

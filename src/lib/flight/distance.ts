@@ -50,10 +50,7 @@ export const isSameAirportRoute = (
   return km !== null && km < SAME_AIRPORT_KM;
 };
 
-export const isPlausibleTrackDistance = (
-  trackKm: number,
-  greatCircleKm: number,
-) =>
+const isPlausibleTrackDistance = (trackKm: number, greatCircleKm: number) =>
   greatCircleKm < SAME_AIRPORT_KM ||
   (trackKm >= greatCircleKm * MIN_TRACK_RATIO &&
     trackKm <= greatCircleKm * MAX_TRACK_RATIO + MAX_TRACK_EXTRA_KM);

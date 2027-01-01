@@ -70,7 +70,7 @@ export type LookupResultLike = Partial<AirportDetails> & {
   landingActual?: TZDate | null;
 };
 
-export type MergePlan = {
+type MergePlan = {
   states: MergeFieldState[];
   buildPatch: (choices: MergeChoices) => Partial<FlightFormData>;
 };
@@ -419,10 +419,26 @@ export function buildMergePlan(args: {
     ),
   ];
 
-  return planFromDescriptors(descriptors, (fetchedKeys) => ({
+  const plan = planFromDescriptors(descriptors, (fetchedKeys) => ({
     from: fetchedKeys.has('from') ? result.from : current.from,
     to: fetchedKeys.has('to') ? result.to : current.to,
   }));
+  // A departure date without a time is what was searched for, so it follows
+  // the flight that was found.
+  const followsSchedule =
+    !sources.departure &&
+    current.departure &&
+    !current.departureTime &&
+    current.datePrecision === 'day';
+  return {
+    ...plan,
+    buildPatch: (choices) => {
+      const patch = plan.buildPatch(choices);
+      return followsSchedule && patch.departureScheduled
+        ? { ...patch, departure: patch.departureScheduled }
+        : patch;
+    },
+  };
 }
 
 export function buildTrackTimesMergePlan(args: {
@@ -437,14 +453,12 @@ export function buildTrackTimesMergePlan(args: {
   );
 }
 
-/** Build just the display/conflict state when no patch is needed. */
-export function buildMergeFieldStates(
-  args: Parameters<typeof buildMergePlan>[0],
-): MergeFieldState[] {
-  return buildMergePlan(args).states;
-}
-
 /** A field is a conflict when both sides have a differing value. */
 export function isConflict(state: MergeFieldState): boolean {
   return state.currentPresent && state.fetchedPresent && !state.equal;
+}
+
+/** A field is added when only the fetched side has a value. */
+export function isAdded(state: MergeFieldState): boolean {
+  return state.fetchedPresent && !state.currentPresent;
 }

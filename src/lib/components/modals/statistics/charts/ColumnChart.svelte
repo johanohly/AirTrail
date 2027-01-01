@@ -19,7 +19,6 @@
     data,
     selected = [],
     onSelect,
-    capWidth = 96,
     tickSpacing,
     compact = false,
     testId,
@@ -27,12 +26,12 @@
     data: Column[];
     selected?: number[];
     onSelect?: (key: number) => void;
-    capWidth?: number;
     tickSpacing?: number;
     compact?: boolean;
     testId?: string;
   } = $props();
 
+  const MAX_BAR_WIDTH = 96;
   const touchPointer = new MediaQuery('(pointer: coarse)');
   // Leave room for the widest count and a gap between adjacent labels.
   const countLabelWidth = $derived(
@@ -71,7 +70,10 @@
     }}
   >
     {#snippet children({ context })}
-      {@const barWidth = Math.min(capWidth, context.xScale.bandwidth?.() ?? 0)}
+      {@const barWidth = Math.min(
+        MAX_BAR_WIDTH,
+        context.xScale.bandwidth?.() ?? 0,
+      )}
       <Svg>
         <Axis
           placement="bottom"

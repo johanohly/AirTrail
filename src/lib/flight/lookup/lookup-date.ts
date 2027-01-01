@@ -21,6 +21,16 @@ export const getLookupDate = (formData: {
   return delay >= 0 && delay <= ONE_DAY_MS ? departureScheduled : departure;
 };
 
+/*
+ * A lookup without a date finds the flight's nearest date, which may not be
+ * the day the user meant. Without an AeroDataBox key a result has no date, so
+ * there is none to check.
+ */
+export const foundNearestDate = (
+  lookupDate: string | null,
+  resultDates: (Date | null)[],
+) => !lookupDate && resultDates.some((date) => date !== null);
+
 const dateAnchor = (date: string) => `${date.slice(0, 10)}T00:00:00.000Z`;
 
 /*

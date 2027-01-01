@@ -1,7 +1,11 @@
 <script lang="ts">
   import { ArrowLeft, Download, Share } from '@o7/icon/lucide';
 
-  import { recapUrl } from '#lib/components/recap/recap-url.ts';
+  import {
+    recapQuery,
+    recapUrl,
+    whose,
+  } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import { mapPreferences } from '#lib/map/map-preferences.svelte.ts';
@@ -29,7 +33,8 @@
     !story &&
       look === 'blue' &&
       options.projection === mapPreferences.projection &&
-      options.basemap === mapPreferences.basemap,
+      options.basemap === mapPreferences.basemap &&
+      options.routeDisplay === mapPreferences.routeDisplay,
   );
   const cached = $derived(original && preview);
   let failed = $state(false);
@@ -40,7 +45,15 @@
   let message = $state('');
 
   $effect(() => {
-    void [data, story, look, options.projection, options.basemap, attempt];
+    void [
+      data,
+      story,
+      look,
+      options.projection,
+      options.basemap,
+      options.routeDisplay,
+      attempt,
+    ];
     drawn = undefined;
     failed = false;
     message = '';
@@ -90,11 +103,13 @@
   <header class="flex h-14 flex-none items-center gap-1 px-2 sm:px-6">
     <Button
       variant="ghost"
-      href="?year={data.label}"
+      href={recapQuery(data.label)}
       class="text-muted-foreground px-2.5"
-      aria-label="Back to your year"
+      aria-label="Back to {whose('your')} year"
     >
-      <ArrowLeft size={18} /><span class="max-sm:hidden">Your year</span>
+      <ArrowLeft size={18} /><span class="max-w-[40vw] truncate max-sm:hidden">
+        {whose()} year
+      </span>
     </Button>
     <span
       class="text-muted-foreground/60 text-sm max-sm:hidden"
@@ -126,14 +141,13 @@
         <img
           {src}
           class:old={!blob}
-          data-ready={blob ? '' : undefined}
           alt="Map of {data.label}, {data.stats
             .map(({ value, label }) => `${value.toLocaleString()} ${label}`)
             .join(', ')}, {data.geometry.fresh.length} new airports"
         />
       {:else}
         <p class="text-muted-foreground text-sm" role="status">
-          Drawing your map
+          Drawing {whose('your')} map
         </p>
       {/if}
     </div>
@@ -141,7 +155,7 @@
       <Tabs.Root
         value={story ? 'story' : 'post'}
         onValueChange={(v) =>
-          goto(`?year=${data.label}&view=share&size=${v}`, {
+          goto(recapQuery(data.label, { view: 'share', size: v }), {
             shallow: true,
             replace: true,
           })}
@@ -202,8 +216,8 @@
         </Button>
       </div>
       <p class="text-muted-foreground text-sm text-pretty">
-        Shows your routes, new airports and totals. No names, dates or flight
-        numbers.
+        Shows {whose('your')} routes, new airports and totals. No names, dates or
+        flight numbers.
       </p>
       <p class="text-sm" role="status">{message}</p>
     </div>
@@ -211,7 +225,7 @@
 </div>
 
 {#if !cached && !failed}
-  {#key `${options.projection}-${options.basemap}-${attempt}`}
+  {#key `${options.projection}-${options.basemap}-${options.routeDisplay}-${attempt}`}
     <SharePictureRenderer
       {data}
       {story}

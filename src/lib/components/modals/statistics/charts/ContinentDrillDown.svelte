@@ -4,6 +4,7 @@
   import DrillDownSheet from '../DrillDownSheet.svelte';
 
   import type { CountryDetail } from '#lib/stats/aggregations.ts';
+  import { pluralize } from '#lib/utils/index.ts';
 
   let {
     continent,
@@ -20,7 +21,11 @@
 
 <DrillDownSheet
   title={continent}
-  subtitle="{visitedCount} of {countries.length} countries visited"
+  subtitle="{visitedCount} of {countries.length} {pluralize(
+    countries.length,
+    'country',
+    'countries',
+  )} visited"
   {onBack}
 >
   <ul>

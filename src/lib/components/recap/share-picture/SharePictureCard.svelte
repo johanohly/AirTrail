@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowRight } from '@o7/icon/lucide';
 
+  import { whose } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
 
   import { openOffline } from './picture-options';
@@ -22,7 +23,7 @@
 
 <Button
   {href}
-  data-sveltekit-preload-data="false"
+  data-sveltekit-preload-data={false}
   onclick={openOffline}
   variant="ghost"
   class="picture-card"
@@ -34,10 +35,10 @@
       <span class="year">{label}</span>
     {/if}
   </span>
-  <span class="flex-1 text-left">
-    <strong class="block tracking-tight">
-      Your {label}
-      {sofar ? 'so far' : 'picture'}
+  <span class="min-w-0 flex-1 text-left">
+    <strong class="flex flex-wrap gap-x-1 tracking-tight">
+      <span class="max-w-full truncate">{whose()}</span>
+      <span>{label} {sofar ? 'so far' : 'picture'}</span>
     </strong>
     <span class="block font-normal opacity-85">Ready to post or save</span>
   </span>

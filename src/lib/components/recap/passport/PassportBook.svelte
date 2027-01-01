@@ -4,6 +4,7 @@
   import SectionTabs from '#lib/components/recap/passport/page-turn/SectionTabs.svelte';
   import { createPageTurn } from '#lib/components/recap/passport/page-turn/page-turn.svelte.ts';
   import { stampHotspots } from '#lib/components/recap/passport/pages/stamp-hotspots.ts';
+  import { whose } from '#lib/components/recap/recap-url.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import type { RecapYear } from '#lib/recap/types.ts';
   import type { Preferences } from '#lib/zod/user.ts';
@@ -162,14 +163,13 @@
   bind:this={root}
   class="book"
   class:single
-  class:opened
   style:--fold="{fold}px"
   style:--w="{width}px"
   style:--h="{height}px"
   style:--over="{COVER_OVERHANG}px"
   role="group"
   aria-roledescription="book"
-  aria-label="Your {year.label} passport"
+  aria-label="{whose()} {year.label} passport"
   onkeydown={keydown}
 >
   <div
@@ -182,8 +182,6 @@
     role="group"
     aria-label={pageLabel}
     data-book
-    data-turned={position}
-    data-busy={dragging ? '' : undefined}
     onpointerdown={gestures.pointerDown}
     onpointermove={gestures.pointerMove}
     onpointerup={gestures.pointerUp}
@@ -241,7 +239,7 @@
           variant="ghost"
           class="{surface} turn back"
           aria-label={position === 1 ? 'Close the passport' : previousLabel}
-          tabindex="-1"
+          tabindex={-1}
           onclick={() => turnTo(position - 1)}
         ></Button>
       {/if}
@@ -250,7 +248,7 @@
           variant="ghost"
           class="{surface} turn next"
           aria-label="Next page"
-          tabindex="-1"
+          tabindex={-1}
           onclick={() => turnTo(position + 1)}
         ></Button>
       {/if}
@@ -299,7 +297,6 @@
     position: relative;
     width: calc(var(--w) * 2);
     margin: 0 auto;
-    --ink: #173e38;
   }
   .book.single {
     width: var(--w);
@@ -361,7 +358,6 @@
     translate: -50% -50%;
     pointer-events: none;
     z-index: 5;
-    max-width: none;
   }
   .single .page-turn-host {
     left: calc(var(--fold) * -1);

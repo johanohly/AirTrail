@@ -1,6 +1,6 @@
 import type { FlightTimeView } from '#lib/flight/time-view.ts';
 
-export type EmptyFlightsKind = 'none' | 'temp' | 'filters' | 'time-view';
+type EmptyFlightsKind = 'none' | 'temp' | 'filters' | 'time-view';
 
 /**
  * Why the list is empty. A view with no flights at all says so before the

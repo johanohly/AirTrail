@@ -37,7 +37,7 @@ vi.mock('../access', async (importOriginal) => ({
 
 vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
-  upsertFlightTrackPrimitiveWithConnection: async (connection: object) => {
+  upsertFlightTrackPrimitive: async (connection: object) => {
     mocks.steps.push(`upsert ${'trx' in connection}`);
   },
 }));
@@ -53,10 +53,7 @@ vi.mock('#lib/server/flight/track-times.ts', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('#lib/server/flight/track-times.ts')
   >()),
-  fillFlightTimesFromTrackWithConnection: async (
-    connection: object,
-    ...args: unknown[]
-  ) => {
+  fillFlightTimesFromTrack: async (connection: object, ...args: unknown[]) => {
     mocks.steps.push(`fill ${'trx' in connection}`);
     mocks.fillArgs = args;
     return {};

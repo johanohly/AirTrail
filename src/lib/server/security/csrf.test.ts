@@ -1,7 +1,7 @@
 import { loadConfigFromFile, type Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
 
-import { CSRF_EXEMPT_PATHS, isCrossSiteFormPost } from './csrf';
+import { isCrossSiteFormPost } from './csrf';
 
 const request = (
   overrides: Partial<Parameters<typeof isCrossSiteFormPost>[0]>,
@@ -75,7 +75,7 @@ describe('cross-site form post detection', () => {
    * returning true again, every non-browser OAuth client breaks with a 403 that
    * only reproduces in a production build.
    */
-  it.each([...CSRF_EXEMPT_PATHS])('allows %s without an Origin', (pathname) => {
+  it.each(['/oauth/token', '/oauth/revoke'])('exempts %s', (pathname) => {
     expect(request({ pathname })).toBe(false);
     expect(request({ pathname, origin: 'https://evil.example' })).toBe(false);
   });

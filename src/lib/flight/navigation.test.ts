@@ -136,7 +136,6 @@ describe('flight navigation', () => {
       tempFilters: {
         departureAirports: [],
         arrivalAirports: [],
-        airportsEither: [],
         routes: [{ a: '1', b: '2' }],
       },
     });
