@@ -230,15 +230,4 @@ describe('ImportRun', () => {
     expect(mocks.toast.error).toHaveBeenCalledWith('Not a CSV file');
     expect(run.busy).toBe(false);
   });
-
-  it('forgets everything on reset', async () => {
-    const run = new ImportRun();
-    const file = job(() => result(['a']));
-    await run.start(file, () => true);
-    run.reset();
-    expect(run.importedCount).toBe(0);
-    expect(await run.importRemaining(createEmptyImportMappings())).toBe(false);
-    await run.start(file, () => true);
-    expect(sent()).toEqual([['a'], ['a']]);
-  });
 });

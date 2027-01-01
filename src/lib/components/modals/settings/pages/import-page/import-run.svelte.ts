@@ -52,21 +52,6 @@ export class ImportRun {
   #appliedMappings = createEmptyImportMappings();
   readonly #handled = new Set<number>();
 
-  reset() {
-    this.busy = false;
-    this.importedCount = 0;
-    this.updatedCount = 0;
-    this.skippedRows = 0;
-    this.rowProblems = [];
-    this.failures = [];
-    this.unknowns = createEmptyImportUnknowns();
-    this.exportedUsers = [];
-    this.progress = null;
-    this.#job = null;
-    this.#appliedMappings = createEmptyImportMappings();
-    this.#handled.clear();
-  }
-
   /** Runs `action` as busy, and shows the error if it fails. */
   async #attempt(
     action: () => Promise<boolean>,

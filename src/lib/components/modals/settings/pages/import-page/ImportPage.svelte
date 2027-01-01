@@ -38,7 +38,7 @@
 
   let files: FileList | null = $state(null);
   let fileError: string | null = $state(null);
-  const run = new ImportRun();
+  let run = $state.raw(new ImportRun());
 
   let platform = $state<Platform>(platforms[0]);
   let userMapping = $state<Record<string, string>>({});
@@ -145,7 +145,7 @@
   };
 
   const closeAndReset = () => {
-    run.reset();
+    run = new ImportRun();
     userMapping = {};
     files = null;
     originalFile = null;
