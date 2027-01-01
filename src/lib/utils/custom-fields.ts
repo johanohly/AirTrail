@@ -350,7 +350,11 @@ export const newFieldKeys = (
         ? ['field', plain].filter(Boolean).join('_')
         : plain;
     let key = base;
-    for (let count = 2; taken.has(key); count++) key = `${base}_${count}`;
+    let count = 1;
+    while (taken.has(key)) {
+      count++;
+      key = `${base}_${count}`;
+    }
     taken.add(key);
     return key;
   });

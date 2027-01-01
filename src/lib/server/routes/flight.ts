@@ -9,7 +9,6 @@ import {
   flightScopeSchema,
   resolveFlightScope,
 } from '#lib/flight/scope.ts';
-import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/flight/move-flight.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
@@ -31,7 +30,10 @@ import { findDateOrderError } from '#lib/server/flight/date-order.ts';
 import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
 import { resolveFlightDistance } from '#lib/flight/distance.ts';
-import { CustomFieldValidationError } from '#lib/server/utils/custom-fields.ts';
+import {
+  attachFlightCustomFieldValues,
+  CustomFieldValidationError,
+} from '#lib/server/utils/custom-fields.ts';
 import { generateBackup, serializeBackup } from '#lib/server/utils/backup.ts';
 import { hasPermission } from '#lib/server/authorization/authorize.ts';
 import {

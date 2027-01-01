@@ -87,9 +87,12 @@ const AIRCRAFT = [
 
 const by =
   <Value>(values: readonly Value[], key: (value: Value) => string | null) =>
-  async (text: string) =>
-    values.find((value) => key(value)?.toLowerCase() === text.toLowerCase()) ??
-    null;
+  (text: string): Promise<Value | null> =>
+    Promise.resolve(
+      values.find(
+        (value) => key(value)?.toLowerCase() === text.toLowerCase(),
+      ) ?? null,
+    );
 
 export const getAirportByIata = by(AIRPORTS, ({ iata }) => iata);
 export const getAirportByIcao = by(AIRPORTS, ({ icao }) => icao);
