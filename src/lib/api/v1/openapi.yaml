@@ -205,7 +205,8 @@ paths:
         Looks the flight up by its own flight number, date and route, with the
         same lookup as the flight form, and fills only fields that are empty:
         the airline, aircraft, registration, scheduled and actual departure
-        and arrival times, takeoff and landing times, terminals and gates.
+        and arrival times, takeoff and landing times, terminals, gates and
+        runways.
         The route, flight number and an existing airline are never changed.
         Only a result on the flight's route is used. An actual time is only
         filled once it has passed, and left out when AeroDataBox only has the
