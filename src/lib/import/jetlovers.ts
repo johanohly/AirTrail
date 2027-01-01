@@ -127,9 +127,11 @@ export const processJetLoversFile = async (
     );
 
     const { airline, airlineKey } = await lookupAirline(row, options);
-    const aircraft = row.aircraft
-      ? await getAircraftByName(row.aircraft)
-      : null;
+    const aircraft = await findMapped(
+      options.aircraftMapping,
+      row.aircraft,
+      getAircraftByName,
+    );
     const flightNumber = row.flightnum?.replace('*', '') ?? null;
     collector.add(
       {
@@ -149,7 +151,12 @@ export const processJetLoversFile = async (
           flightReason: mapFlightReason(row.reason),
         },
       },
-      { from: fromCode, to: toCode, airline: airlineKey },
+      {
+        from: fromCode,
+        to: toCode,
+        airline: airlineKey,
+        aircraft: row.aircraft,
+      },
     );
   }
 
