@@ -43,6 +43,8 @@ export type ProcessResult = {
   exportedUsers: ExportedImportUser[];
   skippedRows?: number;
   rowProblems?: RowProblem[];
+  /** The spreadsheet row of each flight, where the source knows it. */
+  rows?: number[];
 };
 
 export type PlatformOptions = {

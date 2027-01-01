@@ -1,0 +1,133 @@
+<script lang="ts">
+  import { Check, ChevronsUpDown } from '@o7/icon/lucide';
+
+  import * as Command from '#lib/components/ui/command/index.ts';
+  import * as Popover from '#lib/components/ui/popover/index.ts';
+  import {
+    COLUMN_GROUPS,
+    FLIGHT_COLUMNS,
+  } from '#lib/import/csv/flight-columns.ts';
+  import {
+    customTarget,
+    type ColumnTarget,
+    type CsvColumn,
+  } from '#lib/import/csv/match-columns.ts';
+  import type { CsvSource } from '#lib/import/csv/read-flights.ts';
+  import { FIELD_TYPE_LABELS } from '#lib/utils/custom-fields.ts';
+  import { cn } from '#lib/utils/index.ts';
+
+  let {
+    column,
+    columns,
+    fields,
+    onchange,
+  }: {
+    column: CsvColumn;
+    columns: CsvColumn[];
+    fields: CsvSource['fields'];
+    onchange: (target: ColumnTarget | null) => void;
+  } = $props();
+
+  type Choice = { target: ColumnTarget; label: string; hint?: string };
+
+  let open = $state(false);
+
+  const customChoices = (entityType: 'flight' | 'flight_passenger') =>
+    fields
+      .filter((field) => field.entityType === entityType)
+      .map((field) => ({
+        target: customTarget(field),
+        label: field.label,
+        hint: FIELD_TYPE_LABELS[field.fieldType],
+      }));
+  const groups = $derived<{ heading: string; choices: Choice[] }[]>(
+    [
+      { heading: 'Custom fields', choices: customChoices('flight') },
+      {
+        heading: 'Custom passenger fields',
+        choices: customChoices('flight_passenger'),
+      },
+      ...COLUMN_GROUPS.map((group) => ({
+        heading: group,
+        choices: FLIGHT_COLUMNS.filter((field) => field.group === group).map(
+          ({ id, label }) => ({ target: id, label }),
+        ),
+      })),
+    ].filter(({ choices }) => choices.length),
+  );
+  const label = $derived(
+    groups
+      .flatMap(({ choices }) => choices)
+      .find(({ target }) => target === column.target)?.label ?? 'Not imported',
+  );
+
+  // A field takes one column, and only the note can hold several.
+  const usedBy = (target: ColumnTarget | null) =>
+    target === null || target === 'note'
+      ? undefined
+      : columns.find(
+          (other) => other.target === target && other.index !== column.index,
+        )?.name;
+
+  const choose = (target: ColumnTarget | null) => {
+    open = false;
+    onchange(target);
+  };
+</script>
+
+{#snippet item(target: ColumnTarget | null, text: string, hint?: string)}
+  {@const other = usedBy(target)}
+  <Command.Item
+    value={target ?? 'none'}
+    keywords={[text]}
+    onSelect={() => choose(target)}
+    class="gap-2"
+  >
+    <Check
+      size={16}
+      class={cn('shrink-0', { 'opacity-0': column.target !== target })}
+    />
+    <span class="truncate">{text}</span>
+    {#if other || hint}
+      <span
+        class="ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs text-muted-foreground"
+      >
+        {other ? `Used by “${other}”` : hint}
+      </span>
+    {/if}
+  </Command.Item>
+{/snippet}
+
+<Popover.Root bind:open>
+  <Popover.Trigger
+    aria-label={`${column.name}: ${label}`}
+    class={cn(
+      'border-input dark:bg-input/30 dark:hover:bg-input/50 shadow-xs flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border bg-transparent px-3 text-left text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+      { 'text-muted-foreground': !column.target },
+    )}
+  >
+    <span class="truncate">{label}</span>
+    <ChevronsUpDown size={16} class="shrink-0 opacity-50" />
+  </Popover.Trigger>
+  <Popover.Content align="end" class="w-80 max-w-[calc(100vw-2rem)] p-0">
+    <Command.Root>
+      <Command.Input
+        placeholder="Search fields..."
+        aria-label={`Field for ${column.name}`}
+      />
+      <Command.List class="max-h-72">
+        <Command.Empty>No field with that name.</Command.Empty>
+        <Command.Group>
+          {@render item(null, 'Not imported')}
+        </Command.Group>
+        {#each groups as { heading, choices } (heading)}
+          <Command.Group {heading}>
+            {#each choices as choice (choice.target)}
+              {@render item(choice.target, choice.label, choice.hint)}
+            {/each}
+          </Command.Group>
+        {/each}
+      </Command.List>
+    </Command.Root>
+  </Popover.Content>
+</Popover.Root>

@@ -13,7 +13,8 @@
   } from '#lib/components/ui/modal/index.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
   import { HelpTooltip } from '#lib/components/ui/tooltip/index.ts';
-  import { api, trpc } from '#lib/trpc/index.ts';
+  import { api } from '#lib/trpc/index.ts';
+  import { invalidateCustomFields } from '#lib/trpc/invalidation.ts';
 
   import {
     FIELD_TYPE_LABELS,
@@ -88,17 +89,6 @@
     autoKey = false;
   };
 
-  const invalidate = () => {
-    for (const entityType of ['flight', 'flight_passenger'] as const) {
-      void trpc.customField.listDefinitions.utils.invalidate({ entityType });
-      void trpc.customField.listDefinitions.utils.invalidate({
-        entityType,
-        includeInactive: true,
-      });
-    }
-    void trpc.flight.list.utils.invalidate();
-  };
-
   const save = async () => {
     if (!editing || saving) return;
 
@@ -128,7 +118,7 @@
         await api.customField.createDefinition.mutate(payload);
         toast.success('Custom field created');
       }
-      invalidate();
+      invalidateCustomFields();
       close();
     } catch (e) {
       toast.error('Failed to save custom field');

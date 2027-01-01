@@ -63,6 +63,15 @@ export const realDate = (
     : null;
 };
 
+const SPELLED_DATE = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+});
+
+/** `3 April 2010`, which can't be mistaken for the 4th of March. */
+export const spellDate = (date: string) =>
+  SPELLED_DATE.format(new Date(`${date}T00:00:00Z`));
+
 /** `10` is 2010, and `85` is 1985: later than next year is the last century. */
 export const fullYear = (text: string) => {
   const year = Number(text);

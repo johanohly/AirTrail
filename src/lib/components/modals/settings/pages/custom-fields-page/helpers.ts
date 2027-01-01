@@ -38,6 +38,28 @@ export const toKey = (value: string) =>
     .replaceAll(/_+/g, '_')
     .replaceAll(/(?:^_+)|(?:_+$)/g, '');
 
+const MIN_KEY_LENGTH = 2;
+const MAX_KEY_LENGTH = 50;
+
+/** A different key for each new field, also where a label has none to offer. */
+export const newFieldKeys = (
+  labels: readonly string[],
+  existing: Iterable<string>,
+): string[] => {
+  const taken = new Set(existing);
+  return labels.map((label) => {
+    const plain = toKey(label.normalize('NFD')).slice(0, MAX_KEY_LENGTH - 4);
+    const base =
+      plain.length < MIN_KEY_LENGTH
+        ? ['field', plain].filter(Boolean).join('_')
+        : plain;
+    let key = base;
+    for (let count = 2; taken.has(key); count++) key = `${base}_${count}`;
+    taken.add(key);
+    return key;
+  });
+};
+
 export const createBlankEditing = (order: number): EditingState => ({
   key: '',
   label: '',

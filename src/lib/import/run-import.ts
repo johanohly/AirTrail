@@ -31,7 +31,7 @@ type BatchResult = {
   failures: ImportFailure[];
 };
 
-export type ImportRun = BatchResult & {
+export type ImportResult = BatchResult & {
   /** What still has to be mapped before its flights can be imported. */
   unknowns: ImportUnknowns;
 };
@@ -95,21 +95,26 @@ export const runImport = async (
     handled,
     allowUnmappedOptional = false,
     send,
+    onprogress,
   }: {
     handled: Set<number>;
     allowUnmappedOptional?: boolean;
     send: SendFlights;
+    onprogress?: (done: number, total: number) => void;
   },
-): Promise<ImportRun> => {
+): Promise<ImportResult> => {
   const pending = getPendingFlights(flights, unknowns, handled, {
     allowUnknownAirlines: allowUnmappedOptional,
     allowUnknownAircraft: allowUnmappedOptional,
   });
 
   const results: BatchResult[] = [];
+  let done = 0;
   for (const batch of batchFlights(pending, BATCH_SIZE)) {
     const result = await sendBatch(batch, send);
     results.push(result);
+    done += batch.length;
+    onprogress?.(done, pending.length);
     const failed = new Set(result.failures.map(({ index }) => index));
     for (const { index } of batch) if (!failed.has(index)) handled.add(index);
   }
