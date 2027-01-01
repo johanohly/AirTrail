@@ -162,13 +162,17 @@ export const processLegacyAirTrailData = async (
       getAirlineByIcao,
     );
 
+    const aircraft = await findMapped(
+      options.aircraftMapping,
+      rawFlight.aircraft,
+      getAircraftByIcao,
+    );
+
     collector.add(
       {
         ...legacyFlight,
         airline,
-        aircraft: rawFlight.aircraft
-          ? await getAircraftByIcao(rawFlight.aircraft)
-          : null,
+        aircraft,
         from,
         to,
         passengers,
@@ -177,6 +181,7 @@ export const processLegacyAirTrailData = async (
         from: rawFlight.from.code,
         to: rawFlight.to.code,
         airline: rawFlight.airline,
+        aircraft: rawFlight.aircraft,
       },
     );
   }
