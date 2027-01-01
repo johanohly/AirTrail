@@ -4,7 +4,7 @@ import { customFieldsFactory } from '@test/factories/custom-fields';
 import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { clickUntil } from '@test/helpers/import';
+import { chooseFile, clickUntil } from '@test/helpers/import';
 import { db, expect, test } from '@test/index';
 
 const LOGBOOK = `Date;From;Dep time;To;Arr time;Logbook night;Logbook pilot;Remarks
@@ -15,17 +15,8 @@ Total;;;;;1:43;;`;
 
 const openFile = async (page: Page) => {
   const next = page.getByRole('button', { name: 'Next', exact: true });
-  const file = page.locator('#file');
-  await page.locator('#settings-button').first().click();
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.locator('label[for="csv"]').click();
-  await clickUntil(next, file);
-  await file.setInputFiles({
-    name: 'logbook.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(LOGBOOK),
-  });
-  await clickUntil(next, page.getByText('8 of 8 columns matched'));
+  await chooseFile(page, 'logbook.csv', LOGBOOK);
+  await expect(page.getByText('8 of 8 columns matched')).toBeVisible();
   await clickUntil(next, page.getByText('How your flights will look'));
 };
 

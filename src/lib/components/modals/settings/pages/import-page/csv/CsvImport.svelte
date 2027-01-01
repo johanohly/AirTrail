@@ -25,11 +25,7 @@
     type CsvFlights,
     type CsvInput,
   } from '#lib/import/csv/read-flights.ts';
-  import {
-    decodeCsv,
-    readTable,
-    type CsvTable,
-  } from '#lib/import/csv/read-table.ts';
+  import { readTable, type CsvTable } from '#lib/import/csv/read-table.ts';
   import {
     applySavedMatching,
     saveMatching,
@@ -41,14 +37,14 @@
   type CsvStep = 'columns' | 'check' | 'status';
 
   let {
-    file,
+    content,
     run,
     step,
     onstep,
     onback,
     onclose,
   }: {
-    file: File;
+    content: string;
     run: ImportRun;
     step: CsvStep;
     onstep: (step: CsvStep) => void;
@@ -64,7 +60,6 @@
     choices: {},
   };
 
-  let content = '';
   let table = $state.raw<CsvTable | null>(null);
   let columns = $state.raw<CsvColumn[]>([]);
   let fields = $state.raw<CustomFieldDefinition[]>([]);
@@ -95,12 +90,10 @@
 
   onMount(async () => {
     try {
-      const [bytes, loaded, reasons] = await Promise.all([
-        file.arrayBuffer(),
+      const [loaded, reasons] = await Promise.all([
         loadCustomFields(),
         api.user.flightReasons.query(),
       ]);
-      content = decodeCsv(bytes);
       fields = loaded;
       ownReasons = reasons;
       match(readTable(content));

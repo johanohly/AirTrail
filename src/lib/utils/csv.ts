@@ -85,6 +85,8 @@ export const parseCsvLine = (line: string): string[] => {
         ? match[1].replace(/""/g, '"') // Unescape double quotes inside quoted fields
         : match[2];
     fields.push(value || '');
+    // An empty match would be found at the same place forever.
+    if (match[0] === '') regex.lastIndex++;
   }
 
   return fields;

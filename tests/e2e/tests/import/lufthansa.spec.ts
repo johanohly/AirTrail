@@ -37,7 +37,7 @@ test('a Lufthansa connection is imported once, with its times in UTC', async ({
   const { user } = await usersFactory.create();
   for (const attempt of ['first', 'second']) {
     await login(page, user);
-    await importFile(page, 'milesandmore', FILE);
+    await importFile(page, FILE);
     const rows = await db
       .selectFrom('flight')
       .innerJoin('flightPassenger', 'flightPassenger.flightId', 'flight.id')

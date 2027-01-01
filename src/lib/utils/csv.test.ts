@@ -39,3 +39,10 @@ describe('generateCsv', () => {
     );
   });
 });
+
+describe('parseCsvLine', () => {
+  it('ends on a line without cells and on a quote that is never closed', () => {
+    expect(parseCsvLine('')).toEqual(['']);
+    expect(parseCsvLine('"Date')).toHaveLength(1);
+  });
+});

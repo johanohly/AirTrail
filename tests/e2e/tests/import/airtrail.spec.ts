@@ -108,7 +108,7 @@ test('a backup restores the flights, in the order they were moved to', async ({
     displayName: other.displayName,
   }));
   await login(page, other);
-  await importFile(page, 'airtrail', JSON.stringify(backup));
+  await importFile(page, JSON.stringify(backup));
   await expect(page.getByText('Successfully imported 3 flights')).toBeVisible();
   expect(await newestFirst(other.id)).toEqual(expected);
 });
@@ -147,7 +147,7 @@ test('look-alike flights are each imported once, whatever else is in the file', 
   // Importing the same file again adds nothing.
   for (const attempt of ['first', 'second']) {
     await login(page, user);
-    await importFile(page, 'airtrail', file);
+    await importFile(page, file);
     const notes = (await storedFlights(user.id)).map(({ note }) => note);
     expect(notes, `${attempt} import`).toHaveLength(62);
     expect(notes, `${attempt} import`).toEqual(
@@ -193,7 +193,7 @@ test('a file with a detailed track larger than 5 MB is imported', async ({
   expect(file.length).toBeGreaterThan(5 * 1024 * 1024);
 
   await login(page, user);
-  await importFile(page, 'airtrail', file);
+  await importFile(page, file);
   await expect(page.getByText('Successfully imported 1 flight')).toBeVisible();
 
   const { airport: from } = await airportsFactory.getOrCreate(JFK);

@@ -12,14 +12,25 @@ export const clickUntil = (button: Locator, nextStep: Locator) =>
     await expect(nextStep).toBeAttached({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
 
-/** Imports a file through Settings, up to and including the result. */
-export const importFile = async (
+/** Opens Settings at the import page and chooses a file there. */
+export const chooseFile = async (
   page: Page,
-  platform: 'airtrail' | 'milesandmore',
+  name: string,
   contents: string,
 ) => {
-  const next = page.getByRole('button', { name: 'Next' });
-  const file = page.locator('#file');
+  await page.locator('#settings-button').first().click();
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(contents),
+    });
+};
+
+/** Imports a file through Settings, up to and including the result. */
+export const importFile = async (page: Page, contents: string) => {
   // The first button with this name opens the page itself.
   const start = page
     .getByRole('button', { name: 'Import', exact: true })
@@ -27,18 +38,10 @@ export const importFile = async (
   const confirmUsers = page.getByRole('button', { name: 'Continue Import' });
   const result = page.getByText('Import Complete');
 
-  await page.locator('#settings-button').first().click();
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.locator(`label[for="${platform}"]`).click();
-  await clickUntil(next, file);
-  await file.setInputFiles({
-    name: `${platform}.json`,
-    mimeType: 'application/json',
-    buffer: Buffer.from(contents),
-  });
-  await clickUntil(next, start);
+  await chooseFile(page, 'flights.json', contents);
+  await expect(start).toBeVisible();
   // An AirTrail file first asks which user each exported user is.
-  if (platform === 'airtrail') {
+  if ('users' in JSON.parse(contents)) {
     await clickUntil(start, confirmUsers);
     await clickUntil(confirmUsers, result);
   } else {
