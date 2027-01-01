@@ -156,6 +156,42 @@ const customFieldsIn = (customFields: Record<string, unknown>) =>
 /** Why a whole row can't become a flight. */
 class UnreadableRow extends Error {}
 
+/** What a row calls its two airports. */
+const readAirportNames = (
+  reader: ColumnReader,
+  row: CsvRow,
+  hasDate: boolean,
+) => {
+  const { from, to } = reader.airports(row);
+  if (from && to) return { from, to };
+  if (from) throw new UnreadableRow('No arrival airport.');
+  if (to) throw new UnreadableRow('No departure airport.');
+  const route = reader.cell(row, 'route');
+  if (route)
+    throw new UnreadableRow(`${quoted(route.text)} isn't two airports.`);
+  throw new UnreadableRow(
+    hasDate
+      ? 'No departure or arrival airport.'
+      : 'No departure or arrival airport. It looks like a row with totals.',
+  );
+};
+
+/** The note of a row, with the names of the columns if there are several. */
+const readNote = (reader: ColumnReader, row: CsvRow, leaveOut: LeaveOut) => {
+  let note = '';
+  for (const { name, text } of reader.notes(row)) {
+    const part = reader.hasSeveralNotes ? `${name}: ${text}` : text;
+    const longer = note ? `${note}\n${part}` : part;
+    if (longer.length <= MAX_NOTE_LENGTH) note = longer;
+    else
+      leaveOut(
+        name,
+        `the note would be longer than ${MAX_NOTE_LENGTH} characters`,
+      );
+  }
+  return note || null;
+};
+
 const readRow = (
   input: CsvInput,
   reader: ColumnReader,
@@ -200,18 +236,7 @@ const readRow = (
     year: textOf('year'),
     time: timeCell && { ...timeCell, order: timeCell.format.order },
   });
-  const names = reader.airports(row);
-  if (!names.from || !names.to) {
-    const route = textOf('route');
-    if (names.from) throw new UnreadableRow('No arrival airport.');
-    if (names.to) throw new UnreadableRow('No departure airport.');
-    if (route) throw new UnreadableRow(`${quoted(route)} isn't two airports.`);
-    throw new UnreadableRow(
-      'date' in day
-        ? 'No departure or arrival airport.'
-        : 'No departure or arrival airport. It looks like a row with totals.',
-    );
-  }
+  const names = readAirportNames(reader, row, 'date' in day);
   if ('problem' in day) throw new UnreadableRow(day.problem);
 
   const from = references.airports.get(names.from) ?? null;
@@ -265,21 +290,6 @@ const readRow = (
     );
   };
 
-  const readNote = () => {
-    let note = '';
-    for (const { name, text } of reader.notes(row)) {
-      const part = reader.hasSeveralNotes ? `${name}: ${text}` : text;
-      const longer = note ? `${note}\n${part}` : part;
-      if (longer.length <= MAX_NOTE_LENGTH) note = longer;
-      else
-        leaveOut(
-          name,
-          `the note would be longer than ${MAX_NOTE_LENGTH} characters`,
-        );
-    }
-    return note || null;
-  };
-
   const flightNumber = shortText('flightNumber');
   const airline = textOf('airline') ?? airlineCodeOf(flightNumber);
   const aircraft = textOf('aircraft');
@@ -299,7 +309,7 @@ const readRow = (
       airline: references.airlines.get(airline ?? '') ?? null,
       aircraft: references.aircraft.get(aircraft ?? '') ?? null,
       aircraftReg: shortText('aircraftReg'),
-      note: readNote(),
+      note: readNote(reader, row, leaveOut),
       ...customFieldsIn(custom.flight),
       passenger: {
         seat: option('seat') as FlightPassenger['seat'],

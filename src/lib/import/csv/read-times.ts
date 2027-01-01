@@ -177,6 +177,22 @@ type DateCells = {
   time: { name: string; text: string; order: DateOrder | null } | null;
 };
 
+type DateOrProblem = { date: string } | { problem: string };
+
+const readDateParts = (
+  day: string,
+  month: string,
+  year: string,
+): DateOrProblem => {
+  const date =
+    /^\d{1,2}$/.test(day) && /^(?:\d{2}|\d{4})$/.test(year)
+      ? realDate(fullYear(year), readMonth(month) ?? 0, Number(day))
+      : null;
+  return date
+    ? { date }
+    : { problem: `The date ${day}.${month}.${year} doesn't exist.` };
+};
+
 /** The date of a flight, or why it can't be read. */
 export const readFlightDate = ({
   date,
@@ -184,7 +200,7 @@ export const readFlightDate = ({
   month,
   year,
   time,
-}: DateCells): { date: string } | { problem: string } => {
+}: DateCells): DateOrProblem => {
   if (date) {
     const read = readDate(date.text, date.order);
     if (read) return { date: read.date };
@@ -194,15 +210,7 @@ export const readFlightDate = ({
         : `${quoted(date.text)} isn't a date.`,
     };
   }
-  if (day && month && year) {
-    const read =
-      /^\d{1,2}$/.test(day) && /^(?:\d{2}|\d{4})$/.test(year)
-        ? realDate(fullYear(year), readMonth(month) ?? 0, Number(day))
-        : null;
-    return read
-      ? { date: read }
-      : { problem: `The date ${day}.${month}.${year} doesn't exist.` };
-  }
+  if (day && month && year) return readDateParts(day, month, year);
   if (time) {
     const read = readDate(time.text, time.order);
     return read

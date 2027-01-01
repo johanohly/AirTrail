@@ -331,9 +331,8 @@ export const toKey = (value: string) =>
     .toLowerCase()
     .trim()
     .replaceAll(/[^a-z0-9\s_-]/g, '')
-    .replaceAll(/[\s-]+/g, '_')
-    .replaceAll(/_+/g, '_')
-    .replaceAll(/(?:^_+)|(?:_+$)/g, '');
+    .replaceAll(/[\s_-]+/g, '_')
+    .replaceAll(/^_|_$/g, '');
 
 /** A different key for each new field, also where a label has none to offer. */
 export const newFieldKeys = (
@@ -351,7 +350,11 @@ export const newFieldKeys = (
         ? ['field', plain].filter(Boolean).join('_')
         : plain;
     let key = base;
-    for (let count = 2; taken.has(key); count++) key = `${base}_${count}`;
+    let count = 1;
+    while (taken.has(key)) {
+      count++;
+      key = `${base}_${count}`;
+    }
     taken.add(key);
     return key;
   });

@@ -92,6 +92,37 @@ const COUNTRY_CODES = new Set(
   ZMB ZWE`.split(/\s+/),
 );
 
+const airportInBrackets = async (cell: string): Promise<Airport | null> => {
+  for (const code of bracketed(cell)) {
+    const airport = code.length > 2 ? await airportByCode(code) : null;
+    if (!airport) continue;
+    if (!COUNTRY_CODES.has(code) || namesAirport(cell, airport, code))
+      return airport;
+  }
+  return null;
+};
+
+const CODE = /^[A-Z0-9]{3,4}$/;
+
+const airportAmongWords = async (cell: string): Promise<Airport | null> => {
+  const hasName = /\p{Ll}/u.test(cell);
+  const words = cell.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  // `ZRH/LSZH` gives both codes of one airport.
+  const isCodePair = ({ iata, icao }: Airport) =>
+    words.length === 2 &&
+    words.every((word) => CODE.test(word) && (word === iata || word === icao));
+
+  for (const [position, word] of words.entries()) {
+    if (!CODE.test(word) || /^\d+$/.test(word)) continue;
+    const airport = await airportByCode(word);
+    if (!airport) continue;
+    const isInFront = position === 0 && hasName && !COUNTRY_CODES.has(word);
+    if (isInFront || namesAirport(cell, airport, word) || isCodePair(airport))
+      return airport;
+  }
+  return null;
+};
+
 /*
  * The airport of a cell that holds a code, or a code among other words such as
  * `LSZB Bern-Belp` and `New York (JFK)`. Any word in capitals can look like a
@@ -105,40 +136,19 @@ export const findAirport = async (text: string): Promise<Airport | null> => {
   // Some airfields only have a longer local code, such as `US-0123`.
   if (/^(?=.*\d)[A-Z0-9-]{5,7}$/i.test(cell))
     return await getAirportByIcao(cell.toUpperCase());
-
-  for (const code of bracketed(cell)) {
-    const airport = code.length > 2 ? await airportByCode(code) : null;
-    if (!airport) continue;
-    if (!COUNTRY_CODES.has(code) || namesAirport(cell, airport, code))
-      return airport;
-  }
-
-  const hasName = /\p{Ll}/u.test(cell);
-  const words = cell.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const allCodes = words.every((word) => /^[A-Z0-9]{3,4}$/.test(word));
-  for (const [position, word] of words.entries()) {
-    if (!/^[A-Z0-9]{3,4}$/.test(word) || /^\d+$/.test(word)) continue;
-    const airport = await airportByCode(word);
-    if (!airport) continue;
-    if (position === 0 && hasName && !COUNTRY_CODES.has(word)) return airport;
-    if (namesAirport(cell, airport, word)) return airport;
-    // `ZRH/LSZH` gives both codes of one airport.
-    if (
-      allCodes &&
-      words.length === 2 &&
-      words.every((code) => code === airport.iata || code === airport.icao)
-    )
-      return airport;
-  }
-  return null;
+  return (await airportInBrackets(cell)) ?? (await airportAmongWords(cell));
 };
 
-const ROUTE_SEPARATORS = [/\s+[-–—/]\s+|\s*(?:→|>)\s*/, /\s*[-–—/]\s*/, /\s+/];
+/** A dash between spaces comes first, as names can have one: `LSZB Bern-Belp`. */
+const ROUTE_SEPARATORS = [/\s[-–—/]\s+|[→>]\s*/, /[-–—/]/, /\s+/];
 
 /** The two airports of `LSZB-LSZS`, or null when it holds more or fewer. */
 export const splitRoute = (text: string): [string, string] | null => {
   for (const separator of ROUTE_SEPARATORS) {
-    const [from, to, ...more] = text.split(separator).filter(Boolean);
+    const [from, to, ...more] = text
+      .split(separator)
+      .map((part) => part.trim())
+      .filter(Boolean);
     if (from && to && !more.length) return [from, to];
   }
   return null;
@@ -146,6 +156,15 @@ export const splitRoute = (text: string): [string, string] | null => {
 
 /** The lookups by name match a pattern, where these stand for any text. */
 const isPlainName = (text: string) => !/[%_\\]/.test(text);
+
+/** `Swiss` for `Swiss (LX)`. Only a bracket in the last line counts. */
+const withoutBracket = (text: string) => {
+  const lastLine = text.split(/[\n\r\u2028\u2029]/).at(-1)!;
+  const bracket = lastLine.search(/[([]/);
+  return bracket === -1
+    ? text
+    : text.slice(0, bracket - lastLine.length).trimEnd();
+};
 
 export const findAirline = async (text: string): Promise<Airline | null> => {
   const cell = text.trim();
@@ -159,7 +178,7 @@ export const findAirline = async (text: string): Promise<Airline | null> => {
       if (airline) return airline;
     }
   }
-  const name = cell.replace(/\s*[([].*$/, '');
+  const name = withoutBracket(cell);
   return name && isPlainName(name) ? await getAirlineByName(name) : null;
 };
 

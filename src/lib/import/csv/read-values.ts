@@ -15,8 +15,10 @@ export const plainText = (text: string) =>
 
 const MAX_QUOTED = 60;
 /** Text from the file as it appears in a message. */
-export const quoted = (text: string) =>
-  `“${text.length > MAX_QUOTED ? `${text.slice(0, MAX_QUOTED)}…` : text}”`;
+export const quoted = (text: string) => {
+  const isLong = text.length > MAX_QUOTED;
+  return isLong ? `“${text.slice(0, MAX_QUOTED)}…”` : `“${text}”`;
+};
 
 /** What the three numbers of a date such as 03/04/2010 mean. */
 export type DateOrder = 'dmy' | 'mdy' | 'ymd';
@@ -91,25 +93,71 @@ export const readMonth = (text: string): number | null => {
   return month && month <= 12 ? month : null;
 };
 
-const TIME =
-  /^(\d{1,2})[:.h]?(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(?:([ap])\.?m\.?|uhr|hrs?|h)?\s*(Z|UTC|[+-]\d{2}:?\d{2})?\s*(?:\(?\+(\d)\)?)?$/i;
+/* The parts of a time such as `7:10 pm +01:00 (+1)`, in this order. */
+const CLOCK = /^(\d{1,2})[:.h]?(\d{2})(?::(\d{2})(?:\.\d+)?)?/i;
+const PERIOD = /^(?:([ap])\.?m\.?|uhr|hrs?|h)/i;
+const ZONE = /^(?:Z|UTC|[+-]\d{2}:?\d{2})/i;
+const DAYS_LATER = /^\(?\+(\d)\)?$/;
+
+/** What `part` matches at the start of a text, and the text behind it. */
+const takePart = (text: string, part: RegExp) => {
+  const match = part.exec(text);
+  return { match, rest: text.slice(match?.[0].length ?? 0).trimStart() };
+};
+
+const readZone = (text: string | undefined) => {
+  if (!text) return null;
+  return /^[+-]/.test(text) ? text : 'Z';
+};
 
 export const readTime = (text: string): ClockTime | null => {
-  const match = TIME.exec(text.trim());
-  if (!match) return null;
-  const [, hourText, minute, second = '00', period, zone, addDays] = match;
+  const clock = takePart(text.trim(), CLOCK);
+  if (!clock.match) return null;
+  const suffix = takePart(clock.rest, PERIOD);
+  const zone = takePart(suffix.rest, ZONE);
+  const daysLater = DAYS_LATER.exec(zone.rest);
+  if (zone.rest && !daysLater) return null;
+
+  const [, hourText, minute, second = '00'] = clock.match;
+  const period = suffix.match?.[1];
   let hour = Number(hourText);
   if (period?.toLowerCase() === 'p' && hour < 12) hour += 12;
   if (period?.toLowerCase() === 'a' && hour === 12) hour = 0;
   if (hour > 23 || Number(minute) > 59 || Number(second) > 59) return null;
   return {
     time: `${pad(hour)}:${minute}:${second}`,
-    zone: zone ? (/^(?:Z|UTC)$/i.test(zone) ? 'Z' : zone) : null,
-    addDays: Number(addDays ?? 0),
+    zone: readZone(zone.match?.[0]),
+    addDays: Number(daysLater?.[1] ?? 0),
   };
 };
 
-const TIME_AFTER_DATE = /[T\s,]+(\d{1,2}:\d{2}\S*(?:\s*[ap]\.?m\.?)?)$/i;
+type DateParts = [string, string, string];
+
+/** `Feb 17 2010`, `17 Feb 2010` or `2010 Feb 17`. */
+const readNamedMonth = ([a, b, c]: DateParts, named: number): string | null => {
+  if (named === 2) return null;
+  let [day, year] = named === 0 ? [b, c] : [a, c];
+  if (named === 1 && a.length === 4) [day, year] = [c, a];
+  if (!/^\d{1,2}$/.test(day) || !/^(?:\d{2}|\d{4})$/.test(year)) return null;
+  const month = MONTHS.get(named === 0 ? a : b)!;
+  return realDate(fullYear(year), month, Number(day));
+};
+
+const readNumericDay = (
+  [a, b, c]: DateParts,
+  order: DateOrder | null,
+): string | null => {
+  if (![a, b, c].every((part) => /^\d{1,4}$/.test(part))) return null;
+  if (a.length === 4) return realDate(+a, +b, +c);
+  if (a.length > 2 || b.length > 2 || (c.length !== 2 && c.length !== 4))
+    return null;
+  if (order === 'dmy') return realDate(fullYear(c), +b, +a);
+  if (order === 'mdy') return realDate(fullYear(c), +a, +b);
+  // Nobody writes a year as one digit or this order without the zeros.
+  return order === 'ymd' && [a, b, c].every((part) => part.length === 2)
+    ? realDate(fullYear(a), +b, +c)
+    : null;
+};
 
 const readDay = (text: string, order: DateOrder | null): string | null => {
   // `09:25:00` is a time, not the 25th of September.
@@ -128,24 +176,20 @@ const readDay = (text: string, order: DateOrder | null): string | null => {
   if (!a || !b || !c || parts.length !== 3) return null;
 
   const named = parts.findIndex((part) => MONTHS.has(part));
-  if (named !== -1) {
-    const [day, year] = named === 0 ? [b, c] : a.length === 4 ? [c, a] : [a, c];
-    if (!/^\d{1,2}$/.test(day) || !/^(?:\d{2}|\d{4})$/.test(year)) return null;
-    return named === 2
-      ? null
-      : realDate(fullYear(year), MONTHS.get(parts[named]!)!, Number(day));
-  }
+  return named === -1
+    ? readNumericDay([a, b, c], order)
+    : readNamedMonth([a, b, c], named);
+};
 
-  if (!parts.every((part) => /^\d{1,4}$/.test(part))) return null;
-  if (a.length === 4) return realDate(+a, +b, +c);
-  if (a.length > 2 || b.length > 2 || (c.length !== 2 && c.length !== 4))
-    return null;
-  if (order === 'dmy') return realDate(fullYear(c), +b, +a);
-  if (order === 'mdy') return realDate(fullYear(c), +a, +b);
-  // Nobody writes a year as one digit or this order without the zeros.
-  return order === 'ymd' && parts.every((part) => part.length === 2)
-    ? realDate(fullYear(a), +b, +c)
-    : null;
+/** Between a date and its time: `2010-02-17T07:10` or `17.02.2010, 07:10`. */
+const BEFORE_TIME = /[T\s,]/i;
+const TIME_BEHIND_DATE = /[T\s,]\d{1,2}:\d{2}/i;
+
+/** The time behind a date. After a space, it can only go on with am or pm. */
+const readTimeBehind = (text: string): ClockTime | null => {
+  const [, period, ...more] = text.split(/\s+/);
+  if (more.length || (period && !/^[ap]\.?m\.?$/i.test(period))) return null;
+  return readTime(text);
 };
 
 /** A date, with the time behind it if there is one. */
@@ -154,10 +198,17 @@ export const readDate = (
   order: DateOrder | null,
 ): DateText | null => {
   const trimmed = text.trim();
-  const time = TIME_AFTER_DATE.exec(trimmed);
-  const clock = time ? readTime(time[1]!) : null;
-  if (time && !clock) return null;
-  const date = readDay(time ? trimmed.slice(0, time.index) : trimmed, order);
+  const timeAt = trimmed.search(TIME_BEHIND_DATE);
+  if (timeAt === -1) {
+    const date = readDay(trimmed, order);
+    return date ? { date, clock: null } : null;
+  }
+
+  const clock = readTimeBehind(trimmed.slice(timeAt + 1));
+  if (!clock) return null;
+  let dayEnd = timeAt;
+  while (dayEnd > 0 && BEFORE_TIME.test(trimmed[dayEnd - 1]!)) dayEnd--;
+  const date = readDay(trimmed.slice(0, dayEnd), order);
   return date ? { date, clock } : null;
 };
 
@@ -267,9 +318,9 @@ export const readNumber = (
 ): number | 'unclear' | null => {
   const value = text
     .trim()
-    .replace(/[\u00a0\u2009\u202f]/g, ' ')
-    .replace(/\u2212/g, '-')
-    .replace(/\u2019/g, "'");
+    .replaceAll(/[\u00a0\u2009\u202f]/g, ' ')
+    .replaceAll('\u2212', '-')
+    .replaceAll('\u2019', "'");
   if (/^[+-]?\d+$/.test(value)) return Number(value);
 
   const single = ONE_MARK.exec(value);

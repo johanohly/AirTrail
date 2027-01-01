@@ -7,8 +7,8 @@ export const minutesToHours = (minutes: number) =>
   Math.round((minutes / 60) * 100) / 100;
 
 const CLOCK = /^(\d{1,5}):([0-5]\d)(?::00)?$/;
-const UNITS =
-  /^(?:(\d{1,5})\s*h(?:rs?|ours?)?)?\s*(?:(\d{1,6})\s*(?:m(?:in(?:ute)?s?)?)?)?$/i;
+const HOURS = /^(\d{1,5})\s*h(?:rs?|ours?)?\s*/i;
+const MINUTES = /^(\d{1,6})\s*(?:m(?:in(?:ute)?s?)?)?$/i;
 
 /** The minutes in `1:33`, `1h33` or `93 min`, or null for any other text. */
 export const parseDuration = (text: string): number | null => {
@@ -18,9 +18,10 @@ export const parseDuration = (text: string): number | null => {
 
   // A bare number doesn't say whether it counts hours or minutes.
   if (!trimmed || /^\d+$/.test(trimmed)) return null;
-  const units = UNITS.exec(trimmed);
-  if (!units) return null;
-  const [, hours, minutes] = units;
-  if (hours && Number(minutes ?? 0) > 59) return null;
-  return Number(hours ?? 0) * 60 + Number(minutes ?? 0);
+  const hours = HOURS.exec(trimmed);
+  const behindHours = trimmed.slice(hours?.[0].length ?? 0);
+  const minutes = MINUTES.exec(behindHours);
+  if (behindHours && !minutes) return null;
+  if (hours && Number(minutes?.[1] ?? 0) > 59) return null;
+  return Number(hours?.[1] ?? 0) * 60 + Number(minutes?.[1] ?? 0);
 };

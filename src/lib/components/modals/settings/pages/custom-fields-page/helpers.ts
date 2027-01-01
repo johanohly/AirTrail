@@ -194,6 +194,25 @@ export const buildPayload = (editing: EditingState, entityType: EntityType) => {
 
 type PayloadValidationError = { message: string };
 
+const validateLimits = ({
+  min,
+  max,
+  minLength,
+  maxLength,
+}: Validation): PayloadValidationError | null => {
+  if (typeof min === 'number' && typeof max === 'number' && min > max) {
+    return { message: 'Min value cannot be greater than max value' };
+  }
+  if (
+    typeof minLength === 'number' &&
+    typeof maxLength === 'number' &&
+    minLength > maxLength
+  ) {
+    return { message: 'Min length cannot be greater than max length' };
+  }
+  return null;
+};
+
 export const validatePayload = (
   editing: EditingState,
   payload: ReturnType<typeof buildPayload>,
@@ -209,24 +228,8 @@ export const validatePayload = (
     return { message: 'The default value must be a duration like 1:33' };
   }
 
-  const { validationJson } = payload;
-  if (validationJson && typeof validationJson === 'object') {
-    const v = validationJson as Validation;
-    if (
-      typeof v.min === 'number' &&
-      typeof v.max === 'number' &&
-      v.min > v.max
-    ) {
-      return { message: 'Min value cannot be greater than max value' };
-    }
-    if (
-      typeof v.minLength === 'number' &&
-      typeof v.maxLength === 'number' &&
-      v.minLength > v.maxLength
-    ) {
-      return { message: 'Min length cannot be greater than max length' };
-    }
-  }
+  const limitsError = validateLimits(payload.validationJson ?? {});
+  if (limitsError) return limitsError;
 
   if (
     (editing.fieldType === 'select' || editing.fieldType === 'multi-select') &&
