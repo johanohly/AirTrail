@@ -427,68 +427,77 @@ export const deleteFlightTrackPrimitive = async (
   await db.deleteFrom('flightTrack').where('flightId', '=', flightId).execute();
 };
 
+/** The stored ids of a flight and its passengers, in the order given. */
+export type CreatedFlightIds = { id: number; passengerIds: number[] };
+
+/** Belongs in a transaction, so that no flight is left without passengers. */
 export const createManyFlightsPrimitive = async (
   db: Kysely<DB>,
   data: CreateFlight[],
-) => {
+): Promise<CreatedFlightIds[]> => {
   if (data.some((flight) => !flight.passengers.length)) {
     throw new Error('Every flight must have at least one passenger');
   }
 
-  await db.transaction().execute(async (trx) => {
-    const flights = await trx
-      .insertInto('flight')
-      .values(
-        data.map(
-          ({
-            passengers: _,
-            from,
-            to,
-            aircraft,
-            airline,
-            track: _track,
-            ...rest
-          }) => ({
-            ...withoutServerColumns(rest),
-            fromId: from?.id ?? null,
-            toId: to?.id ?? null,
-            aircraftId: aircraft?.id ?? null,
-            airlineId: airline?.id ?? null,
-            sortKey: null,
-          }),
-        ),
-      )
-      .returning('id')
-      .execute();
+  const flights = await db
+    .insertInto('flight')
+    .values(
+      data.map(
+        ({
+          passengers: _,
+          from,
+          to,
+          aircraft,
+          airline,
+          track: _track,
+          ...rest
+        }) => ({
+          ...withoutServerColumns(rest),
+          fromId: from?.id ?? null,
+          toId: to?.id ?? null,
+          aircraftId: aircraft?.id ?? null,
+          airlineId: airline?.id ?? null,
+          sortKey: null,
+        }),
+      ),
+    )
+    .returning('id')
+    .execute();
 
-    const passengerData = flights.flatMap((flight, index) => {
-      const flightInput = data[index];
-
-      if (flightInput && flightInput.passengers.length > 0) {
-        return flightInput.passengers.map((passenger) => ({
-          flightId: flight.id,
+  const passengers = await db
+    .insertInto('flightPassenger')
+    .values(
+      flights.flatMap(({ id }, index) =>
+        data[index]!.passengers.map((passenger) => ({
+          flightId: id,
           userId: passenger.userId,
           guestName: passenger.guestName,
           seat: passenger.seat,
           seatNumber: passenger.seatNumber,
           seatClass: passenger.seatClass,
           flightReason: passenger.flightReason,
-        }));
-      }
+        })),
+      ),
+    )
+    .returning('id')
+    .execute();
 
-      return [];
-    });
+  const trackData = flights.flatMap((flight, index) => {
+    const track = data[index]?.track;
+    return track ? [flightTrackRow(flight.id, track)] : [];
+  });
+  if (trackData.length) {
+    await db.insertInto('flightTrack').values(trackData).execute();
+  }
 
-    await trx.insertInto('flightPassenger').values(passengerData).execute();
-
-    const trackData = flights.flatMap((flight, index) => {
-      const track = data[index]?.track;
-      return track ? [flightTrackRow(flight.id, track)] : [];
-    });
-
-    if (trackData.length) {
-      await trx.insertInto('flightTrack').values(trackData).execute();
-    }
+  let next = 0;
+  return flights.map(({ id }, index) => {
+    const start = next;
+    next += data[index]!.passengers.length;
+    return {
+      id,
+      passengerIds: passengers.slice(start, next).map(({ id }) => id),
+    };
   });
 };
 

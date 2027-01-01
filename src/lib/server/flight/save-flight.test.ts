@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   storedTrack: undefined as object | undefined,
   updates: [] as unknown[][],
   events: [] as string[],
+  saveImportedCustomFields: vi.fn(),
+  valuesOfStoredFlights: vi.fn(),
 }));
 
 /** Records `updateTable(...).set(...).where(...)` calls as `[set, ...wheres]`. */
@@ -87,6 +89,12 @@ vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
   }),
   validateEntityCustomFieldPlan: () => {},
   persistEntityCustomFieldPlan: async () => {},
+}));
+
+vi.mock('./import-custom-fields', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./import-custom-fields')>()),
+  saveImportedCustomFields: mocks.saveImportedCustomFields,
+  valuesOfStoredFlights: mocks.valuesOfStoredFlights,
 }));
 
 const { createManyFlights } = await import('./import-flights');
@@ -623,6 +631,80 @@ describe('takeoff and landing times from a written track', () => {
         ['landingActual', 'is', null],
       ],
     ]);
+  });
+
+  describe('custom fields in an import', () => {
+    const plain = (extra: object = {}) =>
+      flight({
+        date: '1970-01-01',
+        from: { id: 1, tz: 'UTC' },
+        to: { id: 2, tz: 'UTC' },
+        track: undefined,
+        passengers: [passenger('me', 10)],
+        ...extra,
+      } as Partial<CreateFlight>);
+    const incoming = plain({ customFields: { night: 93 } });
+
+    beforeEach(() => {
+      mocks.createManyFlightsPrimitive
+        .mockReset()
+        .mockResolvedValue([{ id: 5, passengerIds: [10] }]);
+      mocks.saveImportedCustomFields.mockReset().mockResolvedValue(new Set());
+      mocks.valuesOfStoredFlights.mockReset().mockResolvedValue([]);
+      mocks.existingFlights = [];
+    });
+
+    it('are saved with new flights, in the same transaction', async () => {
+      for (const dedupe of [false, true]) {
+        mocks.saveImportedCustomFields.mockClear();
+        await createManyFlights([incoming], importer, dedupe);
+        const [trx] = mocks.createManyFlightsPrimitive.mock.lastCall!;
+        expect(mocks.saveImportedCustomFields).toHaveBeenCalledWith(
+          trx,
+          expect.arrayContaining([
+            {
+              flightId: 5,
+              entityType: 'flight',
+              entityId: 5,
+              values: { night: 93 },
+            },
+          ]),
+        );
+      }
+    });
+
+    it('count a flight they were added to as updated', async () => {
+      mocks.existingFlights = [plain({ id: 5 })];
+      mocks.saveImportedCustomFields.mockResolvedValue(new Set([5]));
+      expect(await createManyFlights([incoming], importer)).toEqual({
+        insertedFlights: 0,
+        updatedFlights: 1,
+        attachedPassengers: 0,
+      });
+      expect(mocks.valuesOfStoredFlights).toHaveBeenCalledWith(
+        expect.anything(),
+        [{ flightId: 5, flight: incoming }],
+        { userId: 'me', mode: 'personal' },
+      );
+    });
+
+    it('stay off a flight the importer cannot edit', async () => {
+      mocks.existingFlights = [plain({ id: 5 })];
+      const result = await createManyFlights(
+        [incoming],
+        role('flight.import.own'),
+      );
+      expect(result.updatedFlights).toBe(0);
+      expect(mocks.saveImportedCustomFields).not.toHaveBeenCalled();
+    });
+
+    it('are not touched by files without them', async () => {
+      await createManyFlights([plain()], importer);
+      mocks.existingFlights = [plain({ id: 5 })];
+      await createManyFlights([plain()], importer);
+      expect(mocks.saveImportedCustomFields).not.toHaveBeenCalled();
+      expect(mocks.valuesOfStoredFlights).not.toHaveBeenCalled();
+    });
   });
 
   it('deduplicates without enriching a flight the importer cannot edit', async () => {

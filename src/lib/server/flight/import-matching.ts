@@ -31,7 +31,7 @@ type FlightImportPassenger = Pick<
 >;
 
 /** A flight holds each user and each guest name once. */
-const passengerKey = ({
+export const passengerKey = ({
   userId,
   guestName,
 }: {

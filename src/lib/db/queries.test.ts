@@ -129,6 +129,14 @@ describe('flight writes', () => {
     expect(flightWrite().parameters).not.toContain(424242);
   });
 
+  it('does not write custom fields into the flight row', async () => {
+    const { db, flightWrite } = recordingDb();
+    const withFields = { ...clientFlight, customFields: { night: 93 } };
+    await createManyFlightsPrimitive(db, [withFields]);
+
+    expect(flightWrite().sql).not.toMatch(/custom_?fields/i);
+  });
+
   it('keeps the flight id when updating a flight', async () => {
     const { db, flightWrite } = recordingDb();
     await updateFlightPrimitive(db, 7, clientFlight);

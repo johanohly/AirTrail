@@ -50,6 +50,9 @@ const definitionInputSchema = z.object({
   validationJson: validationSchema.nullable().optional(),
 });
 
+/** More than any spreadsheet has columns worth keeping. */
+const MAX_NEW_DEFINITIONS = 100;
+
 const badRequest = (message: string): never => {
   throw new TRPCError({ code: 'BAD_REQUEST', message });
 };
@@ -156,6 +159,64 @@ export const customFieldRouter = router({
         })
         .returningAll()
         .executeTakeFirstOrThrow();
+    }),
+
+  /** Creates them all or none, behind the fields there are. */
+  createDefinitions: permissionProcedure('custom_fields.manage')
+    .input(
+      z
+        .array(definitionInputSchema.omit({ order: true }))
+        .min(1)
+        .max(MAX_NEW_DEFINITIONS),
+    )
+    .mutation(async ({ input }) => {
+      for (const definition of input)
+        ensureDefinitionIsValid({ ...definition, order: 0 });
+
+      const identity = ({
+        entityType,
+        key,
+      }: {
+        entityType: string;
+        key: string;
+      }) => `${entityType}:${key}`;
+      return await db.transaction().execute(async (trx) => {
+        const existing = await trx
+          .selectFrom('customFieldDefinition')
+          .select(['entityType', 'key', 'order'])
+          .execute();
+        const taken = new Set(existing.map(identity));
+        for (const definition of input) {
+          if (taken.has(identity(definition)))
+            throw new TRPCError({
+              code: 'CONFLICT',
+              message: `A custom field with the key "${definition.key}" already exists`,
+            });
+          taken.add(identity(definition));
+        }
+
+        const first = Math.max(0, ...existing.map(({ order }) => order + 1));
+        return await trx
+          .insertInto('customFieldDefinition')
+          .values(
+            input.map((definition, index) => ({
+              entityType: definition.entityType,
+              key: definition.key,
+              label: definition.label,
+              description: definition.description ?? null,
+              fieldType: definition.fieldType,
+              required: definition.required,
+              active: definition.active,
+              order: first + index,
+              options: toJsonb(definition.options),
+              defaultValue: toJsonb(definition.defaultValue),
+              validationJson: toJsonb(definition.validationJson),
+              updatedAt: new Date(),
+            })),
+          )
+          .returningAll()
+          .execute();
+      });
     }),
 
   updateDefinition: permissionProcedure('custom_fields.manage')

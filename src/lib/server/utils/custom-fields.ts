@@ -84,41 +84,96 @@ export const getCustomFieldEntriesToPersist = (
   return entries;
 };
 
-/** Write or delete a single custom field value row. */
-const persistEntry = async (
+export type CustomFieldValueRow = {
+  entityType: EntityType;
+  entityId: string;
+  fieldId: number;
+  value: unknown;
+};
+
+/** Keeps a query below the 65,535 parameters Postgres takes. */
+const ROWS_PER_QUERY = 5000;
+
+const inChunks = <Row>(rows: readonly Row[]) =>
+  Array.from({ length: Math.ceil(rows.length / ROWS_PER_QUERY) }, (_, index) =>
+    rows.slice(index * ROWS_PER_QUERY, (index + 1) * ROWS_PER_QUERY),
+  );
+
+/** Saves values, each for a field and entity that occurs once in `rows`. */
+const writeCustomFieldValues = async (
   db: Kysely<DB>,
-  entityType: EntityType,
-  entityId: string,
-  fieldId: number,
-  value: unknown | null,
+  rows: readonly CustomFieldValueRow[],
 ) => {
-  if (isCustomFieldValueEmpty(value)) {
+  const updatedAt = new Date();
+  for (const chunk of inChunks(rows)) {
+    await db
+      .insertInto('customFieldValue')
+      .values(
+        chunk.map(({ value, ...row }) => ({
+          ...row,
+          value: toJsonb(value),
+          updatedAt,
+        })),
+      )
+      .onConflict((oc) =>
+        oc.columns(['fieldId', 'entityType', 'entityId']).doUpdateSet((eb) => ({
+          value: eb.ref('excluded.value'),
+          updatedAt,
+        })),
+      )
+      .execute();
+  }
+};
+
+/**
+ * Saves only the values of fields that are still empty, and returns the rows it
+ * saved. The database decides, so a value saved a moment ago is safe too.
+ */
+export const fillCustomFieldValues = async (
+  db: Kysely<DB>,
+  rows: readonly CustomFieldValueRow[],
+): Promise<Pick<CustomFieldValueRow, 'entityType' | 'entityId'>[]> => {
+  const updatedAt = new Date();
+  const filled: Pick<CustomFieldValueRow, 'entityType' | 'entityId'>[] = [];
+  for (const chunk of inChunks(rows)) {
+    filled.push(
+      ...(await db
+        .insertInto('customFieldValue')
+        .values(
+          chunk.map(({ value, ...row }) => ({
+            ...row,
+            value: toJsonb(value),
+            updatedAt,
+          })),
+        )
+        .onConflict((oc) =>
+          oc.columns(['fieldId', 'entityType', 'entityId']).doNothing(),
+        )
+        .returning(['entityType', 'entityId'])
+        .execute()),
+    );
+  }
+  return filled;
+};
+
+const deleteCustomFieldValues = async (
+  db: Kysely<DB>,
+  rows: readonly Omit<CustomFieldValueRow, 'value'>[],
+) => {
+  for (const chunk of inChunks(rows)) {
     await db
       .deleteFrom('customFieldValue')
-      .where('fieldId', '=', fieldId)
-      .where('entityType', '=', entityType)
-      .where('entityId', '=', entityId)
+      .where(({ eb, refTuple, tuple }) =>
+        eb(
+          refTuple('fieldId', 'entityType', 'entityId'),
+          'in',
+          chunk.map(({ fieldId, entityType, entityId }) =>
+            tuple(fieldId, entityType, entityId),
+          ),
+        ),
+      )
       .execute();
-    return;
   }
-
-  const now = new Date();
-  await db
-    .insertInto('customFieldValue')
-    .values({
-      fieldId,
-      entityType,
-      entityId,
-      value: toJsonb(value),
-      updatedAt: now,
-    })
-    .onConflict((oc) =>
-      oc.columns(['fieldId', 'entityType', 'entityId']).doUpdateSet({
-        value: toJsonb(value),
-        updatedAt: now,
-      }),
-    )
-    .execute();
 };
 
 type PlannedCustomFieldEntity = {
@@ -133,20 +188,11 @@ export type EntityCustomFieldPlan = {
   entities: PlannedCustomFieldEntity[];
 };
 
-export const prepareEntityCustomFieldPlan = async (
+export const listActiveDefinitions = async (
   db: Kysely<DB>,
-  {
-    entityType,
-    entities,
-  }: {
-    entityType: EntityType;
-    entities: Array<{
-      entityId: string | null;
-      values?: Record<string, unknown>;
-    }>;
-  },
-): Promise<EntityCustomFieldPlan> => {
-  const definitions = await db
+  entityType: EntityType,
+): Promise<Definition[]> =>
+  await db
     .selectFrom('customFieldDefinition')
     .select([
       'id',
@@ -161,6 +207,21 @@ export const prepareEntityCustomFieldPlan = async (
     .where('entityType', '=', entityType)
     .where('active', '=', true)
     .execute();
+
+export const prepareEntityCustomFieldPlan = async (
+  db: Kysely<DB>,
+  {
+    entityType,
+    entities,
+  }: {
+    entityType: EntityType;
+    entities: Array<{
+      entityId: string | null;
+      values?: Record<string, unknown>;
+    }>;
+  },
+): Promise<EntityCustomFieldPlan> => {
+  const definitions = await listActiveDefinitions(db, entityType);
 
   const definitionsById = new Map(
     definitions.map((definition) => [definition.id, definition]),
@@ -231,20 +292,28 @@ export const prepareEntityCustomFieldPlan = async (
   return { entityType, definitions, entities: plannedEntities };
 };
 
+/** Throws when the form would refuse the value too. */
+export const assertCustomFieldValue = (
+  definition: Parameters<typeof validateCustomFieldValue>[0],
+  value: unknown,
+) => {
+  const message = validateCustomFieldValue(definition, value);
+  if (!message) return;
+  const detail =
+    message === `${definition.label} is required`
+      ? 'is required'
+      : `${message.charAt(0).toLowerCase()}${message.slice(1)}`;
+  throw new CustomFieldValidationError(
+    `Custom field "${definition.label}" ${detail}`,
+  );
+};
+
 export const validateEntityCustomFieldPlan = (plan: EntityCustomFieldPlan) => {
   for (const entity of plan.entities) {
     for (const definition of plan.definitions) {
-      const message = validateCustomFieldValue(
+      assertCustomFieldValue(
         definition,
         entity.mergedValues.get(definition.id),
-      );
-      if (!message) continue;
-      const detail =
-        message === `${definition.label} is required`
-          ? 'is required'
-          : `${message.charAt(0).toLowerCase()}${message.slice(1)}`;
-      throw new CustomFieldValidationError(
-        `Custom field "${definition.label}" ${detail}`,
       );
     }
   }
@@ -258,15 +327,22 @@ export const persistEntityCustomFieldPlan = async (
   if (entityIds.length !== plan.entities.length) {
     throw new Error('Custom-field plan does not match its persisted entities');
   }
+  const { entityType } = plan;
+  const written: CustomFieldValueRow[] = [];
+  const cleared: Omit<CustomFieldValueRow, 'value'>[] = [];
   for (const [index, entity] of plan.entities.entries()) {
     const entityId = entityIds[index];
     if (!entityId) {
       throw new Error('Custom-field entity ID is missing');
     }
     for (const [fieldId, value] of entity.entriesToPersist) {
-      await persistEntry(db, plan.entityType, entityId, fieldId, value);
+      const row = { entityType, entityId, fieldId };
+      if (isCustomFieldValueEmpty(value)) cleared.push(row);
+      else written.push({ ...row, value });
     }
   }
+  await deleteCustomFieldValues(db, cleared);
+  await writeCustomFieldValues(db, written);
 };
 
 const ENTITY_TABLES = ['airport', 'airline', 'aircraft'] as const;
