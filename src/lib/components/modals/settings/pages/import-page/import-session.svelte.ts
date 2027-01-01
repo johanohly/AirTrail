@@ -175,6 +175,23 @@ export class ImportSession {
     this.#needsReread = true;
     void this.#updateList();
   };
+  /** Until then, only your own account is matched with a user here. */
+  readonly canChooseUsers = $derived(
+    (!this.isReading && !this.readProblem) ||
+      this.backups.every(({ users }) => users),
+  );
+  /** Says who one account of a backup is, when all of them are restored. */
+  setUser = (file: ImportFile, account: string, user: string) => {
+    if (!this.canChooseUsers) return;
+    const others = file.result!.exportedUsers.filter(
+      ({ id }) => id !== account,
+    );
+    const users = others.map((other) => [other.id, file.userOf(other)]);
+    this.setUsers(
+      file,
+      Object.fromEntries([...users, [account, user]].filter(([, to]) => to)),
+    );
+  };
   /** Says which airport, airline or aircraft a code is. */
   answer = <Kind extends UnknownKind>(
     kind: Kind,

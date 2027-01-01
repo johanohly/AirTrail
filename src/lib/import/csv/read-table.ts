@@ -1,5 +1,7 @@
 import { looksLikeValue } from './read-values';
 
+import { splitCsvRows } from '#lib/utils/csv.ts';
+
 export type CsvRow = {
   /** The row number a spreadsheet shows for it. */
   row: number;
@@ -36,58 +38,10 @@ export const decodeText = (bytes: ArrayBuffer): string => {
   }
 };
 
-/** The text of the cell that starts at `start`, and where it ends. */
-const readCell = (text: string, separator: string, start: number) => {
-  const isEnd = (index: number) =>
-    index >= text.length ||
-    text[index] === separator ||
-    text[index] === '\n' ||
-    text[index] === '\r';
-
-  if (text[start] === '"') {
-    let quote = text.indexOf('"', start + 1);
-    while (quote !== -1 && text[quote + 1] === '"')
-      quote = text.indexOf('"', quote + 2);
-    if (quote !== -1 && isEnd(quote + 1)) {
-      const inQuotes = text.slice(start + 1, quote);
-      return { cell: inQuotes.replaceAll('""', '"').trim(), end: quote + 1 };
-    }
-  }
-
-  let end = start;
-  while (!isEnd(end)) end++;
-  return { cell: text.slice(start, end).trim(), end };
-};
-
-/*
- * Splits the text into rows of cells, at most `limit`. A quoted cell can span
- * lines, and a spreadsheet still counts it as one row. A quote that is never
- * closed, or closed in the middle of a cell, is part of the text. Otherwise it
- * would swallow every row up to the next quote.
- */
-const splitRows = (text: string, separator: string, limit = Infinity) => {
-  const rows: string[][] = [];
-  let cells: string[] = [];
-  let at = 0;
-
-  while (at < text.length && rows.length < limit) {
-    const { cell, end } = readCell(text, separator, at);
-    cells.push(cell);
-    at = end;
-
-    if (text[at] === separator) {
-      at++;
-      // A separator at the very end still opens one more, empty cell.
-      if (at < text.length) continue;
-      cells.push('');
-    }
-    rows.push(cells);
-    cells = [];
-    if (text[at] === '\r' && text[at + 1] === '\n') at++;
-    at++;
-  }
-  return rows;
-};
+const splitRows = (text: string, separator: string, limit?: number) =>
+  splitCsvRows(text, separator, limit).map((cells) =>
+    cells.map((cell) => cell.trim()),
+  );
 
 const detectSeparator = (text: string) => {
   let best = { separator: ',', score: 0 };

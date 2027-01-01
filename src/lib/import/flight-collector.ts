@@ -1,3 +1,5 @@
+import { isValid } from 'date-fns';
+
 import {
   createEmptyImportUnknowns,
   type FlightCodes,
@@ -64,6 +66,29 @@ type SourceCodes = FlightCodes & {
   stops?: readonly string[];
 };
 
+/*
+ * A flight holds each guest name once. In the import of one user, other
+ * accounts become guests, and one of them can be on the flight as a guest too.
+ */
+const joinGuests = (passengers: CreateFlightPassenger[]) => {
+  const guests = new Map<string, CreateFlightPassenger>();
+  return passengers.flatMap((passenger) => {
+    const { userId, guestName } = passenger;
+    if (userId || !guestName) return [passenger];
+    const other = guests.get(guestName);
+    if (!other) {
+      const guest = { ...passenger };
+      guests.set(guestName, guest);
+      return [guest];
+    }
+    other.seat ??= passenger.seat;
+    other.seatNumber ??= passenger.seatNumber;
+    other.seatClass ??= passenger.seatClass;
+    other.flightReason ??= passenger.flightReason;
+    return [];
+  });
+};
+
 const storedTime = (time: Date | string | null | undefined) =>
   time instanceof Date ? time.toISOString() : (time ?? null);
 
@@ -78,6 +103,7 @@ export const createFlightCollector = () => {
   const flights: CreateFlight[] = [];
   const flightCodes: FlightCodes[] = [];
   const unknowns = createEmptyImportUnknowns();
+  let withImpossibleTimes = 0;
 
   const addUnknown = (
     values: UnknownImportValues,
@@ -90,6 +116,13 @@ export const createFlightCollector = () => {
 
   return {
     add: (source: SourceFlight, codes: SourceCodes = {}) => {
+      const times = FLIGHT_TIME_NAMES.map((name) => source[name]);
+      if (times.some((time) => time instanceof Date && !isValid(time))) {
+        console.warn('Skipping flight with an impossible time:', source);
+        withImpossibleTimes++;
+        return;
+      }
+
       if (!source.from) addUnknown(unknowns.airports, codes.from);
       if (!source.to) addUnknown(unknowns.airports, codes.to);
       for (const stop of codes.stops ?? []) addUnknown(unknowns.airports, stop);
@@ -104,7 +137,7 @@ export const createFlightCollector = () => {
 
       const passengers =
         'passengers' in source
-          ? source.passengers
+          ? joinGuests(source.passengers)
           : [{ ...EMPTY_PASSENGER, userId, ...source.passenger }];
       const { passenger: _passenger, ...flight } = {
         passenger: null,
@@ -122,7 +155,7 @@ export const createFlightCollector = () => {
     },
     result: ({
       exportedUsers = [],
-      skippedRows,
+      skippedRows = 0,
     }: Partial<
       Pick<ProcessResult, 'exportedUsers' | 'skippedRows'>
     > = {}): ProcessResult => ({
@@ -130,7 +163,7 @@ export const createFlightCollector = () => {
       flightCodes,
       unknowns,
       exportedUsers,
-      ...(skippedRows === undefined ? {} : { skippedRows }),
+      skippedRows: skippedRows + withImpossibleTimes,
     }),
   };
 };

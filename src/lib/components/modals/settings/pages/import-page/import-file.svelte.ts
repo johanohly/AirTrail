@@ -53,14 +53,15 @@ export class ImportFile {
   readonly settings = $derived(this.source && sourceOf(this.source).options);
 
   async open(options: ImportOptions) {
+    let recognized: ReturnType<typeof recognizeSource>;
     try {
       this.content = decodeText(await this.#file.arrayBuffer());
+      recognized = recognizeSource(this.content);
     } catch (error) {
       console.error(error);
       this.#stop("AirTrail can't open this file. Choose it again");
       return;
     }
-    const recognized = recognizeSource(this.content);
     if (recognized.source) await this.readAs(recognized.source, options);
     else this.#stop(recognized.problem, recognized.help);
   }

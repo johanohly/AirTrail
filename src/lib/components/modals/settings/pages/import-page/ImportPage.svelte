@@ -1,14 +1,18 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+
   import { PageHeader } from '../';
 
   import CsvColumns from './csv/CsvColumns.svelte';
   import { ImportSession } from './import-session.svelte';
   import ReviewScreen from './review/ReviewScreen.svelte';
+  import { keepRunningImport, takeRunningImport } from './running-import';
   import StartScreen from './start/StartScreen.svelte';
 
   import { cn } from '#lib/utils/index.ts';
 
-  let session = $state.raw(new ImportSession());
+  let session = $state.raw(takeRunningImport() ?? new ImportSession());
+  onDestroy(() => keepRunningImport(session));
   const reset = () => (session = new ImportSession());
 
   const canDrop = $derived(

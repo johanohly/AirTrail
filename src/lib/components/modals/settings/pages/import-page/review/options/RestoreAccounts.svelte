@@ -20,17 +20,6 @@
     (all) => (users = all),
     () => toast.error('Failed to load the users'),
   );
-
-  const choose = (chosen: string, user: string) =>
-    session.setUsers(
-      backup,
-      Object.fromEntries(
-        accounts.flatMap((account) => {
-          const to = account.id === chosen ? user : backup.userOf(account);
-          return to ? [[account.id, to]] : [];
-        }),
-      ),
-    );
 </script>
 
 <ul class="space-y-2 border-l pl-4">
@@ -42,7 +31,8 @@
       <Select.Root
         type="single"
         value={userId ?? ''}
-        onValueChange={(user) => choose(id, user)}
+        disabled={!session.canChooseUsers}
+        onValueChange={(user) => session.setUser(backup, id, user)}
       >
         <Select.Trigger
           size="sm"

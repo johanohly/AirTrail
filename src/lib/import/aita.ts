@@ -22,10 +22,11 @@ export const processAITAFile = async (
   input: string,
   options: PlatformOptions,
 ) => {
+  // A file that is cut off has no "hotels:" after its last flights.
   const tripPattern =
-    /^Ownership\.(\w+);[^\r\n]*\sflights:\s([\s\S]+?)\shotels:/gm;
+    /^Ownership\.(\w+);[^\r\n]*\sflights:\s([\s\S]+?)(?:\s(?:hotels:|(?=Ownership\.\w+;))|(?![\s\S]))/gm;
   const flightPattern =
-    /^([^;\n\r]*);(\w*);.*?;(\w{2,4};\d{1,4});(\w*);(\w{3});(\w{3});([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);(.*)/gm;
+    /^([^;\n\r]*);(\w*);.*?;(\w{2,4};\d{1,4});(\w*);(\w{3});(\w{3});([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);([\d\-T:]+);(.*)/;
 
   const collector = createFlightCollector();
   let skippedRows = 0;
@@ -40,7 +41,14 @@ export const processAITAFile = async (
       continue;
     }
 
-    for (const match of flightsInput.matchAll(flightPattern)) {
+    for (const line of flightsInput.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const match = flightPattern.exec(line);
+      if (!match) {
+        console.warn('Skipping a line that is not a whole flight:', line);
+        skippedRows++;
+        continue;
+      }
       const [
         ,
         rawSeatClass,

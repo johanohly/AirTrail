@@ -125,4 +125,21 @@ describe('runImport', () => {
     expect(refused).toEqual([]);
     expect(send.mock.calls.length).toBeLessThan(15);
   });
+
+  it.each([
+    [
+      'a proxy answers instead of AirTrail',
+      { meta: { response: { status: 504 } } },
+    ],
+    ['another import is running', { data: { code: 'CONFLICT' } }],
+  ])('sends nothing twice when %s', async (_, details) => {
+    const send = vi.fn().mockRejectedValue(Object.assign(new Error(), details));
+    const onrefused = vi.fn();
+    const flights = many(120).map((flight, index) => ({ flight, index }));
+    await expect(
+      runImport(flights, { send, onsaved: vi.fn(), onrefused }),
+    ).rejects.toThrow();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(onrefused).not.toHaveBeenCalled();
+  });
 });

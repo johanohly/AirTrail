@@ -28,16 +28,23 @@ type RequestError = {
   meta?: { response?: { status?: number } };
 };
 
-/** `fetch` rejects with a `TypeError` when the server can't be reached. */
-const isUnreachable = (error: RequestError) =>
+/** The session ended, or another import of this user is running. */
+const NOT_NOW = ['UNAUTHORIZED', 'CONFLICT'];
+
+/*
+ * Nothing says whether these flights are saved, or they can't be now. `fetch`
+ * rejects with a `TypeError` when it gets no answer, and a proxy answers for a
+ * server that doesn't. Sending them again could then save them twice.
+ */
+const isUnanswered = (error: RequestError) =>
   error instanceof TypeError ||
   error.cause instanceof TypeError ||
-  error.data?.code === 'UNAUTHORIZED';
+  NOT_NOW.includes(error.data?.code ?? '') ||
+  (!error.data && (error.meta?.response?.status ?? 0) >= 500);
 
-/** The server or a proxy failed, which says nothing about the flight. */
-const isServerTrouble = ({ data, meta }: RequestError) =>
-  data?.code === 'INTERNAL_SERVER_ERROR' ||
-  (meta?.response?.status ?? 0) >= 500;
+/** The server failed, which says nothing about the flight. */
+const isServerTrouble = ({ data }: RequestError) =>
+  data?.code === 'INTERNAL_SERVER_ERROR';
 
 /*
  * Saves flights in batches, and reports each batch when it is done. A refused
@@ -65,7 +72,7 @@ export const runImport = async (
     try {
       outcomes = await send(batch.map(({ flight }) => flight));
     } catch (error) {
-      if (isUnreachable(error as RequestError)) throw error;
+      if (isUnanswered(error as RequestError)) throw error;
       if (batch.length === 1) {
         reportFailure(batch[0]!.index, error as RequestError);
         return;

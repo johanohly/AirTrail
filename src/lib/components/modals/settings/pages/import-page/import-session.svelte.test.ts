@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   createMany: vi.fn(),
   checkMany: vi.fn(),
   duplicateCount: vi.fn(),
+  recognize: vi.fn(),
 }));
 vi.mock('$app/state', () => ({
   page: {
@@ -45,7 +46,18 @@ vi.mock('#lib/components/recap/home/save-confirmation.svelte.ts', () => ({
   preloadStampCard: () => {},
 }));
 
+vi.mock('#lib/import/sources/recognize-source.ts', async (importOriginal) => {
+  const original =
+    await importOriginal<
+      typeof import('#lib/import/sources/recognize-source.ts')
+    >();
+  mocks.recognize.mockImplementation(original.recognizeSource);
+  return { recognizeSource: mocks.recognize };
+});
+
 const { ImportSession } = await import('./import-session.svelte');
+const { keepRunningImport, takeRunningImport } =
+  await import('./running-import');
 
 const TRIP = 'BEGIN:VCALENDAR';
 const BACKUP = '{"users":[],"flights":[]}';
@@ -335,4 +347,107 @@ it('takes the flights of a spreadsheet once its columns are chosen', async () =>
   expect(session.stage).toBe('review');
   expect(session.counts).toMatchObject({ new: 1, blocked: 1 });
   expect(session.merged.places[1]).toEqual({ file: 0, row: 3 });
+});
+
+describe('restoring a backup of several people', () => {
+  const PEOPLE = ['me', 'anna', 'bob'];
+  /** As the importer matches them: all users by name only when restoring. */
+  const people = (_: string, _source: string, options: PlatformOptions) => {
+    const isKnown = (name: string) =>
+      name === 'me' || (options.importMode === 'restore' && name === 'anna');
+    return {
+      ...trip({ THF: thf }),
+      exportedUsers: PEOPLE.map((name) => ({
+        id: name,
+        username: name,
+        displayName: name,
+        mappedUserId: options.userMapping
+          ? (options.userMapping[name] ?? null)
+          : isKnown(name)
+            ? name
+            : null,
+      })),
+    };
+  };
+  const open = async () => {
+    mocks.processFile.mockImplementation(async (...args: never[]) =>
+      (people as (...args: never[]) => ProcessResult)(...args),
+    );
+    const session = new ImportSession();
+    await session.take([file(BACKUP)]);
+    return session;
+  };
+  const who = (session: InstanceType<typeof ImportSession>) =>
+    session.files[0]!.result!.exportedUsers.map((account) =>
+      session.files[0]!.userOf(account),
+    );
+
+  it('waits with choosing people until all of them are matched', async () => {
+    const session = await open();
+    session.setOptions({ restore: true });
+    expect(session.canChooseUsers).toBe(false);
+    session.setUser(session.files[0]!, 'bob', 'robert');
+    await settle(session);
+    expect(who(session)).toEqual(['me', 'anna', null]);
+
+    session.setUser(session.files[0]!, 'bob', 'robert');
+    await settle(session);
+    expect(who(session)).toEqual(['me', 'anna', 'robert']);
+  });
+
+  it('keeps both of two quick choices', async () => {
+    const session = await open();
+    session.setOptions({ restore: true });
+    await settle(session);
+    session.setUser(session.files[0]!, 'bob', 'robert');
+    session.setUser(session.files[0]!, 'anna', 'ann');
+    await settle(session);
+    expect(who(session)).toEqual(['me', 'ann', 'robert']);
+  });
+});
+
+describe('closing Settings', () => {
+  it('keeps an import that is running, and gives it back once', async () => {
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    const importing = session.import();
+    keepRunningImport(session);
+    await importing;
+    const back = takeRunningImport();
+    expect(back).toBe(session);
+    expect(back!.counts.added).toBe(1);
+    expect(takeRunningImport()).toBeNull();
+  });
+
+  it('forgets an import that was not started', async () => {
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    keepRunningImport(session);
+    expect(takeRunningImport()).toBeNull();
+  });
+
+  it('shows nobody the import of someone else', async () => {
+    const session = new ImportSession();
+    await session.take([file(TRIP)]);
+    const importing = session.import();
+    keepRunningImport(session);
+    const { page } = await import('$app/state');
+    const { user } = page.data;
+    page.data.user = { ...user!, id: 'someone-else' };
+    expect(takeRunningImport()).toBeNull();
+    page.data.user = user;
+    await importing;
+  });
+});
+
+it('goes on after a file that nothing can make sense of', async () => {
+  mocks.recognize.mockImplementationOnce(() => {
+    throw new RangeError('Maximum call stack size exceeded');
+  });
+  const session = new ImportSession();
+  await session.take([file('""""""')]);
+  expect(session.isBusy).toBe(false);
+  expect(session.files[0]?.problem).toBeTruthy();
+  await session.take([file(TRIP)]);
+  expect(session.counts.new).toBe(1);
 });
