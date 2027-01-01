@@ -118,18 +118,21 @@ const removeBackgroundOwner = (owner: symbol) => {
 /* Snap point resolution                                               */
 /* ------------------------------------------------------------------ */
 
-/** Resolves snap points to translateY offsets in px (0 = fully open). */
+/**
+ * Resolves snap points to translateY offsets in px (0 = fully open). Fractions
+ * are of the viewport. The content must be as tall as the highest snap point:
+ * anything taller hangs below the screen, where it can't be scrolled to.
+ */
 const resolveSnapOffsets = (
   snapPoints: SnapPoint[] | undefined,
-  containerHeight: number,
+  viewportHeight: number,
 ): number[] => {
   if (!snapPoints?.length) return [];
-  return snapPoints.map((point) => {
-    if (typeof point === 'string') {
-      return Math.max(0, containerHeight - parseInt(point, 10));
-    }
-    return Math.max(0, containerHeight - point * containerHeight);
-  });
+  const heights = snapPoints.map((point) =>
+    typeof point === 'string' ? parseInt(point, 10) : point * viewportHeight,
+  );
+  const highest = Math.max(...heights);
+  return heights.map((height) => highest - height);
 };
 
 const dampen = (value: number) => 8 * (Math.log(value + 1) - 2) + 16;
