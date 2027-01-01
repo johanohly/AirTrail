@@ -93,9 +93,9 @@ export type custom_field_definition = {
     label: string;
     description: string | null;
     /**
-     * @kyselyType('text' | 'textarea' | 'number' | 'boolean' | 'date' | 'select' | 'multi-select' | 'airport' | 'airline' | 'aircraft')
+     * @kyselyType('text' | 'textarea' | 'number' | 'duration' | 'boolean' | 'date' | 'select' | 'multi-select' | 'airport' | 'airline' | 'aircraft')
      */
-    fieldType: 'text' | 'textarea' | 'number' | 'boolean' | 'date' | 'select' | 'multi-select' | 'airport' | 'airline' | 'aircraft';
+    fieldType: 'text' | 'textarea' | 'number' | 'duration' | 'boolean' | 'date' | 'select' | 'multi-select' | 'airport' | 'airline' | 'aircraft';
     required: Generated<boolean>;
     active: Generated<boolean>;
     order: Generated<number>;

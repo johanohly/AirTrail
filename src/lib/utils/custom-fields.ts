@@ -2,6 +2,7 @@ export const CUSTOM_FIELD_TYPES = [
   'text',
   'textarea',
   'number',
+  'duration',
   'boolean',
   'date',
   'select',
@@ -34,6 +35,7 @@ export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   text: 'Short text',
   textarea: 'Long text',
   number: 'Number',
+  duration: 'Duration',
   boolean: 'Boolean',
   date: 'Date',
   select: 'Select',
@@ -127,6 +129,13 @@ const validateValueType = (
     (typeof value !== 'number' || !Number.isFinite(value))
   ) {
     return 'Must be a number';
+  }
+  // Stored in whole minutes.
+  if (
+    definition.fieldType === 'duration' &&
+    (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+  ) {
+    return 'Must be a duration like 1:33';
   }
   if (definition.fieldType === 'boolean' && typeof value !== 'boolean') {
     return 'Must be true or false';

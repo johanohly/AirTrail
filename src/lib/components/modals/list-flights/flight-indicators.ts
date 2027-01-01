@@ -1,6 +1,7 @@
 import type { FlightCustomFieldValue } from '#lib/db/types.ts';
 import { getFlightPassengerLabel, type FlightData } from '#lib/utils/index.ts';
 import { isCustomFieldValueEmpty } from '#lib/utils/custom-fields.ts';
+import { formatDuration } from '#lib/utils/duration-text.ts';
 import { formatDate } from '#lib/utils/preferences/index.ts';
 import type { Preferences } from '#lib/zod/user.ts';
 
@@ -99,6 +100,8 @@ const formatCustomFieldValue = (
   if (isCustomFieldValueEmpty(value)) return null;
 
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (fieldType === 'duration' && typeof value === 'number')
+    return formatDuration(value);
   if (Array.isArray(value)) value = value.join(', ');
   if (fieldType === 'date' && prefs && typeof value === 'string') {
     const date = new Date(`${value}T00:00:00Z`);

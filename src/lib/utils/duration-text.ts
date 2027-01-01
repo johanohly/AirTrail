@@ -1,0 +1,22 @@
+/** `1:33` for 93 minutes. */
+export const formatDuration = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+
+const CLOCK = /^(\d{1,5}):([0-5]\d)(?::00)?$/;
+const UNITS =
+  /^(?:(\d{1,5})\s*h(?:rs?|ours?)?)?\s*(?:(\d{1,6})\s*(?:m(?:in(?:ute)?s?)?)?)?$/i;
+
+/** The minutes in `1:33`, `1h33` or `93 min`, or null for any other text. */
+export const parseDuration = (text: string): number | null => {
+  const trimmed = text.trim();
+  const clock = CLOCK.exec(trimmed);
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+
+  // A bare number doesn't say whether it counts hours or minutes.
+  if (!trimmed || /^\d+$/.test(trimmed)) return null;
+  const units = UNITS.exec(trimmed);
+  if (!units) return null;
+  const [, hours, minutes] = units;
+  if (hours && Number(minutes ?? 0) > 59) return null;
+  return Number(hours ?? 0) * 60 + Number(minutes ?? 0);
+};

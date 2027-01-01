@@ -114,6 +114,9 @@ export const getDefaultValue = (editing: EditingState): unknown => {
     return typeof defaultValue === 'number' ? defaultValue : null;
   }
 
+  // Text that isn't a duration stays, so that saving points it out.
+  if (fieldType === 'duration') return defaultValue;
+
   if (fieldType === 'boolean') {
     return typeof defaultValue === 'boolean' ? defaultValue : null;
   }
@@ -206,6 +209,13 @@ export const validatePayload = (
 ): PayloadValidationError | null => {
   if (!payload.key || !payload.label) {
     return { message: 'Key and label are required' };
+  }
+
+  if (
+    editing.fieldType === 'duration' &&
+    typeof payload.defaultValue === 'string'
+  ) {
+    return { message: 'The default value must be a duration like 1:33' };
   }
 
   const { validationJson } = payload;

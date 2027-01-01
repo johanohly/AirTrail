@@ -614,6 +614,25 @@ describe('custom field filters', () => {
     expect(matchingIds(shared, kosher)).toEqual([1]);
   });
 
+  it('shows durations as hours and minutes, shortest first', () => {
+    const night = (minutes: number) => [field('night', 'duration', minutes)];
+    const flown = [
+      flight({ id: 1, custom: night(613) }),
+      flight({ id: 2, custom: night(93) }),
+    ];
+    expect(
+      menuOptions(flown)['custom.flight.duration.night']?.map(
+        ({ value, label }) => [value, label],
+      ),
+    ).toEqual([
+      ['93', '1:33'],
+      ['613', '10:13'],
+    ]);
+    expect(
+      matchingIds(flown, withOption('custom.flight.duration.night', ['93'])),
+    ).toEqual([2]);
+  });
+
   it('offers the fields the flights hold in settings order, except long text', () => {
     const fields = [
       flight({

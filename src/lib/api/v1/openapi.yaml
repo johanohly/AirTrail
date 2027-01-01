@@ -1335,6 +1335,7 @@ components:
           description: One of leisure, business, crew or other, or a custom reason of up to 100 characters.
         customFields:
           type: object
+          description: Values by field key. Durations are whole minutes, so 1:33 is 93. Airports, airlines and aircraft are numeric ids.
           additionalProperties: true
     TrackSummary:
       type: object
@@ -1614,6 +1615,7 @@ components:
             - type: 'null'
         customFields:
           type: object
+          description: Values by field key. Durations are whole minutes, so 1:33 is 93. Airports, airlines and aircraft are numeric ids.
           additionalProperties: true
     FlightResponse:
       type: object
@@ -2053,6 +2055,7 @@ components:
             - text
             - textarea
             - number
+            - duration
             - boolean
             - date
             - select

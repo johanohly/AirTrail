@@ -496,7 +496,7 @@ model custom_field_definition {
   label       String
   description String?
 
-  /// @kyselyType('text' | 'textarea' | 'number' | 'boolean' | 'date' | 'select' | 'multi-select' | 'airport' | 'airline' | 'aircraft')
+  /// @kyselyType('text' | 'textarea' | 'number' | 'duration' | 'boolean' | 'date' | 'select' | 'multi-select' | 'airport' | 'airline' | 'aircraft')
   field_type String
 
   required        Boolean @default(false)

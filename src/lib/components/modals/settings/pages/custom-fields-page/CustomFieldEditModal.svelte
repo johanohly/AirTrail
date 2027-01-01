@@ -210,6 +210,7 @@
               <Select.Item value="text" label="Short text" />
               <Select.Item value="textarea" label="Long text" />
               <Select.Item value="number" label="Number" />
+              <Select.Item value="duration" label="Duration" />
               <Select.Item value="boolean" label="Boolean" />
               <Select.Item value="date" label="Date" />
               <Select.Item value="select" label="Select" />
