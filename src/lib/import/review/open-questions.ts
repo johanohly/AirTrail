@@ -23,7 +23,9 @@ export const unknownCodes = (
 
 /** "2008", or "2008 to 2012". */
 export const yearsOf = (flights: readonly Pick<CreateFlight, 'date'>[]) => {
-  const years = flights.flatMap(({ date }) => date?.slice(0, 4) ?? []).sort();
+  const years = flights
+    .flatMap(({ date }) => date?.slice(0, 4) ?? [])
+    .sort((a, b) => a.localeCompare(b));
   const [first, last] = [years[0], years.at(-1)];
   return first === last ? (first ?? '') : `${first} to ${last}`;
 };

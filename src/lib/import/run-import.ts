@@ -29,7 +29,7 @@ type RequestError = {
 };
 
 /** The session ended, or another import of this user is running. */
-const NOT_NOW = ['UNAUTHORIZED', 'CONFLICT'];
+const NOT_NOW = new Set(['UNAUTHORIZED', 'CONFLICT']);
 
 /*
  * Nothing says whether these flights are saved, or they can't be now. `fetch`
@@ -39,7 +39,7 @@ const NOT_NOW = ['UNAUTHORIZED', 'CONFLICT'];
 const isUnanswered = (error: RequestError) =>
   error instanceof TypeError ||
   error.cause instanceof TypeError ||
-  NOT_NOW.includes(error.data?.code ?? '') ||
+  NOT_NOW.has(error.data?.code ?? '') ||
   (!error.data && (error.meta?.response?.status ?? 0) >= 500);
 
 /** The server failed, which says nothing about the flight. */
