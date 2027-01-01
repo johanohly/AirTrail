@@ -19,21 +19,11 @@ AirTrail looks up the flight and fills in what the provider returns, such as the
 
 ### Flight Data Providers
 
-By default, AirTrail uses **adsbdb** for flight number lookups. While adsbdb is free and doesn't require configuration, it has some limitations:
+Without an API key, AirTrail uses **adsbdb**, which is free but only knows the route and airline. With a key for **AeroDataBox** or **Flightera**, a lookup also fills in the times, aircraft, terminals and gates, and can search by date. See [Flight lookup services](/docs/integrations/flight-lookup) to compare them and set one up.
 
-- Limited flight data coverage
-- No ability to search flights by date
-- Less reliable data for some routes and airlines
+With AeroDataBox or Flightera, the departure date, origin, and destination are taken into account if you set them before searching. Without a date, the search finds the nearest flight with that number and shows it with its date, so you can check it's the day you meant before it's filled in.
 
-For much better results and additional features, you can configure **AeroDataBox** as your flight lookup provider instead. AeroDataBox offers:
-
-- More comprehensive flight data
-- Better accuracy and coverage
-- **Ability to search by date**
-
-With AeroDataBox, the departure date, origin, and destination are taken into account if you set them before searching. Without a date, the search finds the nearest flight with that number and shows it with its date, so you can check it's the day you meant before it's filled in.
-
-To set up AeroDataBox, see the [AeroDataBox integration documentation](/docs/integrations/aerodatabox).
+If the service only has the schedule, the actual times stay empty.
 
 ## Origin and Destination
 

@@ -76,6 +76,22 @@ test('statistics', async ({ page, openAs, waitForMap, capture }) => {
   await capture('statistics');
 });
 
+test('statistics-airport', async ({ page, openAs, capture }) => {
+  // Tall enough for the runway compass and the runways below it.
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await openAs('maya', '/statistics');
+  await page.getByRole('button', { name: /^All \d+ airports$/ }).click();
+  const sheet = page.getByTestId('statistics-drill-down');
+  await sheet.getByRole('button', { name: /CPH/ }).click();
+  const airport = sheet.filter({ hasText: 'Runways' });
+  await expect(
+    airport.getByRole('img', { name: /^Runway directions/ }),
+  ).toBeVisible();
+  // The pointer would otherwise mark the row that is now below it.
+  await page.mouse.move(0, 0);
+  await capture('statistics-airport', { element: airport });
+});
+
 test('recap', async ({ page, openAs, waitForMap, capture }) => {
   await openAs('maya', '/recap?year=2025');
   // Drawn on a second map, which is gone once the picture is there.
