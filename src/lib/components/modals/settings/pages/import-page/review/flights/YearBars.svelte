@@ -13,7 +13,10 @@
   const BAR_HEIGHT = 26;
   const most = $derived(Math.max(...years.map((y) => y.flights.length)));
   /** How many years to go from one label to the next. */
-  const step = $derived(years.length > 14 ? 5 : years.length > 7 ? 2 : 1);
+  const step = $derived.by(() => {
+    if (years.length > 14) return 5;
+    return years.length > 7 ? 2 : 1;
+  });
 
   const hasLabel = (index: number) => {
     const last = years.length - 1;

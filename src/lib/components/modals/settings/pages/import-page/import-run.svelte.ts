@@ -16,6 +16,9 @@ import { api } from '#lib/trpc/index.ts';
 import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
 import { pluralize } from '#lib/utils/index.ts';
 
+/** Redrawing thousands of routes takes longer than saving a batch. */
+const SHOW_SAVED_EVERY_MS = 400;
+
 /** How to compare flights with those in AirTrail. */
 type Comparison = { dedupe: boolean; mode: 'personal' | 'restore' };
 
@@ -71,7 +74,10 @@ export class ImportRun {
     const total = flights.length;
     let done = 0;
     let refused = 0;
-    const outcomes: ImportOutcome[] = [];
+    const outcomes = new Map<number, ImportOutcome>();
+    const before = this.saved;
+    const showSaved = () => (this.saved = new Map([...before, ...outcomes]));
+    let shownAt = performance.now();
     this.progress = { done, total };
     preloadStampCard();
     let isComplete = true;
@@ -80,10 +86,12 @@ export class ImportRun {
         send: (batch) =>
           api.flight.createMany.mutate({ flights: batch, dedupe, mode }),
         onsaved: (batch) => {
-          this.saved = new Map([...this.saved, ...batch]);
-          outcomes.push(...batch.values());
+          for (const [index, outcome] of batch) outcomes.set(index, outcome);
           done += batch.size;
           this.progress = { done, total };
+          if (performance.now() - shownAt < SHOW_SAVED_EVERY_MS) return;
+          showSaved();
+          shownAt = performance.now();
         },
         onrefused: (index, problem) => {
           this.failures = new Map(this.failures).set(index, problem);
@@ -95,9 +103,12 @@ export class ImportRun {
       console.error(error);
       isComplete = false;
     }
+    showSaved();
 
-    const added = outcomes.filter((outcome) => outcome === 'new').length;
-    const updated = outcomes.filter((o) => o === 'completed').length;
+    const count = (wanted: ImportOutcome) =>
+      [...outcomes.values()].filter((outcome) => outcome === wanted).length;
+    const added = count('new');
+    const updated = count('completed');
     if (added || updated) {
       // The flights are saved, also when showing them fails.
       await invalidateFlightData().catch(console.error);

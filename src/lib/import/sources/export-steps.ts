@@ -80,6 +80,7 @@ export const EXPORT_STEPS: Record<SourceValue, ExportSteps> = {
   openflights: {
     site: { label: 'openflights.org', href: 'https://openflights.org' },
     steps: ['Log in and open Settings', 'Click Backup to CSV'],
+    docs: 'openflights',
   },
   tripit: {
     site: { label: 'tripit.com', href: 'https://www.tripit.com' },

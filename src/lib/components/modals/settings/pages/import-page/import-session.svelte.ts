@@ -44,8 +44,8 @@ export class ImportSession {
   mappings = $state.raw<ImportMappings>(createEmptyImportMappings());
   /** The flights with the options and answers as they are now. */
   merged = $state.raw(mergeResults([]));
-  /** The codes that were unknown before the user answered anything. */
-  asked = $state.raw(mergeResults([]).unknowns);
+  /** The same flights without the answers, which say what was unknown. */
+  unanswered = $state.raw(mergeResults([]));
   isReading = $state(false);
   /** An import ran, so the files and options are settled. */
   isDone = $state(false);
@@ -198,7 +198,7 @@ export class ImportSession {
         ? await Promise.all(ready.map((file) => file.read(options, mappings)))
         : ready.map(({ result }) => result!);
       if (round !== this.#round) return;
-      this.asked = mergeResults(ready.map(({ result }) => result!)).unknowns;
+      this.unanswered = mergeResults(ready.map(({ result }) => result!));
       this.merged = mergeResults(results);
     } catch (error) {
       console.error(error);

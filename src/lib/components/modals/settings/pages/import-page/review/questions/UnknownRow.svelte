@@ -71,7 +71,7 @@
       </p>
       <p class="text-xs tabular-nums text-muted-foreground">
         {describeFlights(
-          flights.map((index) => session.merged.flights[index]!),
+          flights.map((index) => session.unanswered.flights[index]!),
         )}
       </p>
     </div>

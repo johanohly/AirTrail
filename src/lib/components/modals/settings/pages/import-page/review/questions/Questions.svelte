@@ -29,14 +29,16 @@
   const SHOWN = 4;
   let showsAll = $state(false);
 
-  const airports = $derived(unknownCodes(session.asked, 'airports'));
+  const airports = $derived(
+    unknownCodes(session.unanswered.unknowns, 'airports'),
+  );
   const shown = $derived(showsAll ? airports : airports.slice(0, SHOWN));
   // Flights were saved without these, so they are only asked before that.
   const airlines = $derived(
-    session.isDone ? [] : unknownCodes(session.asked, 'airlines'),
+    session.isDone ? [] : unknownCodes(session.unanswered.unknowns, 'airlines'),
   );
   const aircraft = $derived(
-    session.isDone ? [] : unknownCodes(session.asked, 'aircraft'),
+    session.isDone ? [] : unknownCodes(session.unanswered.unknowns, 'aircraft'),
   );
   const notFound = $derived(
     [

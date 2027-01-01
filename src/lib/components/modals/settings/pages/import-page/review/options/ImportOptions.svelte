@@ -17,6 +17,11 @@
   const others = $derived(
     ready.reduce((sum, { othersCount }) => sum + othersCount, 0),
   );
+  const othersNote = $derived.by(() => {
+    if (!others) return null;
+    const verb = others === 1 ? 'is' : 'are';
+    return `${others.toLocaleString()} ${pluralize(others, 'flight')} in the file ${verb} someone else's`;
+  });
   const isAlone = $derived(session.files.length === 1);
   const canRestore = $derived(canRestoreAllFlights(page.data.authorization));
 </script>
@@ -98,9 +103,7 @@
   {#if ready.some(({ settings }) => settings?.filterOwner)}
     {@render option(
       'Only import your own flights',
-      others
-        ? `${others.toLocaleString()} ${pluralize(others, 'flight')} in the file ${others === 1 ? 'is' : 'are'} someone else's`
-        : null,
+      othersNote,
       options.ownerOnly,
       (ownerOnly) => session.setOptions({ ownerOnly }),
     )}
