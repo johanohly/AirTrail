@@ -8,7 +8,7 @@ import {
 import { columnOptions, findOption } from './value-options';
 import type { CsvRow, CsvTable } from './read-table';
 import {
-  numberMarks,
+  decimalMarks,
   plainText,
   readAnyDate,
   readMonth,
@@ -222,7 +222,7 @@ export const suggestFieldType = (
   separator: string,
 ): FieldType => {
   const most = (test: (text: string) => boolean) => share(values, test) >= 0.8;
-  const marks = numberMarks(values, separator);
+  const marks = decimalMarks(values, separator);
   if (most((text) => readNumber(text, marks) !== null)) return 'number';
   if (most((text) => parseDuration(text) !== null)) return 'duration';
   if (most((text) => readYesNo(text) !== null)) return 'boolean';

@@ -2,10 +2,10 @@ import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
 
 import type { TimeColumnId } from './flight-columns';
-import { quoted } from './read-custom-values';
 import {
   addDays,
   fullYear,
+  quoted,
   readDate,
   readMonth,
   readTime,
@@ -39,7 +39,7 @@ type Instants = Record<TimeColumnId, number | null>;
 const DAYS_AROUND = [-1, 0, 1, 2];
 
 /** Each arrival time with the departure time it follows. */
-const PAIRS = [
+const DEPARTURE_ARRIVAL_PAIRS = [
   ['departure', 'arrival'],
   ['departureScheduled', 'arrivalScheduled'],
   ['takeoffScheduled', 'landingScheduled'],
@@ -80,7 +80,9 @@ export const readTimes = ({
   const arrivalZone = isUtc ? 'UTC' : toTz;
 
   // The arrival date already says what a `+1` behind the time would.
-  const arrivalCell = (id: (typeof PAIRS)[number][1]): TimeCell | undefined => {
+  const arrivalCell = (
+    id: (typeof DEPARTURE_ARRIVAL_PAIRS)[number][1],
+  ): TimeCell | undefined => {
     const cell = cells[id];
     if (!arrivalDate || !cell?.clock || cell.date) return cell;
     return {
@@ -89,12 +91,12 @@ export const readTimes = ({
     };
   };
 
-  /** The time of a cell. Without a date, `pick` chooses the day. */
-  const place = (
+  /** The time of a cell. Without a date, `chooseDay` chooses the day. */
+  const instantOf = (
     cell: TimeCell | undefined,
     timeZone: string,
     day: string,
-    pick: (instants: number[]) => number | undefined = () => undefined,
+    chooseDay: (instants: number[]) => number | undefined = () => undefined,
   ) => {
     if (!cell?.clock) return null;
     const { clock } = cell;
@@ -102,7 +104,7 @@ export const readTimes = ({
     const onDay = (offset: number) =>
       toInstant(addDays(day, offset), clock, timeZone);
     if (clock.addDays) return onDay(0);
-    return pick(DAYS_AROUND.map(onDay)) ?? onDay(0);
+    return chooseDay(DAYS_AROUND.map(onDay)) ?? onDay(0);
   };
   const closestTo = (anchor: number | null) => (instants: number[]) =>
     anchor === null
@@ -113,16 +115,16 @@ export const readTimes = ({
   const firstAfter = (start: number | null) => (instants: number[]) =>
     start === null ? undefined : instants.find((instant) => instant >= start);
 
-  times.departure = place(cells.departure, departureZone, date);
-  for (const [id] of PAIRS.slice(1))
-    times[id] = place(
+  times.departure = instantOf(cells.departure, departureZone, date);
+  for (const [id] of DEPARTURE_ARRIVAL_PAIRS.slice(1))
+    times[id] = instantOf(
       cells[id],
       departureZone,
       date,
       closestTo(times.departure),
     );
-  for (const [startId, id] of PAIRS)
-    times[id] = place(
+  for (const [startId, id] of DEPARTURE_ARRIVAL_PAIRS)
+    times[id] = instantOf(
       arrivalCell(id),
       arrivalZone,
       arrivalDate ?? date,
@@ -131,7 +133,7 @@ export const readTimes = ({
         : firstAfter(times[startId] ?? times.departure ?? times.takeoffActual),
     );
 
-  for (const [startId, id] of PAIRS) {
+  for (const [startId, id] of DEPARTURE_ARRIVAL_PAIRS) {
     const start = times[startId];
     const end = times[id];
     if (start === null || end === null) continue;

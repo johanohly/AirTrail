@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { assignTarget, matchColumns } from './match-columns';
 import type { CustomField } from './read-custom-values';
-import { readFlights, type CsvAnswers, type CsvSource } from './read-flights';
+import { readFlights, type CsvAnswers, type CsvInput } from './read-flights';
 import { readTable } from './read-table';
 
 import type { Airport } from '#lib/db/types.ts';
@@ -29,13 +29,13 @@ const field = (
   ...values,
 });
 
-const source = (
+const input = (
   content: string,
   {
     fields = [],
     ...answers
   }: Partial<CsvAnswers> & { fields?: CustomField[] } = {},
-): CsvSource => {
+): CsvInput => {
   const table = readTable(content);
   return {
     table,
@@ -43,7 +43,7 @@ const source = (
     fields,
     answers: {
       order: null,
-      clock: 'local',
+      timesIn: 'local',
       durationUnit: 'hours',
       choices: {},
       ...answers,
@@ -51,9 +51,9 @@ const source = (
     ownReasons: ['Training'],
   };
 };
-const read = async (...args: Parameters<typeof source>) =>
-  readFlights(source(...args));
-const problemsOf = async (...args: Parameters<typeof source>) =>
+const read = async (...args: Parameters<typeof input>) =>
+  readFlights(input(...args));
+const problemsOf = async (...args: Parameters<typeof input>) =>
   (await read(...args)).rowProblems.map(
     ({ row, message, skipped }) =>
       `${row}${skipped ? ' skipped' : ''}: ${message}`,
@@ -78,7 +78,7 @@ describe('readFlights', () => {
     const result = await read(LOGBOOK, { fields: LOGBOOK_FIELDS });
 
     expect(result.flights).toHaveLength(2);
-    expect(result.sources).toMatchObject([
+    expect(result.flightRows).toMatchObject([
       { row: 2, from: 'LSZB Bern-Belp', aircraft: 'C172' },
       { row: 3, from: 'LSZB Bern-Belp', aircraft: 'R22' },
     ]);
@@ -167,7 +167,7 @@ describe('readFlights', () => {
     expect(unknowns.airports).toEqual({ Lima: [0, 1] });
 
     const lima = { id: 77, tz: 'America/Lima', lat: -12, lon: -77 } as Airport;
-    const again = await readFlights(source(content), {
+    const again = await readFlights(input(content), {
       airports: { Lima: lima },
     });
     expect(again.flights[0]?.from).toBe(lima);
@@ -202,7 +202,7 @@ describe('readFlights', () => {
   });
 
   it('puts several columns into the note, each with its name', async () => {
-    const file = source(
+    const file = input(
       'Date;From;To;Night;Remarks\n17.2.2010;ZRH;LHR;1:33;Nice\n18.2.2010;ZRH;LHR;;Nice',
     );
     const { flights } = await readFlights({
@@ -267,10 +267,10 @@ describe('readFlights', () => {
   it('reads the same flights in the same order when it runs again', async () => {
     const first = await read(LOGBOOK, { fields: LOGBOOK_FIELDS });
     const second = await readFlights(
-      source(LOGBOOK, { fields: LOGBOOK_FIELDS }),
+      input(LOGBOOK, { fields: LOGBOOK_FIELDS }),
       { aircraft: { R22: { id: 9 } as never } },
     );
-    expect(second.sources).toEqual(first.sources);
+    expect(second.flightRows).toEqual(first.flightRows);
     expect(second.flights[1]?.aircraft).toEqual({ id: 9 });
   });
 });

@@ -1,4 +1,4 @@
-import { columnStyles, dateOrders, type ColumnStyle } from './column-styles';
+import { columnFormats, dateOrders, type ColumnFormat } from './column-formats';
 import {
   flightColumn,
   TIME_COLUMNS,
@@ -14,16 +14,18 @@ import {
 } from './match-columns';
 import {
   durationProblem,
-  quoted,
   readCustomValue,
-  readOptionValue,
   type CustomField,
-  type OptionChoices,
 } from './read-custom-values';
 import type { CsvRow, CsvTable } from './read-table';
 import { readFlightDate, readTimeCell, readTimes } from './read-times';
-import { readDate, readDuration, type DateOrder } from './read-values';
-import { columnOptions, type OptionColumnId } from './value-options';
+import { quoted, readDate, readDuration, type DateOrder } from './read-values';
+import {
+  columnOptions,
+  readOptionValue,
+  type OptionChoices,
+  type OptionColumnId,
+} from './value-options';
 
 import { airlineCodeOf } from '../airline-mapping';
 import { createFlightCollector } from '../flight-collector';
@@ -45,14 +47,14 @@ import { distanceBetween } from '#lib/utils/distance.ts';
 export type CsvAnswers = {
   /** The order of dates that the file leaves open. */
   order: DateOrder | null;
-  clock: 'local' | 'utc';
+  timesIn: 'local' | 'utc';
   durationUnit: 'hours' | 'minutes';
   /** The options chosen for values that aren't one, by column target. */
   choices: Record<string, OptionChoices>;
 };
 
 /** A CSV file with everything that says how to read it. */
-export type CsvSource = {
+export type CsvInput = {
   table: CsvTable;
   columns: CsvColumn[];
   fields: readonly CustomField[];
@@ -61,7 +63,7 @@ export type CsvSource = {
 };
 
 /** The row of a flight, and what the file calls its airports and aircraft. */
-type FlightSource = {
+type FlightRow = {
   row: number;
   from: string;
   to: string;
@@ -70,34 +72,34 @@ type FlightSource = {
 };
 export type CsvFlights = ProcessResult & {
   rowProblems: RowProblem[];
-  sources: FlightSource[];
+  flightRows: FlightRow[];
 };
 
-type StyledColumn = CsvColumn & { style: ColumnStyle };
-type Cell = { name: string; text: string; style: ColumnStyle };
+type FormattedColumn = CsvColumn & { format: ColumnFormat };
+type Cell = { name: string; text: string; format: ColumnFormat };
 
 /** The columns of a file by what they mean, and the cells in them. */
-const openSource = ({ table, columns, fields, answers }: CsvSource) => {
+const columnReader = ({ table, columns, fields, answers }: CsvInput) => {
   const { orders } = dateOrders(columns, fields, answers.order);
-  const styles = columnStyles(columns, table.separator, orders);
-  const styled = columns.map((column): StyledColumn => ({
+  const formats = columnFormats(columns, table.separator, orders);
+  const formatted = columns.map((column): FormattedColumn => ({
     ...column,
-    style: styles.get(column.index)!,
+    format: formats.get(column.index)!,
   }));
-  const byTarget = new Map(styled.map((column) => [column.target, column]));
+  const byTarget = new Map(formatted.map((column) => [column.target, column]));
 
   const cellIn = (
     { cells }: CsvRow,
-    column: StyledColumn | undefined,
+    column: FormattedColumn | undefined,
   ): Cell | null => {
     const text = column && cells[column.index];
-    return text ? { name: column.name, text, style: column.style } : null;
+    return text ? { name: column.name, text, format: column.format } : null;
   };
   const cell = (row: CsvRow, target: ColumnTarget) =>
     cellIn(row, byTarget.get(target));
 
-  const datedTimes = styled.filter(isDatedTime);
-  const notes = styled.filter(({ target }) => target === 'note');
+  const datedTimes = formatted.filter(isDatedTime);
+  const notes = formatted.filter(({ target }) => target === 'note');
   return {
     cell,
     valuesOf: (target: ColumnTarget) => byTarget.get(target)?.values ?? [],
@@ -119,13 +121,13 @@ const openSource = ({ table, columns, fields, answers }: CsvSource) => {
     },
   };
 };
-type OpenSource = ReturnType<typeof openSource>;
+type ColumnReader = ReturnType<typeof columnReader>;
 
 /** Names something a row can't keep, without the rest of the row. */
 type LeaveOut = (name: string, problem: string) => void;
 
 const readCustomFields = (
-  { fields, answers }: CsvSource,
+  { fields, answers }: CsvInput,
   cellOf: (target: ColumnTarget) => Cell | null,
   references: References,
   leaveOut: LeaveOut,
@@ -144,7 +146,7 @@ const readCustomFields = (
     const cell = cellOf(target);
     if (!cell) continue;
     const { value, problems } = readCustomValue(field, cell.text, {
-      style: cell.style,
+      format: cell.format,
       durationUnit: answers.durationUnit,
       choices: answers.choices[target],
       findEntity: (type, text) => byType.get(type)?.get(text) ?? null,
@@ -163,14 +165,14 @@ const customFieldsIn = (customFields: Record<string, unknown>) =>
 class UnreadableRow extends Error {}
 
 const readRow = (
-  source: CsvSource,
-  file: OpenSource,
+  input: CsvInput,
+  reader: ColumnReader,
   references: References,
   row: CsvRow,
   leaveOut: LeaveOut,
 ) => {
-  const { table, answers, ownReasons } = source;
-  const cellOf = (target: ColumnTarget) => file.cell(row, target);
+  const { table, answers, ownReasons } = input;
+  const cellOf = (target: ColumnTarget) => reader.cell(row, target);
   const textOf = (id: FlightColumnId) => cellOf(id)?.text ?? null;
   const shortText = (id: FlightColumnId, max = MAX_FLIGHT_TEXT_LENGTH) => {
     const cell = cellOf(id);
@@ -198,15 +200,15 @@ const readRow = (
       `It has more values than there are columns. Put text that contains “${table.separator}” in quotes.`,
     );
   const dateCell = cellOf('date');
-  const timeCell = file.datedTime(row);
+  const timeCell = reader.datedTime(row);
   const day = readFlightDate({
-    date: dateCell && { ...dateCell, order: dateCell.style.order },
+    date: dateCell && { ...dateCell, order: dateCell.format.order },
     day: textOf('day'),
     month: textOf('month'),
     year: textOf('year'),
-    time: timeCell && { ...timeCell, order: timeCell.style.order },
+    time: timeCell && { ...timeCell, order: timeCell.format.order },
   });
-  const names = file.airports(row);
+  const names = reader.airports(row);
   if (!names.from || !names.to) {
     const route = textOf('route');
     if (names.from) throw new UnreadableRow('No arrival airport.');
@@ -227,14 +229,14 @@ const readRow = (
   for (const id of Object.keys(TIME_COLUMNS) as TimeColumnId[]) {
     const cell = cellOf(id);
     if (!cell) continue;
-    const time = readTimeCell(cell.text, cell.style.order);
+    const time = readTimeCell(cell.text, cell.format.order);
     if (time) timeCells[id] = time;
     else leaveOut(cell.name, `${quoted(cell.text)} isn't a time`);
   }
   const arrivalDateCell = cellOf('arrivalDate');
   const arrivalDate =
     arrivalDateCell &&
-    readDate(arrivalDateCell.text, arrivalDateCell.style.order);
+    readDate(arrivalDateCell.text, arrivalDateCell.format.order);
   if (arrivalDateCell && !arrivalDate)
     leaveOut(
       arrivalDateCell.name,
@@ -245,7 +247,7 @@ const readRow = (
     hasDateColumn: dateCell !== null || textOf('day') !== null,
     arrivalDate: arrivalDate?.date ?? null,
     cells: timeCells,
-    isUtc: answers.clock === 'utc',
+    isUtc: answers.timesIn === 'utc',
     fromTz: from?.tz ?? 'UTC',
     toTz: to?.tz ?? 'UTC',
   });
@@ -260,7 +262,7 @@ const readRow = (
       return Math.round((times.arrival - times.departure) / 60_000) * 60;
     const cell = cellOf('duration');
     if (cell) {
-      const minutes = readDuration(cell.text, cell.style);
+      const minutes = readDuration(cell.text, cell.format);
       if (typeof minutes === 'number') return minutes * 60;
       leaveOut(cell.name, durationProblem(cell.text, minutes));
     }
@@ -273,8 +275,8 @@ const readRow = (
 
   const readNote = () => {
     let note = '';
-    for (const { name, text } of file.notes(row)) {
-      const part = file.hasSeveralNotes ? `${name}: ${text}` : text;
+    for (const { name, text } of reader.notes(row)) {
+      const part = reader.hasSeveralNotes ? `${name}: ${text}` : text;
       const longer = note ? `${note}\n${part}` : part;
       if (longer.length <= MAX_NOTE_LENGTH) note = longer;
       else
@@ -289,15 +291,15 @@ const readRow = (
   const flightNumber = shortText('flightNumber');
   const airline = textOf('airline') ?? airlineCodeOf(flightNumber);
   const aircraft = textOf('aircraft');
-  const custom = readCustomFields(source, cellOf, references, leaveOut);
+  const custom = readCustomFields(input, cellOf, references, leaveOut);
   return {
-    source: {
+    flightRow: {
       row: row.row,
       from: names.from,
       to: names.to,
       airline,
       aircraft,
-    } satisfies FlightSource,
+    } satisfies FlightRow,
     flight: {
       date,
       from,
@@ -326,44 +328,44 @@ const readRow = (
 
 /** The flights of a CSV file, and every row and value that can't be read. */
 export const readFlights = async (
-  source: CsvSource,
+  input: CsvInput,
   mappings: Partial<ImportMappings> = {},
 ): Promise<CsvFlights> => {
-  const { table, fields } = source;
-  const file = openSource(source);
+  const { table, fields } = input;
+  const reader = columnReader(input);
   const entityTexts = (type: CustomField['fieldType']) =>
     fields
       .filter(({ fieldType }) => fieldType === type)
-      .flatMap((field) => file.valuesOf(customTarget(field)));
+      .flatMap((field) => reader.valuesOf(customTarget(field)));
   const references = await findReferences(
     {
       airports: [
         ...table.rows.flatMap((row) => {
-          const { from, to } = file.airports(row);
+          const { from, to } = reader.airports(row);
           return [from, to].filter((text) => text !== undefined);
         }),
         ...entityTexts('airport'),
       ],
       airlines: [
-        ...file.valuesOf('airline'),
-        ...file
+        ...reader.valuesOf('airline'),
+        ...reader
           .valuesOf('flightNumber')
           .flatMap((text) => airlineCodeOf(text) ?? []),
         ...entityTexts('airline'),
       ],
-      aircraft: [...file.valuesOf('aircraft'), ...entityTexts('aircraft')],
+      aircraft: [...reader.valuesOf('aircraft'), ...entityTexts('aircraft')],
     },
     mappings,
   );
 
   const collector = createFlightCollector();
   const rowProblems: RowProblem[] = [];
-  const sources: FlightSource[] = [];
+  const flightRows: FlightRow[] = [];
   for (const row of table.rows) {
     try {
-      const { flight, source: codes } = readRow(
-        source,
-        file,
+      const { flight, flightRow } = readRow(
+        input,
+        reader,
         references,
         row,
         (name, problem) =>
@@ -373,8 +375,8 @@ export const readFlights = async (
             skipped: false,
           }),
       );
-      collector.add(flight, codes);
-      sources.push(codes);
+      collector.add(flight, flightRow);
+      flightRows.push(flightRow);
     } catch (error) {
       if (!(error instanceof UnreadableRow)) throw error;
       rowProblems.push({
@@ -384,5 +386,5 @@ export const readFlights = async (
       });
     }
   }
-  return { ...collector.result(), rowProblems, sources };
+  return { ...collector.result(), rowProblems, flightRows };
 };

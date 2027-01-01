@@ -10,18 +10,18 @@
   import { Card } from '#lib/components/ui/card/index.ts';
   import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
   import { Label } from '#lib/components/ui/label/index.ts';
-  import type { CsvFlights, CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { CsvFlights, CsvInput } from '#lib/import/csv/read-flights.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
   let {
-    source,
+    input,
     result,
     dedupe = $bindable(),
     run,
     onback,
     onimport,
   }: {
-    source: CsvSource;
+    input: CsvInput;
     result: CsvFlights;
     dedupe: boolean;
     run: ImportRun;
@@ -67,7 +67,7 @@
   {/if}
 
   {#if flights.length}
-    <FlightPreview {source} {result} />
+    <FlightPreview {input} {result} />
 
     <div class="flex items-start gap-2">
       <Checkbox

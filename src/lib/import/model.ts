@@ -42,7 +42,7 @@ export type ProcessResult = {
   skippedRows?: number;
   rowProblems?: RowProblem[];
   /** Where each flight is in a spreadsheet, if the source has one. */
-  sources?: { row: number }[];
+  flightRows?: { row: number }[];
 };
 
 export type PlatformOptions = {

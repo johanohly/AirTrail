@@ -18,7 +18,7 @@
     type TimeColumnId,
   } from '#lib/import/csv/flight-columns.ts';
   import { customTarget } from '#lib/import/csv/match-columns.ts';
-  import type { CsvFlights, CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { CsvFlights, CsvInput } from '#lib/import/csv/read-flights.ts';
   import { spellDate } from '#lib/import/csv/read-values.ts';
   import { isEntityType } from '#lib/utils/custom-fields.ts';
   import { calendarDayOffset } from '#lib/utils/datetime/index.ts';
@@ -26,7 +26,7 @@
   import { toTitleCase } from '#lib/utils/index.ts';
   import { formatTime, getPreferences } from '#lib/utils/preferences/index.ts';
 
-  let { source, result }: { source: CsvSource; result: CsvFlights } = $props();
+  let { input, result }: { input: CsvInput; result: CsvFlights } = $props();
 
   const prefs = $derived(getPreferences(page.data.user));
 
@@ -34,9 +34,9 @@
   const flight = $derived(result.flights[index]!);
   const passenger = $derived(flight.passengers[0]!);
   /** What the file calls it, for everything AirTrail doesn't know. */
-  const texts = $derived(result.sources[index]!);
+  const texts = $derived(result.flightRows[index]!);
   const cells = $derived(
-    source.table.rows.find(({ row }) => row === texts.row)!.cells,
+    input.table.rows.find(({ row }) => row === texts.row)!.cells,
   );
   const unknownAirports = $derived([
     ...new Set([
@@ -115,14 +115,14 @@
         'flightReason',
         passenger.flightReason && flightReasonLabel(passenger.flightReason),
       ),
-      ...source.fields.map((field): Detail => {
+      ...input.fields.map((field): Detail => {
         const values =
           field.entityType === 'flight'
             ? flight.customFields
             : passenger.customFields;
         const value = values?.[field.key];
         if (value !== undefined && isEntityType(field.fieldType)) {
-          const column = source.columns.find(
+          const column = input.columns.find(
             ({ target }) => target === customTarget(field),
           )!;
           return { label: field.label, value: cells[column.index] };

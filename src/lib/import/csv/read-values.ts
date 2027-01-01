@@ -13,6 +13,11 @@ export const plainText = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+const MAX_QUOTED = 60;
+/** Text from the file as it appears in a message. */
+export const quoted = (text: string) =>
+  `“${text.length > MAX_QUOTED ? `${text.slice(0, MAX_QUOTED)}…` : text}”`;
+
 /** What the three numbers of a date such as 03/04/2010 mean. */
 export type DateOrder = 'dmy' | 'mdy' | 'ymd';
 const DATE_ORDERS: readonly DateOrder[] = ['dmy', 'mdy', 'ymd'];
@@ -215,7 +220,7 @@ export const toInstant = (date: string, clock: ClockTime, timeZone: string) => {
 type Mark = ',' | '.';
 
 /** What a comma and a point mean in the numbers of a column. */
-export type NumberMarks = Record<Mark, 'decimal' | 'thousands' | null>;
+export type DecimalMarks = Record<Mark, 'decimal' | 'thousands' | null>;
 
 const ONE_MARK = /^[+-]?(\d+)([.,])(\d+)$/;
 /** `1,5` can only be a decimal. `1,234` can be either. */
@@ -225,10 +230,10 @@ const isSurelyDecimal = (whole: string, fraction: string) =>
 const GROUPED =
   /^([+-]?)(\d{1,3}(?:([.,' ])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
 
-export const numberMarks = (
+export const decimalMarks = (
   values: readonly string[],
   separator: string,
-): NumberMarks => {
+): DecimalMarks => {
   const decimals = new Set<string>();
   const thousands = new Set<string>();
   for (const value of values) {
@@ -258,7 +263,7 @@ export const numberMarks = (
 /** The number, `unclear` when it can be read in two ways, or null. */
 export const readNumber = (
   text: string,
-  marks: NumberMarks,
+  marks: DecimalMarks,
 ): number | 'unclear' | null => {
   const value = text
     .trim()
@@ -286,7 +291,7 @@ export const readNumber = (
 /** Whether a column has durations such as `1.5`, so that a `2` is hours too. */
 export const hasDecimalHours = (
   values: readonly string[],
-  marks: NumberMarks,
+  marks: DecimalMarks,
 ) =>
   values.some((value) => {
     const number = readNumber(value, marks);
@@ -296,7 +301,7 @@ export const hasDecimalHours = (
 /** Minutes, or `unclear` for a number that can be hours or minutes. */
 export const readDuration = (
   text: string,
-  { marks, inHours }: { marks: NumberMarks; inHours: boolean },
+  { marks, inHours }: { marks: DecimalMarks; inHours: boolean },
 ): number | 'unclear' | null => {
   const minutes = parseDuration(text);
   if (minutes !== null) return minutes;

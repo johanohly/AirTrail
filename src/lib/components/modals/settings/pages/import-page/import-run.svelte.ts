@@ -142,13 +142,13 @@ export class ImportRun {
     this.unknowns = unknowns;
     this.importedCount += inserted;
     this.updatedCount += updated;
-    const { sources } = result;
-    if (sources) {
+    const { flightRows } = result;
+    if (flightRows) {
       this.failures = [];
       this.rowProblems = [
         ...this.rowProblems,
         ...failures.map(({ index, message }) => ({
-          row: sources[index]!.row,
+          row: flightRows[index]!.row,
           message: `${message}. The flight isn't imported.`,
           skipped: true,
         })),

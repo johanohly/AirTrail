@@ -23,7 +23,7 @@
     readFlights,
     type CsvAnswers,
     type CsvFlights,
-    type CsvSource,
+    type CsvInput,
   } from '#lib/import/csv/read-flights.ts';
   import {
     decodeCsv,
@@ -34,7 +34,7 @@
     applySavedMatching,
     saveMatching,
   } from '#lib/import/csv/saved-matching.ts';
-  import { suggestClock } from '#lib/import/csv/suggest-clock.ts';
+  import { suggestTimesIn } from '#lib/import/csv/suggest-times-in.ts';
   import { api } from '#lib/trpc/index.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
@@ -59,7 +59,7 @@
   const userId = page.data.user!.id;
   const DEFAULT_ANSWERS: CsvAnswers = {
     order: null,
-    clock: 'local',
+    timesIn: 'local',
     durationUnit: 'hours',
     choices: {},
   };
@@ -71,16 +71,16 @@
   let ownReasons = $state.raw<string[]>([]);
   let answers = $state.raw<CsvAnswers>(DEFAULT_ANSWERS);
   /** Nobody answered yet, so a better guess may still replace it. */
-  let isClockGuessed = true;
+  let isTimesInGuessed = true;
   /** What the Check step shows, and exactly what is saved after it. */
-  let checked = $state.raw<{ source: CsvSource; result: CsvFlights } | null>(
+  let checked = $state.raw<{ input: CsvInput; result: CsvFlights } | null>(
     null,
   );
   let dedupe = $state(true);
   let reading = $state(false);
   let failed = $state(false);
 
-  const source = $derived<CsvSource | null>(
+  const input = $derived<CsvInput | null>(
     table && { table, columns, fields, answers, ownReasons },
   );
 
@@ -90,7 +90,7 @@
     table = next;
     columns = saved?.columns ?? matched;
     answers = saved?.answers ?? DEFAULT_ANSWERS;
-    isClockGuessed = !saved;
+    isTimesInGuessed = !saved;
   };
 
   onMount(async () => {
@@ -113,12 +113,12 @@
   // The columns and the date order decide what the durations say. Until the
   // user answers, every change can lead to a better guess.
   $effect(() => {
-    if (!source || !isClockGuessed || step !== 'columns') return;
+    if (!input || !isTimesInGuessed || step !== 'columns') return;
     let isCurrent = true;
-    suggestClock(source).then(
-      (clock) => {
-        if (isCurrent && isClockGuessed && clock !== answers.clock)
-          answers = { ...answers, clock };
+    suggestTimesIn(input).then(
+      (timesIn) => {
+        if (isCurrent && isTimesInGuessed && timesIn !== answers.timesIn)
+          answers = { ...answers, timesIn };
       },
       (error) => console.error(error),
     );
@@ -126,7 +126,7 @@
   });
 
   const answer = (change: Partial<CsvAnswers>) => {
-    if (change.clock) isClockGuessed = false;
+    if (change.timesIn) isTimesInGuessed = false;
     answers = { ...answers, ...change };
   };
 
@@ -154,18 +154,18 @@
   onDestroy(() => (isLeft = true));
 
   const check = async () => {
-    if (!source) return;
+    if (!input) return;
     reading = true;
     try {
       // The suggestion on the screen may still be on its way.
-      const clock = isClockGuessed
-        ? await suggestClock(source)
-        : source.answers.clock;
-      const current = { ...source, answers: { ...source.answers, clock } };
+      const timesIn = isTimesInGuessed
+        ? await suggestTimesIn(input)
+        : input.answers.timesIn;
+      const current = { ...input, answers: { ...input.answers, timesIn } };
       const result = await readFlights(current);
       if (isLeft) return;
       answers = current.answers;
-      checked = { source: current, result };
+      checked = { input: current, result };
       // Also when the import stops here, to correct the file and come back.
       saveMatching(
         userId,
@@ -185,9 +185,9 @@
 
   const save = async () => {
     if (!checked) return;
-    const { source } = checked;
+    const { input } = checked;
     const saved = await run.start({
-      read: (mappings) => readFlights(source, mappings),
+      read: (mappings) => readFlights(input, mappings),
       dedupe,
       mode: 'personal',
     });
@@ -214,14 +214,14 @@
     <div class="mt-4">
       <Button variant="secondary" onclick={onback}>Back</Button>
     </div>
-  {:else if !source}
+  {:else if !input}
     <div class="flex justify-center py-12" role="status">
       <LoaderCircle class="animate-spin text-muted-foreground" />
       <span class="sr-only">Reading the file</span>
     </div>
   {:else if step === 'columns'}
     <ColumnsStep
-      {source}
+      {input}
       {reading}
       onmatch={(next) => (columns = next)}
       onanswer={answer}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dateOrders } from './column-styles';
+import { dateOrders } from './column-formats';
 import { matchColumns } from './match-columns';
 import type { CustomField } from './read-custom-values';
 import { readTable } from './read-table';

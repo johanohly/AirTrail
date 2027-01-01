@@ -2,17 +2,17 @@ import { TIME_COLUMNS } from './flight-columns';
 import { findCustomField, type CsvColumn } from './match-columns';
 import type { CustomField } from './read-custom-values';
 import {
+  decimalMarks,
   hasDecimalHours,
-  numberMarks,
   possibleOrders,
   type DateOrder,
-  type NumberMarks,
+  type DecimalMarks,
 } from './read-values';
 
 /** How the values of one column are written. */
-export type ColumnStyle = {
+export type ColumnFormat = {
   order: DateOrder | null;
-  marks: NumberMarks;
+  marks: DecimalMarks;
   /** Its durations are decimal hours. */
   inHours: boolean;
 };
@@ -71,14 +71,14 @@ export const dateOrders = (
   return { orders, question };
 };
 
-export const columnStyles = (
+export const columnFormats = (
   columns: readonly CsvColumn[],
   separator: string,
   orders: ReadonlyMap<number, DateOrder | null>,
-): Map<number, ColumnStyle> =>
+): Map<number, ColumnFormat> =>
   new Map(
     columns.map(({ index, values }) => {
-      const marks = numberMarks(values, separator);
+      const marks = decimalMarks(values, separator);
       const inHours = hasDecimalHours(values, marks);
       return [index, { order: orders.get(index) ?? null, marks, inHours }];
     }),

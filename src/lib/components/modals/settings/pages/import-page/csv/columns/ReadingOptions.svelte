@@ -6,7 +6,7 @@
   import { Label } from '#lib/components/ui/label/index.ts';
   import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
   import { Switch } from '#lib/components/ui/switch/index.ts';
-  import type { DateQuestion } from '#lib/import/csv/column-styles.ts';
+  import type { DateQuestion } from '#lib/import/csv/column-formats.ts';
   import type { CsvAnswers } from '#lib/import/csv/read-flights.ts';
   import type { CsvTable } from '#lib/import/csv/read-table.ts';
   import { readDate, spellDate } from '#lib/import/csv/read-values.ts';
@@ -17,7 +17,7 @@
     answers,
     dateQuestion,
     isOrderOpen,
-    hasOpenClock,
+    hasTimesWithoutZone,
     duration,
     onanswer,
     onheaderchange,
@@ -27,7 +27,7 @@
     dateQuestion: DateQuestion | null;
     isOrderOpen: boolean;
     /** Some times don't say which time zone they are in. */
-    hasOpenClock: boolean;
+    hasTimesWithoutZone: boolean;
     /** An example of a duration that goes into a number field. */
     duration: string | null;
     onanswer: (change: Partial<CsvAnswers>) => void;
@@ -84,14 +84,19 @@
   </RadioGroup.Root>
 {/snippet}
 
-{#snippet clockAnswer()}
+{#snippet timesInAnswer()}
   <RadioGroup.Root
-    value={answers.clock}
-    onValueChange={(value) => onanswer({ clock: value as CsvAnswers['clock'] })}
+    value={answers.timesIn}
+    onValueChange={(value) =>
+      onanswer({ timesIn: value as CsvAnswers['timesIn'] })}
     aria-label="Departure and arrival times"
   >
-    {@render choice('csv-clock-local', 'local', 'Local time at each airport')}
-    {@render choice('csv-clock-utc', 'utc', 'UTC')}
+    {@render choice(
+      'csv-times-in-local',
+      'local',
+      'Local time at each airport',
+    )}
+    {@render choice('csv-times-in-utc', 'utc', 'UTC')}
   </RadioGroup.Root>
 {/snippet}
 
@@ -124,12 +129,12 @@
         dateAnswer,
       )}
     {/if}
-    {#if hasOpenClock}
+    {#if hasTimesWithoutZone}
       {@render question(
         'Departure and arrival times',
         'Pilot logbooks are often kept in UTC.',
         false,
-        clockAnswer,
+        timesInAnswer,
       )}
     {/if}
     {#if duration}

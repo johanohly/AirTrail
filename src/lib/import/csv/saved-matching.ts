@@ -21,7 +21,7 @@ const MAX_SAVED = 20;
 
 const answersSchema = z.object({
   order: z.enum(['dmy', 'mdy', 'ymd']).nullable(),
-  clock: z.enum(['local', 'utc']),
+  timesIn: z.enum(['local', 'utc']),
   durationUnit: z.enum(['hours', 'minutes']),
   choices: z.record(z.string(), z.record(z.string(), z.string().nullable())),
 }) satisfies z.ZodType<CsvAnswers>;

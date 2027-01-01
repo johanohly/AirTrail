@@ -11,7 +11,7 @@
   import * as Alert from '#lib/components/ui/alert/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
-  import { dateOrders } from '#lib/import/csv/column-styles.ts';
+  import { dateOrders } from '#lib/import/csv/column-formats.ts';
   import {
     assignTarget,
     missingColumns,
@@ -19,14 +19,14 @@
   } from '#lib/import/csv/match-columns.ts';
   import {
     durationForNumberField,
-    hasOpenClock,
+    hasTimesWithoutZone,
     unmatchedValues,
   } from '#lib/import/csv/open-questions.ts';
-  import type { CsvAnswers, CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { CsvAnswers, CsvInput } from '#lib/import/csv/read-flights.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
   let {
-    source,
+    input,
     reading,
     onmatch,
     onanswer,
@@ -36,7 +36,7 @@
     onback,
     onnext,
   }: {
-    source: CsvSource;
+    input: CsvInput;
     reading: boolean;
     onmatch: (columns: CsvColumn[]) => void;
     onanswer: (change: Partial<CsvAnswers>) => void;
@@ -48,7 +48,7 @@
     onnext: () => void;
   } = $props();
 
-  const { table, columns, fields, answers, ownReasons } = $derived(source);
+  const { table, columns, fields, answers, ownReasons } = $derived(input);
 
   let filter = $state('all');
   let creating = $state(false);
@@ -93,7 +93,7 @@
     {answers}
     dateQuestion={dates.question}
     {isOrderOpen}
-    hasOpenClock={hasOpenClock(columns)}
+    hasTimesWithoutZone={hasTimesWithoutZone(columns)}
     duration={durationForNumberField(columns, fields)}
     {onanswer}
     {onheaderchange}

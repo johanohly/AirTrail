@@ -4,7 +4,7 @@ import {
   findOption,
   type ValueOption,
 } from './value-options';
-import { isTimeColumn } from './column-styles';
+import { isTimeColumn } from './column-formats';
 import { findCustomField, type CsvColumn } from './match-columns';
 import {
   fieldOptions,
@@ -21,7 +21,7 @@ import { parseDuration } from '#lib/utils/duration-text.ts';
  */
 
 /** Whether some times don't say themselves which time zone they are in. */
-export const hasOpenClock = (columns: readonly CsvColumn[]) =>
+export const hasTimesWithoutZone = (columns: readonly CsvColumn[]) =>
   columns.some(
     (column) =>
       isTimeColumn(column) &&

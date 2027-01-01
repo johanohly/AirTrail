@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { matchColumns } from './match-columns';
 import { readTable } from './read-table';
-import { suggestClock } from './suggest-clock';
+import { suggestTimesIn } from './suggest-times-in';
 
 vi.mock('$app/state', () => ({
   page: { data: { user: { id: 'me' } } },
@@ -15,13 +15,13 @@ const suggest = (...rows: string[]) => {
   const table = readTable(
     ['Date;From;To;Dep time;Arr time;Total time', ...rows].join('\n'),
   );
-  return suggestClock({
+  return suggestTimesIn({
     table,
     columns: matchColumns(table, []),
     fields: [],
     answers: {
       order: null,
-      clock: 'local',
+      timesIn: 'local',
       durationUnit: 'hours',
       choices: {},
     },

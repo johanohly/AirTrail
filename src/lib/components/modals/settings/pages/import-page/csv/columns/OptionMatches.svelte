@@ -4,7 +4,7 @@
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Select from '#lib/components/ui/select/index.ts';
   import type { UnmatchedValues } from '#lib/import/csv/open-questions.ts';
-  import type { OptionChoices } from '#lib/import/csv/read-custom-values.ts';
+  import type { OptionChoices } from '#lib/import/csv/value-options.ts';
   import { api } from '#lib/trpc/index.ts';
   import { invalidateCustomFields } from '#lib/trpc/invalidation.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';

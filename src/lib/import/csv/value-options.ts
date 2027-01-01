@@ -1,4 +1,4 @@
-import { plainText } from './read-values';
+import { plainText, quoted } from './read-values';
 
 import {
   FlightReasons,
@@ -106,4 +106,37 @@ export const findOption = (
   );
   if (same.length) return same.length === 1 ? same[0]! : null;
   return options.find(({ names }) => names?.includes(wanted)) ?? null;
+};
+
+/** The option chosen for a text, or null to leave the field empty. */
+export type OptionChoices = Record<string, string | null>;
+
+/** The options that texts name, by themselves or as the user chose. */
+export const readOptions = (
+  texts: string[],
+  options: readonly ValueOption[],
+  choices: OptionChoices = {},
+) => {
+  const values = new Set<string>();
+  const problems: string[] = [];
+  for (const text of texts) {
+    const found = findOption(text, options)?.value;
+    const chosen =
+      found ?? (Object.hasOwn(choices, text) ? choices[text] : undefined);
+    if (chosen && options.some(({ value }) => value === chosen))
+      values.add(chosen);
+    // Left empty on purpose isn't a problem.
+    else if (chosen !== null) problems.push(`${quoted(text)} isn't an option`);
+  }
+  return { values: [...values], problems };
+};
+
+/** The value of a flight field that only takes certain values. */
+export const readOptionValue = (
+  text: string,
+  options: readonly ValueOption[],
+  choices?: OptionChoices,
+): { value: string | null; problem?: string } => {
+  const { values, problems } = readOptions([text], options, choices);
+  return { value: values[0] ?? null, problem: problems[0] };
 };

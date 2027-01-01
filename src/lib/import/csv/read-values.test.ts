@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   looksLikeValue,
-  numberMarks,
+  decimalMarks,
   possibleOrders,
   readDate,
   readMonth,
@@ -163,7 +163,7 @@ describe('times', () => {
 
 describe('numbers', () => {
   const read = (separator: string, ...values: string[]) => {
-    const marks = numberMarks(values, separator);
+    const marks = decimalMarks(values, separator);
     return values.map((value) => readNumber(value, marks));
   };
 

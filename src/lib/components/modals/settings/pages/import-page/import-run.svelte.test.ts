@@ -174,7 +174,7 @@ describe('ImportRun', () => {
     await run.start(
       job(() =>
         result(['a', 'bad'], {
-          sources: [{ row: 2 }, { row: 7 }],
+          flightRows: [{ row: 2 }, { row: 7 }],
           rowProblems: [problem],
         }),
       ),

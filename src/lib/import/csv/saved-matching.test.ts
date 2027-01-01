@@ -7,7 +7,7 @@ import { applySavedMatching, saveMatching } from './saved-matching';
 
 const answers: CsvAnswers = {
   order: 'mdy',
-  clock: 'utc',
+  timesIn: 'utc',
   durationUnit: 'minutes',
   choices: { seatClass: { Eco: 'economy' } },
 };

@@ -1,6 +1,18 @@
-import { readDate, readDuration, readNumber, readYesNo } from './read-values';
-import type { ColumnStyle } from './column-styles';
-import { findOption, type ValueOption } from './value-options';
+import type { ColumnFormat } from './column-formats';
+import {
+  quoted,
+  readDate,
+  readDuration,
+  readNumber,
+  readYesNo,
+} from './read-values';
+import {
+  findOption,
+  readOptions,
+  readOptionValue,
+  type OptionChoices,
+  type ValueOption,
+} from './value-options';
 
 import {
   isEntityType,
@@ -21,11 +33,8 @@ export type CustomField = Pick<
   | 'validationJson'
 >;
 
-/** The option chosen for a text, or null to leave the field empty. */
-export type OptionChoices = Record<string, string | null>;
-
 type CustomValueContext = {
-  style: ColumnStyle;
+  format: ColumnFormat;
   /** What a number field stores for a duration. */
   durationUnit: 'hours' | 'minutes';
   choices?: OptionChoices;
@@ -35,11 +44,7 @@ type CustomValueContext = {
 /** A value, and what couldn't be read, as text that follows the column name. */
 type CustomReading = { value: unknown; problems: string[] };
 
-const MAX_QUOTED = 60;
-export const quoted = (text: string) =>
-  `“${text.length > MAX_QUOTED ? `${text.slice(0, MAX_QUOTED)}…` : text}”`;
-
-const nothing = (...problems: string[]): CustomReading => ({
+const unreadable = (...problems: string[]): CustomReading => ({
   value: null,
   problems,
 });
@@ -61,35 +66,6 @@ export const splitOptions = (
         .map((part) => part.trim())
         .filter(Boolean);
 
-const readOptions = (
-  texts: string[],
-  options: readonly ValueOption[],
-  choices: OptionChoices = {},
-) => {
-  const values = new Set<string>();
-  const problems: string[] = [];
-  for (const text of texts) {
-    const found = findOption(text, options)?.value;
-    const chosen =
-      found ?? (Object.hasOwn(choices, text) ? choices[text] : undefined);
-    if (chosen && options.some(({ value }) => value === chosen))
-      values.add(chosen);
-    // Left empty on purpose isn't a problem.
-    else if (chosen !== null) problems.push(`${quoted(text)} isn't an option`);
-  }
-  return { values: [...values], problems };
-};
-
-/** The value of a flight field that only takes certain values. */
-export const readOptionValue = (
-  text: string,
-  options: readonly ValueOption[],
-  choices?: OptionChoices,
-): { value: string | null; problem?: string } => {
-  const { values, problems } = readOptions([text], options, choices);
-  return { value: values[0] ?? null, problem: problems[0] };
-};
-
 const numberProblem = (text: string) =>
   `${quoted(text)} can be read in two ways. Write it without a separator for thousands`;
 export const durationProblem = (text: string, reading: 'unclear' | null) =>
@@ -100,7 +76,7 @@ export const durationProblem = (text: string, reading: 'unclear' | null) =>
 const readByType = (
   field: CustomField,
   text: string,
-  { style, durationUnit, choices, findEntity }: CustomValueContext,
+  { format, durationUnit, choices, findEntity }: CustomValueContext,
 ): CustomReading => {
   const { fieldType } = field;
   if (fieldType === 'number') {
@@ -110,28 +86,28 @@ const readByType = (
         value: durationUnit === 'minutes' ? minutes : minutesToHours(minutes),
         problems: [],
       };
-    const value = readNumber(text, style.marks);
-    if (value === null) return nothing(`${quoted(text)} isn't a number`);
-    if (value === 'unclear') return nothing(numberProblem(text));
+    const value = readNumber(text, format.marks);
+    if (value === null) return unreadable(`${quoted(text)} isn't a number`);
+    if (value === 'unclear') return unreadable(numberProblem(text));
     return { value, problems: [] };
   }
   if (fieldType === 'duration') {
-    const value = readDuration(text, style);
+    const value = readDuration(text, format);
     return typeof value === 'number'
       ? { value, problems: [] }
-      : nothing(durationProblem(text, value));
+      : unreadable(durationProblem(text, value));
   }
   if (fieldType === 'boolean') {
     const value = readYesNo(text);
     return value === null
-      ? nothing(`${quoted(text)} isn't yes or no`)
+      ? unreadable(`${quoted(text)} isn't yes or no`)
       : { value, problems: [] };
   }
   if (fieldType === 'date') {
-    const value = readDate(text, style.order)?.date;
+    const value = readDate(text, format.order)?.date;
     return value
       ? { value, problems: [] }
-      : nothing(`${quoted(text)} isn't a date`);
+      : unreadable(`${quoted(text)} isn't a date`);
   }
   if (fieldType === 'select') {
     const { value, problem } = readOptionValue(
@@ -154,7 +130,7 @@ const readByType = (
     const entity = findEntity(fieldType, text);
     return entity
       ? { value: entity.id, problems: [] }
-      : nothing(`AirTrail doesn't know the ${fieldType} ${quoted(text)}`);
+      : unreadable(`AirTrail doesn't know the ${fieldType} ${quoted(text)}`);
   }
   return { value: text, problems: [] };
 };
@@ -176,7 +152,7 @@ export const readCustomValue = (
     reading.value,
   );
   if (!error) return reading;
-  return nothing(
+  return unreadable(
     ...reading.problems,
     `${quoted(text)} ${error.charAt(0).toLowerCase()}${error.slice(1)}`,
   );

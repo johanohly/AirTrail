@@ -1,21 +1,22 @@
 import type { FlightColumnId } from './flight-columns';
-import { columnStyles, dateOrders } from './column-styles';
-import { readFlights, type CsvAnswers, type CsvSource } from './read-flights';
+import { columnFormats, dateOrders } from './column-formats';
+import { readFlights, type CsvAnswers, type CsvInput } from './read-flights';
 import type { CsvRow } from './read-table';
 import { readDuration } from './read-values';
 
-/** Rows that are enough to tell local times from UTC. */
-const CLOCK_SAMPLE = 60;
-const CLOCK_TOLERANCE = 10;
+/** Routes that are enough to tell local times from UTC. */
+const MAX_ROUTES = 60;
+/** Minutes, as files round their times and durations. */
+const MAX_DIFFERENCE = 10;
 
 /*
  * UTC when the durations in the file only add up that way, as in a logbook
  * kept in UTC. Flights within one time zone fit both and say nothing.
  */
-export const suggestClock = async (
-  source: CsvSource,
-): Promise<CsvAnswers['clock']> => {
-  const { table, columns, fields } = source;
+export const suggestTimesIn = async (
+  input: CsvInput,
+): Promise<CsvAnswers['timesIn']> => {
+  const { table, columns, fields } = input;
   const indexOf = (id: FlightColumnId) =>
     columns.find(({ target }) => target === id)?.index ?? -1;
   const duration = columns.find(({ target }) => target === 'duration');
@@ -32,34 +33,34 @@ export const suggestClock = async (
       .map((id) => row.cells[indexOf(id)] ?? '')
       .join('|');
     if (!routes.has(route)) routes.set(route, row);
-    if (routes.size === CLOCK_SAMPLE) break;
+    if (routes.size === MAX_ROUTES) break;
   }
   const sample = { ...table, rows: [...routes.values()] };
-  const { orders } = dateOrders(columns, fields, source.answers.order);
-  const style = columnStyles([duration], table.separator, orders) //
+  const { orders } = dateOrders(columns, fields, input.answers.order);
+  const format = columnFormats([duration], table.separator, orders) //
     .get(duration.index)!;
   const stated = new Map(
     sample.rows.map(({ row, cells }) => [
       row,
-      readDuration(cells[duration.index]!, style),
+      readDuration(cells[duration.index]!, format),
     ]),
   );
 
-  const fits = async (clock: CsvAnswers['clock']) => {
-    const { flights, sources } = await readFlights({
-      ...source,
+  const fits = async (timesIn: CsvAnswers['timesIn']) => {
+    const { flights, flightRows } = await readFlights({
+      ...input,
       table: sample,
-      answers: { ...source.answers, clock },
+      answers: { ...input.answers, timesIn },
     });
     return new Set(
-      sources.flatMap(({ row }, index) => {
+      flightRows.flatMap(({ row }, index) => {
         const minutes = stated.get(row);
         const { duration, departure, arrival } = flights[index]!;
         const isFit =
           typeof minutes === 'number' &&
           departure !== null &&
           arrival !== null &&
-          Math.abs((duration ?? 0) / 60 - minutes) <= CLOCK_TOLERANCE;
+          Math.abs((duration ?? 0) / 60 - minutes) <= MAX_DIFFERENCE;
         return isFit ? [row] : [];
       }),
     );

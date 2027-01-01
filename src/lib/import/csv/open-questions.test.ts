@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { matchColumns } from './match-columns';
 import {
   durationForNumberField,
-  hasOpenClock,
+  hasTimesWithoutZone,
   unmatchedValues,
 } from './open-questions';
 import type { CustomField } from './read-custom-values';
@@ -27,12 +27,12 @@ const match = (content: string, fields: CustomField[] = []) =>
   matchColumns(readTable(content), fields);
 
 it('asks for a time zone only when some times have none', () => {
-  expect(hasOpenClock(match('Departure\n07:10'))).toBe(true);
-  expect(hasOpenClock(match('Departure\n17.2.2010 7:10 PM'))).toBe(true);
-  expect(hasOpenClock(match('Departure\n07:10Z'))).toBe(false);
-  expect(hasOpenClock(match('Departure\n2010-02-17T07:10:00+01:00'))) //
+  expect(hasTimesWithoutZone(match('Departure\n07:10'))).toBe(true);
+  expect(hasTimesWithoutZone(match('Departure\n17.2.2010 7:10 PM'))).toBe(true);
+  expect(hasTimesWithoutZone(match('Departure\n07:10Z'))).toBe(false);
+  expect(hasTimesWithoutZone(match('Departure\n2010-02-17T07:10:00+01:00'))) //
     .toBe(false);
-  expect(hasOpenClock(match('Departure\nZRH'))).toBe(false);
+  expect(hasTimesWithoutZone(match('Departure\nZRH'))).toBe(false);
 });
 
 it('finds durations that go into a number field', () => {

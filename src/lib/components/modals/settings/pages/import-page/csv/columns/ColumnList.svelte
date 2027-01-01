@@ -8,8 +8,8 @@
     CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
   import type { UnmatchedValues } from '#lib/import/csv/open-questions.ts';
-  import type { OptionChoices } from '#lib/import/csv/read-custom-values.ts';
-  import type { CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { OptionChoices } from '#lib/import/csv/value-options.ts';
+  import type { CsvInput } from '#lib/import/csv/read-flights.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
   let {
@@ -25,7 +25,7 @@
   }: {
     shown: CsvColumn[];
     columns: CsvColumn[];
-    fields: CsvSource['fields'];
+    fields: CsvInput['fields'];
     unmatchedValues: UnmatchedValues[];
     choices: Record<string, OptionChoices>;
     canAddOptions: boolean;

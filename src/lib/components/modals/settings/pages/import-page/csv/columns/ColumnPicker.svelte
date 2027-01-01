@@ -13,7 +13,7 @@
     type ColumnTarget,
     type CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
-  import type { CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { CsvInput } from '#lib/import/csv/read-flights.ts';
   import { plainText } from '#lib/import/csv/read-values.ts';
   import { FIELD_TYPE_LABELS } from '#lib/utils/custom-fields.ts';
   import { cn } from '#lib/utils/index.ts';
@@ -26,7 +26,7 @@
   }: {
     column: CsvColumn;
     columns: CsvColumn[];
-    fields: CsvSource['fields'];
+    fields: CsvInput['fields'];
     onchange: (target: ColumnTarget | null) => void;
   } = $props();
 
