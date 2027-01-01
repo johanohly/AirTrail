@@ -1,3 +1,5 @@
+import type { CsvSource } from './csv/read-flights';
+
 import type {
   Aircraft,
   Airline,
@@ -26,11 +28,21 @@ export type ExportedImportUser = {
   mappedUserId: string | null;
 };
 
+/** Something in a row of a file that couldn't be read. */
+export type RowProblem = {
+  /** The row number a spreadsheet shows. */
+  row: number;
+  message: string;
+  /** The whole row is left out, rather than only a value. */
+  skipped: boolean;
+};
+
 export type ProcessResult = {
   flights: CreateFlight[];
   unknowns: ImportUnknowns;
   exportedUsers: ExportedImportUser[];
   skippedRows?: number;
+  rowProblems?: RowProblem[];
 };
 
 export type PlatformOptions = {
@@ -41,6 +53,8 @@ export type PlatformOptions = {
   airlineMapping?: ImportMappings['airlines'];
   aircraftMapping?: ImportMappings['aircraft'];
   userMapping?: Record<string, string>;
+  /** The file and the chosen matching, for the CSV source. */
+  csv?: CsvSource;
 };
 
 export type IndexedFlight = {

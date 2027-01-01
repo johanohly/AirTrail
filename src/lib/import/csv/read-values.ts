@@ -154,7 +154,12 @@ export const readDate = (
  */
 export const possibleOrders = (
   values: readonly string[],
-): { orders: DateOrder[]; example: string | null } => {
+): {
+  orders: DateOrder[];
+  example: string | null;
+  /** Dates such as 2010-02-17 read the same in any order and decide nothing. */
+  decided: boolean;
+} => {
   const readings = [...new Set(values)].map((text) => ({
     text,
     dates: DATE_ORDERS.map((order) => readDate(text, order)?.date ?? null),
@@ -173,6 +178,7 @@ export const possibleOrders = (
   return {
     orders: (example ? best : best.slice(0, 1)).map((i) => DATE_ORDERS[i]!),
     example: example?.text ?? null,
+    decided: best.length === 1,
   };
 };
 
@@ -240,6 +246,40 @@ export const readNumber = (
   if (!grouped || grouped[3] === grouped[4]) return null;
   const [, sign, whole, group, , fraction = '0'] = grouped;
   return Number(`${sign}${whole!.replaceAll(group!, '')}.${fraction}`);
+};
+
+/** How a column writes durations that aren't like `1:33`. */
+export type DurationStyle = {
+  marks: NumberMarks;
+  /** `1.5` can only be hours, so a `2` in the same column is too. */
+  inHours: boolean;
+};
+
+export const durationStyle = (
+  values: readonly string[],
+  separator: string,
+): DurationStyle => {
+  const marks = numberMarks(values, separator);
+  return {
+    marks,
+    inHours: values.some((value) => {
+      const number = readNumber(value, marks);
+      return typeof number === 'number' && !Number.isInteger(number);
+    }),
+  };
+};
+
+/** Minutes, or `unclear` for a number that can be hours or minutes. */
+export const readDuration = (
+  text: string,
+  { marks, inHours }: DurationStyle,
+): number | 'unclear' | null => {
+  const minutes = parseDuration(text);
+  if (minutes !== null) return minutes;
+  const number = readNumber(text, marks);
+  if (number === null || number === 'unclear') return number;
+  if (number < 0) return null;
+  return number === 0 || inHours ? Math.round(number * 60) : 'unclear';
 };
 
 const YES = new Set('yes y true 1 x ja j oui si vrai wahr sand'.split(' '));

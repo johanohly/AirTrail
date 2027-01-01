@@ -87,7 +87,7 @@ describe('possibleOrders', () => {
   });
 
   it('asks when every date fits both ways, with a date that differs', () => {
-    expect(possibleOrders(['05/05/2010', '03/04/2010'])).toEqual({
+    expect(possibleOrders(['05/05/2010', '03/04/2010'])).toMatchObject({
       orders: ['dmy', 'mdy'],
       example: '03/04/2010',
     });
@@ -97,6 +97,7 @@ describe('possibleOrders', () => {
     expect(possibleOrders(['05/05/2010', '2010-03-04'])).toEqual({
       orders: ['dmy'],
       example: null,
+      decided: false,
     });
   });
 
@@ -112,7 +113,7 @@ describe('possibleOrders', () => {
   });
 
   it('finds no order without dates', () => {
-    expect(possibleOrders(['x'])).toEqual({ orders: [], example: null });
+    expect(possibleOrders(['x'])).toMatchObject({ orders: [], example: null });
   });
 });
 

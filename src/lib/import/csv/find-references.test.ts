@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  findAircraft,
+  findAirline,
+  findAirport,
+  findAll,
+} from './find-references';
+
+vi.mock('#lib/utils/data/airports/cache.ts', () => import('./test-references'));
+vi.mock('#lib/utils/data/airlines.ts', () => import('./test-references'));
+vi.mock('#lib/utils/data/aircraft.ts', () => import('./test-references'));
+
+describe('findAirport', () => {
+  const iata = async (text: string) => {
+    const airport = await findAirport(text);
+    return airport && (airport.iata ?? airport.icao);
+  };
+
+  it.each([
+    ['ZRH', 'ZRH'],
+    ['zrh', 'ZRH'],
+    ['LSZH', 'ZRH'],
+    ['LSZB Bern-Belp', 'LSZB'],
+    ['LSZB BERN', 'LSZB'],
+    ['Zurich (ZRH)', 'ZRH'],
+    ['New York JFK', 'JFK'],
+    ['ZRH/LSZH', 'ZRH'],
+    ['ZRH - Zürich', 'ZRH'],
+    ['US-0123', 'US-0123'],
+  ])('finds %s', async (text, code) => {
+    expect(await iata(text)).toBe(code);
+  });
+
+  it.each(['Lima', 'SAN FRANCISCO', 'Denver, USA', 'Zurich', 'ZRH/LHR', '???'])(
+    'asks about %s instead of guessing',
+    async (text) => {
+      expect(await iata(text)).toBeNull();
+    },
+  );
+});
+
+it('finds airlines by code or name', async () => {
+  for (const text of [
+    'LX',
+    'swr',
+    'Swiss International Air Lines',
+    'SWISS (LX)',
+  ])
+    expect((await findAirline(text))?.iata).toBe('LX');
+  for (const text of ['SWISS', '%', 'XX'])
+    expect(await findAirline(text)).toBeNull();
+});
+
+it('finds aircraft by code or name', async () => {
+  for (const text of ['C172', 'c172', 'Cessna 172 Skyhawk', 'Cessna C172 SP'])
+    expect((await findAircraft(text))?.icao).toBe('C172');
+  for (const text of ['A320-200', 'Airbus (A320)'])
+    expect((await findAircraft(text))?.icao).toBe('A320');
+  for (const text of ['R22', '%', 'Cessna'])
+    expect(await findAircraft(text)).toBeNull();
+});
+
+it('looks every text up once, and a few at a time', async () => {
+  let open = 0;
+  let most = 0;
+  const find = vi.fn(async (text: string) => {
+    most = Math.max(most, ++open);
+    await Promise.resolve();
+    open--;
+    return text;
+  });
+  const texts = Array.from({ length: 200 }, (_, index) => String(index % 100));
+  expect((await findAll(texts, find)).size).toBe(100);
+  expect(find).toHaveBeenCalledTimes(100);
+  expect(most).toBeLessThanOrEqual(25);
+});

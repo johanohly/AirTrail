@@ -5,7 +5,7 @@ import {
   type FlightColumnId,
   type TimeColumnId,
 } from './flight-columns';
-import { columnOptions, findOption } from './flight-options';
+import { columnOptions, findOption } from './value-options';
 import type { CsvTable } from './read-table';
 import {
   numberMarks,

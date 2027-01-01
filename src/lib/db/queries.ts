@@ -230,13 +230,14 @@ export const getFlightPrimitive = async (db: Kysely<DB>, id: number) => {
 
 /* The rest of a flight is spread into its row, but the server owns `id` and
  * `sortKey`: an id chosen ahead of the shared sequence makes other users'
- * inserts fail on the primary key. */
+ * inserts fail on the primary key. Custom fields have a table of their own. */
 const withoutServerColumns = <T extends object>(data: T) => {
   const {
     id: _id,
     sortKey: _sortKey,
+    customFields: _customFields,
     ...columns
-  } = data as T & { id?: unknown; sortKey?: unknown };
+  } = data as T & { id?: unknown; sortKey?: unknown; customFields?: unknown };
   return columns;
 };
 

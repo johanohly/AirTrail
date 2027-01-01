@@ -1,6 +1,7 @@
 import { processAirTrailFile } from '#lib/import/airtrail.ts';
 import { processAITAFile } from '#lib/import/aita.ts';
 import { processByAirFile } from '#lib/import/byair.ts';
+import { readFlights } from '#lib/import/csv/read-flights.ts';
 import { processFlightyFile } from '#lib/import/flighty.ts';
 import { processFR24File } from '#lib/import/fr24.ts';
 import { processJetLogFile } from '#lib/import/jetlog.ts';
@@ -18,7 +19,8 @@ type Processor = (
   options: PlatformOptions,
 ) => Promise<ProcessResult>;
 
-const processors: Record<PlatformValue, Processor> = {
+/** The CSV source reads its file before this, to ask about its columns. */
+const processors: Record<Exclude<PlatformValue, 'csv'>, Processor> = {
   airtrail: processAirTrailFile,
   jetlog: processJetLogFile,
   fr24: processFR24File,
@@ -37,6 +39,18 @@ export const processFile = async (
   platform: PlatformValue,
   options: PlatformOptions,
 ): Promise<ProcessResult> => {
+  if (platform === 'csv') {
+    if (!options.csv) throw new Error('The columns are not matched yet');
+    return readFlights(
+      options.csv,
+      {
+        airports: options.airportMapping,
+        airlines: options.airlineMapping,
+        aircraft: options.aircraftMapping,
+      },
+      options,
+    );
+  }
   const content = await readFile(file);
   const handler = processors[platform];
   if (!handler) throw new Error('Unknown platform');
