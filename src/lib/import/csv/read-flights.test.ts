@@ -78,9 +78,10 @@ describe('readFlights', () => {
     const result = await read(LOGBOOK, { fields: LOGBOOK_FIELDS });
 
     expect(result.flights).toHaveLength(2);
-    expect(result.flightRows).toMatchObject([
-      { row: 2, from: 'LSZB Bern-Belp', aircraft: 'C172' },
-      { row: 3, from: 'LSZB Bern-Belp', aircraft: 'R22' },
+    expect(result.flightRows).toEqual([{ row: 2 }, { row: 3 }]);
+    expect(result.flightCodes).toMatchObject([
+      { from: 'LSZB Bern-Belp', aircraft: 'C172' },
+      { from: 'LSZB Bern-Belp', aircraft: 'R22' },
     ]);
     expect(result.flights[0]).toMatchObject({
       date: '2010-12-20',

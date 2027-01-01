@@ -13,6 +13,8 @@ import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.t
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/flight/move-flight.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
+import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
+import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
 import { checkManyFlights } from '#lib/server/flight/plan-import.ts';
 import {
@@ -317,6 +319,15 @@ export const flightRouter = router({
         throw error;
       }
     }),
+  /** How many flights the tool for duplicates would show. */
+  duplicateCount: authedProcedure.query(
+    async ({ ctx: { user, authorization } }) => {
+      if (!canDeduplicateOwnFlights(authorization)) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
+      return findDuplicateFlights(await listFlights(user.id)).length;
+    },
+  ),
   exportJson: authedProcedure.query(
     async ({ ctx: { user, authorization } }) => {
       // The personal export intentionally remains separate from general read.

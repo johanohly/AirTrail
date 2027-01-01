@@ -1,6 +1,6 @@
 import { usersFactory } from '@test/factories/users';
 import { login } from '@test/helpers/auth';
-import { importFile } from '@test/helpers/import';
+import { chooseFile, importFile } from '@test/helpers/import';
 import { db, expect, test } from '@test/index';
 
 const FILE = JSON.stringify({
@@ -37,7 +37,12 @@ test('a Lufthansa connection is imported once, with its times in UTC', async ({
   const { user } = await usersFactory.create();
   for (const attempt of ['first', 'second']) {
     await login(page, user);
-    await importFile(page, FILE);
+    if (attempt === 'first') {
+      await importFile(page, FILE);
+    } else {
+      await chooseFile(page, 'trips.json', FILE);
+      await expect(page.getByText('Nothing new here')).toBeVisible();
+    }
     const rows = await db
       .selectFrom('flight')
       .innerJoin('flightPassenger', 'flightPassenger.flightId', 'flight.id')

@@ -1,5 +1,6 @@
 import {
   createEmptyImportUnknowns,
+  type FlightCodes,
   type ProcessResult,
   type UnknownImportValues,
 } from './model';
@@ -58,14 +59,9 @@ type SourceFlight = Partial<
     | { passengers: CreateFlightPassenger[] }
   );
 
-/** What the file calls the airports, airline and aircraft of a flight. */
-type SourceCodes = {
-  from?: string | null;
-  to?: string | null;
+type SourceCodes = FlightCodes & {
   /** Airports that aren't the flight's own but must be known to import it. */
   stops?: readonly string[];
-  airline?: string | null;
-  aircraft?: string | null;
 };
 
 const storedTime = (time: Date | string | null | undefined) =>
@@ -80,6 +76,7 @@ export const createFlightCollector = () => {
   if (!userId) throw new Error('User not found');
 
   const flights: CreateFlight[] = [];
+  const flightCodes: FlightCodes[] = [];
   const unknowns = createEmptyImportUnknowns();
 
   const addUnknown = (
@@ -101,6 +98,9 @@ export const createFlightCollector = () => {
       if (!source.airline) addUnknown(unknowns.airlines, codes.airline || null);
       if (!source.aircraft)
         addUnknown(unknowns.aircraft, codes.aircraft || null);
+
+      const { stops: _stops, ...own } = codes;
+      flightCodes.push(own);
 
       const passengers =
         'passengers' in source
@@ -127,6 +127,7 @@ export const createFlightCollector = () => {
       Pick<ProcessResult, 'exportedUsers' | 'skippedRows'>
     > = {}): ProcessResult => ({
       flights,
+      flightCodes,
       unknowns,
       exportedUsers,
       ...(skippedRows === undefined ? {} : { skippedRows }),

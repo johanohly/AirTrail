@@ -4,185 +4,126 @@ import {
   notifySaved,
   preloadStampCard,
 } from '#lib/components/recap/home/save-confirmation.svelte.ts';
+import type { IndexedFlight } from '#lib/import/model.ts';
 import {
-  createEmptyImportMappings,
-  createEmptyImportUnknowns,
-  mergeImportMappings,
-  type ExportedImportUser,
-  type ImportMappings,
-  type ImportUnknowns,
-  type ProcessResult,
-  type RowProblem,
-} from '#lib/import/model.ts';
-import {
-  importErrorMessage,
-  runImport,
-  type ImportFailure,
-} from '#lib/import/run-import.ts';
+  checkFlights,
+  type FlightCheck,
+} from '#lib/import/review/check-flights.ts';
+import { runImport } from '#lib/import/run-import.ts';
+import type { ImportOutcome } from '#lib/server/flight/plan-import.ts';
 import { flightAddedState } from '#lib/state.svelte.ts';
 import { api } from '#lib/trpc/index.ts';
 import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
 import { pluralize } from '#lib/utils/index.ts';
 
-/** How to read and save the flights of one file. */
-export type ImportJob = {
-  read: (mappings?: ImportMappings) => Promise<ProcessResult>;
-  dedupe: boolean;
-  mode: 'personal' | 'restore';
-};
+/** How to compare flights with those in AirTrail. */
+type Comparison = { dedupe: boolean; mode: 'personal' | 'restore' };
 
 /*
- * One file on its way into AirTrail, from any source. The flights that can't
- * be saved yet, because AirTrail doesn't know their airport or aircraft, follow
- * with `importRemaining` once the user has mapped them.
+ * What the server says about the flights of an import, by their place in the
+ * list: first what it would do with them, and then what it did.
  */
 export class ImportRun {
-  busy = $state(false);
-  importedCount = $state(0);
-  updatedCount = $state(0);
-  skippedRows = $state(0);
-  rowProblems = $state.raw<RowProblem[]>([]);
-  failures = $state.raw<ImportFailure[]>([]);
-  unknowns = $state.raw<ImportUnknowns>(createEmptyImportUnknowns());
-  exportedUsers = $state.raw<ExportedImportUser[]>([]);
+  checks = $state.raw<ReadonlyMap<number, FlightCheck>>(new Map());
+  saved = $state.raw<ReadonlyMap<number, ImportOutcome>>(new Map());
+  failures = $state.raw<ReadonlyMap<number, string>>(new Map());
+  isChecking = $state(false);
+  /** The import compares by itself, so it can go on without an answer. */
+  checkFailed = $state(false);
   /** How many of the flights being saved are done. */
   progress = $state.raw<{ done: number; total: number } | null>(null);
 
-  #job: ImportJob | null = null;
-  #appliedMappings = createEmptyImportMappings();
-  readonly #handled = new Set<number>();
+  readonly isSaving = $derived(this.progress !== null);
 
-  /** Runs `action` as busy, and shows the error if it fails. */
-  async #attempt(
-    action: () => Promise<boolean>,
-    message: string,
-  ): Promise<boolean> {
-    this.busy = true;
+  #round = 0;
+
+  /** For other flights than before, or another way to compare them. */
+  forgetChecks() {
+    this.#round++;
+    this.checks = new Map();
+    this.isChecking = false;
+    this.checkFailed = false;
+  }
+
+  /** Asks what an import would do. Saves nothing. */
+  async check(flights: IndexedFlight[], comparison: Comparison) {
+    const round = ++this.#round;
+    this.isChecking = true;
+    this.checkFailed = false;
     try {
-      return await action();
+      const checks = await checkFlights(flights, (batch) =>
+        api.flight.checkMany.mutate({ flights: batch, ...comparison }),
+      );
+      if (round === this.#round) this.checks = checks;
     } catch (error) {
-      toast.error(importErrorMessage(error, message));
       console.error(error);
-      return false;
+      if (round === this.#round) this.checkFailed = true;
     } finally {
-      this.busy = false;
-      this.progress = null;
+      if (round === this.#round) this.isChecking = false;
     }
   }
 
-  /*
-   * Starts over with a file. `isReady` looks at what it holds before anything
-   * is saved, and can hold the import back. False when nothing was saved.
-   */
-  start(
-    job: ImportJob,
-    isReady: (result: ProcessResult) => boolean = () => true,
+  /** Whether it got through all flights. What it saved stays saved. */
+  async save(
+    flights: IndexedFlight[],
+    { dedupe, mode }: Comparison,
   ): Promise<boolean> {
-    return this.#attempt(async () => {
-      this.#job = job;
-      this.#handled.clear();
-      this.#appliedMappings = createEmptyImportMappings();
-      this.importedCount = 0;
-      this.updatedCount = 0;
-      const result = await job.read();
-      this.exportedUsers = result.exportedUsers;
-      if (!isReady(result)) return false;
-      await this.#save(job, result);
-      return true;
-    }, 'Failed to import file');
-  }
-
-  importRemaining(pending: ImportMappings): Promise<boolean> {
-    return this.#attempt(async () => {
-      if (!this.#job) return false;
-      const mappings = mergeImportMappings(this.#appliedMappings, pending);
-      await this.#save(this.#job, await this.#job.read(mappings), {
-        // Mapping what is left means that the rest can stay empty.
-        allowUnmappedOptional: true,
+    const total = flights.length;
+    let done = 0;
+    let refused = 0;
+    const outcomes: ImportOutcome[] = [];
+    this.progress = { done, total };
+    preloadStampCard();
+    let isComplete = true;
+    try {
+      await runImport(flights, {
+        send: (batch) =>
+          api.flight.createMany.mutate({ flights: batch, dedupe, mode }),
+        onsaved: (batch) => {
+          this.saved = new Map([...this.saved, ...batch]);
+          outcomes.push(...batch.values());
+          done += batch.size;
+          this.progress = { done, total };
+        },
+        onrefused: (index, problem) => {
+          this.failures = new Map(this.failures).set(index, problem);
+          refused++;
+          this.progress = { done: ++done, total };
+        },
       });
-      this.#appliedMappings = mappings;
-      return true;
-    }, 'Failed to import remaining flights');
-  }
-
-  async #save(
-    { dedupe, mode }: ImportJob,
-    result: ProcessResult,
-    { allowUnmappedOptional = false } = {},
-  ) {
-    this.exportedUsers = result.exportedUsers;
-    this.skippedRows = result.skippedRows ?? 0;
-    this.rowProblems = result.rowProblems ?? [];
-
-    if (!result.flights.length) {
-      toast.info('No new flights to import');
-      this.unknowns = result.unknowns;
-      this.failures = [];
-      this.#warnAboutSkippedRows();
-      return;
+    } catch (error) {
+      console.error(error);
+      isComplete = false;
     }
 
-    preloadStampCard();
-    const { inserted, updated, failures, unknowns } = await runImport(result, {
-      handled: this.#handled,
-      allowUnmappedOptional,
-      send: async (flights) => {
-        const outcomes = await api.flight.createMany.mutate({
-          flights,
-          dedupe,
-          mode,
-        });
-        const count = (outcome: (typeof outcomes)[number]) =>
-          outcomes.filter((other) => other === outcome).length;
-        return { inserted: count('new'), updated: count('completed') };
-      },
-      onprogress: (done, total) => (this.progress = { done, total }),
-    });
-    if (inserted > 0 || updated > 0) {
+    const added = outcomes.filter((outcome) => outcome === 'new').length;
+    const updated = outcomes.filter((o) => o === 'completed').length;
+    if (added || updated) {
       // The flights are saved, also when showing them fails.
       await invalidateFlightData().catch(console.error);
       flightAddedState.added = true;
     }
-
-    this.unknowns = unknowns;
-    this.importedCount += inserted;
-    this.updatedCount += updated;
-    const { flightRows } = result;
-    if (flightRows) {
-      this.failures = [];
-      this.rowProblems = [
-        ...this.rowProblems,
-        ...failures.map(({ index, message }) => ({
-          row: flightRows[index]!.row,
-          message: `${message}. The flight isn't imported.`,
-          skipped: true,
-        })),
-      ].toSorted((a, b) => a.row - b.row);
-    } else {
-      this.failures = failures;
-    }
-
-    if (inserted > 0) {
-      void notifySaved(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
-    }
-    if (updated > 0) {
-      toast.success(`Updated ${updated} ${pluralize(updated, 'flight')}`);
-    }
-    if (inserted === 0 && updated === 0 && failures.length === 0) {
-      toast.info('No new flights to import');
-    }
-    this.#warnAboutSkippedRows();
-    if (failures.length > 0) {
-      toast.error(
-        `Skipped ${failures.length} ${pluralize(failures.length, 'flight')} with validation errors`,
-      );
-    }
+    this.progress = null;
+    this.#notify({ added, updated, refused, left: total - done });
+    return isComplete;
   }
 
-  #warnAboutSkippedRows() {
-    if (this.skippedRows === 0) return;
-    toast.warning(
-      `Skipped ${this.skippedRows} ${pluralize(this.skippedRows, 'row')} that could not be parsed`,
-    );
+  /* The screen shows all of this too, but Settings can be closed by now. */
+  #notify(count: {
+    added: number;
+    updated: number;
+    refused: number;
+    left: number;
+  }) {
+    const flights = (n: number) =>
+      `${n.toLocaleString()} ${pluralize(n, 'flight')}`;
+    if (count.added) void notifySaved(`Imported ${flights(count.added)}`);
+    if (count.updated) toast.success(`Updated ${flights(count.updated)}`);
+    if (count.refused)
+      toast.error(`${flights(count.refused)} couldn't be imported`);
+    if (count.left)
+      toast.error(
+        `The connection to AirTrail was lost. ${flights(count.left)} ${count.left === 1 ? 'is' : 'are'} not imported yet`,
+      );
   }
 }

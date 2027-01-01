@@ -35,8 +35,18 @@ export type RowProblem = {
   skipped: boolean;
 };
 
+/** What a file calls the airports, airline and aircraft of a flight. */
+export type FlightCodes = {
+  from?: string | null;
+  to?: string | null;
+  airline?: string | null;
+  aircraft?: string | null;
+};
+
 export type ProcessResult = {
   flights: CreateFlight[];
+  /** The codes of each flight. */
+  flightCodes: FlightCodes[];
   unknowns: ImportUnknowns;
   exportedUsers: ExportedImportUser[];
   skippedRows?: number;
@@ -60,11 +70,6 @@ export type IndexedFlight = {
   index: number;
 };
 
-export type PendingFlightOptions = {
-  allowUnknownAirlines?: boolean;
-  allowUnknownAircraft?: boolean;
-};
-
 export const createEmptyImportMappings = (): ImportMappings => ({
   airports: {},
   airlines: {},
@@ -76,37 +81,6 @@ export const createEmptyImportUnknowns = (): ImportUnknowns => ({
   airlines: {},
   aircraft: {},
 });
-
-export const mergeImportMappings = (
-  current: ImportMappings,
-  pending: ImportMappings,
-): ImportMappings => ({
-  airports: { ...current.airports, ...pending.airports },
-  airlines: { ...current.airlines, ...pending.airlines },
-  aircraft: { ...current.aircraft, ...pending.aircraft },
-});
-export const getPendingFlights = (
-  flights: CreateFlight[],
-  unknowns: ImportUnknowns,
-  handledIndices: ReadonlySet<number>,
-  options: PendingFlightOptions = {},
-): IndexedFlight[] => {
-  const unknownIndices = new Set([
-    ...Object.values(unknowns.airports).flat(),
-    ...(options.allowUnknownAirlines
-      ? []
-      : Object.values(unknowns.airlines).flat()),
-    ...(options.allowUnknownAircraft
-      ? []
-      : Object.values(unknowns.aircraft).flat()),
-  ]);
-
-  return flights
-    .map((flight, index) => ({ flight, index }))
-    .filter(
-      ({ index }) => !unknownIndices.has(index) && !handledIndices.has(index),
-    );
-};
 
 /**
  * Splits flights into batches of about `size`. Flights on the same date and
@@ -133,24 +107,4 @@ export const batchFlights = (
     else batches.push([...group]);
   }
   return batches.map((batch) => batch.sort((a, b) => a.index - b.index));
-};
-
-export const getOutstandingUnknowns = (
-  unknowns: ImportUnknowns,
-  handledIndices: ReadonlySet<number>,
-): ImportUnknowns => {
-  const filterHandledIndices = (values: UnknownImportValues) => {
-    const outstanding: UnknownImportValues = {};
-    for (const [code, indices] of Object.entries(values)) {
-      const remaining = indices.filter((index) => !handledIndices.has(index));
-      if (remaining.length) outstanding[code] = remaining;
-    }
-    return outstanding;
-  };
-
-  return {
-    airports: filterHandledIndices(unknowns.airports),
-    airlines: filterHandledIndices(unknowns.airlines),
-    aircraft: filterHandledIndices(unknowns.aircraft),
-  };
 };

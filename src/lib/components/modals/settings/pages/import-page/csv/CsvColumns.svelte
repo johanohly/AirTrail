@@ -1,12 +1,10 @@
 <script lang="ts">
   import { CircleAlert, LoaderCircle } from '@o7/icon/lucide';
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
 
-  import type { ImportRun } from '../import-run.svelte';
-  import StatusStep from '../StatusStep.svelte';
+  import type { ImportFile } from '../import-file.svelte';
 
-  import CheckStep from './check/CheckStep.svelte';
   import ColumnsStep from './columns/ColumnsStep.svelte';
   import { loadCustomFields } from './load-custom-fields';
 
@@ -34,22 +32,15 @@
   import { api } from '#lib/trpc/index.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
-  type CsvStep = 'columns' | 'check' | 'status';
-
   let {
-    content,
-    run,
-    step,
-    onstep,
+    file,
     onback,
-    onclose,
+    ondone,
   }: {
-    content: string;
-    run: ImportRun;
-    step: CsvStep;
-    onstep: (step: CsvStep) => void;
+    file: ImportFile;
     onback: () => void;
-    onclose: () => void;
+    /** With what the columns mean, and the flights that gives. */
+    ondone: (columns: CsvInput, flights: CsvFlights) => void;
   } = $props();
 
   const userId = page.data.user!.id;
@@ -67,11 +58,6 @@
   let answers = $state.raw<CsvAnswers>(DEFAULT_ANSWERS);
   /** Nobody answered yet, so a better guess may still replace it. */
   let isTimesInGuessed = true;
-  /** What the Check step shows, and exactly what is saved after it. */
-  let checked = $state.raw<{ input: CsvInput; result: CsvFlights } | null>(
-    null,
-  );
-  let dedupe = $state(true);
   let reading = $state(false);
   let failed = $state(false);
 
@@ -88,7 +74,10 @@
     isTimesInGuessed = !saved;
   };
 
+  let container = $state<HTMLElement>();
   onMount(async () => {
+    container?.focus({ preventScroll: true });
+    container?.scrollIntoView({ block: 'start' });
     try {
       const [loaded, reasons] = await Promise.all([
         loadCustomFields(),
@@ -96,7 +85,10 @@
       ]);
       fields = loaded;
       ownReasons = reasons;
-      match(readTable(content));
+      if (file.columns) {
+        ({ table, columns, answers } = file.columns);
+        isTimesInGuessed = false;
+      } else match(readTable(file.content));
     } catch (error) {
       console.error(error);
       failed = true;
@@ -106,7 +98,7 @@
   // The columns and the date order decide what the durations say. Until the
   // user answers, every change can lead to a better guess.
   $effect(() => {
-    if (!input || !isTimesInGuessed || step !== 'columns') return;
+    if (!input || !isTimesInGuessed) return;
     let isCurrent = true;
     suggestTimesIn(input).then(
       (timesIn) => {
@@ -135,18 +127,10 @@
     fields = fields.map((field) => (field.id === updated.id ? updated : field));
   };
 
-  let container = $state<HTMLElement>();
-  const show = async (next: CsvStep) => {
-    onstep(next);
-    await tick();
-    container?.focus({ preventScroll: true });
-    container?.scrollIntoView({ block: 'start' });
-  };
-
   let isLeft = false;
   onDestroy(() => (isLeft = true));
 
-  const check = async () => {
+  const readWithColumns = async () => {
     if (!input) return;
     reading = true;
     try {
@@ -157,8 +141,6 @@
       const current = { ...input, answers: { ...input.answers, timesIn } };
       const result = await readFlights(current);
       if (isLeft) return;
-      answers = current.answers;
-      checked = { input: current, result };
       // Also when the import stops here, to correct the file and come back.
       saveMatching(
         userId,
@@ -167,7 +149,7 @@
         fields,
         current.answers,
       );
-      await show('check');
+      ondone(current, result);
     } catch (error) {
       toast.error('Failed to read the file');
       console.error(error);
@@ -175,24 +157,13 @@
       reading = false;
     }
   };
-
-  const save = async () => {
-    if (!checked) return;
-    const { input } = checked;
-    const saved = await run.start({
-      read: (mappings) => readFlights(input, mappings),
-      dedupe,
-      mode: 'personal',
-    });
-    if (saved) await show('status');
-  };
 </script>
 
 <div
   bind:this={container}
   tabindex="-1"
   role="group"
-  aria-label={{ columns: 'Columns', check: 'Check', status: 'Status' }[step]}
+  aria-label="Columns"
   class="scroll-mt-14 outline-none"
 >
   {#if failed || (table && !table.rows.length)}
@@ -212,27 +183,18 @@
       <LoaderCircle class="animate-spin text-muted-foreground" />
       <span class="sr-only">Reading the file</span>
     </div>
-  {:else if step === 'columns'}
+  {:else}
     <ColumnsStep
       {input}
       {reading}
       onmatch={(next) => (columns = next)}
       onanswer={answer}
-      onheaderchange={(hasHeader) => match(readTable(content, { hasHeader }))}
+      onheaderchange={(hasHeader) =>
+        match(readTable(file.content, { hasHeader }))}
       onfieldscreated={addFields}
       onfieldupdated={updateField}
       {onback}
-      onnext={check}
+      onnext={readWithColumns}
     />
-  {:else if step === 'check' && checked}
-    <CheckStep
-      {...checked}
-      bind:dedupe
-      {run}
-      onback={() => show('columns')}
-      onimport={save}
-    />
-  {:else}
-    <StatusStep {run} {onclose} />
   {/if}
 </div>
