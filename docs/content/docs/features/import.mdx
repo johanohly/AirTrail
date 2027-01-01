@@ -251,6 +251,7 @@ Values must follow the rules of the field, such as its type and limits. A requir
 The **Check** step lists everything that can't be read, with the row number in your spreadsheet and the reason. Nothing is saved yet.
 
 - A row without a readable date or without both airports is left out.
+- A row with more values than there are columns is left out too. This usually means that a text contains the separator and isn't in quotes.
 - Any other value that can't be read is left out, and the flight is imported without it.
 
 Correct the file and upload it again, or import the rest. Below the list you can look through your flights as they will be saved.
