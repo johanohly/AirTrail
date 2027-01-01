@@ -13,53 +13,38 @@ export const DEFAULT_FLIGHT_SCOPE = {
   scope: 'mine',
 } satisfies FlightScope;
 
-/** Where the browser keeps the scope a user last chose, one entry per user. */
-export const FLIGHT_SCOPE_KEY = 'airtrail:flight-scope';
+const storageKey = (userId: string) => `airtrail:flight-scope:${userId}`;
 
-const flightScopeKey = (userId: string) => `${FLIGHT_SCOPE_KEY}:${userId}`;
-
-/** The scope `userId` last chose in this browser, or their own flights. */
 export const readFlightScope = (userId: string): FlightScope => {
   try {
-    const stored = flightScopeSchema.safeParse(
-      JSON.parse(localStorage.getItem(flightScopeKey(userId)) ?? 'null'),
-    );
-    return stored.success ? stored.data : DEFAULT_FLIGHT_SCOPE;
+    const stored = localStorage.getItem(storageKey(userId));
+    return stored
+      ? flightScopeSchema.parse(JSON.parse(stored))
+      : DEFAULT_FLIGHT_SCOPE;
   } catch {
     // Storage can be unavailable, e.g. in private mode.
     return DEFAULT_FLIGHT_SCOPE;
   }
 };
 
-/** Keeps the scope for `userId`. Their own flights need no entry. */
 export const writeFlightScope = (userId: string, scope: FlightScope): void => {
   try {
-    if (scope.scope === 'mine') {
-      localStorage.removeItem(flightScopeKey(userId));
-    } else {
-      localStorage.setItem(flightScopeKey(userId), JSON.stringify(scope));
-    }
+    localStorage.setItem(storageKey(userId), JSON.stringify(scope));
   } catch {
     // Storage can be unavailable, e.g. in private mode.
   }
 };
 
-export type FlightScopeAccess = {
-  canReadAny: boolean;
-  userIds: ReadonlySet<string>;
-};
-
-/**
- * Whether a scope can be shown now. The permission to read other users'
- * flights can be taken away, and a user can be deleted.
- */
+/** False once the permission is taken away or the chosen user is deleted. */
 export const canShowFlightScope = (
   scope: FlightScope,
-  access: FlightScopeAccess,
+  access: { canReadAny: boolean; users: readonly { id: string }[] },
 ): boolean => {
   if (scope.scope === 'mine') return true;
   if (!access.canReadAny) return false;
-  return scope.scope === 'all' || access.userIds.has(scope.userId);
+  return (
+    scope.scope === 'all' || access.users.some(({ id }) => id === scope.userId)
+  );
 };
 
 export const resolveFlightScope = (

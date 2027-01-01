@@ -46,7 +46,11 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
-  import type { FlightScope } from '#lib/flight/scope.ts';
+  import {
+    canShowFlightScope,
+    DEFAULT_FLIGHT_SCOPE,
+    type FlightScope,
+  } from '#lib/flight/scope.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
   import type { MoveDirection } from '#lib/flight/order.ts';
   import { readViewFromPath, stripViewPath } from '#lib/view-paths.ts';
@@ -69,36 +73,20 @@
 
   // A flight link opens one of the user's own flights, which another scope can
   // leave out, so that visit starts on their own.
-  const restoreScope = () => {
-    const user = page.data.user;
+  const syncFlightScope = () => {
     if (!user) return;
-    restoreFlightScope(
-      user.id,
-      {
-        canReadAny: hasClientPermission(
-          page.data.authorization,
-          'flight.read.any',
-        ),
-        userIds: new Set(page.data.users.map(({ id }) => id)),
-      },
-      { ownFlightsThisVisit: readFlightLink() !== null },
-    );
+    restoreFlightScope(user.id, { startOnMine: readFlightLink() !== null });
+    const access = { canReadAny: canReadAnyFlights, users: page.data.users };
+    if (!canShowFlightScope(flightScopeState.current, access)) {
+      setFlightScope(DEFAULT_FLIGHT_SCOPE);
+    }
   };
-  // Before the first request, so a reload asks for the chosen flights at once,
-  // and again if another user takes over this page.
-  restoreScope();
-  $effect.pre(restoreScope);
+  // Before the first request, so a reload asks for the chosen flights at once.
+  syncFlightScope();
+  $effect.pre(syncFlightScope);
 
   const flightListInput = writable<FlightScope>(flightScopeState.current);
-
-  $effect(() => {
-    let scope = flightScopeState.current;
-    if (scope.scope !== 'mine' && !canReadAnyFlights) {
-      scope = { scope: 'mine' };
-      setFlightScope(scope);
-    }
-    flightListInput.set(scope);
-  });
+  $effect(() => flightListInput.set(flightScopeState.current));
 
   const rawFlights = trpc.flight.list.query(flightListInput, {
     enabled: canReadOwnFlightsAtLoad,
@@ -342,7 +330,7 @@
 </script>
 
 {#if canReadOwnFlights}
-  {#if !$rawFlights.isLoading && canOnboardFlights}
+  {#if !$rawFlights.isLoading && canOnboardFlights && flightScopeState.current.scope === 'mine'}
     <FlightsOnboarding flightsCount={flights.length} />
   {/if}
   <ListFlightsModal
