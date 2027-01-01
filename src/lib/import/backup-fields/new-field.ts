@@ -37,11 +37,12 @@ const range = (min: number | undefined, max: number | undefined) => {
   return max === undefined ? '' : `at most ${max}`;
 };
 const describeLimits = (limits: CustomFieldValidation) => {
+  const size = range(limits.min, limits.max);
   const length = range(limits.minLength, limits.maxLength);
   return [
-    range(limits.min, limits.max),
-    length && `${length} characters`,
-    limits.regex && `pattern ${limits.regex}`,
+    size && `must be ${size}`,
+    length && `must be ${length} characters`,
+    limits.regex && `must match ${limits.regex}`,
   ];
 };
 

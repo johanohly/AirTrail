@@ -15,15 +15,15 @@ it.each([
   [field({}), ''],
   [
     field({ required: true, validation: { min: 20, max: 90 } }),
-    'Required, 20 to 90',
+    'Required, must be 20 to 90',
   ],
   [
     field({ validation: { max: 0 } }, { defaultText: '0' }),
-    'At most 0, default 0',
+    'Must be at most 0, default 0',
   ],
   [
     field({ validation: { minLength: 6, regex: '^(a+)+$' } }),
-    'At least 6 characters, pattern ^(a+)+$',
+    'Must be at least 6 characters, must match ^(a+)+$',
   ],
   [field({}, { defaultText: 'Gone', isDefaultUnknown: true }), ''],
 ])('says what is set besides the name and type: %#', (missing, text) => {
