@@ -24,8 +24,10 @@ const addUnknowns = (
   from: UnknownImportValues,
   offset: number,
 ) => {
-  for (const [code, flights] of Object.entries(from))
-    (into[code] ??= []).push(...flights.map((index) => index + offset));
+  for (const [code, flights] of Object.entries(from)) {
+    into[code] ??= [];
+    into[code].push(...flights.map((index) => index + offset));
+  }
 };
 
 /*

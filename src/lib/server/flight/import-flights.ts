@@ -1,4 +1,4 @@
-import type { Insertable } from 'kysely';
+import type { Insertable, Transaction } from 'kysely';
 
 import {
   hasCustomFields,
@@ -23,6 +23,52 @@ import type { AuthorizationContext } from '#lib/server/authorization/context.ts'
 
 const withRunwayTimes = (flight: CreateFlight) =>
   withTrackEventTimes(flight, RUNWAY_FILL_FIELDS);
+
+type MatchedFlights = Awaited<ReturnType<typeof planImport>>['matched'];
+
+const fillAirlinesAndAircraft = async (
+  trx: Transaction<DB>,
+  matched: MatchedFlights,
+) => {
+  for (const { stored, references } of matched) {
+    if (references?.airlineId != null) {
+      await trx
+        .updateTable('flight')
+        .set({ airlineId: references.airlineId })
+        .where('id', '=', stored.id)
+        .where('airlineId', 'is', null)
+        .execute();
+    }
+    if (references?.aircraftId != null) {
+      await trx
+        .updateTable('flight')
+        .set({ aircraftId: references.aircraftId })
+        .where('id', '=', stored.id)
+        .where('aircraftId', 'is', null)
+        .execute();
+    }
+  }
+};
+
+const fillTracks = async (trx: Transaction<DB>, matched: MatchedFlights) => {
+  for (const { flight, stored, mayFillTrack } of matched) {
+    if (!mayFillTrack || !flight.track) continue;
+    const tracked = await trx
+      .selectFrom('flightTrack')
+      .select('flightId')
+      .where('flightId', '=', stored.id)
+      .executeTakeFirst();
+    if (tracked) continue;
+    await upsertFlightTrackPrimitive(trx, stored.id, flight.track);
+    await fillFlightTimesFromTrack(trx, stored.id, flight.track, {
+      sent: {
+        takeoffActual: flight.takeoffActual,
+        landingActual: flight.landingActual,
+      },
+      fields: RUNWAY_FILL_FIELDS,
+    });
+  }
+};
 
 /*
  * Saves flights produced by an importer, all of them or none, and returns what
@@ -72,42 +118,8 @@ export const createManyFlights = async (
         await saveImportedCustomFields(trx, valuesOfNewFlights(created, ids));
     }
 
-    for (const { stored, references } of matched) {
-      if (references?.airlineId != null) {
-        await trx
-          .updateTable('flight')
-          .set({ airlineId: references.airlineId })
-          .where('id', '=', stored.id)
-          .where('airlineId', 'is', null)
-          .execute();
-      }
-      if (references?.aircraftId != null) {
-        await trx
-          .updateTable('flight')
-          .set({ aircraftId: references.aircraftId })
-          .where('id', '=', stored.id)
-          .where('aircraftId', 'is', null)
-          .execute();
-      }
-    }
-
-    for (const { flight, stored, mayFillTrack } of matched) {
-      if (!mayFillTrack || !flight.track) continue;
-      const tracked = await trx
-        .selectFrom('flightTrack')
-        .select('flightId')
-        .where('flightId', '=', stored.id)
-        .executeTakeFirst();
-      if (tracked) continue;
-      await upsertFlightTrackPrimitive(trx, stored.id, flight.track);
-      await fillFlightTimesFromTrack(trx, stored.id, flight.track, {
-        sent: {
-          takeoffActual: flight.takeoffActual,
-          landingActual: flight.landingActual,
-        },
-        fields: RUNWAY_FILL_FIELDS,
-      });
-    }
+    await fillAirlinesAndAircraft(trx, matched);
+    await fillTracks(trx, matched);
 
     if (passengersToAttach.length) {
       await trx
