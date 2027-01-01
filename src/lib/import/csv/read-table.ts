@@ -36,6 +36,29 @@ export const decodeCsv = (bytes: ArrayBuffer): string => {
   }
 };
 
+/** The text of the cell that starts at `start`, and where it ends. */
+const readCell = (text: string, separator: string, start: number) => {
+  const isEnd = (index: number) =>
+    index >= text.length ||
+    text[index] === separator ||
+    text[index] === '\n' ||
+    text[index] === '\r';
+
+  if (text[start] === '"') {
+    let quote = text.indexOf('"', start + 1);
+    while (quote !== -1 && text[quote + 1] === '"')
+      quote = text.indexOf('"', quote + 2);
+    if (quote !== -1 && isEnd(quote + 1)) {
+      const inQuotes = text.slice(start + 1, quote);
+      return { cell: inQuotes.replaceAll('""', '"').trim(), end: quote + 1 };
+    }
+  }
+
+  let end = start;
+  while (!isEnd(end)) end++;
+  return { cell: text.slice(start, end).trim(), end };
+};
+
 /*
  * Splits the text into rows of cells, at most `limit`. A quoted cell can span
  * lines, and a spreadsheet still counts it as one row. A quote that is never
@@ -47,34 +70,10 @@ const splitRows = (text: string, separator: string, limit = Infinity) => {
   let cells: string[] = [];
   let at = 0;
 
-  const isEnd = (index: number) =>
-    index >= text.length ||
-    text[index] === separator ||
-    text[index] === '\n' ||
-    text[index] === '\r';
-
-  const quotedEnd = (start: number) => {
-    let quote = text.indexOf('"', start + 1);
-    while (quote !== -1 && text[quote + 1] === '"')
-      quote = text.indexOf('"', quote + 2);
-    return quote !== -1 && isEnd(quote + 1) ? quote : null;
-  };
-
   while (at < text.length && rows.length < limit) {
-    const quote = text[at] === '"' ? quotedEnd(at) : null;
-    if (quote !== null) {
-      cells.push(
-        text
-          .slice(at + 1, quote)
-          .replaceAll('""', '"')
-          .trim(),
-      );
-      at = quote + 1;
-    } else {
-      const start = at;
-      while (!isEnd(at)) at++;
-      cells.push(text.slice(start, at).trim());
-    }
+    const { cell, end } = readCell(text, separator, at);
+    cells.push(cell);
+    at = end;
 
     if (text[at] === separator) {
       at++;

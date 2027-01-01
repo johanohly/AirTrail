@@ -104,70 +104,80 @@ const TOTALS =
 const isTotalsRow = ({ cells }: CsvRow) =>
   TOTALS.test(plainText(cells.find(Boolean) ?? ''));
 
+/** The different values of each column, in the order of the file. */
+const columnValues = ({ names, rows }: CsvTable): string[][] => {
+  const values = names.map(() => new Set<string>());
+  for (const row of rows) {
+    if (isTotalsRow(row)) continue;
+    for (const [index, seen] of values.entries())
+      if (row.cells[index]) seen.add(row.cells[index]);
+  }
+  return values.map((seen) => [...seen]);
+};
+
+const isTaken = (columns: readonly CsvColumn[], target: ColumnTarget) =>
+  columns.some((column) => column.target === target);
+
+const matchByValues = (columns: readonly CsvColumn[]) => {
+  for (const [targets, test] of VALUE_MATCHES) {
+    const open = columns.filter(
+      (column) => !column.target && share(column.values, test) >= 0.8,
+    );
+    for (const [position, target] of targets.entries())
+      if (open[position]) open[position].target = target;
+  }
+};
+
+/** Custom fields come first, since their names are the user's own. */
+const matchByName = (
+  columns: readonly CsvColumn[],
+  fields: readonly Pick<CustomFieldDefinition, 'id' | 'key' | 'label'>[],
+) => {
+  for (const column of columns) {
+    const name = plainText(column.name);
+    const field = fields.find(
+      (field) =>
+        !isTaken(columns, customTarget(field)) &&
+        [field.label, field.key].some((text) => plainText(text) === name),
+    );
+    if (name && field) column.target = customTarget(field);
+  }
+  for (const column of columns) {
+    if (column.target) continue;
+    const name = plainText(column.name);
+    const match = FLIGHT_COLUMNS.find(
+      ({ id, label, names, kind }) =>
+        !isTaken(columns, id) &&
+        (names.includes(name) || plainText(label) === name) &&
+        share(column.values, KIND_TESTS[kind]) >= 0.5,
+    );
+    if (match) column.target = match.id;
+  }
+};
+
 /** Every column of a file, matched to what its name and values say it is. */
 export const matchColumns = (
   table: CsvTable,
   fields: readonly Pick<CustomFieldDefinition, 'id' | 'key' | 'label'>[],
 ): CsvColumn[] => {
-  const values = table.names.map(() => new Set<string>());
-  for (const row of table.rows) {
-    if (isTotalsRow(row)) continue;
-    for (const [index, seen] of values.entries())
-      if (row.cells[index]) seen.add(row.cells[index]);
-  }
-
+  const values = columnValues(table);
   const columns = table.names.map((name, index): CsvColumn => ({
     index,
     name,
-    values: [...values[index]!],
+    values: values[index]!,
     target: null,
   }));
-  const used = new Set<ColumnTarget>();
-  const take = (column: CsvColumn, target: ColumnTarget | undefined) => {
-    if (!target || column.target || used.has(target)) return;
-    used.add(target);
-    column.target = target;
-  };
   // A column without values has nothing to import.
   const filled = columns.filter((column) => column.values.length);
-
   if (!table.hasHeader) {
-    for (const [targets, test] of VALUE_MATCHES) {
-      const open = filled.filter(
-        (column) => !column.target && share(column.values, test) >= 0.8,
-      );
-      for (const [position, target] of targets.entries())
-        if (open[position]) take(open[position], target);
-    }
+    matchByValues(filled);
     return columns;
   }
-
-  for (const column of filled) {
-    const name = plainText(column.name);
-    const field = fields.find(
-      (field) =>
-        !used.has(customTarget(field)) &&
-        [field.label, field.key].some((text) => plainText(text) === name),
-    );
-    if (name && field) take(column, customTarget(field));
-  }
-  for (const column of filled) {
-    const name = plainText(column.name);
-    const match = FLIGHT_COLUMNS.find(
-      ({ id, label, names, kind }) =>
-        !used.has(id) &&
-        (names.includes(name) || plainText(label) === name) &&
-        share(column.values, KIND_TESTS[kind]) >= 0.5,
-    );
-    take(column, match?.id);
-  }
+  matchByName(filled, fields);
 
   const retarget = (from: FlightColumnId, to: FlightColumnId) => {
     const column = columns.find(({ target }) => target === from);
-    if (!column || used.has(to)) return;
-    used.delete(from);
-    used.add(to);
-    column.target = to;
+    if (column && !isTaken(columns, to)) column.target = to;
   };
   // A file with only scheduled times has nothing better to show.
   retarget('departureScheduled', 'departure');

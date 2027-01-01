@@ -44,10 +44,13 @@ type CustomValueContext = {
 /** A value, and what couldn't be read, as text that follows the column name. */
 type CustomReading = { value: unknown; problems: string[] };
 
+const readable = (value: unknown): CustomReading => ({ value, problems: [] });
 const unreadable = (...problems: string[]): CustomReading => ({
   value: null,
   problems,
 });
+const valueOr = (value: unknown, problem: string) =>
+  value == null ? unreadable(problem) : readable(value);
 
 export const fieldOptions = (
   field: Pick<CustomField, 'options'>,
@@ -73,66 +76,67 @@ export const durationProblem = (text: string, reading: 'unclear' | null) =>
     ? `${quoted(text)} doesn't say whether it's hours or minutes. Write it like 1:33`
     : `${quoted(text)} isn't a duration`;
 
+const readNumberField = (
+  text: string,
+  { format, durationUnit }: CustomValueContext,
+): CustomReading => {
+  const minutes = text.includes(':') ? parseDuration(text) : null;
+  if (minutes !== null)
+    return readable(
+      durationUnit === 'minutes' ? minutes : minutesToHours(minutes),
+    );
+  const value = readNumber(text, format.marks);
+  if (value === null) return unreadable(`${quoted(text)} isn't a number`);
+  if (value === 'unclear') return unreadable(numberProblem(text));
+  return readable(value);
+};
+
 const readByType = (
   field: CustomField,
   text: string,
-  { format, durationUnit, choices, findEntity }: CustomValueContext,
+  context: CustomValueContext,
 ): CustomReading => {
   const { fieldType } = field;
-  if (fieldType === 'number') {
-    const minutes = text.includes(':') ? parseDuration(text) : null;
-    if (minutes !== null)
-      return {
-        value: durationUnit === 'minutes' ? minutes : minutesToHours(minutes),
-        problems: [],
-      };
-    const value = readNumber(text, format.marks);
-    if (value === null) return unreadable(`${quoted(text)} isn't a number`);
-    if (value === 'unclear') return unreadable(numberProblem(text));
-    return { value, problems: [] };
-  }
-  if (fieldType === 'duration') {
-    const value = readDuration(text, format);
-    return typeof value === 'number'
-      ? { value, problems: [] }
-      : unreadable(durationProblem(text, value));
-  }
-  if (fieldType === 'boolean') {
-    const value = readYesNo(text);
-    return value === null
-      ? unreadable(`${quoted(text)} isn't yes or no`)
-      : { value, problems: [] };
-  }
-  if (fieldType === 'date') {
-    const value = readDate(text, format.order)?.date;
-    return value
-      ? { value, problems: [] }
-      : unreadable(`${quoted(text)} isn't a date`);
-  }
-  if (fieldType === 'select') {
-    const { value, problem } = readOptionValue(
-      text,
-      fieldOptions(field),
-      choices,
+  const { format, choices, findEntity } = context;
+  if (isEntityType(fieldType))
+    return valueOr(
+      findEntity(fieldType, text)?.id,
+      `AirTrail doesn't know the ${fieldType} ${quoted(text)}`,
     );
-    return { value, problems: problem ? [problem] : [] };
+
+  switch (fieldType) {
+    case 'number':
+      return readNumberField(text, context);
+    case 'duration': {
+      const value = readDuration(text, format);
+      return typeof value === 'number'
+        ? readable(value)
+        : unreadable(durationProblem(text, value));
+    }
+    case 'boolean':
+      return valueOr(readYesNo(text), `${quoted(text)} isn't yes or no`);
+    case 'date':
+      return valueOr(
+        readDate(text, format.order)?.date,
+        `${quoted(text)} isn't a date`,
+      );
+    case 'select': {
+      const options = fieldOptions(field);
+      const { value, problem } = readOptionValue(text, options, choices);
+      return { value, problems: problem ? [problem] : [] };
+    }
+    case 'multi-select': {
+      const options = fieldOptions(field);
+      const { values, problems } = readOptions(
+        splitOptions(text, options),
+        options,
+        choices,
+      );
+      return { value: values.length ? values : null, problems };
+    }
+    default:
+      return readable(text);
   }
-  if (fieldType === 'multi-select') {
-    const options = fieldOptions(field);
-    const { values, problems } = readOptions(
-      splitOptions(text, options),
-      options,
-      choices,
-    );
-    return { value: values.length ? values : null, problems };
-  }
-  if (isEntityType(fieldType)) {
-    const entity = findEntity(fieldType, text);
-    return entity
-      ? { value: entity.id, problems: [] }
-      : unreadable(`AirTrail doesn't know the ${fieldType} ${quoted(text)}`);
-  }
-  return { value: text, problems: [] };
 };
 
 /*
