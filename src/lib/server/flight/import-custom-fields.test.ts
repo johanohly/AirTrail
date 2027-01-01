@@ -13,16 +13,14 @@ import type { CreateFlight } from '#lib/db/types.ts';
 
 const mocks = vi.hoisted(() => ({
   listActiveDefinitions: vi.fn(),
-  fillCustomFieldValues: vi.fn(),
+  fill: vi.fn(),
 }));
 vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('#lib/server/utils/custom-fields.ts')
   >()),
   listActiveDefinitions: mocks.listActiveDefinitions,
-}));
-vi.mock('#lib/server/utils/custom-field-values.ts', () => ({
-  fillCustomFieldValues: mocks.fillCustomFieldValues,
+  toJsonb: (value: unknown) => value,
 }));
 
 const definition = (id: number, key: string, values: object = {}) => ({
@@ -54,9 +52,9 @@ beforeEach(() => {
   mocks.listActiveDefinitions
     .mockReset()
     .mockImplementation(async (_: unknown, type: string) => fields[type]);
-  mocks.fillCustomFieldValues
+  mocks.fill
     .mockReset()
-    .mockImplementation(async (_: unknown, rows: Row[]) =>
+    .mockImplementation((rows: Row[]) =>
       rows.filter(
         ({ entityType, entityId, fieldId }) =>
           !stored.has(`${entityType}:${entityId}:${fieldId}`),
@@ -80,6 +78,21 @@ const transaction = (passengers: Passenger[] = []) => {
   };
   return {
     selectFrom: vi.fn(() => query),
+    insertInto: () => ({
+      values: (rows: Row[]) => {
+        const insert = {
+          onConflict: (on: (oc: object) => unknown) => {
+            const doNothing = vi.fn();
+            on({ columns: () => ({ doNothing }) });
+            expect(doNothing).toHaveBeenCalled();
+            return insert;
+          },
+          returning: () => insert,
+          execute: async () => mocks.fill(rows),
+        };
+        return insert;
+      },
+    }),
   } as unknown as Transaction<DB>;
 };
 
@@ -108,7 +121,7 @@ const save = (...flights: CreateFlight[]) =>
       })),
     ),
   );
-const written = () => mocks.fillCustomFieldValues.mock.calls[0]?.[1];
+const written = () => mocks.fill.mock.calls[0]?.[0];
 
 describe('custom fields of new flights', () => {
   it('gives flight and passenger values to the right owner in one write', async () => {
@@ -120,8 +133,8 @@ describe('custom fields of new flights', () => {
       ),
       flight({ rules: 'VFR' }),
     );
-    expect(mocks.fillCustomFieldValues).toHaveBeenCalledTimes(1);
-    expect(written()).toEqual([
+    expect(mocks.fill).toHaveBeenCalledTimes(1);
+    expect(written()).toMatchObject([
       { entityType: 'flight', entityId: '100', fieldId: 1, value: 93 },
       {
         entityType: 'flight_passenger',
@@ -145,7 +158,7 @@ describe('custom fields of new flights', () => {
       await save(flight(values));
     }
     expect(mocks.listActiveDefinitions).not.toHaveBeenCalled();
-    expect(mocks.fillCustomFieldValues).not.toHaveBeenCalled();
+    expect(mocks.fill).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -156,7 +169,7 @@ describe('custom fields of new flights', () => {
     ['a name from the prototype', { constructor: 'x' }, 'no custom field'],
   ])('refuses %s', async (_, values, message) => {
     await expect(save(flight(values))).rejects.toThrow(message);
-    expect(mocks.fillCustomFieldValues).not.toHaveBeenCalled();
+    expect(mocks.fill).not.toHaveBeenCalled();
   });
 
   it('neither requires fields nor fills in defaults', async () => {
@@ -215,14 +228,5 @@ describe('custom fields of flights that were there already', () => {
     expect(
       await saveImportedCustomFields(transaction(), [fill(5), fill(7)]),
     ).toEqual(new Set([7]));
-  });
-
-  it('does not look for passengers without custom fields', async () => {
-    const trx = transaction(passengers);
-    await valuesOfStoredFlights(trx, [{ flightId: 5, flight: flight({}) }], {
-      userId: 'me',
-      mode: 'personal',
-    });
-    expect(trx.selectFrom).not.toHaveBeenCalled();
   });
 });

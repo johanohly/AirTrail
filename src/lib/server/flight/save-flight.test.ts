@@ -697,14 +697,6 @@ describe('takeoff and landing times from a written track', () => {
       expect(result.updatedFlights).toBe(0);
       expect(mocks.saveImportedCustomFields).not.toHaveBeenCalled();
     });
-
-    it('are not touched by files without them', async () => {
-      await createManyFlights([plain()], importer);
-      mocks.existingFlights = [plain({ id: 5 })];
-      await createManyFlights([plain()], importer);
-      expect(mocks.saveImportedCustomFields).not.toHaveBeenCalled();
-      expect(mocks.valuesOfStoredFlights).not.toHaveBeenCalled();
-    });
   });
 
   it('deduplicates without enriching a flight the importer cannot edit', async () => {

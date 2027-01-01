@@ -2,12 +2,6 @@ import type { Kysely } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'kysely';
 
-import {
-  deleteCustomFieldValues,
-  writeCustomFieldValues,
-  type CustomFieldValueRow,
-} from './custom-field-values';
-
 import type { DB } from '#lib/db/schema.d.ts';
 import type { Flight, FlightCustomFieldValue } from '#lib/db/types.ts';
 import {
@@ -23,6 +17,8 @@ export class CustomFieldValidationError extends Error {
     this.name = 'CustomFieldValidationError';
   }
 }
+
+export const toJsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`;
 
 type Definition = {
   id: number;
@@ -86,6 +82,43 @@ export const getCustomFieldEntriesToPersist = (
     if (changesExistingValue) entries.set(fieldId, value);
   }
   return entries;
+};
+
+/** Write or delete a single custom field value row. */
+const persistEntry = async (
+  db: Kysely<DB>,
+  entityType: EntityType,
+  entityId: string,
+  fieldId: number,
+  value: unknown | null,
+) => {
+  if (isCustomFieldValueEmpty(value)) {
+    await db
+      .deleteFrom('customFieldValue')
+      .where('fieldId', '=', fieldId)
+      .where('entityType', '=', entityType)
+      .where('entityId', '=', entityId)
+      .execute();
+    return;
+  }
+
+  const now = new Date();
+  await db
+    .insertInto('customFieldValue')
+    .values({
+      fieldId,
+      entityType,
+      entityId,
+      value: toJsonb(value),
+      updatedAt: now,
+    })
+    .onConflict((oc) =>
+      oc.columns(['fieldId', 'entityType', 'entityId']).doUpdateSet({
+        value: toJsonb(value),
+        updatedAt: now,
+      }),
+    )
+    .execute();
 };
 
 type PlannedCustomFieldEntity = {
@@ -239,22 +272,15 @@ export const persistEntityCustomFieldPlan = async (
   if (entityIds.length !== plan.entities.length) {
     throw new Error('Custom-field plan does not match its persisted entities');
   }
-  const { entityType } = plan;
-  const written: CustomFieldValueRow[] = [];
-  const cleared: Omit<CustomFieldValueRow, 'value'>[] = [];
   for (const [index, entity] of plan.entities.entries()) {
     const entityId = entityIds[index];
     if (!entityId) {
       throw new Error('Custom-field entity ID is missing');
     }
     for (const [fieldId, value] of entity.entriesToPersist) {
-      const row = { entityType, entityId, fieldId };
-      if (isCustomFieldValueEmpty(value)) cleared.push(row);
-      else written.push({ ...row, value });
+      await persistEntry(db, plan.entityType, entityId, fieldId, value);
     }
   }
-  await deleteCustomFieldValues(db, cleared);
-  await writeCustomFieldValues(db, written);
 };
 
 const ENTITY_TABLES = ['airport', 'airline', 'aircraft'] as const;
