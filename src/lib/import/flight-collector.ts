@@ -85,6 +85,8 @@ const joinGuests = (passengers: CreateFlightPassenger[]) => {
     other.seatNumber ??= passenger.seatNumber;
     other.seatClass ??= passenger.seatClass;
     other.flightReason ??= passenger.flightReason;
+    if (passenger.customFields)
+      other.customFields = { ...passenger.customFields, ...other.customFields };
     return [];
   });
 };

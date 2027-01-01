@@ -1,3 +1,5 @@
+import { mergeBackupFields } from '../backup-fields/merge-fields';
+import type { BackupFields } from '../backup-fields/model';
 import {
   createEmptyImportUnknowns,
   type FlightCodes,
@@ -17,6 +19,7 @@ export type MergedFlights = {
   places: { file: number; row: number | null }[];
   /** What couldn't be read in each file. */
   unread: { rowProblems: RowProblem[]; skippedRows: number }[];
+  backupFields: BackupFields;
 };
 
 const addUnknowns = (
@@ -36,8 +39,10 @@ export const mergeResults = (
   results: readonly ProcessResult[],
 ): MergedFlights => {
   const unknowns = createEmptyImportUnknowns();
+  const fieldsOfFiles: Parameters<typeof mergeBackupFields>[0][number][] = [];
   let offset = 0;
-  for (const { flights, unknowns: own } of results) {
+  for (const { flights, unknowns: own, backupFields } of results) {
+    fieldsOfFiles.push({ backupFields, offset });
     for (const kind of ['airports', 'airlines', 'aircraft'] as const)
       addUnknowns(unknowns[kind], own[kind], offset);
     offset += flights.length;
@@ -56,6 +61,7 @@ export const mergeResults = (
       rowProblems,
       skippedRows,
     })),
+    backupFields: mergeBackupFields(fieldsOfFiles),
   };
 };
 

@@ -16,6 +16,7 @@
     type TimeColumnId,
   } from '#lib/import/csv/flight-columns.ts';
   import { customTarget } from '#lib/import/csv/match-columns.ts';
+  import type { CustomField } from '#lib/import/csv/read-custom-values.ts';
   import { isEntityType } from '#lib/utils/custom-fields.ts';
   import { calendarDayOffset } from '#lib/utils/datetime/index.ts';
   import { formatDuration } from '#lib/utils/duration-text.ts';
@@ -73,16 +74,29 @@
     code: string | null | undefined,
   ): Detail => ({ label, value: name ?? code, isUnknown: !name });
 
+  const valueOf = ({ entityType, key }: CustomField) =>
+    (entityType === 'flight' ? flight.customFields : own?.customFields)?.[key];
   const customFields = $derived.by((): Detail[] => {
     const columns = session.merged.files[place.file]?.columns;
-    if (!columns) return [];
+    if (!columns) {
+      const { fields, names } = session.merged.backupFields;
+      return fields.map((field) => {
+        const { label, fieldType } = field;
+        const value = valueOf(field);
+        return {
+          label,
+          value: formatCustomFieldValue(
+            { fieldType, value: names[`${fieldType}:${value}`] ?? value },
+            prefs,
+          ),
+        };
+      });
+    }
     const cells = columns.table.rows.find(
       ({ row }) => row === place.row,
     )!.cells;
     return columns.fields.map((field) => {
-      const values =
-        field.entityType === 'flight' ? flight.customFields : own?.customFields;
-      const value = values?.[field.key];
+      const value = valueOf(field);
       if (value !== undefined && isEntityType(field.fieldType)) {
         const column = columns.columns.find(
           ({ target }) => target === customTarget(field),

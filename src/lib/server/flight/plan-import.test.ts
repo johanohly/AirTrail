@@ -257,6 +257,18 @@ describe('a custom field the import would refuse', () => {
     ).toEqual([{ outcome: 'known' }]);
   });
 
+  it('is refused on a passenger that is added to a flight', async () => {
+    mocks.stored = [stored()];
+    const anna = passenger('Anna', { customFields: { night: 'n/a' } });
+    const withAnna = flight({ passengers: [passenger('me'), anna] });
+    const [answer] = await checkManyFlights(
+      [withAnna],
+      allowed('flight.import.any'),
+      { dedupe: true, mode: 'restore' },
+    );
+    expect(answer).toEqual(refused);
+  });
+
   it('makes room for the flight that repeated it', async () => {
     expect(await check(broken(), flight())).toEqual([
       refused,
