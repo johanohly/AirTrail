@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { AirportUsageEntry } from '#lib/stats/airport-usage.ts';
-  import { compassRunways } from '#lib/stats/runway-compass.ts';
+  import {
+    compassRunways,
+    type CompassRunway,
+  } from '#lib/stats/runway-compass.ts';
 
   let {
     entries,
@@ -34,6 +37,19 @@
       .join('; ')}`,
   );
 
+  const placement = ({ heading, side }: CompassRunway) =>
+    `rotate(${heading}) translate(${side * PARALLEL_GAP})`;
+
+  /*
+   * A pointer shortcut to the runway's row, which is the button that keyboards
+   * and screen readers use.
+   */
+  const pointerShortcut = (key: string) => ({
+    onpointerenter: () => onhover?.(key),
+    onpointerleave: () => onhover?.(null),
+    onclick: () => onselect?.(key),
+  });
+
   const at = (heading: number, distance: number) => {
     const angle = (heading * Math.PI) / 180;
     return { x: Math.sin(angle) * distance, y: -Math.cos(angle) * distance };
@@ -56,13 +72,30 @@
         class="stroke-muted-foreground/50"
       />
     {/each}
-    {#each runways as { key, label, count, heading, side } (key)}
+    <!-- Thin arrows are hard to hit, so the pointer gets the full width between
+         parallels. These areas overlap for close headings, so they all lie
+         below the arrows. -->
+    {#each runways as runway (runway.key)}
+      <rect
+        x={-PARALLEL_GAP / 2}
+        y={-TIP}
+        width={PARALLEL_GAP}
+        height={TIP - 8}
+        transform={placement(runway)}
+        fill="none"
+        pointer-events="all"
+        aria-hidden="true"
+        class={[onselect && 'cursor-pointer']}
+        {...pointerShortcut(runway.key)}
+      >
+        <title>{runway.label}: {runway.count}</title>
+      </rect>
+    {/each}
+    {#each runways as runway (runway.key)}
+      {@const { key, label, count } = runway}
       {@const width = 2 + (count / busiest) * 5}
-      <!-- A pointer shortcut to the runway's row, which is the button that
-           keyboards and screen readers use. -->
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <g
-        transform="rotate({heading}) translate({side * PARALLEL_GAP})"
+        transform={placement(runway)}
         class={[
           'transition-[color,opacity]',
           onselect && 'cursor-pointer',
@@ -70,9 +103,7 @@
           highlightedArrow === key ? 'text-emerald-500' : 'text-primary',
           highlightedArrow && highlightedArrow !== key && 'opacity-30',
         ]}
-        onpointerenter={() => onhover?.(key)}
-        onpointerleave={() => onhover?.(null)}
-        onclick={() => onselect?.(key)}
+        {...pointerShortcut(key)}
       >
         <title>{label}: {count}</title>
         <!-- An arrow outlined in the background color, so close ones stay
@@ -81,16 +112,6 @@
           d="M{-width / 2} -8V{HEAD}H-7L0 {-TIP}L7 {HEAD}H{width / 2}V-8Z"
           fill="currentColor"
           class="stroke-background"
-        />
-        <!-- Thin arrows are hard to hit, so the pointer gets the full width
-             between parallels. -->
-        <rect
-          x={-PARALLEL_GAP / 2}
-          y={-TIP}
-          width={PARALLEL_GAP}
-          height={TIP - 8}
-          fill="none"
-          pointer-events="all"
         />
       </g>
     {/each}

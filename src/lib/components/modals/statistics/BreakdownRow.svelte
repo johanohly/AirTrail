@@ -6,6 +6,7 @@
     value,
     onclick,
     onhover,
+    onfocusvisible,
     expanded,
     highlighted = false,
     children,
@@ -14,8 +15,10 @@
     share?: number;
     value: number | string;
     onclick?: () => void;
-    /** Called when a clickable row gains or loses the pointer or focus. */
+    /** Called when a clickable row gains or loses the pointer. */
     onhover?: (hovered: boolean) => void;
+    /** Called when a clickable row gains or loses keyboard focus. */
+    onfocusvisible?: (focused: boolean) => void;
     expanded?: boolean;
     /** Shows a clickable row as hovered, for a hover elsewhere. */
     highlighted?: boolean;
@@ -47,8 +50,9 @@
     {onclick}
     onpointerenter={() => onhover?.(true)}
     onpointerleave={() => onhover?.(false)}
-    onfocus={() => onhover?.(true)}
-    onblur={() => onhover?.(false)}
+    onfocus={({ currentTarget }) =>
+      onfocusvisible?.(currentTarget.matches(':focus-visible'))}
+    onblur={() => onfocusvisible?.(false)}
   >
     {@render content()}
   </button>
