@@ -141,6 +141,11 @@ describe('matchColumns', () => {
     ]);
   });
 
+  it('takes no values from a row with totals', () => {
+    const [, night] = match('From;Night;IFR\nZRH;;1:00\nTotal;0:00;1:00');
+    expect(night?.values).toEqual([]);
+  });
+
   it('gives no name to two columns that the values cannot tell apart', () => {
     for (const { id, names, label } of FLIGHT_COLUMNS)
       for (const name of [...names, plainText(label)])

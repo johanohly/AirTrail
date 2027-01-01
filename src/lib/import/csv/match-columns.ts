@@ -6,7 +6,7 @@ import {
   type TimeColumnId,
 } from './flight-columns';
 import { columnOptions, findOption } from './value-options';
-import type { CsvTable } from './read-table';
+import type { CsvRow, CsvTable } from './read-table';
 import {
   numberMarks,
   plainText,
@@ -98,15 +98,24 @@ const hasTimesOfDay = (values: readonly string[]) =>
     return time !== undefined && time !== '00:00:00';
   });
 
+const TOTALS =
+  /^(?:sub ?)?(?:totals?|sum|summe|gesamt|ubertrag|somme|suma|i alt|brought forward|carried forward)\b/;
+
+/** Sums below the flights would make a column look used that isn't. */
+const isTotalsRow = ({ cells }: CsvRow) =>
+  TOTALS.test(plainText(cells.find(Boolean) ?? ''));
+
 /** Every column of a file, matched to what its name and values say it is. */
 export const matchColumns = (
   table: CsvTable,
   fields: readonly Pick<CustomFieldDefinition, 'id' | 'key' | 'label'>[],
 ): CsvColumn[] => {
   const values = table.names.map(() => new Set<string>());
-  for (const { cells } of table.rows)
+  for (const row of table.rows) {
+    if (isTotalsRow(row)) continue;
     for (const [index, seen] of values.entries())
-      if (cells[index]) seen.add(cells[index]);
+      if (row.cells[index]) seen.add(row.cells[index]);
+  }
 
   const columns = table.names.map((name, index): CsvColumn => ({
     index,

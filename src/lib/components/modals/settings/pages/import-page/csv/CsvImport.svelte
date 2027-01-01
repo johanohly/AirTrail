@@ -192,7 +192,7 @@
   tabindex="-1"
   role="group"
   aria-label={{ columns: 'Columns', check: 'Check', status: 'Status' }[step]}
-  class="scroll-mt-4 outline-none"
+  class="scroll-mt-14 outline-none"
 >
   {#if failed || (table && !table.rows.length)}
     <Alert.Root variant="warning">
