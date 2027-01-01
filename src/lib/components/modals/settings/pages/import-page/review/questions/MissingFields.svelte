@@ -43,7 +43,8 @@
   const names = $derived.by(() => {
     const labels = missing.map(({ definition }) => definition.label);
     const more = labels.length - SHOWN;
-    return more > 1
+    // The window to create them lists them all, but not everyone has it.
+    return canCreate && !isSettled && more > 1
       ? `${labels.slice(0, SHOWN).join(', ')} and ${more.toLocaleString()} more`
       : labels.join(', ');
   });

@@ -175,26 +175,37 @@
                   disabled={!draft.create}
                 />
                 <div class="col-start-2 sm:col-start-3">
-                  <Select.Root
-                    type="single"
-                    value={draft.type}
-                    onValueChange={(type) => (draft.type = type as FieldType)}
-                  >
-                    <Select.Trigger
-                      aria-label={`Type of ${draft.label}: ${FIELD_TYPE_LABELS[draft.type]}`}
-                      disabled={!draft.create || draft.types.length < 2}
+                  {#if draft.types.length > 1}
+                    <Select.Root
+                      type="single"
+                      value={draft.type}
+                      onValueChange={(type) => (draft.type = type as FieldType)}
+                    >
+                      <Select.Trigger
+                        aria-label={`Type of ${draft.label}: ${FIELD_TYPE_LABELS[draft.type]}`}
+                        disabled={!draft.create}
+                      >
+                        {FIELD_TYPE_LABELS[draft.type]}
+                      </Select.Trigger>
+                      <Select.Content>
+                        {#each draft.types as type (type)}
+                          <Select.Item
+                            value={type}
+                            label={FIELD_TYPE_LABELS[type]}
+                          />
+                        {/each}
+                      </Select.Content>
+                    </Select.Root>
+                  {:else}
+                    <span
+                      class={[
+                        'px-px text-sm sm:px-3',
+                        !draft.create && 'opacity-50',
+                      ]}
                     >
                       {FIELD_TYPE_LABELS[draft.type]}
-                    </Select.Trigger>
-                    <Select.Content>
-                      {#each draft.types as type (type)}
-                        <Select.Item
-                          value={type}
-                          label={FIELD_TYPE_LABELS[type]}
-                        />
-                      {/each}
-                    </Select.Content>
-                  </Select.Root>
+                    </span>
+                  {/if}
                 </div>
                 <p
                   class="col-start-2 truncate px-px text-xs tabular-nums text-muted-foreground sm:col-end-4"
