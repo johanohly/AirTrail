@@ -353,19 +353,18 @@ describe('restoring a backup of several people', () => {
   const PEOPLE = ['me', 'anna', 'bob'];
   /** As the importer matches them: all users by name only when restoring. */
   const people = (_: string, _source: string, options: PlatformOptions) => {
-    const isKnown = (name: string) =>
-      name === 'me' || (options.importMode === 'restore' && name === 'anna');
+    const match = (name: string) => {
+      if (options.userMapping) return options.userMapping[name] ?? null;
+      const isRestoring = options.importMode === 'restore';
+      return name === 'me' || (isRestoring && name === 'anna') ? name : null;
+    };
     return {
       ...trip({ THF: thf }),
       exportedUsers: PEOPLE.map((name) => ({
         id: name,
         username: name,
         displayName: name,
-        mappedUserId: options.userMapping
-          ? (options.userMapping[name] ?? null)
-          : isKnown(name)
-            ? name
-            : null,
+        mappedUserId: match(name),
       })),
     };
   };
