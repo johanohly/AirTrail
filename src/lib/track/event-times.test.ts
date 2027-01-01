@@ -25,8 +25,8 @@ const track = (
 });
 const form = {
   datePrecision: 'day',
-  from: { tz: 'UTC' },
-  to: { tz: 'Asia/Hong_Kong' },
+  from: { tz: 'UTC', lat: 0, lon: 0 },
+  to: { tz: 'Asia/Hong_Kong', lat: 0.83, lon: 0 },
   departureScheduled: '1970-01-01T00:00:00.000Z',
   departureScheduledTime: '00:00',
   arrivalScheduled: null,
@@ -335,6 +335,70 @@ describe('track gate times', () => {
     const times = flown.times!.map((time, i) => (i < 2 ? time - 1700 : time));
     expect(detectTrackGateTimes({ ...flown, times }).departure).toBeNull();
   });
+  it('leaves out both when every report is close together but moving', () => {
+    const rolling = (from: number, time: number) =>
+      Array.from(
+        { length: 30 },
+        (_, i) => [from + i * 16, 0, time + i * 2] as [number, number, number],
+      );
+    expect(
+      detectTrackGateTimes(
+        taxi([
+          ...rolling(0, 0),
+          [4000, 100, 90],
+          [88_000, 100, 4000],
+          ...rolling(90_000, 4010),
+        ]),
+      ),
+    ).toEqual({ departure: null, arrival: null });
+  });
+
+  /** Half an hour at the gate on both ends, out at 30 min and in at 102. */
+  const parked = (from: number, to: number, meters: number) =>
+    Array.from(
+      { length: to - from },
+      (_, i) =>
+        [meters + (i % 3) * 4, 0, (from + i) * 60] as [number, number, number],
+    );
+  const waiting = [
+    ...parked(0, 30, 0),
+    [90, 0, 30 * 60],
+    [1500, 0, 35 * 60],
+    [3000, 0, 40 * 60],
+    [6000, 300, 40 * 60 + 30],
+    [90_000, 300, 95 * 60],
+    [93_000, 0, 95 * 60 + 30],
+    [94_000, 0, 101 * 60],
+    ...parked(102, 132, 95_000),
+  ] as [number, number, number][];
+  const minutes = (track: FlightTrackInput) => {
+    const { departure, arrival } = detectTrackGateTimes(track);
+    return [departure && departure / 60, arrival && arrival / 60];
+  };
+  it('ignores a stray position while the aircraft is parked', () => {
+    const stray = waiting.map(([meters, alt, time]) =>
+      time === 600 || time === 120 * 60
+        ? ([meters + 70, alt, time] as [number, number, number])
+        : ([meters, alt, time] as [number, number, number]),
+    );
+    expect(minutes(taxi(stray))).toEqual([30, 102]);
+  });
+  it('leaves out a side where the aircraft stood somewhere else as well', () => {
+    expect(
+      minutes(
+        taxi([
+          [-2000, 0, -300],
+          [-1900, 0, -240],
+          ...waiting,
+          [95_300, 0, 133 * 60],
+          [97_000, 0, 140 * 60],
+        ]),
+      ),
+    ).toEqual([null, null]);
+  });
+  it('leaves out reports that are in the wrong order', () => {
+    expect(minutes(taxi([...waiting].reverse()))).toEqual([null, null]);
+  });
   it('needs a flight, and fits the form in each airport timezone', () => {
     expect(
       detectTrackGateTimes(
@@ -349,18 +413,27 @@ describe('track gate times', () => {
     expect(local(detected.departure)).toBe('1970-01-01 00:02');
     expect(local(detected.arrival)).toBe('1970-01-01 09:11');
   });
-  it('keeps the departure date when clearing its time', () => {
-    const filled = {
-      departure: '1970-01-01T00:00:00.000Z',
-      departureTime: '00:02',
-      arrival: '1970-01-01T00:00:00.000Z',
-      arrivalTime: '09:11',
-    };
-    expect(clearTrackEventTimes({ ...form, ...filled }, filled)).toEqual({
-      departureTime: null,
-      arrival: null,
-      arrivalTime: null,
+  it('leaves out the gate at another airport after a diversion', () => {
+    const { detected } = prepareTrackEventTimes(flown, {
+      ...form,
+      to: { ...form.to!, lat: 5 },
     });
+    expect(local(detected.departure)).toBe('1970-01-01 00:02');
+    expect(detected.arrival).toBeNull();
+  });
+  it('clears the departure date too, unless the flight has no other', () => {
+    const filled = {
+      departure: '1970-01-02T00:00:00.000Z',
+      departureTime: '00:02',
+    };
+    const scheduled = { ...form, ...filled };
+    expect(clearTrackEventTimes(scheduled, filled)).toEqual({
+      departure: null,
+      departureTime: null,
+    });
+    expect(
+      clearTrackEventTimes({ ...scheduled, departureScheduled: null }, filled),
+    ).toEqual({ departureTime: null });
   });
 });
 

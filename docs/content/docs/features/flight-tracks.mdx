@@ -52,9 +52,18 @@ The track is stored when the flight is saved. Closing the form without saving di
 
 If a track has timestamps, AirTrail fills in the actual takeoff and landing times when the fields are empty, using the airport's time zone. The takeoff is the first change from ground to airborne and the landing is the last change back, each between two points at most 60 seconds apart. AirTrail uses the file's ground flags if it has them, otherwise an altitude of exactly 0.
 
-When you upload a track in the flight form, AirTrail also fills in the actual gate departure and arrival. The departure is when the aircraft first moves away from where the track starts, and the arrival is when it reaches the spot where the track ends. They are left empty when the track starts or ends in the air or while taxiing. The departure is often a few minutes late, because many aircraft only start reporting around the pushback.
+AirTrail also fills in the actual gate departure and arrival. The departure is when the aircraft leaves the spot where the track starts, and the arrival is when it reaches the spot where the track ends. The departure is often a few minutes late, because many aircraft only start reporting around the pushback.
 
-If a time is already set and differs from the track, AirTrail asks which one to keep, with the track's time selected. When you look up a flight that has a track, times that came from the track are kept.
+A gate time is left empty when the track can't show it:
+
+- The track starts or ends in the air, or while the aircraft is taxiing.
+- No position was recorded for more than 2 minutes around the moment the aircraft moved.
+- The aircraft stood still somewhere else for more than 15 minutes, for example after being towed or while waiting for de-icing.
+- The track starts or ends more than 10 km from the airport, for example after a diversion.
+
+AirTrail can't tell a gate from another place where the aircraft stands still. If the track only starts while the aircraft is waiting on a taxiway, the gate departure is too late.
+
+If a time is already set and differs from the track, AirTrail asks which one to keep, with the track's time selected. When you look up a flight that has a track, the track's times are used instead of the lookup's. A time you entered yourself is never replaced without asking.
 
 Select the airports first, because a side without an airport is skipped. Nothing is filled if the track is more than 24 hours from the scheduled time (or from the flight's date, when it has no times), or if the flight has a partial date.
 
@@ -128,7 +137,7 @@ Each coordinate is `[longitude, latitude]` or `[longitude, latitude, altitude]`,
 
 You can also send a `track` object when creating or updating a flight with `POST /api/v1/flights` or `PUT /api/v1/flights/{id}`. This needs the `tracks.write` scope. On update, omitting `track` keeps the current track and `"track": null` deletes it.
 
-Saving a track through the API or [MCP](/docs/api/model-context-protocol) fills empty gate, takeoff and landing times from it, with the same rules as the flight form. A time sent in the same request is kept, and so is one already stored when you use `PUT /api/v1/flights/{id}/track`. `PUT /api/v1/flights/{id}` replaces the whole flight, so include the current times there to keep them.
+Saving a track through the API or [MCP](/docs/api/model-context-protocol) fills empty gate, takeoff and landing times from it, with the same rules as the flight form. The gate departure is skipped when it would move the flight to another day. A time sent in the same request is kept, and so is one already stored when you use `PUT /api/v1/flights/{id}/track`. `PUT /api/v1/flights/{id}` replaces the whole flight, so include the current times there to keep them.
 
 Next to the saved track in `data`, `PUT /api/v1/flights/{id}/track` also returns a `fill` report with the detected times and what was done with each. To replace a stored time that differs from the track, list it in `overwrite`: `departure`, `takeoffActual`, `landingActual` or `arrival`. Two gate times also set the flight's duration, unless you send one. See [values from a track or lookup](/docs/api/getting-started#values-from-a-track-or-lookup).
 

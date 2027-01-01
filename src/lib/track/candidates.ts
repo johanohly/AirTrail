@@ -2,13 +2,9 @@ import type { ParsedTrackCandidate } from './parser';
 
 type Location = { lat: number; lon: number };
 
-type Route = {
+export type Route = {
   from: Location | null | undefined;
   to: Location | null | undefined;
-};
-
-type TrackCandidateMatchContext = Route & {
-  maxAirportDistanceMeters?: number;
 };
 
 const MAX_AIRPORT_DISTANCE_METERS = 75_000;
@@ -44,20 +40,12 @@ export const isTrackOnRoute = (
 
 export const findAutomaticTrackCandidate = (
   candidates: ParsedTrackCandidate[],
-  {
-    from,
-    to,
-    maxAirportDistanceMeters = MAX_AIRPORT_DISTANCE_METERS,
-  }: TrackCandidateMatchContext,
+  route: Route,
 ): ParsedTrackCandidate | null => {
   if (candidates.length === 1) return candidates[0]!;
-  if (!from || !to) return null;
 
-  const routeMatches = candidates.filter(
-    (candidate) =>
-      distanceMeters(candidate.startCoordinate, from) <=
-        maxAirportDistanceMeters &&
-      distanceMeters(candidate.endCoordinate, to) <= maxAirportDistanceMeters,
+  const routeMatches = candidates.filter(({ track }) =>
+    isTrackOnRoute(track, route),
   );
   if (routeMatches.length === 1) return routeMatches[0]!;
   return null;
