@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { airportsFactory } from '@test/factories/airports';
 import { usersFactory, type User } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
@@ -27,6 +27,19 @@ const backupOf = (user: User) =>
       }),
     ),
   });
+/** Lets the batches of two tabs go to the server in pairs, at the same time. */
+const sendInPairs = async (context: BrowserContext) => {
+  let waiting: (() => void)[] = [];
+  await context.route(/flight\.createMany/, async (route) => {
+    await new Promise<void>((resolve) => {
+      waiting.push(resolve);
+      if (waiting.length < 2) return;
+      for (const go of waiting) go();
+      waiting = [];
+    });
+    await route.continue();
+  });
+};
 const countFlights = async (userId: string) =>
   (
     await db
@@ -55,6 +68,7 @@ test('two tabs that import the same file store every flight once', async ({
     await chooseFiles(tab, file);
     await expect(importButton(tab)).toBeVisible();
   }
+  await sendInPairs(context);
   await Promise.all(tabs.map((tab) => importButton(tab).click()));
   for (const tab of tabs) await expect(done(tab)).toBeVisible();
   expect(await countFlights(user.id)).toBe(COUNT);
