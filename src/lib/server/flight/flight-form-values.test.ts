@@ -127,4 +127,21 @@ describe('the duration of a flight that lands as the clocks go back', () => {
       }),
     ).toMatchObject({ arrival, duration: minutes * 60 });
   });
+
+  it('takes the second of a repeated time when the first is before the departure', () => {
+    // Tunis is an hour behind Malta until the clocks go back there.
+    expect(
+      values({
+        from: airport(1, 'DTTA', 'Africa/Tunis'),
+        to: airport(2, 'LMML', 'Europe/Malta'),
+        departure: '2024-10-27T00:00:00.000Z',
+        departureTime: '01:50',
+        arrival: '2024-10-27T00:00:00.000Z',
+        arrivalTime: '02:45',
+      }),
+    ).toMatchObject({
+      arrival: '2024-10-27T01:45:00.000+00:00',
+      duration: 55 * 60,
+    });
+  });
 });

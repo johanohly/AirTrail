@@ -103,6 +103,7 @@ export const mergeTimeWithDate = (
   dateString: string,
   time: string,
   tzId: string,
+  occurrence: Occurrence = 'first',
 ): TZDate => {
   const { year, month, day } = extractDateFromISO(dateString);
   const match = time.match(timePartsRegex);
@@ -128,7 +129,7 @@ export const mergeTimeWithDate = (
 
   const pad = (value: number) => value.toString().padStart(2, '0');
   const iso = `${year}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}`;
-  const result = parseLocalISO(iso, tzId);
+  const result = parseLocalISO(iso, tzId, occurrence);
   if (!isValid(result)) {
     throw new Error('Invalid format');
   }
