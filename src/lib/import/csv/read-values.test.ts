@@ -79,6 +79,14 @@ describe('dates', () => {
   });
 });
 
+it.each([' ', 'T', ','])(
+  'reads a date cell with a long run of "%s" quickly',
+  (separator) => {
+    expect(readDate(`A${separator.repeat(100_000)}x`, 'dmy')).toBeNull();
+  },
+  1000,
+);
+
 describe('possibleOrders', () => {
   const orders = (...values: string[]) => possibleOrders(values).orders;
 
@@ -145,6 +153,15 @@ describe('times', () => {
       expect(readTime(text)).toBeNull();
     },
   );
+
+  it('reads a time with a long run of spaces quickly', () => {
+    const spaces = ' '.repeat(3000);
+    expect(readTime(`07:10${spaces}x`)).toBeNull();
+    expect(readTime(`07:10${spaces}pm${spaces}Z`)).toMatchObject({
+      time: '19:10:00',
+      zone: 'Z',
+    });
+  }, 1000);
 
   it('places a time in the time zone, unless it has its own', () => {
     const at = (text: string) =>

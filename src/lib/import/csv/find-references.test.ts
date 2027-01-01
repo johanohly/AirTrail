@@ -65,6 +65,11 @@ it('finds airlines by code or name', async () => {
     expect(await findAirline(text)).toBeNull();
 });
 
+it('reads an airline with long runs of spaces or brackets quickly', async () => {
+  expect(await findAirline(`A${' '.repeat(100_000)}B`)).toBeNull();
+  expect(await findAirline(`A${'('.repeat(100_000)}\nB`)).toBeNull();
+}, 1000);
+
 it('finds aircraft by code or name', async () => {
   for (const text of ['C172', 'c172', 'Cessna 172 Skyhawk', 'Cessna C172 SP'])
     expect((await findAircraft(text))?.icao).toBe('C172');
@@ -100,6 +105,12 @@ it('splits a route into two airports', () => {
   expect(splitRoute('ZRH-LHR-JFK')).toBeNull();
   expect(splitRoute('ZRH')).toBeNull();
 });
+
+it('splits a route with a long run of spaces quickly', () => {
+  const spaces = ' '.repeat(100_000);
+  expect(splitRoute(`ZRH${spaces}-${spaces}LHR`)).toEqual(['ZRH', 'LHR']);
+  expect(splitRoute(`ZRH${spaces}LHR`)).toEqual(['ZRH', 'LHR']);
+}, 1000);
 
 it('takes what the user chose for a text, and nothing from the prototype', async () => {
   const zurich = (await findAirport('ZRH'))!;

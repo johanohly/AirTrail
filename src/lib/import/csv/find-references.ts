@@ -133,12 +133,16 @@ export const findAirport = async (text: string): Promise<Airport | null> => {
   return null;
 };
 
-const ROUTE_SEPARATORS = [/\s+[-–—/]\s+|\s*(?:→|>)\s*/, /\s*[-–—/]\s*/, /\s+/];
+/** A dash between spaces comes first, as names can have one: `LSZB Bern-Belp`. */
+const ROUTE_SEPARATORS = [/\s[-–—/]\s+|[→>]\s*/, /[-–—/]/, /\s+/];
 
 /** The two airports of `LSZB-LSZS`, or null when it holds more or fewer. */
 export const splitRoute = (text: string): [string, string] | null => {
   for (const separator of ROUTE_SEPARATORS) {
-    const [from, to, ...more] = text.split(separator).filter(Boolean);
+    const [from, to, ...more] = text
+      .split(separator)
+      .map((part) => part.trim())
+      .filter(Boolean);
     if (from && to && !more.length) return [from, to];
   }
   return null;
@@ -146,6 +150,15 @@ export const splitRoute = (text: string): [string, string] | null => {
 
 /** The lookups by name match a pattern, where these stand for any text. */
 const isPlainName = (text: string) => !/[%_\\]/.test(text);
+
+/** `Swiss` for `Swiss (LX)`. Only a bracket in the last line counts. */
+const withoutBracket = (text: string) => {
+  const lastLine = text.split(/[\n\r\u2028\u2029]/).at(-1)!;
+  const bracket = lastLine.search(/[([]/);
+  return bracket === -1
+    ? text
+    : text.slice(0, bracket - lastLine.length).trimEnd();
+};
 
 export const findAirline = async (text: string): Promise<Airline | null> => {
   const cell = text.trim();
@@ -159,7 +172,7 @@ export const findAirline = async (text: string): Promise<Airline | null> => {
       if (airline) return airline;
     }
   }
-  const name = cell.replace(/\s*[([].*$/, '');
+  const name = withoutBracket(cell);
   return name && isPlainName(name) ? await getAirlineByName(name) : null;
 };
 
