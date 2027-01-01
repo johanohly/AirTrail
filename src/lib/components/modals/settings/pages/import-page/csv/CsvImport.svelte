@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CircleAlert, LoaderCircle } from '@o7/icon/lucide';
-  import { onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { toast } from 'svelte-sonner';
 
   import type { ImportRun } from '../import-run.svelte';
@@ -112,11 +112,10 @@
 
   // The columns and the date order decide what the durations say. Until the
   // user answers, every change can lead to a better guess.
-  let guessing: Promise<void> | null = null;
   $effect(() => {
-    if (!source || !isClockGuessed || step !== 'columns' || reading) return;
+    if (!source || !isClockGuessed || step !== 'columns') return;
     let isCurrent = true;
-    guessing = suggestClock(source).then(
+    suggestClock(source).then(
       (clock) => {
         if (isCurrent && isClockGuessed && clock !== answers.clock)
           answers = { ...answers, clock };
@@ -151,15 +150,30 @@
     container?.scrollIntoView({ block: 'start' });
   };
 
+  let isLeft = false;
+  onDestroy(() => (isLeft = true));
+
   const check = async () => {
-    await guessing;
     if (!source) return;
     reading = true;
     try {
-      const current = source;
+      // The suggestion on the screen may still be on its way.
+      const clock = isClockGuessed
+        ? await suggestClock(source)
+        : source.answers.clock;
+      const current = { ...source, answers: { ...source.answers, clock } };
+      const result = await readFlights(current);
+      if (isLeft) return;
+      answers = current.answers;
+      checked = { source: current, result };
       // Also when the import stops here, to correct the file and come back.
-      saveMatching(userId, current.table, columns, fields, answers);
-      checked = { source: current, result: await readFlights(current) };
+      saveMatching(
+        userId,
+        current.table,
+        current.columns,
+        fields,
+        current.answers,
+      );
       await show('check');
     } catch (error) {
       toast.error('Failed to read the file');

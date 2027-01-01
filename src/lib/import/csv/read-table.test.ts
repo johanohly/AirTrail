@@ -116,6 +116,13 @@ describe('readTable', () => {
     ).toEqual([false, true, false]);
   });
 
+  it('notices moved values in front of an empty last column', () => {
+    const { rows } = readTable(
+      'Date,From,To,Note\n2020-01-01,Paris, France,LHR,\n2020-01-02,Lyon, France,LHR,\n2020-01-03,ZRH,LHR,',
+    );
+    expect(rows.map(({ shifted }) => shifted)).toEqual([true, true, false]);
+  });
+
   it('ignores a separator at the end of every row', () => {
     const table = readTable('Date,From,\n2010-02-17,ZRH,\n2010-02-18,ZRH,');
     expect(table.names).toEqual(['Date', 'From']);

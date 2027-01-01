@@ -104,25 +104,10 @@ const detectSeparator = (text: string) => {
   return best.separator;
 };
 
-/*
- * The number of cells a row has unless its values have moved. A row can't be
- * wider than the names above it, except for the separator that some programs
- * write at the end of every row.
- */
-const tableWidth = (
-  names: readonly string[] | null,
-  rows: readonly Pick<CsvRow, 'cells'>[],
-) => {
-  const counts = Map.groupBy(rows, ({ cells }) => cells.length);
-  const [common = 0] =
-    [...counts].toSorted((a, b) => b[1].length - a[1].length)[0] ?? [];
-  if (!names) return common;
-  const isPadded =
-    common > names.length &&
-    counts
-      .get(common)!
-      .every(({ cells }) => !cells.slice(names.length).some(Boolean));
-  return isPadded ? common : names.length;
+/** The number of cells most rows have, for a file without names. */
+const commonWidth = (rows: readonly Pick<CsvRow, 'cells'>[]) => {
+  const counts = [...Map.groupBy(rows, ({ cells }) => cells.length)];
+  return counts.toSorted((a, b) => b[1].length - a[1].length)[0]?.[0] ?? 0;
 };
 
 /** Reads a CSV file, whether its first row holds names or already values. */
@@ -143,7 +128,9 @@ export const readTable = (
   const first = filled[0]?.cells ?? [];
   const named = hasHeader ?? !first.some(looksLikeValue);
   const rows = named ? filled.slice(1) : filled;
-  const width = tableWidth(named ? first : null, rows);
+  // A row that is wider than the names has moved values, even if its last cell
+  // is empty: nothing tells `Paris, France` from a separator at the end.
+  const width = named ? first.length : commonWidth(rows);
   let columns = width;
   while (
     columns > 0 &&

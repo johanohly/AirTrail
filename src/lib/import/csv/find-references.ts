@@ -50,6 +50,13 @@ const airportByCode = async (code: string) =>
     ? ((await getAirportByIata(code)) ?? (await getAirportByIcao(code)))
     : ((await getAirportByIcao(code)) ?? (await getAirportByIata(code)));
 
+/** Words that many airports share, so they say nothing about which one. */
+const COMMON_WORDS = new Set(
+  'airport international intl regional municipal national airfield field city county aerodrome flughafen aeropuerto aeroport lufthavn'.split(
+    ' ',
+  ),
+);
+
 /** Whether the airport's own name repeats a word that isn't its code. */
 const namesAirport = (text: string, airport: Airport, code: string) => {
   const known = new Set(
@@ -59,7 +66,10 @@ const namesAirport = (text: string, airport: Airport, code: string) => {
     .split(' ')
     .some(
       (word) =>
-        word.length > 2 && word !== code.toLowerCase() && known.has(word),
+        word.length > 2 &&
+        word !== code.toLowerCase() &&
+        !COMMON_WORDS.has(word) &&
+        known.has(word),
     );
 };
 
