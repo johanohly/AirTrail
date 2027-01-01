@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { CircleAlert, LoaderCircle, X } from '@o7/icon/lucide';
+  import { CircleAlert, LoaderCircle, Plus, X } from '@o7/icon/lucide';
 
-  import type { ImportFile } from '../import-file.svelte';
+  import { FILE_TYPES, type ImportFile } from '../import-file.svelte';
   import type { ImportSession } from '../import-session.svelte';
   import SourceIcon from '../SourceIcon.svelte';
 
@@ -11,6 +11,7 @@
   import { yearsOf } from '#lib/import/review/open-questions.ts';
   import {
     fromSource,
+    sourceOf,
     SOURCES,
     type SourceValue,
   } from '#lib/import/sources/sources.ts';
@@ -18,16 +19,26 @@
 
   let { session }: { session: ImportSession } = $props();
 
-  const rows = $derived(session.files.map((file) => [file]));
+  /** TripIt has a file for every trip, so files of one app share a row. */
+  const rows = $derived.by(() => {
+    const byApp = new Map<unknown, ImportFile[]>();
+    for (const file of session.files) {
+      const isOnItsOwn =
+        !file.source || !!file.problem || sourceOf(file.source).kind !== 'app';
+      const key = isOnItsOwn ? file : file.source;
+      byApp.set(key, [...(byApp.get(key) ?? []), file]);
+    }
+    return [...byApp.values()];
+  });
 
   const summaryOf = (files: ImportFile[]) => {
     const [first] = files as [ImportFile];
-    if (first.isReading) return 'Reading the file';
+    if (files.some(({ isReading }) => isReading)) return 'Reading the file';
     if (first.problem) return "Can't be read as";
     if (!first.result)
       return `${first.rowCount.toLocaleString()} ${pluralize(first.rowCount, 'row')} from`;
     const flights = files.reduce(
-      (sum, { result }) => sum + result!.flights.length,
+      (sum, { result }) => sum + (result?.flights.length ?? 0),
       0,
     );
     const accounts = first.result.exportedUsers.length;
@@ -134,4 +145,22 @@
       </Button>
     </div>
   {/each}
+  {#if !session.run.isSaving}
+    <label
+      class="flex h-10 cursor-pointer items-center gap-3 rounded-b-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-card-hover hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
+    >
+      <span class="flex w-9 justify-center"><Plus size={16} /></span>
+      Add another file
+      <!-- Emptied first, or choosing the same file again would do nothing. -->
+      <input
+        type="file"
+        multiple
+        class="sr-only"
+        accept={FILE_TYPES}
+        onclick={(event) => (event.currentTarget.value = '')}
+        onchange={(event) =>
+          session.take([...(event.currentTarget.files ?? [])])}
+      />
+    </label>
+  {/if}
 </Card>

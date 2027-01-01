@@ -7,7 +7,7 @@ import { CDG, JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { latestFlightFor } from '@test/helpers/flight-db';
 import {
-  chooseFile,
+  chooseFiles,
   exportedFlight,
   importButton,
   importFile,
@@ -167,7 +167,7 @@ test('look-alike flights are each imported once, whatever else is in the file', 
 
   // The same file again has nothing new, and the check says so.
   await login(page, user);
-  await chooseFile(page, 'flights.json', file);
+  await chooseFiles(page, { name: 'flights.json', contents: file });
   await expect(page.getByText('You already have all 62 flights')).toBeVisible();
   await expect(importButton(page)).toHaveCount(0);
   await expectEachOnce();

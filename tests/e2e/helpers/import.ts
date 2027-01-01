@@ -1,18 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Opens Settings at the import page and chooses a file there. */
-export const chooseFile = async (
-  page: Page,
-  name: string,
-  contents: string,
-) => {
+type File = { name: string; contents: string };
+
+/** Opens Settings at the import page and chooses files there. */
+export const chooseFiles = async (page: Page, ...files: File[]) => {
   await page.locator('#settings-button').first().click();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.locator('input[type="file"]').setInputFiles({
-    name,
-    mimeType: 'text/plain',
-    buffer: Buffer.from(contents),
-  });
+  await page.locator('input[type="file"]').setInputFiles(
+    files.map(({ name, contents }) => ({
+      name,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(contents),
+    })),
+  );
 };
 
 /** The button that starts the import, once the file has been checked. */
@@ -21,7 +21,7 @@ export const importButton = (page: Page) =>
 
 /** Imports a file with new flights through Settings, until it is done. */
 export const importFile = async (page: Page, contents: string) => {
-  await chooseFile(page, 'flights', contents);
+  await chooseFiles(page, { name: 'flights', contents });
   await importButton(page).click();
   await expect(
     page.getByRole('button', { name: 'See your map' }),

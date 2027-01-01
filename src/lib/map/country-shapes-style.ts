@@ -16,7 +16,11 @@ export const countryShapesStyle = (theme?: string): StyleSpecification => {
   return {
     version: 8,
     sources: {
-      countries: { type: 'vector', url: 'pmtiles:///countries.pmtiles' },
+      countries: {
+        type: 'vector',
+        url: 'pmtiles:///countries.pmtiles',
+        attribution: '© EuroGeographics for the administrative boundaries',
+      },
     },
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': sea } },

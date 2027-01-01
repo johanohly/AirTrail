@@ -51,7 +51,7 @@
       size={20}
       class="mb-1 animate-spin text-muted-foreground motion-reduce:animate-none"
     />
-    <span class="text-sm font-medium" role="status">Reading your file</span>
+    <span class="text-sm font-medium" role="status">Reading your files</span>
   {:else}
     <Upload size={20} class="mb-1 text-muted-foreground" />
     {#if failed}
@@ -71,15 +71,15 @@
         <span class="max-md:hidden">
           {extension
             ? `Drop the ${extension} file here`
-            : 'Drop your file here'}
+            : 'Drop your files here'}
         </span>
         <span class="md:hidden">
-          {extension ? `Choose the ${extension} file` : 'Choose your file'}
+          {extension ? `Choose the ${extension} file` : 'Choose your files'}
         </span>
       </span>
       {#if !shown}
         <span class="max-w-sm text-xs text-muted-foreground text-balance">
-          AirTrail sees which app it's from. Spreadsheets work too, saved as
+          AirTrail sees which app they're from. Spreadsheets work too, saved as
           CSV.
         </span>
       {/if}
@@ -88,6 +88,7 @@
   <!-- Emptied first, or choosing the same file again would do nothing. -->
   <input
     type="file"
+    multiple
     class="sr-only"
     accept={FILE_TYPES}
     onclick={(event) => (event.currentTarget.value = '')}

@@ -4,7 +4,7 @@ import { customFieldsFactory } from '@test/factories/custom-fields';
 import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { chooseFile } from '@test/helpers/import';
+import { chooseFiles } from '@test/helpers/import';
 import { db, expect, test } from '@test/index';
 
 const LOGBOOK = `Date;From;Dep time;To;Arr time;Logbook night;Logbook pilot;Remarks
@@ -14,7 +14,7 @@ const LOGBOOK = `Date;From;Dep time;To;Arr time;Logbook night;Logbook pilot;Rema
 Total;;;;;1:43;;`;
 
 const openFile = async (page: Page) => {
-  await chooseFile(page, 'logbook.csv', LOGBOOK);
+  await chooseFiles(page, { name: 'logbook.csv', contents: LOGBOOK });
   await expect(page.getByText('8 of 8 columns matched')).toBeVisible();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
 };
