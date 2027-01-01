@@ -66,6 +66,13 @@ test('track times replace a lookup only when asked, and win over a later one', a
       ]),
     }),
   );
+  // The saved track can still be loading when a new one is uploaded.
+  let finishLoading = () => {};
+  const uploaded = new Promise<void>((resolve) => (finishLoading = resolve));
+  await page.route('**/api/trpc/flightTrack.get*', async (route) => {
+    await uploaded;
+    await route.continue();
+  });
   const conflicts = page
     .getByRole('dialog')
     .filter({ hasText: 'Resolve data conflicts' });
@@ -98,6 +105,9 @@ test('track times replace a lookup only when asked, and win over a later one', a
     conflicts.locator('button[aria-pressed="true"]').getByText('Track'),
   ).toBeVisible();
   await conflicts.getByRole('button', { name: 'Apply' }).click();
+  const loaded = page.waitForResponse(/flightTrack\.get/);
+  finishLoading();
+  await loaded;
   await expect(
     page.getByText(
       'Gate departure, takeoff, landing, and gate arrival times filled from track.',

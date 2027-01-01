@@ -117,9 +117,12 @@
         if (cancelled) return;
         const loadedTrack = track ? toFlightTrackInput(track) : undefined;
         loadedTrackJson = JSON.stringify(loadedTrack ?? null);
-        formData.update((current) => ({ ...current, track: loadedTrack }), {
-          taint: 'untaint',
-        });
+        // A track uploaded while this one loaded stays.
+        if (!$formData.track) {
+          formData.update((current) => ({ ...current, track: loadedTrack }), {
+            taint: 'untaint',
+          });
+        }
       } catch (e) {
         console.error(e);
         // Without its track the flight can still be edited: saving keeps it.
