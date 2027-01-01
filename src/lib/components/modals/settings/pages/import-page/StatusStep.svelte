@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Check, CircleAlert, ExternalLink } from '@o7/icon/lucide';
 
+  import RowProblems from './csv/check/RowProblems.svelte';
+  import type { ImportRun } from './import-run.svelte';
   import UnknownMappingSection from './UnknownMappingSection.svelte';
 
   import { page } from '$app/state';
@@ -14,36 +16,30 @@
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
+  import {
+    newStamp,
+    openStamp,
+    stampLink,
+  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
   import { Separator } from '#lib/components/ui/separator/index.ts';
   import type { Airline, Airport, Aircraft } from '#lib/db/types.ts';
-  import type { ImportFailure } from '#lib/import/run-import.ts';
   import {
     createEmptyImportMappings,
-    createEmptyImportUnknowns,
     type ImportMappings,
-    type ImportUnknowns,
   } from '#lib/import/model.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
-  let {
-    importedCount = 0,
-    updatedCount = 0,
-    skippedRows = 0,
-    importFailures = [],
-    unknowns = createEmptyImportUnknowns(),
-    busy = false,
-    onimportremaining,
-    onclose,
-  }: {
-    importedCount?: number;
-    updatedCount?: number;
-    skippedRows?: number;
-    importFailures?: ImportFailure[];
-    unknowns?: ImportUnknowns;
-    busy?: boolean;
-    onimportremaining?: (mappings: ImportMappings) => Promise<boolean>;
-    onclose?: () => void;
-  } = $props();
+  let { run, onclose }: { run: ImportRun; onclose?: () => void } = $props();
+
+  const {
+    importedCount,
+    updatedCount,
+    skippedRows,
+    rowProblems,
+    failures: importFailures,
+    unknowns,
+    busy,
+  } = $derived(run);
 
   const unknownAirportCodes = $derived(Object.keys(unknowns.airports));
   const unknownAirlineCodes = $derived(Object.keys(unknowns.airlines));
@@ -140,13 +136,30 @@
   };
 
   const handleImportRemaining = async () => {
-    const succeeded = await onimportremaining?.(mappings);
+    const succeeded = await run.importRemaining(mappings);
     if (!succeeded) return;
 
     mappings = createEmptyImportMappings();
   };
 </script>
 
+<!-- Settings traps focus, so the stamp link must also be reachable here. -->
+<div role="status" class="sr-only focus-within:not-sr-only">
+  {#if newStamp.notice}
+    <a
+      href={stampLink(newStamp.notice)}
+      onclick={openStamp}
+      onfocus={() => {
+        newStamp.importFocused = true;
+      }}
+      onblur={() => {
+        newStamp.importFocused = false;
+      }}
+    >
+      {newStamp.notice.title}. {newStamp.notice.note}
+    </a>
+  {/if}
+</div>
 <div class="space-y-4">
   <h3 class="text-sm font-medium">Import Status</h3>
 
@@ -185,6 +198,21 @@
         </p>
       </div>
     </div>
+
+    {#if rowProblems.length > 0}
+      <Separator class="my-4" />
+
+      <div class="flex items-start gap-3">
+        <CircleAlert
+          class="text-amber-600 dark:text-amber-500 mt-0.5 shrink-0"
+          size={20}
+        />
+        <div class="min-w-0 flex-1">
+          <p class="font-medium text-sm">Rows with problems</p>
+          <RowProblems problems={rowProblems} />
+        </div>
+      </div>
+    {/if}
 
     {#if skippedRows > 0}
       <Separator class="my-4" />

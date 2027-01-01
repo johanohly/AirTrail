@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * the press and the release gets no click, so press it until the next step
  * shows. It is disabled while an import runs, so nothing is imported twice.
  */
-const clickUntil = (button: Locator, nextStep: Locator) =>
+export const clickUntil = (button: Locator, nextStep: Locator) =>
   expect(async () => {
     if ((await nextStep.count()) > 0) return;
     await button.click({ timeout: 1_000 });

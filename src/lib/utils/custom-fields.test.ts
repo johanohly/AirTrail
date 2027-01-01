@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CustomFieldDefinition } from './custom-fields';
 import {
+  newFieldKeys,
   validateCustomFieldDefinition,
   validateCustomFieldValue,
   withDefaults,
@@ -142,5 +143,27 @@ describe('withDefaults', () => {
     const values = {};
     withDefaults(fields, values);
     expect(values).toEqual({});
+  });
+});
+
+describe('newFieldKeys', () => {
+  it('makes a key from each label', () => {
+    expect(newFieldKeys(['Name PIC', 'Größe', 'Day-landings'], [])).toEqual([
+      'name_pic',
+      'groe',
+      'day_landings',
+    ]);
+  });
+
+  it('never repeats a key', () => {
+    expect(
+      newFieldKeys(['Night', 'night!', 'X', '夜', '昼'], ['night', 'field']),
+    ).toEqual(['night_2', 'night_3', 'field_x', 'field_2', 'field_3']);
+  });
+
+  it('only makes keys that the server takes', () => {
+    for (const key of newFieldKeys(['_', 'a'.repeat(80), 'a'.repeat(80)], [])) {
+      expect(key).toMatch(/^[a-z0-9_]{2,50}$/);
+    }
   });
 });

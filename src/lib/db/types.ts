@@ -115,6 +115,8 @@ export type CreateFlight = FlightRecord & {
   airline: CreateFlightEntityReference<Airline> | null;
   passengers: CreateFlightPassenger[];
   track?: FlightTrackInput | null;
+  /** Values by field key. Only an import sends them with the flight itself. */
+  customFields?: Record<string, unknown>;
 };
 export type PublicShare = Selectable<public_share>;
 export type CalendarFeed = Selectable<calendar_feed>;

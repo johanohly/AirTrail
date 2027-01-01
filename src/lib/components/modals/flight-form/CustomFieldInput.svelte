@@ -8,6 +8,7 @@
   import * as Select from '#lib/components/ui/select/index.ts';
   import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
+  import { formatDuration, parseDuration } from '#lib/utils/duration-text.ts';
   import {
     isEntityType,
     normalizeOptions,
@@ -46,6 +47,9 @@
     value = v;
     onchange?.(v);
   };
+
+  // What is being typed, so that `1:3` on the way to `1:33` is left alone.
+  let typedDuration = $state<string | null>(null);
 
   // Entity picker state: resolve numeric ID → full object for the picker
   let entityObj = $state<Airport | Airline | Aircraft | null>(null);
@@ -132,6 +136,21 @@
         set(raw === '' || Number.isNaN(parsed) ? null : parsed);
       }}
       placeholder="Enter value..."
+    />
+  {:else if fieldType === 'duration'}
+    <Input
+      id={fieldId}
+      value={typedDuration ??
+        (typeof value === 'number'
+          ? formatDuration(value)
+          : ((value as string) ?? ''))}
+      oninput={(e) => {
+        typedDuration = e.currentTarget.value;
+        // Text that can't be read stays, so that saving points it out.
+        set(parseDuration(typedDuration) ?? (typedDuration.trim() || null));
+      }}
+      onblur={() => (typedDuration = null)}
+      placeholder="Hours and minutes, e.g. 1:33"
     />
   {:else if fieldType === 'boolean'}
     <Switch

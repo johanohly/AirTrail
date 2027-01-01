@@ -1,6 +1,7 @@
 import type { FlightCustomFieldValue } from '#lib/db/types.ts';
 import { getFlightPassengerLabel, type FlightData } from '#lib/utils/index.ts';
 import { isCustomFieldValueEmpty } from '#lib/utils/custom-fields.ts';
+import { formatDuration } from '#lib/utils/duration-text.ts';
 import { formatDate } from '#lib/utils/preferences/index.ts';
 import type { Preferences } from '#lib/zod/user.ts';
 
@@ -92,20 +93,21 @@ const buildNoteIndicator = (flight: FlightData): FlightIndicator | null => {
   );
 };
 
-const formatCustomFieldValue = (
-  { fieldType, value }: FlightCustomFieldValue,
+export const formatCustomFieldValue = (
+  { fieldType, value }: Pick<FlightCustomFieldValue, 'fieldType' | 'value'>,
   prefs?: DatePrefs,
 ): string | null => {
   if (isCustomFieldValueEmpty(value)) return null;
 
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (fieldType === 'duration' && typeof value === 'number')
+    return formatDuration(value);
   if (Array.isArray(value)) value = value.join(', ');
   if (fieldType === 'date' && prefs && typeof value === 'string') {
     const date = new Date(`${value}T00:00:00Z`);
     if (!Number.isNaN(date.getTime())) value = formatDate(date, prefs, 'UTC');
   }
-  const text = String(value).trim();
-  return text ? truncatePreview(text, CUSTOM_FIELD_PREVIEW_LENGTH) : null;
+  return String(value).trim() || null;
 };
 
 const buildCustomFieldsIndicator = (
@@ -114,7 +116,11 @@ const buildCustomFieldsIndicator = (
 ): FlightIndicator | null => {
   const lines = (flight.customFieldValues ?? []).flatMap((entry) => {
     const formatted = formatCustomFieldValue(entry, prefs);
-    return formatted ? [`${entry.label}: ${formatted}`] : [];
+    return formatted
+      ? [
+          `${entry.label}: ${truncatePreview(formatted, CUSTOM_FIELD_PREVIEW_LENGTH)}`,
+        ]
+      : [];
   });
   if (!lines.length) return null;
 

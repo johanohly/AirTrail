@@ -2,6 +2,7 @@ export const CUSTOM_FIELD_TYPES = [
   'text',
   'textarea',
   'number',
+  'duration',
   'boolean',
   'date',
   'select',
@@ -14,6 +15,11 @@ export const CUSTOM_FIELD_TYPES = [
 export type FieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
 export const CUSTOM_FIELD_KEY_PATTERN = /^[a-z0-9_]+$/;
+export const MIN_CUSTOM_FIELD_KEY_LENGTH = 2;
+export const MAX_CUSTOM_FIELD_KEY_LENGTH = 50;
+export const MAX_CUSTOM_FIELD_LABEL_LENGTH = 80;
+/** How many can be created at once. */
+export const MAX_NEW_CUSTOM_FIELDS = 100;
 
 export const CUSTOM_FIELD_ENTITY_TYPES = [
   'flight',
@@ -34,6 +40,7 @@ export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   text: 'Short text',
   textarea: 'Long text',
   number: 'Number',
+  duration: 'Duration',
   boolean: 'Boolean',
   date: 'Date',
   select: 'Select',
@@ -127,6 +134,13 @@ const validateValueType = (
     (typeof value !== 'number' || !Number.isFinite(value))
   ) {
     return 'Must be a number';
+  }
+  // Stored in whole minutes.
+  if (
+    definition.fieldType === 'duration' &&
+    (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+  ) {
+    return 'Must be a duration like 1:33';
   }
   if (definition.fieldType === 'boolean' && typeof value !== 'boolean') {
     return 'Must be true or false';
@@ -310,4 +324,38 @@ export const validateCustomFieldDefinition = (
     definition.defaultValue,
   );
   return defaultError ? `Default value: ${defaultError}` : null;
+};
+
+export const toKey = (value: string) =>
+  value
+    .toLowerCase()
+    .trim()
+    .replaceAll(/[^a-z0-9\s_-]/g, '')
+    .replaceAll(/[\s_-]+/g, '_')
+    .replaceAll(/^_|_$/g, '');
+
+/** A different key for each new field, also where a label has none to offer. */
+export const newFieldKeys = (
+  labels: readonly string[],
+  existing: Iterable<string>,
+): string[] => {
+  const taken = new Set(existing);
+  return labels.map((label) => {
+    const plain = toKey(label.normalize('NFD')).slice(
+      0,
+      MAX_CUSTOM_FIELD_KEY_LENGTH - 4,
+    );
+    const base =
+      plain.length < MIN_CUSTOM_FIELD_KEY_LENGTH
+        ? ['field', plain].filter(Boolean).join('_')
+        : plain;
+    let key = base;
+    let count = 1;
+    while (taken.has(key)) {
+      count++;
+      key = `${base}_${count}`;
+    }
+    taken.add(key);
+    return key;
+  });
 };

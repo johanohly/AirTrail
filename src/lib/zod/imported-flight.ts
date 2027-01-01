@@ -25,6 +25,9 @@ const text = (field: string, max = MAX_FLIGHT_TEXT_LENGTH) =>
 const time = z.string().datetime({ offset: true }).nullable().default(null);
 const id = z.number().int().positive();
 
+/** Values by field key. They are checked against the fields when saved. */
+const customFields = z.record(z.string(), z.unknown()).optional();
+
 // The timezone dates the takeoff and landing found in a track. Everything else
 // about an airport comes from the database.
 const airport = z.object({ id, tz: z.string() }, 'Both airports are required');
@@ -37,6 +40,7 @@ const passenger = z.object({
   seatNumber: text('Seat number', MAX_SEAT_NUMBER_LENGTH),
   seatClass: z.enum(SeatClasses).nullable().default(null),
   flightReason: flightReasonSchema.default(null),
+  customFields,
 });
 
 /*
@@ -64,4 +68,5 @@ export const importedFlightSchema = z.object({
   airline: reference,
   passengers: z.array(passenger).min(1, 'Add at least one passenger'),
   track: flightTrackInputSchema.nullable().optional(),
+  customFields,
 }) satisfies z.ZodType<CreateFlight>;

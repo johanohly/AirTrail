@@ -241,7 +241,7 @@ Notes on the structure:
 - `users` lists only the users who are passengers on the exported flights.
 - A passenger has either a `userId` or a `guestName`. `user` is `null` for guests.
 - `track` is present only for flights with a [flight track](/docs/features/flight-tracks). Track coordinates are `[longitude, latitude, altitude]` with altitude in meters. Depending on the source file, a track can also contain `groundSpeedKt`, `trackDeg`, `ground`, and `estimated` arrays.
-- `customFields` is present only when the flight or passenger has [custom field](/docs/features/custom-fields) values. Airport, airline, and aircraft fields are expanded to full objects.
+- `customFields` is present only when the flight or passenger has [custom field](/docs/features/custom-fields) values. Airport, airline, and aircraft fields are expanded to full objects, and durations are whole minutes.
 - The `fromId`, `toId`, `aircraftId`, and `airlineId` values are internal IDs of the source instance and are ignored on import.
 
 When you reimport the file, AirTrail restores tracks but not custom field values.

@@ -109,7 +109,7 @@ const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
 // Exports carry text other users wrote on shared flights, so a cell must not
 // become a live formula when the file is opened in a spreadsheet. Numbers are
 // left alone so negative values stay numeric.
-const escapeCell = (value: string | number | null | undefined) => {
+export const escapeCell = (value: string | number | null | undefined) => {
   if (typeof value !== 'string') return quote(String(value ?? ''));
   return FORMULA_PREFIXES.some((prefix) => value.startsWith(prefix))
     ? quote(`'${value}`)

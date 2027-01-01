@@ -109,6 +109,17 @@ export const platforms = [
       airlineFromFlightNumber: false,
     },
   },
+  {
+    name: 'Any CSV file',
+    value: 'csv',
+    description:
+      'Your own spreadsheet or logbook. You choose what each column means.',
+    extensions: ['.csv'],
+    options: {
+      filterOwner: false,
+      airlineFromFlightNumber: true,
+    },
+  },
 ] as const;
 
 export type Platform = (typeof platforms)[number];

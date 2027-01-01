@@ -2,6 +2,7 @@ import { TZDate } from '@date-fns/tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
+import { CustomFieldValidationError } from '#lib/server/utils/custom-fields.ts';
 
 const mocks = vi.hoisted(() => ({
   isPublicDemo: vi.fn(() => false),
@@ -183,6 +184,28 @@ describe('importing flights', () => {
     });
     for (const key of ['id', 'sortKey', 'toId', 'somethingElse'])
       expect(stored()).not.toHaveProperty(key);
+  });
+
+  it('passes custom fields on with the flight and the passenger', async () => {
+    await importFlight({
+      customFields: { night: 93 },
+      passengers: [{ ...passenger, customFields: { pic: 'Self' } }],
+    });
+    expect(stored()).toMatchObject({
+      customFields: { night: 93 },
+      passengers: [{ customFields: { pic: 'Self' } }],
+    });
+  });
+
+  it('says which custom field was refused', async () => {
+    const message = 'Custom field "Night" must be a duration like 1:33';
+    mocks.createManyFlights.mockRejectedValue(
+      new CustomFieldValidationError(message),
+    );
+    await expect(importFlight({})).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message,
+    });
   });
 
   it.each([

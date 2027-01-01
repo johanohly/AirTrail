@@ -4,7 +4,9 @@
 
   import { PageHeader } from '../';
 
+  import CsvImport from './csv/CsvImport.svelte';
   import FileStep from './FileStep.svelte';
+  import { ImportRun, type ImportJob } from './import-run.svelte';
   import OptionsStep from './OptionsStep.svelte';
   import PlatformTabs from './PlatformTabs.svelte';
   import StatusStep from './StatusStep.svelte';
@@ -15,59 +17,31 @@
   import * as Alert from '#lib/components/ui/alert/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
-  import { processFile } from '#lib/import/index.ts';
-  import {
-    createEmptyImportMappings,
-    createEmptyImportUnknowns,
-    mergeImportMappings,
-    type ImportMappings,
-    type ImportUnknowns,
-  } from '#lib/import/model.ts';
+  import { processFile, type AppPlatform } from '#lib/import/index.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
-  import {
-    importErrorMessage,
-    runImport,
-    type ImportFailure,
-  } from '#lib/import/run-import.ts';
-  import {
-    preloadStampCard,
-    notifySaved,
-    openStamp,
-    stampLink,
-    newStamp,
-  } from '#lib/components/recap/home/save-confirmation.svelte.ts';
-  import { flightAddedState } from '#lib/state.svelte.ts';
-  import { trpc } from '#lib/trpc/index.ts';
-  import { invalidateFlightData } from '#lib/trpc/invalidation.ts';
-  import { cn, pluralize } from '#lib/utils/index.ts';
+  import { cn } from '#lib/utils/index.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
 
-  let step = $state<1 | 2 | 3 | 4 | 5>(1);
+  const STEP_LABELS = {
+    source: 'Source',
+    file: 'File',
+    options: 'Options',
+    users: 'Users',
+    columns: 'Columns',
+    check: 'Check',
+    status: 'Status',
+  };
+  type Step = keyof typeof STEP_LABELS;
+
+  let step = $state<Step>('source');
 
   let files: FileList | null = $state(null);
-  let originalFile: File | null = $state(null);
   let fileError: string | null = $state(null);
-
-  let importing = $state(false);
-  let importedCount = $state(0);
-  let updatedCount = $state(0);
-  let skippedRows = $state(0);
-  let importFailures = $state<ImportFailure[]>([]);
-  let unknowns = $state<ImportUnknowns>(createEmptyImportUnknowns());
-  let exportedUsers = $state<
-    {
-      id: string;
-      username: string;
-      displayName: string;
-      mappedUserId: string | null;
-    }[]
-  >([]);
+  let run = $state.raw(new ImportRun());
 
   let platform = $state<Platform>(platforms[0]);
   let userMapping = $state<Record<string, string>>({});
-  let appliedMappings = $state<ImportMappings>(createEmptyImportMappings());
-  const handledFlightIndices = new Set<number>();
   let ownerOnly = $state(false);
   let matchAirlineFromFlightNumber = $state(true);
   let dedupeImportedFlights = $state(true);
@@ -77,21 +51,24 @@
     platform.value === 'airtrail' && restoreMode ? 'restore' : 'personal',
   );
   const canRestore = $derived(canRestoreAllFlights(page.data.authorization));
+  const isCsv = $derived(platform.value === 'csv');
 
-  const steps = $derived(
-    platform.value === 'airtrail'
-      ? (['Source', 'File', 'Options', 'Users', 'Status'] as const)
-      : (['Source', 'File', 'Options', 'Status'] as const),
-  );
-  const displayStep = $derived(
-    platform.value === 'airtrail' ? step : step === 5 ? 4 : step,
-  );
+  const steps = $derived.by((): Step[] => {
+    if (isCsv) return ['source', 'file', 'columns', 'check', 'status'];
+    return platform.value === 'airtrail'
+      ? ['source', 'file', 'options', 'users', 'status']
+      : ['source', 'file', 'options', 'status'];
+  });
 
   const validateFile = () => {
     const file = files?.[0];
     if (!file) return;
 
-    if (
+    if (isCsv) {
+      fileError = /\.(?:csv|txt|tsv)$/i.test(file.name)
+        ? null
+        : 'Save the file as CSV first';
+    } else if (
       !file.name.endsWith('.csv') &&
       !file.name.endsWith('.txt') &&
       !file.name.endsWith('.json') &&
@@ -104,195 +81,81 @@
   };
 
   const canImport = $derived(!!files?.[0] && !fileError);
-  const createMany = trpc.flight.createMany.mutation();
 
-  const refreshImportedFlights = async () => {
-    await invalidateFlightData();
-    flightAddedState.added = true;
-  };
-
-  const executeImport = async (mapping?: {
-    mappings?: ImportMappings;
-    userMapping?: Record<string, string>;
-    allowUnmappedOptional?: boolean;
-  }) => {
-    if (!originalFile) return;
-
-    const result = await processFile(originalFile, platform.value, {
+  const jobFor = (
+    file: File,
+    source: AppPlatform,
+    mapping?: Record<string, string>,
+  ): ImportJob => {
+    const options = {
       filterOwner: ownerOnly,
       airlineFromFlightNumber: matchAirlineFromFlightNumber,
       importMode,
-      airportMapping: mapping?.mappings?.airports,
-      airlineMapping: mapping?.mappings?.airlines,
-      aircraftMapping: mapping?.mappings?.aircraft,
-      userMapping: mapping?.userMapping,
-    });
-
-    if (!result.flights.length) {
-      toast.info('No new flights to import');
-      unknowns = result.unknowns;
-      exportedUsers = result.exportedUsers;
-      skippedRows = result.skippedRows ?? 0;
-      importFailures = [];
-      if (skippedRows > 0) {
-        toast.warning(
-          `Skipped ${skippedRows} ${pluralize(skippedRows, 'row')} that could not be parsed`,
-        );
-      }
-      return;
-    }
-
-    preloadStampCard();
-    const run = await runImport(result, {
-      handled: handledFlightIndices,
-      allowUnmappedOptional: mapping?.allowUnmappedOptional,
-      send: (flights) =>
-        $createMany.mutateAsync({
-          flights,
-          dedupe: dedupeImportedFlights,
-          mode: importMode,
+      userMapping: mapping,
+    };
+    return {
+      read: (mappings) =>
+        processFile(file, source, {
+          ...options,
+          airportMapping: mappings?.airports,
+          airlineMapping: mappings?.airlines,
+          aircraftMapping: mappings?.aircraft,
         }),
-    });
-    const { inserted, updated, attached, failures } = run;
-    if (inserted > 0 || updated > 0 || attached > 0) {
-      await refreshImportedFlights();
-    }
-
-    unknowns = run.unknowns;
-    exportedUsers = result.exportedUsers;
-    skippedRows = result.skippedRows ?? 0;
-    importFailures = failures;
-
-    importedCount = mapping ? importedCount + inserted : inserted;
-    updatedCount = mapping ? updatedCount + updated : updated;
-    if (inserted > 0) {
-      void notifySaved(`Imported ${inserted} ${pluralize(inserted, 'flight')}`);
-    }
-    if (updated > 0) {
-      toast.success(`Updated ${updated} ${pluralize(updated, 'flight')}`);
-    }
-    if (inserted === 0 && updated === 0 && failures.length === 0) {
-      toast.info('No new flights to import');
-    }
-    if (skippedRows > 0) {
-      toast.warning(
-        `Skipped ${skippedRows} ${pluralize(skippedRows, 'row')} that could not be parsed`,
-      );
-    }
-    if (failures.length > 0) {
-      toast.error(
-        `Skipped ${failures.length} ${pluralize(failures.length, 'flight')} with validation errors`,
-      );
-    }
+      dedupe: dedupeImportedFlights,
+      mode: importMode,
+    };
   };
+
+  let originalFile: File | null = null;
 
   const handleImport = async () => {
     const file = files?.[0];
-    if (!file || fileError) return;
-
-    importing = true;
+    const { value } = platform;
+    if (!file || fileError || value === 'csv') return;
     originalFile = file;
-    handledFlightIndices.clear();
 
-    try {
-      const result = await processFile(file, platform.value, {
-        filterOwner: ownerOnly,
-        airlineFromFlightNumber: matchAirlineFromFlightNumber,
-        importMode,
-      });
-
-      exportedUsers = result.exportedUsers;
-
+    const imported = await run.start(jobFor(file, value), (result) => {
       // Pre-v3 AirTrail exports have no user mapping to choose.
-      if (platform.value === 'airtrail' && result.exportedUsers.length > 0) {
+      if (value === 'airtrail' && result.exportedUsers.length > 0) {
         userMapping = Object.fromEntries(
           result.exportedUsers
             .filter((user) => user.mappedUserId)
             .map((user) => [user.id, user.mappedUserId!]),
         );
-        importing = false;
-        step = 4;
-        return;
+        step = 'users';
+        return false;
       }
-
       if (!result.flights.length) {
         toast.error('No flights found in the file');
         files = null;
-        importing = false;
-        return;
+        return false;
       }
-
-      await executeImport();
-      files = null;
-      importing = false;
-      step = platform.value === 'airtrail' ? 5 : 4;
-    } catch (error) {
-      toast.error(importErrorMessage(error, 'Failed to import file'));
-      console.error(error);
-      importing = false;
-    }
+      return true;
+    });
+    if (!imported) return;
+    files = null;
+    step = 'status';
   };
 
   const handleUserMappingNext = async (mapping: Record<string, string>) => {
     userMapping = mapping;
-    importing = true;
-    try {
-      await executeImport({ userMapping: mapping });
-      step = 5;
-    } catch (error) {
-      toast.error(importErrorMessage(error, 'Failed to import file'));
-      console.error(error);
-    } finally {
-      importing = false;
-    }
-  };
-
-  const handleImportRemaining = async (
-    pendingMappings: ImportMappings,
-  ): Promise<boolean> => {
-    if (!originalFile) return false;
-    const nextMappings = mergeImportMappings(appliedMappings, pendingMappings);
-
-    importing = true;
-    try {
-      await executeImport({
-        mappings: nextMappings,
-        userMapping,
-        allowUnmappedOptional: true,
-      });
-      appliedMappings = nextMappings;
-      return true;
-    } catch (error) {
-      toast.error(
-        importErrorMessage(error, 'Failed to import remaining flights'),
-      );
-      console.error(error);
-      return false;
-    } finally {
-      importing = false;
-    }
+    if (!originalFile) return;
+    if (await run.start(jobFor(originalFile, 'airtrail', mapping)))
+      step = 'status';
   };
 
   const closeAndReset = () => {
-    unknowns = createEmptyImportUnknowns();
-    exportedUsers = [];
+    run = new ImportRun();
     userMapping = {};
-    appliedMappings = createEmptyImportMappings();
-    handledFlightIndices.clear();
-    importedCount = 0;
-    updatedCount = 0;
-    skippedRows = 0;
-    importFailures = [];
     files = null;
     originalFile = null;
     fileError = null;
-    importing = false;
     ownerOnly = false;
     matchAirlineFromFlightNumber = true;
     dedupeImportedFlights = true;
     restoreMode = false;
     platform = platforms[0];
-    step = 1;
+    step = 'source';
     open = false;
   };
 </script>
@@ -315,23 +178,24 @@
       {#each steps as s, i (s)}
         <li
           class={cn('flex items-center gap-2', {
-            'text-primary': displayStep === i + 1,
+            'text-primary': step === s,
           })}
         >
           <div
             class={cn(
               'h-6 w-6 rounded-full border flex items-center justify-center text-[0.8rem]',
               {
-                'bg-primary text-primary-foreground border-primary':
-                  displayStep === i + 1,
-                'text-muted-foreground border-muted': displayStep !== i + 1,
+                'bg-primary text-primary-foreground border-primary': step === s,
+                'text-muted-foreground border-muted': step !== s,
               },
             )}
-            aria-current={displayStep === i + 1 ? 'step' : undefined}
+            aria-current={step === s ? 'step' : undefined}
           >
             {i + 1}
           </div>
-          <span class="hidden sm:inline text-muted-foreground">{s}</span>
+          <span class="hidden sm:inline text-muted-foreground">
+            {STEP_LABELS[s]}
+          </span>
           {#if i < steps.length - 1}
             <span class="text-muted-foreground">/</span>
           {/if}
@@ -340,7 +204,7 @@
     </ol>
   </nav>
 
-  {#if step === 1}
+  {#if step === 'source'}
     <!-- Step 1: Choose source/platform -->
     <div class="space-y-2">
       <h3 class="text-sm font-medium">Choose a source</h3>
@@ -349,9 +213,9 @@
       </Card>
     </div>
     <div class="mt-4 flex justify-end">
-      <Button onclick={() => (step = 2)}>Next</Button>
+      <Button onclick={() => (step = 'file')}>Next</Button>
     </div>
-  {:else if step === 2}
+  {:else if step === 'file'}
     <!-- Not shown while choosing a source: it would resize the window under a
          press on Next, and the click would miss. -->
     {#if platform.value === 'airtrail'}
@@ -385,11 +249,21 @@
       bind:files
       {fileError}
       {validateFile}
+      {isCsv}
       canNext={canImport}
-      onback={() => (step = 1)}
-      onnext={() => (step = 3)}
+      onback={() => (step = 'source')}
+      onnext={() => (step = isCsv ? 'columns' : 'options')}
     />
-  {:else if step === 3}
+  {:else if isCsv && files?.[0]}
+    <CsvImport
+      file={files[0]}
+      {run}
+      step={step === 'check' || step === 'status' ? step : 'columns'}
+      onstep={(next) => (step = next)}
+      onback={() => (step = 'file')}
+      onclose={closeAndReset}
+    />
+  {:else if step === 'options'}
     <OptionsStep
       showAirlineFromFlightNumber={platform.options.airlineFromFlightNumber}
       showFilterOwner={platform.options.filterOwner}
@@ -398,47 +272,21 @@
       bind:matchAirlineFromFlightNumber
       bind:dedupeImportedFlights
       bind:restoreMode
-      {importing}
+      importing={run.busy}
       {canImport}
-      onback={() => (step = 2)}
+      onback={() => (step = 'file')}
       onimport={handleImport}
     />
-  {:else if step === 4 && platform.value === 'airtrail'}
+  {:else if step === 'users'}
     <UserMappingStep
-      {exportedUsers}
+      exportedUsers={run.exportedUsers}
       {userMapping}
       {restoreMode}
-      busy={importing}
-      onback={() => (step = 3)}
+      busy={run.busy}
+      onback={() => (step = 'options')}
       onnext={handleUserMappingNext}
     />
   {:else}
-    <!-- Settings traps focus, so the stamp link must also be reachable here. -->
-    <div role="status" class="sr-only focus-within:not-sr-only">
-      {#if newStamp.notice}
-        <a
-          href={stampLink(newStamp.notice)}
-          onclick={openStamp}
-          onfocus={() => {
-            newStamp.importFocused = true;
-          }}
-          onblur={() => {
-            newStamp.importFocused = false;
-          }}
-        >
-          {newStamp.notice.title}. {newStamp.notice.note}
-        </a>
-      {/if}
-    </div>
-    <StatusStep
-      {importedCount}
-      {updatedCount}
-      {skippedRows}
-      {importFailures}
-      {unknowns}
-      busy={importing}
-      onimportremaining={handleImportRemaining}
-      onclose={closeAndReset}
-    />
+    <StatusStep {run} onclose={closeAndReset} />
   {/if}
 </PageHeader>

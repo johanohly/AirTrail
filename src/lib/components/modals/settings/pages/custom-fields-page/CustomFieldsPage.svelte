@@ -24,6 +24,7 @@
   import { Card } from '#lib/components/ui/card/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import { api, trpc } from '#lib/trpc/index.ts';
+  import { invalidateCustomFields } from '#lib/trpc/invalidation.ts';
 
   const flightDefinitionsQuery = trpc.customField.listDefinitions.query({
     entityType: 'flight',
@@ -48,17 +49,6 @@
   const activeDragItem = $derived(
     definitions.find((item) => item.id === activeDragId),
   );
-
-  const invalidate = () => {
-    for (const entityType of ['flight', 'flight_passenger'] as const) {
-      void trpc.customField.listDefinitions.utils.invalidate({ entityType });
-      void trpc.customField.listDefinitions.utils.invalidate({
-        entityType,
-        includeInactive: true,
-      });
-    }
-    void trpc.flight.list.utils.invalidate();
-  };
 
   const onDragStart = (event: any) => {
     const id = Number(event?.operation?.source?.id);
@@ -85,7 +75,7 @@
         entityType,
         orderedIds: list.map((item) => item.id),
       });
-      invalidate();
+      invalidateCustomFields();
       toast.success('Custom fields reordered');
     } catch (e) {
       toast.error('Failed to reorder custom fields');
@@ -106,7 +96,7 @@
         id,
         entityType,
       });
-      invalidate();
+      invalidateCustomFields();
       toast.success('Custom field removed');
     } catch (e) {
       toast.error('Failed to delete custom field');

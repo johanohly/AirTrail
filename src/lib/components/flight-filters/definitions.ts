@@ -53,6 +53,7 @@ import {
   CUSTOM_FIELD_TYPES,
   type FieldType,
 } from '#lib/utils/custom-fields.ts';
+import { formatDuration } from '#lib/utils/duration-text.ts';
 import { flightReasonLabel } from '#lib/flight/reasons.ts';
 
 /*
@@ -528,6 +529,7 @@ const CUSTOM_FIELD_ICONS: Record<FieldType, FilterIconComponent> = {
   text: TextCursorInput,
   textarea: TextCursorInput,
   number: Hash,
+  duration: Timer,
   boolean: ToggleLeft,
   date: CalendarDays,
   select: CircleDot,
@@ -581,6 +583,7 @@ const CUSTOM_FIELD_COMPARE: Partial<
   Record<FieldType, OptionFilter['compare']>
 > = {
   number: byValueNatural,
+  duration: byValueNatural,
   date: byValueDescending,
 };
 
@@ -609,6 +612,10 @@ const customFilterDefinition = ({
           { value: 'true', label: 'Yes' },
           { value: 'false', label: 'No' },
         ]
+      : undefined,
+  describe:
+    fieldType === 'duration'
+      ? (value) => ({ label: formatDuration(Number(value)) })
       : undefined,
   compare: CUSTOM_FIELD_COMPARE[fieldType],
 });

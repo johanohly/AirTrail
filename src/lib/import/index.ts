@@ -18,7 +18,10 @@ type Processor = (
   options: PlatformOptions,
 ) => Promise<ProcessResult>;
 
-const processors: Record<PlatformValue, Processor> = {
+/** A source with its own format. Any other CSV file goes through `csv/`. */
+export type AppPlatform = Exclude<PlatformValue, 'csv'>;
+
+const processors: Record<AppPlatform, Processor> = {
   airtrail: processAirTrailFile,
   jetlog: processJetLogFile,
   fr24: processFR24File,
@@ -34,7 +37,7 @@ const processors: Record<PlatformValue, Processor> = {
 
 export const processFile = async (
   file: File,
-  platform: PlatformValue,
+  platform: AppPlatform,
   options: PlatformOptions,
 ): Promise<ProcessResult> => {
   const content = await readFile(file);

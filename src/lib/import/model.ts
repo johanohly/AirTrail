@@ -26,11 +26,23 @@ export type ExportedImportUser = {
   mappedUserId: string | null;
 };
 
+/** Something in a row of a file that couldn't be read. */
+export type RowProblem = {
+  /** The row number a spreadsheet shows. */
+  row: number;
+  message: string;
+  /** The whole row is left out, rather than only a value. */
+  skipped: boolean;
+};
+
 export type ProcessResult = {
   flights: CreateFlight[];
   unknowns: ImportUnknowns;
   exportedUsers: ExportedImportUser[];
   skippedRows?: number;
+  rowProblems?: RowProblem[];
+  /** Where each flight is in a spreadsheet, if the source has one. */
+  flightRows?: { row: number }[];
 };
 
 export type PlatformOptions = {

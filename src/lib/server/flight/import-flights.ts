@@ -1,6 +1,12 @@
-import type { Insertable } from 'kysely';
+import type { Insertable, Transaction } from 'kysely';
 
 import { listFlightsQuery } from './flight-queries';
+import {
+  hasCustomFields,
+  saveImportedCustomFields,
+  valuesOfNewFlights,
+  valuesOfStoredFlights,
+} from './import-custom-fields';
 import {
   fillFlightTimesFromTrack,
   type RunwayTimes,
@@ -30,9 +36,9 @@ import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts'
 const withRunwayTimes = (flight: CreateFlight) =>
   withTrackEventTimes(flight, RUNWAY_FILL_FIELDS);
 
-/**
- * Save flights produced by an importer. AirTrail backup custom fields are
- * export-only metadata and are intentionally not restored here.
+/*
+ * Saves flights produced by an importer, all of them or none. Importing a file
+ * again only adds what is missing on the flights it finds.
  */
 export const createManyFlights = async (
   incoming: CreateFlight[],
@@ -46,13 +52,25 @@ export const createManyFlights = async (
 }> => {
   const { userId } = authorization;
   const data = dedupe ? dropRepeatedFlights(incoming) : incoming;
+  const insertFlights = async (
+    trx: Transaction<DB>,
+    flights: CreateFlight[],
+  ) => {
+    const created = await createManyFlightsPrimitive(
+      trx,
+      flights.map(withRunwayTimes),
+    );
+    if (flights.some(hasCustomFields))
+      await saveImportedCustomFields(trx, valuesOfNewFlights(flights, created));
+  };
+
   if (!dedupe) {
     const insertedFlights = data.length;
     const attachedPassengers = data.reduce(
       (acc, f) => acc + (f.passengers?.length ?? 0),
       0,
     );
-    await createManyFlightsPrimitive(db, data.map(withRunwayTimes));
+    await db.transaction().execute((trx) => insertFlights(trx, data));
     return { insertedFlights, updatedFlights: 0, attachedPassengers };
   }
 
@@ -108,6 +126,8 @@ export const createManyFlights = async (
     update: MissingFlightReferenceUpdate;
   }> = [];
 
+  const flightsToFill: Array<{ flightId: number; flight: CreateFlight }> = [];
+
   for (const f of data) {
     const existingFlight = matches.get(f);
     if (existingFlight) {
@@ -131,6 +151,8 @@ export const createManyFlights = async (
           },
         });
       }
+      if (canEnrich && hasCustomFields(f))
+        flightsToFill.push({ flightId: existingId, flight: f });
       const referenceUpdate = canEnrich
         ? getMissingFlightReferenceUpdate(existingFlight, f)
         : null;
@@ -166,22 +188,20 @@ export const createManyFlights = async (
     flightsToInsert.push(f);
   }
 
-  // Insert new flights and their passengers
-  let insertedFlights = 0;
-  if (flightsToInsert.length) {
-    await createManyFlightsPrimitive(db, flightsToInsert.map(withRunwayTimes));
-    insertedFlights = flightsToInsert.length;
-  }
-
-  // Enrich and attach data to existing flights.
-  const updatedFlights = referenceUpdates.length;
-  let attachedPassengers = 0;
+  const insertedFlights = flightsToInsert.length;
+  const updated = new Set(referenceUpdates.map(({ flightId }) => flightId));
+  const attachedPassengers = passengersToAttach.length;
   if (
+    flightsToInsert.length ||
     referenceUpdates.length ||
     passengersToAttach.length ||
-    tracksToAdd.length
+    tracksToAdd.length ||
+    flightsToFill.length
   ) {
     await db.transaction().execute(async (trx) => {
+      if (flightsToInsert.length) await insertFlights(trx, flightsToInsert);
+
+      // Enrich and attach data to existing flights.
       for (const { flightId, update } of referenceUpdates) {
         if (update.airlineId != null) {
           await trx
@@ -220,10 +240,17 @@ export const createManyFlights = async (
           .insertInto('flightPassenger')
           .values(passengersToAttach)
           .execute();
-        attachedPassengers = passengersToAttach.length;
+      }
+
+      if (flightsToFill.length) {
+        const filled = await saveImportedCustomFields(
+          trx,
+          await valuesOfStoredFlights(trx, flightsToFill, { userId, mode }),
+        );
+        for (const flightId of filled) updated.add(flightId);
       }
     });
   }
 
-  return { insertedFlights, updatedFlights, attachedPassengers };
+  return { insertedFlights, updatedFlights: updated.size, attachedPassengers };
 };

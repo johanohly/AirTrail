@@ -195,6 +195,7 @@ describe('buildFlightIndicators', () => {
         field('booked_on', 'Booked on', 'date', '2026-01-31'),
         field('via', 'Via', 'airport', 'Heathrow'),
         field('miles', 'Miles', 'number', 1200),
+        field('night', 'Night', 'duration', 93),
       ],
     });
     const indicator = buildFlightIndicators(withFields, {
@@ -208,6 +209,7 @@ describe('buildFlightIndicators', () => {
       'Booked on: 2026-01-31',
       'Via: Heathrow',
       'Miles: 1200',
+      'Night: 1:33',
     ]);
   });
 

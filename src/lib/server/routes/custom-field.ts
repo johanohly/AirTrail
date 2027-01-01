@@ -15,6 +15,12 @@ import {
   CUSTOM_FIELD_ENTITY_TYPES,
   CUSTOM_FIELD_KEY_PATTERN,
   CUSTOM_FIELD_TYPES,
+  MAX_CUSTOM_FIELD_KEY_LENGTH,
+  MAX_CUSTOM_FIELD_LABEL_LENGTH,
+  MAX_NEW_CUSTOM_FIELDS,
+  MIN_CUSTOM_FIELD_KEY_LENGTH,
+  newFieldKeys,
+  normalizeOptions,
   type EntityType,
   validateCustomFieldDefinition,
 } from '#lib/utils/custom-fields.ts';
@@ -38,8 +44,12 @@ const validationSchema = z
 
 const definitionInputSchema = z.object({
   entityType: entityTypeSchema,
-  key: z.string().min(2).max(50).regex(CUSTOM_FIELD_KEY_PATTERN),
-  label: z.string().min(1).max(80),
+  key: z
+    .string()
+    .min(MIN_CUSTOM_FIELD_KEY_LENGTH)
+    .max(MAX_CUSTOM_FIELD_KEY_LENGTH)
+    .regex(CUSTOM_FIELD_KEY_PATTERN),
+  label: z.string().min(1).max(MAX_CUSTOM_FIELD_LABEL_LENGTH),
   description: z.string().max(200).nullable().optional(),
   fieldType: fieldTypeSchema,
   required: z.boolean().default(false),
@@ -48,6 +58,21 @@ const definitionInputSchema = z.object({
   options: z.array(z.string().min(1)).optional(),
   defaultValue: z.any().optional(),
   validationJson: validationSchema.nullable().optional(),
+});
+
+const definitionColumns = (input: z.infer<typeof definitionInputSchema>) => ({
+  entityType: input.entityType,
+  key: input.key,
+  label: input.label,
+  description: input.description ?? null,
+  fieldType: input.fieldType,
+  required: input.required,
+  active: input.active,
+  order: input.order,
+  options: toJsonb(input.options),
+  defaultValue: toJsonb(input.defaultValue),
+  validationJson: toJsonb(input.validationJson),
+  updatedAt: new Date(),
 });
 
 const badRequest = (message: string): never => {
@@ -140,22 +165,50 @@ export const customFieldRouter = router({
 
       return await db
         .insertInto('customFieldDefinition')
-        .values({
-          entityType: input.entityType,
-          key: input.key,
-          label: input.label,
-          description: input.description ?? null,
-          fieldType: input.fieldType,
-          required: input.required,
-          active: input.active,
-          order: input.order,
-          options: toJsonb(input.options),
-          defaultValue: toJsonb(input.defaultValue),
-          validationJson: toJsonb(input.validationJson),
-          updatedAt: new Date(),
-        })
+        .values(definitionColumns(input))
         .returningAll()
         .executeTakeFirstOrThrow();
+    }),
+
+  /** Creates them all or none, behind the fields there are and in that order. */
+  createDefinitions: permissionProcedure('custom_fields.manage')
+    .input(
+      z.object({
+        entityType: entityTypeSchema,
+        fields: z
+          .array(definitionInputSchema.pick({ label: true, fieldType: true }))
+          .min(1)
+          .max(MAX_NEW_CUSTOM_FIELDS),
+      }),
+    )
+    .mutation(async ({ input: { entityType, fields } }) => {
+      return await db.transaction().execute(async (trx) => {
+        const existing = await trx
+          .selectFrom('customFieldDefinition')
+          .select(['key', 'order'])
+          .where('entityType', '=', entityType)
+          .execute();
+        const keys = newFieldKeys(
+          fields.map(({ label }) => label),
+          existing.map(({ key }) => key),
+        );
+        const first = Math.max(0, ...existing.map(({ order }) => order + 1));
+        const definitions = fields.map((field, index) =>
+          definitionInputSchema.parse({
+            ...field,
+            entityType,
+            key: keys[index],
+            order: first + index,
+          }),
+        );
+        definitions.forEach(ensureDefinitionIsValid);
+        const created = await trx
+          .insertInto('customFieldDefinition')
+          .values(definitions.map(definitionColumns))
+          .returningAll()
+          .execute();
+        return created.toSorted((a, b) => a.order - b.order);
+      });
     }),
 
   updateDefinition: permissionProcedure('custom_fields.manage')
@@ -165,24 +218,45 @@ export const customFieldRouter = router({
 
       return await db
         .updateTable('customFieldDefinition')
-        .set({
-          entityType: input.entityType,
-          key: input.key,
-          label: input.label,
-          description: input.description ?? null,
-          fieldType: input.fieldType,
-          required: input.required,
-          active: input.active,
-          order: input.order,
-          options: toJsonb(input.options),
-          defaultValue: toJsonb(input.defaultValue),
-          validationJson: toJsonb(input.validationJson),
-          updatedAt: new Date(),
-        })
+        .set(definitionColumns(input))
         .where('id', '=', input.id)
         .where('entityType', '=', input.entityType)
         .returningAll()
         .executeTakeFirstOrThrow();
+    }),
+
+  addOption: permissionProcedure('custom_fields.manage')
+    .input(z.object({ id: z.number().int(), option: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      return await db.transaction().execute(async (trx) => {
+        // Locked, so that two people adding an option both keep theirs.
+        const field = await trx
+          .selectFrom('customFieldDefinition')
+          .selectAll()
+          .where('id', '=', input.id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!field) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'The custom field was deleted',
+          });
+        }
+        if (field.fieldType !== 'select' && field.fieldType !== 'multi-select')
+          badRequest('Only select fields have options');
+
+        const options = normalizeOptions(field.options);
+        if (options.includes(input.option)) return field;
+        return await trx
+          .updateTable('customFieldDefinition')
+          .set({
+            options: toJsonb([...options, input.option]),
+            updatedAt: new Date(),
+          })
+          .where('id', '=', input.id)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
     }),
 
   reorderDefinitions: permissionProcedure('custom_fields.manage')

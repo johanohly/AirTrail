@@ -29,15 +29,6 @@ const parseValidation = (value: unknown): Validation => {
   };
 };
 
-export const toKey = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replaceAll(/[^a-z0-9\s_-]/g, '')
-    .replaceAll(/[\s-]+/g, '_')
-    .replaceAll(/_+/g, '_')
-    .replaceAll(/(?:^_+)|(?:_+$)/g, '');
-
 export const createBlankEditing = (order: number): EditingState => ({
   key: '',
   label: '',
@@ -113,6 +104,9 @@ export const getDefaultValue = (editing: EditingState): unknown => {
   if (fieldType === 'number') {
     return typeof defaultValue === 'number' ? defaultValue : null;
   }
+
+  // Text that isn't a duration stays, so that saving points it out.
+  if (fieldType === 'duration') return defaultValue;
 
   if (fieldType === 'boolean') {
     return typeof defaultValue === 'boolean' ? defaultValue : null;
@@ -200,6 +194,25 @@ export const buildPayload = (editing: EditingState, entityType: EntityType) => {
 
 type PayloadValidationError = { message: string };
 
+const validateLimits = ({
+  min,
+  max,
+  minLength,
+  maxLength,
+}: Validation): PayloadValidationError | null => {
+  if (typeof min === 'number' && typeof max === 'number' && min > max) {
+    return { message: 'Min value cannot be greater than max value' };
+  }
+  if (
+    typeof minLength === 'number' &&
+    typeof maxLength === 'number' &&
+    minLength > maxLength
+  ) {
+    return { message: 'Min length cannot be greater than max length' };
+  }
+  return null;
+};
+
 export const validatePayload = (
   editing: EditingState,
   payload: ReturnType<typeof buildPayload>,
@@ -208,24 +221,15 @@ export const validatePayload = (
     return { message: 'Key and label are required' };
   }
 
-  const { validationJson } = payload;
-  if (validationJson && typeof validationJson === 'object') {
-    const v = validationJson as Validation;
-    if (
-      typeof v.min === 'number' &&
-      typeof v.max === 'number' &&
-      v.min > v.max
-    ) {
-      return { message: 'Min value cannot be greater than max value' };
-    }
-    if (
-      typeof v.minLength === 'number' &&
-      typeof v.maxLength === 'number' &&
-      v.minLength > v.maxLength
-    ) {
-      return { message: 'Min length cannot be greater than max length' };
-    }
+  if (
+    editing.fieldType === 'duration' &&
+    typeof payload.defaultValue === 'string'
+  ) {
+    return { message: 'The default value must be a duration like 1:33' };
   }
+
+  const limitsError = validateLimits(payload.validationJson ?? {});
+  if (limitsError) return limitsError;
 
   if (
     (editing.fieldType === 'select' || editing.fieldType === 'multi-select') &&

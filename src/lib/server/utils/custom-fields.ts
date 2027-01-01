@@ -18,7 +18,7 @@ export class CustomFieldValidationError extends Error {
   }
 }
 
-const toJsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`;
+export const toJsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`;
 
 type Definition = {
   id: number;
@@ -133,20 +133,11 @@ export type EntityCustomFieldPlan = {
   entities: PlannedCustomFieldEntity[];
 };
 
-export const prepareEntityCustomFieldPlan = async (
+export const listActiveDefinitions = async (
   db: Kysely<DB>,
-  {
-    entityType,
-    entities,
-  }: {
-    entityType: EntityType;
-    entities: Array<{
-      entityId: string | null;
-      values?: Record<string, unknown>;
-    }>;
-  },
-): Promise<EntityCustomFieldPlan> => {
-  const definitions = await db
+  entityType: EntityType,
+): Promise<Definition[]> =>
+  await db
     .selectFrom('customFieldDefinition')
     .select([
       'id',
@@ -161,6 +152,21 @@ export const prepareEntityCustomFieldPlan = async (
     .where('entityType', '=', entityType)
     .where('active', '=', true)
     .execute();
+
+export const prepareEntityCustomFieldPlan = async (
+  db: Kysely<DB>,
+  {
+    entityType,
+    entities,
+  }: {
+    entityType: EntityType;
+    entities: Array<{
+      entityId: string | null;
+      values?: Record<string, unknown>;
+    }>;
+  },
+): Promise<EntityCustomFieldPlan> => {
+  const definitions = await listActiveDefinitions(db, entityType);
 
   const definitionsById = new Map(
     definitions.map((definition) => [definition.id, definition]),
@@ -231,20 +237,28 @@ export const prepareEntityCustomFieldPlan = async (
   return { entityType, definitions, entities: plannedEntities };
 };
 
+/** Throws when the form would refuse the value too. */
+export const assertCustomFieldValue = (
+  definition: Parameters<typeof validateCustomFieldValue>[0],
+  value: unknown,
+) => {
+  const message = validateCustomFieldValue(definition, value);
+  if (!message) return;
+  const detail =
+    message === `${definition.label} is required`
+      ? 'is required'
+      : `${message.charAt(0).toLowerCase()}${message.slice(1)}`;
+  throw new CustomFieldValidationError(
+    `Custom field "${definition.label}" ${detail}`,
+  );
+};
+
 export const validateEntityCustomFieldPlan = (plan: EntityCustomFieldPlan) => {
   for (const entity of plan.entities) {
     for (const definition of plan.definitions) {
-      const message = validateCustomFieldValue(
+      assertCustomFieldValue(
         definition,
         entity.mergedValues.get(definition.id),
-      );
-      if (!message) continue;
-      const detail =
-        message === `${definition.label} is required`
-          ? 'is required'
-          : `${message.charAt(0).toLowerCase()}${message.slice(1)}`;
-      throw new CustomFieldValidationError(
-        `Custom field "${definition.label}" ${detail}`,
       );
     }
   }
