@@ -44,9 +44,9 @@ export const getFlightTrack = async (
 };
 
 /**
- * Saves the track, fills empty takeoff and landing times from it and replaces
- * the stored ones listed in `overwrite`. Returns the saved track as `data`
- * and, beside it, `fill`: what happened to each time.
+ * Saves the track, fills empty actual times from it and replaces the stored
+ * ones listed in `overwrite`. Returns the saved track as `data` and, beside
+ * it, `fill`: what happened to each time.
  */
 export const setFlightTrack = async (
   principal: ApiPrincipal,
@@ -56,8 +56,12 @@ export const setFlightTrack = async (
 ) => {
   await requireFlightScope(principal, 'update', flightId);
   const fill = await db.transaction().execute(async (trx) => {
+    // First, as it locks the flight.
+    const report = await fillFlightTimesFromTrack(trx, flightId, track, {
+      overwrite,
+    });
     await upsertFlightTrackPrimitive(trx, flightId, track);
-    return fillFlightTimesFromTrack(trx, flightId, track, {}, overwrite);
+    return report;
   });
   return { data: await readTrack(flightId), fill };
 };

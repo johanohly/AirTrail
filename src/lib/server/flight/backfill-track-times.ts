@@ -7,7 +7,7 @@ import {
 import { db } from '#lib/db/index.ts';
 import { listFlightBaseQuery } from '#lib/db/queries.ts';
 import type { Flight } from '#lib/db/types.ts';
-import { fillWrote } from '#lib/api/v1/fill-report.ts';
+import { fillWrote, RUNWAY_FILL_FIELDS } from '#lib/api/v1/fill-report.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackPayload,
@@ -89,7 +89,9 @@ const planFlight = (
   flight: Flight,
   track: FlightTrackPayload | null,
 ): TrackTimeFill => {
-  const report = track ? planTrackTimes(track, flight).report : null;
+  const report = track
+    ? planTrackTimes(track, flight, { fields: RUNWAY_FILL_FIELDS }).report
+    : null;
   const skipped: TrackTimeFillReason | null =
     flight.datePrecision !== 'day'
       ? 'inexact-date'
@@ -132,11 +134,13 @@ export const planTrackTimeFills = async (userId: string) => {
 export const fillTrackTimes = async (userId: string, flightIds: number[]) => {
   let filled = 0;
   await forEachTrackedFlight(userId, flightIds, async (flight, track) => {
-    if (
-      track &&
-      fillWrote(await fillFlightTimesFromTrack(db, flight.id, track))
-    )
-      filled++;
+    if (!track) return;
+    const report = await db.transaction().execute((trx) =>
+      fillFlightTimesFromTrack(trx, flight.id, track, {
+        fields: RUNWAY_FILL_FIELDS,
+      }),
+    );
+    if (fillWrote(report)) filled++;
   });
   return { filled };
 };

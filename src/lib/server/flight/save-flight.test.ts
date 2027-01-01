@@ -409,11 +409,7 @@ describe('takeoff and landing times from a written track', () => {
     >[0];
     await fillFlightTimesFromTrack(trx, 1, track);
     expect(mocks.updates).toEqual([
-      [
-        { takeoffActual: '1970-01-01T07:00:00.000Z' },
-        ['id', '=', 1],
-        ['takeoffActual', 'is', null],
-      ],
+      [{ takeoffActual: '1970-01-01T07:00:00.000Z' }, ['id', '=', 1]],
     ]);
   });
 
@@ -424,7 +420,15 @@ describe('takeoff and landing times from a written track', () => {
     const trx = recordingTrx() as unknown as Parameters<
       typeof fillFlightTimesFromTrack
     >[0];
+    const unseen = {
+      current: null,
+      proposed: null,
+      action: 'skipped',
+      reason: 'not-detected',
+    };
     expect(await fillFlightTimesFromTrack(trx, 1, track)).toEqual({
+      departure: unseen,
+      arrival: unseen,
       takeoffActual: {
         current: null,
         proposed: '1970-01-01T07:00:00.000Z',
@@ -438,7 +442,7 @@ describe('takeoff and landing times from a written track', () => {
     });
   });
 
-  it('replaces a stored time listed in overwrite, without the empty check', async () => {
+  it('replaces a stored time listed in overwrite', async () => {
     mocks.getFlightPrimitive.mockResolvedValue(
       flight({
         takeoffActual: '1970-01-01T07:00:00.000Z',
@@ -448,10 +452,9 @@ describe('takeoff and landing times from a written track', () => {
     const trx = recordingTrx() as unknown as Parameters<
       typeof fillFlightTimesFromTrack
     >[0];
-    const report = await fillFlightTimesFromTrack(trx, 1, track, {}, [
-      'takeoffActual',
-      'landingActual',
-    ]);
+    const report = await fillFlightTimesFromTrack(trx, 1, track, {
+      overwrite: ['takeoffActual', 'landingActual'],
+    });
     expect(mocks.updates).toEqual([
       [{ landingActual: '1970-01-01T08:59:00.000Z' }, ['id', '=', 1]],
     ]);
@@ -488,7 +491,7 @@ describe('takeoff and landing times from a written track', () => {
     const { values, report } = planTrackTimes(
       track,
       flight({ takeoffActual: '1970-01-01T09:30:00.000Z' }),
-      ['landingActual'],
+      { overwrite: ['landingActual'] },
     );
     expect(values).toEqual({});
     expect(report.takeoffActual?.action).toBe('kept');
@@ -504,6 +507,83 @@ describe('takeoff and landing times from a written track', () => {
     ).toMatchObject({
       takeoffActual: '1970-01-01T09:30:00Z',
       landingActual: null,
+    });
+  });
+
+  describe('at the gate', () => {
+    // Leaves at 06:50, takes off at 07:00:30, lands at 08:59:45, parks at 09:10.
+    const gateTrack: FlightTrackInput = {
+      ...track,
+      coordinates: [
+        [0, 0, 0],
+        [0, 0.001, 0],
+        [0, 0.02, 0],
+        [0, 0.03, 10],
+        [0, 1, 10],
+        [0, 1.01, 0],
+        [0, 1.029, 0],
+        [0, 1.03, 0],
+      ],
+      times: [24540, 24600, 25170, 25230, 32370, 32385, 32940, 33000],
+    };
+    const stored = (extra: Partial<CreateFlight> = {}) =>
+      flight({
+        from: { id: 1, tz: 'UTC', lat: 0, lon: 0 },
+        to: { id: 2, tz: 'UTC', lat: 1.03, lon: 0 },
+        date: '1970-01-01',
+        track: gateTrack,
+        ...extra,
+      } as Partial<CreateFlight>);
+    const gateTimes = {
+      departure: '1970-01-01T06:50:00.000Z',
+      arrival: '1970-01-01T09:10:00.000Z',
+    };
+
+    it('fills both gate times and the duration between them', () => {
+      expect(withTrackEventTimes(stored({ duration: 1 }))).toMatchObject({
+        ...gateTimes,
+        date: '1970-01-01',
+        duration: 8400,
+      });
+    });
+
+    it('moves a flight to another day only when asked', async () => {
+      const late = stored({ date: '1969-12-31' });
+      const { values, report } = planTrackTimes(gateTrack, late);
+      expect(report.departure).toEqual({
+        current: null,
+        proposed: gateTimes.departure,
+        action: 'skipped',
+        reason: 'other-date',
+      });
+      expect(values).not.toHaveProperty('date');
+      expect(values).not.toHaveProperty('duration');
+
+      mocks.getFlightPrimitive.mockResolvedValue(late);
+      const trx = recordingTrx() as unknown as Parameters<
+        typeof fillFlightTimesFromTrack
+      >[0];
+      await fillFlightTimesFromTrack(trx, 1, gateTrack, {
+        overwrite: ['departure'],
+      });
+      expect(mocks.updates).toEqual([
+        [
+          expect.objectContaining({
+            ...gateTimes,
+            date: '1970-01-01',
+            duration: 8400,
+            sortKey: null,
+          }),
+          ['id', '=', 1],
+        ],
+      ]);
+    });
+
+    it('leaves the gate times of an import alone', async () => {
+      await createManyFlights([stored()], importer, false);
+      const [saved] = mocks.createManyFlightsPrimitive.mock.calls.at(-1)![1];
+      expect(saved.takeoffActual).toBe('1970-01-01T07:00:00.000Z');
+      expect(saved.departure ?? null).toBeNull();
     });
   });
 
@@ -556,14 +636,11 @@ describe('takeoff and landing times from a written track', () => {
     );
     expect(mocks.updates).toEqual([
       [
-        { takeoffActual: '1970-01-01T07:00:00.000Z' },
+        {
+          takeoffActual: '1970-01-01T07:00:00.000Z',
+          landingActual: '1970-01-01T08:59:00.000Z',
+        },
         ['id', '=', 5],
-        ['takeoffActual', 'is', null],
-      ],
-      [
-        { landingActual: '1970-01-01T08:59:00.000Z' },
-        ['id', '=', 5],
-        ['landingActual', 'is', null],
       ],
     ]);
   });
@@ -617,11 +694,7 @@ describe('takeoff and landing times from a written track', () => {
       importer,
     );
     expect(mocks.updates).toEqual([
-      [
-        { landingActual: '1970-01-01T08:59:00.000Z' },
-        ['id', '=', 5],
-        ['landingActual', 'is', null],
-      ],
+      [{ landingActual: '1970-01-01T08:59:00.000Z' }, ['id', '=', 5]],
     ]);
   });
 

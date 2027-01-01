@@ -6,6 +6,7 @@ import type { ApiPrincipal } from '../principal';
 
 const mocks = vi.hoisted(() => ({
   flight: null as unknown,
+  track: undefined as unknown,
   match: vi.fn(),
   writes: [] as Record<string, unknown>[],
   isPublicDemo: vi.fn(() => false),
@@ -26,8 +27,9 @@ vi.mock('#lib/db/index.ts', () => {
             mocks.writes.push(values);
             return chain();
           };
-        if (key === 'execute' || key === 'executeTakeFirst')
-          return async () => undefined;
+        if (key === 'execute') return async () => undefined;
+        if (key === 'executeTakeFirst')
+          return async () => ({ track: mocks.track });
         return () => chain();
       },
     });
@@ -109,6 +111,7 @@ const result = {
 
 beforeEach(() => {
   mocks.flight = flight();
+  mocks.track = undefined;
   mocks.writes = [];
   mocks.match.mockReset().mockResolvedValue({ kind: 'match', result });
   mocks.isPublicDemo.mockReset().mockReturnValue(false);
@@ -150,6 +153,49 @@ describe('lookupFlightDetails', () => {
       current: 'C30',
       proposed: 'C33',
       action: 'kept',
+    });
+  });
+
+  it("uses the track's times instead of the lookup's", async () => {
+    // Leaves the gate at 11:15 and reaches it at 19:57.
+    const at = (time: string) => Date.parse(`2026-06-01T${time}Z`) / 1000;
+    const near = ({ lat, lon }: { lat: number; lon: number }, north = 0) => [
+      lon,
+      lat + north,
+    ];
+    mocks.track = {
+      coordinates: [
+        [...near(cph), 0],
+        [...near(cph, 0.001), 0],
+        [...near(cph, 0.03), 100],
+        [...near(jfk, 0.03), 100],
+        [...near(jfk, 0.001), 0],
+        [...near(jfk), 0],
+      ],
+      times: [
+        at('11:14:00'),
+        at('11:15:00'),
+        at('11:30:00'),
+        at('19:45:00'),
+        at('19:56:00'),
+        at('19:57:00'),
+      ],
+    };
+    // The departure is the track's already, and there is no arrival yet.
+    mocks.flight = flight({ departure: '2026-06-01T11:15:00.000Z' });
+    const { fill } = await lookupFlightDetails(principal, 7);
+    expect(fill.departure?.action).toBe('unchanged');
+    expect(fill.arrival).toMatchObject({
+      action: 'filled',
+      proposed: '2026-06-01T19:57:00.000Z',
+    });
+
+    // This one isn't the track's, so the lookup's is worth asking about.
+    mocks.flight = flight({ departure: '2026-06-01T11:00:00.000Z' });
+    const typed = await lookupFlightDetails(principal, 7);
+    expect(typed.fill.departure).toMatchObject({
+      action: 'kept',
+      proposed: '2026-06-01T11:21:00.000Z',
     });
   });
 
