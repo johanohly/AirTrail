@@ -21,6 +21,7 @@
   import {
     getFetchedSources,
     isFutureLookupResult,
+    type FetchedSources,
   } from '#lib/flight/lookup/fetched-times.ts';
   import {
     foundNearestDate,
@@ -115,22 +116,19 @@
     lookupResults = null;
   }
 
-  function getPreferredTimetableTab(result: LookupResult): TimetableTab | null {
-    const futureFlight = isFutureLookupResult(result);
-    const hasActualTimes = !!(
-      (!futureFlight && (result.departure || result.arrival)) ||
-      result.takeoffActual ||
-      result.landingActual
-    );
-    const hasScheduledTimes = !!(
-      result.departureScheduled ||
-      result.arrivalScheduled ||
-      (futureFlight && (result.departure || result.arrival))
-    );
-
-    if (hasActualTimes) return 'actual';
-    if (hasScheduledTimes) return 'scheduled';
-    return null;
+  function getPreferredTimetableTab(
+    sources: FetchedSources,
+  ): TimetableTab | null {
+    if (
+      sources.departure ||
+      sources.arrival ||
+      sources.takeoffActual ||
+      sources.landingActual
+    )
+      return 'actual';
+    return sources.departureScheduled || sources.arrivalScheduled
+      ? 'scheduled'
+      : null;
   }
 
   async function applyLookupResult(result: LookupResult) {
@@ -193,7 +191,7 @@
     const patch = plan.buildPatch(choices);
     formData.update((current) => ({ ...current, ...patch }));
 
-    const preferredTimetableTab = getPreferredTimetableTab(result);
+    const preferredTimetableTab = getPreferredTimetableTab(sources);
 
     if (preferredTimetableTab) {
       onLookupApplied(preferredTimetableTab);

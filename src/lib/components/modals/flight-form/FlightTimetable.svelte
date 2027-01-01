@@ -176,9 +176,8 @@
           timezone={$formData.from?.tz}
           baseDateTime={gateDepartureActual}
           compareDateTime={gateDepartureScheduled}
-          defaultDate={$formData.takeoffActual ?? $formData.departureScheduled}
-          defaultTime={$formData.takeoffActualTime ??
-            $formData.departureScheduledTime}
+          defaultDate={$formData.takeoffActual}
+          defaultTime={$formData.takeoffActualTime}
         />
       </div>
       <div
@@ -357,9 +356,8 @@
           timezone={$formData.from?.tz}
           baseDateTime={gateDepartureActual}
           compareDateTime={gateDepartureScheduled}
-          defaultDate={$formData.takeoffActual ?? $formData.departureScheduled}
-          defaultTime={$formData.takeoffActualTime ??
-            $formData.departureScheduledTime}
+          defaultDate={$formData.takeoffActual}
+          defaultTime={$formData.takeoffActualTime}
         />
       {/if}
     </div>

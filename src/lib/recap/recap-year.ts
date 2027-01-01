@@ -67,7 +67,11 @@ const stopBetween = (flight: FlightData, next: FlightData) => {
     return null;
   const { effectiveArrival: arrival } = resolveFlightTimeline(flight.raw);
   const { effectiveDeparture: departure } = resolveFlightTimeline(next.raw);
-  return arrival && departure ? { arrival, departure } : null;
+  if (!arrival || !departure) return null;
+  // A late arrival against the next flight's schedule only says that the next
+  // one left late too, not when.
+  const recorded = flight.arrival && next.departure;
+  return recorded || departure >= arrival ? { arrival, departure } : null;
 };
 
 /** Days until the next departure, whole ones where either time is unknown. */

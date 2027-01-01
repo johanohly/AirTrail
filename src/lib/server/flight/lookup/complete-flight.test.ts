@@ -242,6 +242,17 @@ describe('planFlightCompletion', () => {
     expect(values).not.toHaveProperty('duration');
   });
 
+  it('files a flight without an actual departure under the scheduled one', () => {
+    const scheduleOnly = result({ departure: null, arrival: null });
+    const plan = (overrides: Partial<LookupTarget>) =>
+      planFlightCompletion(stored(overrides), scheduleOnly, NOW).values;
+    expect(plan({ date: '2026-06-02' }).date).toBe('2026-06-01');
+    expect(plan({ date: '2026-06-01' }).date).toBeUndefined();
+    expect(
+      plan({ date: '2026-06-02', departure: '2026-06-01T23:10:00.000Z' }).date,
+    ).toBeUndefined();
+  });
+
   it('keeps the duration when the lookup only has one actual time', () => {
     const { values } = planFlightCompletion(
       stored(),

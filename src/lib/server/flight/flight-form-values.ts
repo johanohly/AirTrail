@@ -170,8 +170,13 @@ export const flightValuesFromForm = (
     return pathError('arrival', 'Cannot have arrival date without time');
   }
 
+  // Without an actual departure, the schedule says which day it landed.
+  const landedDay = departure
+    ? actualDay
+    : (data.arrivalScheduled ?? actualDay);
+
   const arrivalResult = parseDateTimeField(
-    data.arrival ?? actualDay,
+    data.arrival ?? landedDay,
     data.arrivalTime,
     to.tz,
     'arrivalTime',
@@ -198,7 +203,7 @@ export const flightValuesFromForm = (
   const landingScheduled = landingScheduledResult.value;
 
   const landingActualResult = parseDateTimeField(
-    data.landingActual ?? actualDay,
+    data.landingActual ?? landedDay,
     data.landingActualTime,
     to.tz,
     'landingActualTime',
