@@ -209,14 +209,10 @@ export const createManyFlights = async (
           .executeTakeFirst();
         if (stored) continue;
         await upsertFlightTrackPrimitive(trx, flightId, track);
-        await fillFlightTimesFromTrack(
-          trx,
-          flightId,
-          track,
+        await fillFlightTimesFromTrack(trx, flightId, track, {
           sent,
-          [],
-          RUNWAY_FILL_FIELDS,
-        );
+          fields: RUNWAY_FILL_FIELDS,
+        });
       }
 
       if (passengersToAttach.length) {

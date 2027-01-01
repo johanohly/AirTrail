@@ -22,8 +22,10 @@ import {
   toMinute,
 } from '#lib/flight/fill-plan.ts';
 import {
+  TRACK_FILL_FIELDS,
   type FillReport,
   type LookupOverwriteField,
+  type TrackFillField,
 } from '#lib/api/v1/fill-report.ts';
 
 /** A stored flight with what a lookup needs to identify it. */
@@ -112,20 +114,25 @@ const parseStored = (value: string | null | undefined) =>
  * are replaced only when listed in `overwrite`. The route, airline (once set)
  * and flight number identify the flight and never change. Times that would put
  * an arrival or landing before its departure or takeoff are left out, as the
- * form would refuse to save them. `report` says what happened to every field
- * the result offered.
+ * form would refuse to save them. `trackTimes`, from the flight's own track,
+ * are used instead of the lookup's, except for those in `overwrite`. `report`
+ * says what happened to every field offered.
  */
 export const planFlightCompletion = (
   flight: LookupTarget,
   result: FlightLookupResultItem,
   now = Date.now(),
   overwrite: readonly LookupOverwriteField[] = [],
+  trackTimes: Partial<Record<TrackFillField, TZDate>> = {},
 ): FlightCompletion => {
   const sources = getFetchedSources(
     result,
     isFutureLookupResult(result, now),
     now,
   );
+  for (const field of TRACK_FILL_FIELDS)
+    if (trackTimes[field] && !overwrite.includes(field))
+      sources[field] = trackTimes[field];
   const { report, writes } = planFill<FlightCompletionReportField>(
     [
       {

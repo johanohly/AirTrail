@@ -514,6 +514,20 @@ describe('gate times from a track', () => {
     expect(dayBefore.states.filter(isConflict)).toHaveLength(1);
   });
 
+  it('asks before replacing a gate time typed without its date', () => {
+    const { states, buildPatch } = merge({
+      departureTime: '09:00',
+      arrivalTime: '22:00',
+    });
+    expect(
+      states.filter(isConflict).map((s) => [s.key, s.currentDisplay]),
+    ).toEqual([
+      ['departure', '09:00'],
+      ['arrival', '22:00'],
+    ]);
+    expect(buildPatch({})).toEqual({});
+  });
+
   it('keeps the track times over a lookup, but not over a typed time', () => {
     const lookup = {
       departure: new TZDate('2026-01-01T14:05:00Z', 'Asia/Hong_Kong'),

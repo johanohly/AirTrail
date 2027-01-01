@@ -156,45 +156,47 @@ describe('lookupFlightDetails', () => {
     });
   });
 
-  it('raises no conflict about a time that came from the track', async () => {
-    // Leaves the gate at 11:15 and reaches it at 19:58.
+  it("uses the track's times instead of the lookup's", async () => {
+    // Leaves the gate at 11:15 and reaches it at 19:57.
     const at = (time: string) => Date.parse(`2026-06-01T${time}Z`) / 1000;
+    const near = ({ lat, lon }: { lat: number; lon: number }, north = 0) => [
+      lon,
+      lat + north,
+    ];
     mocks.track = {
       coordinates: [
-        [0, 0, 0],
-        [0, 0.001, 0],
-        [0, 0.03, 100],
-        [0, 1, 100],
-        [0, 1.03, 0],
-        [0, 1.031, 0],
+        [...near(cph), 0],
+        [...near(cph, 0.001), 0],
+        [...near(cph, 0.03), 100],
+        [...near(jfk, 0.03), 100],
+        [...near(jfk, 0.001), 0],
+        [...near(jfk), 0],
       ],
       times: [
         at('11:14:00'),
         at('11:15:00'),
         at('11:30:00'),
         at('19:45:00'),
+        at('19:56:00'),
         at('19:57:00'),
-        at('19:58:00'),
       ],
     };
-    mocks.flight = flight({
-      departure: '2026-06-01T11:15:00.000Z',
-      arrival: '2026-06-01T19:40:00.000Z',
-    });
+    // The departure is the track's already, and there is no arrival yet.
+    mocks.flight = flight({ departure: '2026-06-01T11:15:00.000Z' });
     const { fill } = await lookupFlightDetails(principal, 7);
-    expect(fill.departure).toEqual({
-      current: '2026-06-01T11:15:00.000Z',
-      proposed: '2026-06-01T11:21:00.000Z',
-      action: 'skipped',
-      reason: 'from-track',
+    expect(fill.departure?.action).toBe('unchanged');
+    expect(fill.arrival).toMatchObject({
+      action: 'filled',
+      proposed: '2026-06-01T19:57:00.000Z',
     });
-    // This one isn't the track's, so it is still worth asking about.
-    expect(fill.arrival?.action).toBe('kept');
 
-    const forced = await lookupFlightDetails(principal, 7, {
-      overwrite: ['departure'],
+    // This one isn't the track's, so the lookup's is worth asking about.
+    mocks.flight = flight({ departure: '2026-06-01T11:00:00.000Z' });
+    const typed = await lookupFlightDetails(principal, 7);
+    expect(typed.fill.departure).toMatchObject({
+      action: 'kept',
+      proposed: '2026-06-01T11:21:00.000Z',
     });
-    expect(forced.fill.departure?.action).toBe('overwritten');
   });
 
   it('overwrites the fields it is asked to', async () => {

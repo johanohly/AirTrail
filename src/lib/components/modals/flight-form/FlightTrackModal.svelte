@@ -4,6 +4,7 @@
   import type { SuperForm } from 'sveltekit-superforms';
 
   import { page } from '$app/state';
+  import { TRACK_FILL_FIELDS } from '#lib/api/v1/fill-report.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
@@ -37,6 +38,7 @@
     buildTrackTimesMergePlan,
     isAdded,
     isConflict,
+    TRACK_TIME_LABELS,
     type MergeChoices,
     type MergeField,
   } from './merge-fields';
@@ -68,21 +70,14 @@
     resolve: (choices: MergeChoices | null) => void;
   } | null>(null);
 
-  const TRACK_TIMES = [
-    { date: 'departure', time: 'departureTime', label: 'gate departure' },
-    { date: 'takeoffActual', time: 'takeoffActualTime', label: 'takeoff' },
-    { date: 'landingActual', time: 'landingActualTime', label: 'landing' },
-    { date: 'arrival', time: 'arrivalTime', label: 'gate arrival' },
-  ] as const;
-
   const prefs = $derived(getPreferences(page.data.user));
   const filledTimesNote = $derived.by(() => {
-    const labels = TRACK_TIMES.filter(
-      ({ date, time }) =>
-        filledTimes[date] &&
-        filledTimes[date] === $formData[date] &&
-        filledTimes[time] === $formData[time],
-    ).map(({ label }) => label);
+    const labels = TRACK_FILL_FIELDS.filter(
+      (field) =>
+        filledTimes[field] &&
+        filledTimes[field] === $formData[field] &&
+        filledTimes[`${field}Time`] === $formData[`${field}Time`],
+    ).map((field) => TRACK_TIME_LABELS[field].toLowerCase());
     if (!labels.length) return null;
     const list = new Intl.ListFormat('en', { style: 'long' }).format(labels);
     return `${list.slice(0, 1).toUpperCase()}${list.slice(1)} ${labels.length > 1 ? 'times' : 'time'} filled from track.`;
@@ -247,10 +242,10 @@
     const filled: Partial<FlightFormData> = {};
     // The patch holds only what the track wrote, including a time the plan
     // held back until the user's choices made its order valid.
-    for (const { date, time } of TRACK_TIMES) {
-      if (!(date in patch)) continue;
-      filled[date] = patch[date];
-      filled[time] = patch[time];
+    for (const field of TRACK_FILL_FIELDS) {
+      if (!(field in patch)) continue;
+      filled[field] = patch[field];
+      filled[`${field}Time`] = patch[`${field}Time`];
     }
     filledTimes = { ...filledTimes, ...filled };
 
@@ -323,10 +318,10 @@
   dismissal="form"
   dirty={formSnapshot !== null &&
     (JSON.stringify(track) !== JSON.stringify(formSnapshot.data.track) ||
-      TRACK_TIMES.some(
-        ({ date, time }) =>
-          $formData[date] !== formSnapshot?.data[date] ||
-          $formData[time] !== formSnapshot?.data[time],
+      TRACK_FILL_FIELDS.some(
+        (field) =>
+          $formData[field] !== formSnapshot?.data[field] ||
+          $formData[`${field}Time`] !== formSnapshot?.data[`${field}Time`],
       ))}
   busy={parsing}
   onDiscard={() => {

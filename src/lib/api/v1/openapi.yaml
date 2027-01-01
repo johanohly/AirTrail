@@ -211,10 +211,11 @@ paths:
         filled once it has passed, and left out when AeroDataBox only has the
         schedule. The duration is recalculated when a departure or arrival time
         is filled and both are known, and the flight date follows the
-        departure's local day. Without an API key for a
-        lookup service, the lookup only provides the airline. `fill` reports
-        every field the lookup offered; a stored value that differs is `kept` unless it is
-        listed in `overwrite`.
+        departure's local day. If the flight has a track, the track's times are
+        used instead of the lookup's, except for fields listed in `overwrite`.
+        Without an API key for a lookup service, the lookup only provides the
+        airline. `fill` reports every field the lookup offered; a stored value
+        that differs is `kept` unless it is listed in `overwrite`.
       x-conditional-scopes: [flight.update.any]
       responses:
         '200':
@@ -1706,9 +1707,7 @@ components:
             also give `mismatch` (more than 24 hours from the flight),
             `inexact-date`, `no-airport`, `no-times`, `in-air`,
             `not-detected` or `other-date` (the departure would move the flight
-            to another day; list `departure` in `overwrite` to accept that). A
-            lookup can give `from-track`: the stored time came from the
-            flight's track, which is more accurate.
+            to another day; list `departure` in `overwrite` to accept that).
     SetTrackResponse:
       type: object
       required: [data, fill]

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   steps: [] as string[],
   fillArgs: [] as unknown[],
   saveFlightAggregate: vi.fn(),
-  airport: { id: 1, tz: 'UTC' },
+  airport: { id: 1, tz: 'UTC', lat: 0, lon: 0 },
 }));
 
 /*
@@ -130,14 +130,18 @@ describe('track times on API and MCP writes', () => {
   it('fills times in the same transaction that stores the track', async () => {
     // Reading the stored track back fails on the stub row; the writes are done.
     await setFlightTrack(principal, 1, track).catch(() => {});
-    expect(mocks.steps).toEqual(['upsert true', 'fill true']);
+    expect(mocks.steps).toEqual(['fill true', 'upsert true']);
   });
 
   it('passes the fields to overwrite to the fill', async () => {
     await setFlightTrack(principal, 1, track, {
       overwrite: ['landingActual'],
     }).catch(() => {});
-    expect(mocks.fillArgs).toEqual([1, track, {}, ['landingActual']]);
+    expect(mocks.fillArgs).toEqual([
+      1,
+      track,
+      { overwrite: ['landingActual'] },
+    ]);
   });
 
   it('fills empty times when a flight is created with a track', async () => {
@@ -155,8 +159,8 @@ describe('track times on API and MCP writes', () => {
         [0, 0, 0],
         [0, 0.001, 0],
         ...track.coordinates.slice(1, 3),
-        [0, 1, 0],
-        [0, 1.001, 0],
+        [0, 0.05, 0],
+        [0, 0.051, 0],
       ],
       times: [24540, 24600, 25230, 32370, 32940, 33000],
     };

@@ -7,6 +7,10 @@ import {
   type AirportDetailName,
   type AirportDetails,
 } from '#lib/flight/fields.ts';
+import {
+  TRACK_FILL_FIELDS,
+  type TrackFillField,
+} from '#lib/api/v1/fill-report.ts';
 import type { FetchedSources } from '#lib/flight/lookup/fetched-times.ts';
 import {
   ORDERED_TIME_FIELDS,
@@ -179,10 +183,12 @@ const dateTimeDescriptor = (
     currentDateTime ??
     toDateTime(currentDate, currentTime, fetched?.timeZone ?? null);
 
-  // A date without a readable time still counts as set.
+  // A date without a readable time still counts as set, and so does a time
+  // typed without its date: it is asked about rather than replaced.
+  const currentPresent = !!currentDate || isPresent(currentTime);
   let currentValue: string | null = null;
   if (currentAt) currentValue = new Date(currentAt).toISOString();
-  else if (currentDate)
+  else if (currentPresent)
     currentValue = rawDateTimeDisplay(currentDate, currentTime);
 
   return {
@@ -190,7 +196,7 @@ const dateTimeDescriptor = (
     label,
     currentDisplay,
     fetchedDisplay,
-    currentPresent: !!currentDate,
+    currentPresent,
     input: {
       field: key,
       kind: 'time',
@@ -214,43 +220,6 @@ const dateTimeDescriptor = (
     },
   };
 };
-
-/*
- * A takeoff or landing time typed without its date still counts as a value,
- * so it goes to the conflict picker rather than being replaced.
- */
-const eventTimeDescriptors = (
-  current: FlightFormData,
-  fetched: { takeoffActual: TZDate | null; landingActual: TZDate | null },
-  formatTime: FormatTime,
-): MergeDescriptor[] =>
-  (
-    [
-      ['takeoffActual', 'Takeoff'],
-      ['landingActual', 'Landing'],
-    ] as const
-  ).map(([key, label]) => {
-    const descriptor = dateTimeDescriptor(
-      key,
-      label,
-      current,
-      fetched[key],
-      formatTime,
-    );
-    const currentPresent =
-      descriptor.currentPresent ||
-      isPresent(current[dateTimeFields[key].timeField]);
-    return {
-      ...descriptor,
-      currentPresent,
-      input: {
-        ...descriptor.input,
-        current: currentPresent
-          ? (descriptor.input.current ?? current[dateTimeFields[key].timeField])
-          : null,
-      } as FillInput<MergeFieldKey>,
-    };
-  });
 
 const planFromDescriptors = (
   descriptors: MergeDescriptor[],
@@ -414,7 +383,20 @@ export function buildMergePlan(args: {
       sources.arrivalScheduled,
       formatTime,
     ),
-    ...eventTimeDescriptors(current, sources, formatTime),
+    dateTimeDescriptor(
+      'takeoffActual',
+      'Takeoff',
+      current,
+      sources.takeoffActual,
+      formatTime,
+    ),
+    dateTimeDescriptor(
+      'landingActual',
+      'Landing',
+      current,
+      sources.landingActual,
+      formatTime,
+    ),
     ...AIRPORT_DETAIL_NAMES.map((name) =>
       stringState(name, airportDetailLabel(name), current[name], result[name]),
     ),
@@ -442,38 +424,11 @@ export function buildMergePlan(args: {
   };
 }
 
-/*
- * A gate time from the track. A new flight has a departure date before it has
- * a time, so a date without one counts as empty if the track left that day.
- */
-const trackGateDescriptor = (
-  key: 'departure' | 'arrival',
-  label: string,
-  current: FlightFormData,
-  detected: TZDate | null,
-  formatTime: FormatTime,
-): MergeDescriptor => {
-  const descriptor = dateTimeDescriptor(
-    key,
-    label,
-    current,
-    detected,
-    formatTime,
-  );
-  const onlyDate =
-    !!detected &&
-    !isPresent(current[dateTimeFields[key].timeField]) &&
-    current[key]?.slice(0, 10) === format(detected, 'yyyy-MM-dd');
-  return onlyDate
-    ? {
-        ...descriptor,
-        currentPresent: false,
-        input: {
-          ...descriptor.input,
-          current: null,
-        } as typeof descriptor.input,
-      }
-    : descriptor;
+export const TRACK_TIME_LABELS: Record<TrackFillField, string> = {
+  departure: 'Gate departure',
+  takeoffActual: 'Takeoff',
+  landingActual: 'Landing',
+  arrival: 'Gate arrival',
 };
 
 export function buildTrackTimesMergePlan(args: {
@@ -482,24 +437,24 @@ export function buildTrackTimesMergePlan(args: {
   formatTime: FormatTime;
 }): MergePlan {
   const { current, detected, formatTime } = args;
+  // A new flight has a departure date before it has a time. That date is no
+  // conflict when the track left on the same day.
+  const { departure } = detected;
+  const onlyHasDay =
+    departure &&
+    !isPresent(current.departureTime) &&
+    current.departure?.slice(0, 10) === format(departure, 'yyyy-MM-dd');
+  const compared = onlyHasDay ? { ...current, departure: null } : current;
   return planFromDescriptors(
-    [
-      trackGateDescriptor(
-        'departure',
-        'Gate departure',
-        current,
-        detected.departure,
+    TRACK_FILL_FIELDS.map((field) =>
+      dateTimeDescriptor(
+        field,
+        TRACK_TIME_LABELS[field],
+        compared,
+        detected[field],
         formatTime,
       ),
-      ...eventTimeDescriptors(current, detected, formatTime),
-      trackGateDescriptor(
-        'arrival',
-        'Gate arrival',
-        current,
-        detected.arrival,
-        formatTime,
-      ),
-    ],
+    ),
     () => current,
   );
 }
@@ -521,10 +476,10 @@ export function preferTrackTimes(args: {
     formatTime: () => '',
   });
   const preferred = { ...sources };
-  for (const state of states) {
-    const key = state.key as keyof DetectedTrackTimes;
-    if (state.fetchedPresent && !isConflict(state))
-      preferred[key] = detected[key];
+  for (const field of TRACK_FILL_FIELDS) {
+    const state = states.find(({ key }) => key === field);
+    if (state?.fetchedPresent && !isConflict(state))
+      preferred[field] = detected[field];
   }
   return preferred;
 }

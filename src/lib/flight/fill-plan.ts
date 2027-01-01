@@ -35,7 +35,7 @@ export type FillInput<F extends string> =
        * it counts as set, never equals the source and isn't ordered.
        */
       unreadable?: boolean;
-      /** Why the source has no value, reported as `skipped`. */
+      /** Why the source's value is missing or can't be used: it is `skipped`. */
       skipReason?: string;
     }
   | {
@@ -92,16 +92,14 @@ const entry = <F extends string>(
     case 'time': {
       const current = text(input.current);
       const proposed = text(input.proposed);
-      if (!proposed) {
-        return input.skipReason
-          ? {
-              current,
-              proposed: null,
-              action: 'skipped',
-              reason: input.skipReason,
-            }
-          : null;
-      }
+      if (input.skipReason)
+        return {
+          current,
+          proposed,
+          action: 'skipped',
+          reason: input.skipReason,
+        };
+      if (!proposed) return null;
       return decide(
         current,
         proposed,

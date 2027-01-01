@@ -9,7 +9,7 @@ import {
   type LookupTarget,
 } from '#lib/server/flight/lookup/complete-flight.ts';
 import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
-import { withoutTrackConflicts } from '#lib/server/flight/track-times.ts';
+import { trackTimesForLookup } from '#lib/server/flight/track-times.ts';
 import { flightTrackPayloadSchema } from '#lib/track/schema.ts';
 import { requireFlightScope } from '../access';
 import { ApiOperationError } from '../errors';
@@ -69,8 +69,8 @@ const findMatch = async (target: LookupTarget) => {
  * the flight and the fields written as `data` and, beside it, `fill`: what
  * happened to every field the lookup offered. The lookup runs
  * outside the transaction; the write re-reads the locked row, so a value saved
- * in the meantime is only replaced when `overwrite` lists it. Times that came
- * from the flight's track aren't reported as conflicts.
+ * in the meantime is only replaced when `overwrite` lists it. Where the flight's
+ * track has a time, it is used instead of the lookup's.
  */
 export const lookupFlightDetails = async (
   principal: ApiPrincipal,
@@ -104,11 +104,18 @@ export const lookupFlightDetails = async (
         'conflict',
         'The flight changed during the lookup',
       );
+    const stored = await trx
+      .selectFrom('flightTrack')
+      .select('track')
+      .where('flightId', '=', id)
+      .executeTakeFirst();
+    const track = flightTrackPayloadSchema.safeParse(stored?.track);
     const plan = planFlightCompletion(
       currentTarget,
       result,
       Date.now(),
       overwrite,
+      track.success ? trackTimesForLookup(track.data, currentTarget) : {},
     );
     if (plan.changed.length > 0)
       await trx
@@ -116,18 +123,7 @@ export const lookupFlightDetails = async (
         .set(plan.values)
         .where('id', '=', id)
         .execute();
-    const stored = await trx
-      .selectFrom('flightTrack')
-      .select('track')
-      .where('flightId', '=', id)
-      .executeTakeFirst();
-    const track = flightTrackPayloadSchema.safeParse(stored?.track);
-    return track.success
-      ? {
-          ...plan,
-          report: withoutTrackConflicts(plan.report, track.data, currentTarget),
-        }
-      : plan;
+    return plan;
   });
 
   return { data: { flight: await flightDto(id), changed }, fill: report };

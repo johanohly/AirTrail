@@ -90,7 +90,7 @@ const planFlight = (
   track: FlightTrackPayload | null,
 ): TrackTimeFill => {
   const report = track
-    ? planTrackTimes(track, flight, [], RUNWAY_FILL_FIELDS).report
+    ? planTrackTimes(track, flight, { fields: RUNWAY_FILL_FIELDS }).report
     : null;
   const skipped: TrackTimeFillReason | null =
     flight.datePrecision !== 'day'
@@ -134,20 +134,13 @@ export const planTrackTimeFills = async (userId: string) => {
 export const fillTrackTimes = async (userId: string, flightIds: number[]) => {
   let filled = 0;
   await forEachTrackedFlight(userId, flightIds, async (flight, track) => {
-    if (
-      track &&
-      fillWrote(
-        await fillFlightTimesFromTrack(
-          db,
-          flight.id,
-          track,
-          {},
-          [],
-          RUNWAY_FILL_FIELDS,
-        ),
-      )
-    )
-      filled++;
+    if (!track) return;
+    const report = await db.transaction().execute((trx) =>
+      fillFlightTimesFromTrack(trx, flight.id, track, {
+        fields: RUNWAY_FILL_FIELDS,
+      }),
+    );
+    if (fillWrote(report)) filled++;
   });
   return { filled };
 };
