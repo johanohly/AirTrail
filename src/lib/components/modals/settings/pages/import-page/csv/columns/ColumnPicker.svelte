@@ -39,6 +39,8 @@
   };
 
   let open = $state(false);
+  /** The highlighted choice, which starts at the current one. */
+  let highlighted = $state('');
 
   const customChoices = (entityType: 'flight' | 'flight_passenger') =>
     fields
@@ -103,12 +105,10 @@
     onSelect={() => choose(target)}
     class="gap-2"
   >
-    <Check
-      size={16}
-      class={cn('shrink-0', { 'opacity-0': column.target !== target })}
-    />
     <span class="truncate">{text}</span>
-    {#if other || hint}
+    {#if column.target === target}
+      <Check size={16} class="ml-auto shrink-0 text-muted-foreground" />
+    {:else if other || hint}
       <span
         class="ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs text-muted-foreground"
       >
@@ -118,7 +118,12 @@
   </Command.Item>
 {/snippet}
 
-<Popover.Root bind:open>
+<Popover.Root
+  bind:open
+  onOpenChange={(isOpen) => {
+    if (isOpen) highlighted = column.target ?? 'none';
+  }}
+>
   <Popover.Trigger
     aria-label={`${column.name}: ${label}`}
     class={cn(
@@ -129,10 +134,11 @@
     <span class="truncate">{label}</span>
     <ChevronsUpDown size={16} class="shrink-0 opacity-50" />
   </Popover.Trigger>
-  <Popover.Content align="end" class="w-80 max-w-[calc(100vw-2rem)] p-0">
-    <Command.Root filter={search}>
+  <Popover.Content class="w-(--bits-popover-anchor-width) min-w-64 p-0">
+    <Command.Root bind:value={highlighted} filter={search}>
       <Command.Input
         placeholder="Search fields..."
+        class="h-9"
         aria-label={`Field for ${column.name}`}
       />
       <Command.List class="max-h-72">
