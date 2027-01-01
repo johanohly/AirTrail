@@ -354,7 +354,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Backup'
             application/yaml:
               schema:
                 type: string
@@ -2077,6 +2077,100 @@ components:
           type: integer
         defaultValue: {}
         options: {}
+    Backup:
+      type: object
+      required: [schemaVersion, users, customFields, flights]
+      properties:
+        schemaVersion:
+          type: integer
+          description: Increases when the format changes in a way that matters for import.
+        users:
+          type: array
+          description: The users who are passengers on the exported flights.
+          items:
+            type: object
+            required: [id, username, displayName]
+            properties:
+              id:
+                type: string
+              username:
+                type: string
+              displayName:
+                type: string
+        customFields:
+          type: array
+          description: The custom fields that the exported flights and passengers have values for.
+          items:
+            $ref: '#/components/schemas/BackupCustomField'
+        flights:
+          type: array
+          description: The flights, each with its passengers, track and custom field values by key.
+          items:
+            type: object
+    BackupCustomField:
+      type: object
+      required:
+        - entityType
+        - key
+        - label
+        - description
+        - fieldType
+        - required
+        - active
+        - order
+        - options
+        - defaultValue
+        - validation
+      properties:
+        entityType:
+          type: string
+          enum: [flight, flight_passenger]
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: [string, 'null']
+        fieldType:
+          type: string
+          enum:
+            - text
+            - textarea
+            - number
+            - duration
+            - boolean
+            - date
+            - select
+            - multi-select
+            - airport
+            - airline
+            - aircraft
+        required:
+          type: boolean
+        active:
+          type: boolean
+          description: Fields that are turned off are only listed when the role of the user can manage custom fields.
+        order:
+          type: integer
+        options:
+          type: [array, 'null']
+          items:
+            type: string
+        defaultValue:
+          description: An airport, airline or aircraft is a whole object, like in the values of the flights.
+        validation:
+          type: [object, 'null']
+          properties:
+            regex:
+              type: string
+            minLength:
+              type: integer
+            maxLength:
+              type: integer
+            min:
+              type: number
+            max:
+              type: number
     CustomFieldsResponse:
       type: object
       required: [data]
