@@ -5,6 +5,7 @@ import {
   findAirline,
   findAirport,
   findAll,
+  splitRoute,
 } from './find-references';
 
 vi.mock('#lib/utils/data/airports/cache.ts', () => import('./test-references'));
@@ -82,4 +83,16 @@ it('looks every text up once, and a few at a time', async () => {
   expect((await findAll(texts, find)).size).toBe(100);
   expect(find).toHaveBeenCalledTimes(100);
   expect(most).toBeLessThanOrEqual(25);
+});
+
+it('splits a route into two airports', () => {
+  expect(splitRoute('ZRH – LHR')).toEqual(['ZRH', 'LHR']);
+  expect(splitRoute('ZRH→LHR')).toEqual(['ZRH', 'LHR']);
+  expect(splitRoute('ZRH LHR')).toEqual(['ZRH', 'LHR']);
+  expect(splitRoute('LSZB Bern-Belp - LSZH Zurich')).toEqual([
+    'LSZB Bern-Belp',
+    'LSZH Zurich',
+  ]);
+  expect(splitRoute('ZRH-LHR-JFK')).toBeNull();
+  expect(splitRoute('ZRH')).toBeNull();
 });

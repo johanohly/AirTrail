@@ -122,6 +122,17 @@ export const findAirport = async (text: string): Promise<Airport | null> => {
   return null;
 };
 
+const ROUTE_SEPARATORS = [/\s+[-–—/]\s+|\s*(?:→|>)\s*/, /\s*[-–—/]\s*/, /\s+/];
+
+/** The two airports of `LSZB-LSZS`, or null when it holds more or fewer. */
+export const splitRoute = (text: string): [string, string] | null => {
+  for (const separator of ROUTE_SEPARATORS) {
+    const [from, to, ...more] = text.split(separator).filter(Boolean);
+    if (from && to && !more.length) return [from, to];
+  }
+  return null;
+};
+
 /** The lookups by name match a pattern, where these stand for any text. */
 const isPlainName = (text: string) => !/[%_\\]/.test(text);
 

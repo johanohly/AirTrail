@@ -2,12 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { assignTarget, matchColumns } from './match-columns';
 import type { CustomField } from './read-custom-values';
-import {
-  readFlights,
-  splitRoute,
-  type CsvAnswers,
-  type CsvSource,
-} from './read-flights';
+import { readFlights, type CsvAnswers, type CsvSource } from './read-flights';
 import { readTable } from './read-table';
 
 import type { Airport } from '#lib/db/types.ts';
@@ -287,16 +282,4 @@ describe('readFlights', () => {
     expect(second.sources).toEqual(first.sources);
     expect(second.flights[1]?.aircraft).toEqual({ id: 9 });
   });
-});
-
-it('splits a route into two airports', () => {
-  expect(splitRoute('ZRH – LHR')).toEqual(['ZRH', 'LHR']);
-  expect(splitRoute('ZRH→LHR')).toEqual(['ZRH', 'LHR']);
-  expect(splitRoute('ZRH LHR')).toEqual(['ZRH', 'LHR']);
-  expect(splitRoute('LSZB Bern-Belp - LSZH Zurich')).toEqual([
-    'LSZB Bern-Belp',
-    'LSZH Zurich',
-  ]);
-  expect(splitRoute('ZRH-LHR-JFK')).toBeNull();
-  expect(splitRoute('ZRH')).toBeNull();
 });

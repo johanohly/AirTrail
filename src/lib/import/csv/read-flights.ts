@@ -5,7 +5,7 @@ import {
   type FlightColumnId,
   type TimeColumnId,
 } from './flight-columns';
-import { findReferences, type References } from './find-references';
+import { findReferences, splitRoute, type References } from './find-references';
 import {
   customTarget,
   isDatedTime,
@@ -76,17 +76,6 @@ type FlightSource = {
 export type CsvFlights = ProcessResult & {
   rowProblems: RowProblem[];
   sources: FlightSource[];
-};
-
-const ROUTE_SEPARATORS = [/\s+[-–—/]\s+|\s*(?:→|>)\s*/, /\s*[-–—/]\s*/, /\s+/];
-
-/** The two airports of `LSZB-LSZS`, or null when it holds more or fewer. */
-export const splitRoute = (text: string): [string, string] | null => {
-  for (const separator of ROUTE_SEPARATORS) {
-    const [from, to, ...more] = text.split(separator).filter(Boolean);
-    if (from && to && !more.length) return [from, to];
-  }
-  return null;
 };
 
 type StyledColumn = CsvColumn & { style: ColumnStyle };
