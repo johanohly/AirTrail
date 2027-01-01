@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/db/index.ts', () => {
   const select = {
     select: () => select,
+    where: () => select,
     execute: async () => mocks.existing,
   };
   const insert = {
@@ -50,7 +51,7 @@ vi.mock('#lib/db/index.ts', () => {
 
 const { customFieldRouter } = await import('./custom-field');
 
-const caller = (...permissions: string[]) =>
+const callerWith = (...permissions: string[]) =>
   customFieldRouter.createCaller({
     session: {},
     user: { id: 'me' },
@@ -60,13 +61,11 @@ const caller = (...permissions: string[]) =>
       permissions: new Set(permissions),
     },
   } as never);
-const field = (key: string, values: object = {}) => ({
-  entityType: 'flight' as const,
-  key,
-  label: key,
-  fieldType: 'duration' as const,
-  ...values,
-});
+const create = (caller: ReturnType<typeof callerWith>, ...labels: string[]) =>
+  caller.createDefinitions({
+    entityType: 'flight',
+    fields: labels.map((label) => ({ label, fieldType: 'duration' })),
+  });
 
 beforeEach(() => {
   mocks.existing = [];
@@ -76,50 +75,38 @@ beforeEach(() => {
 });
 
 describe('creating several custom fields', () => {
-  it('puts them behind the fields there are', async () => {
-    mocks.existing = [{ entityType: 'flight', key: 'booking', order: 4 }];
-    await caller('custom_fields.manage').createDefinitions([
-      field('night'),
-      field('ifr'),
-    ]);
+  it('puts them behind the fields there are, each with its own key', async () => {
+    mocks.existing = [{ key: 'night', order: 4 }];
+    await create(callerWith('custom_fields.manage'), 'Night', 'IFR', 'IFR');
     expect(mocks.inserted).toMatchObject([
-      { key: 'night', order: 5 },
+      { key: 'night_2', order: 5 },
       { key: 'ifr', order: 6 },
+      { key: 'ifr_2', order: 7 },
     ]);
   });
 
-  it.each([
-    ['a key that exists', [field('night'), field('booking')]],
-    ['the same key twice', [field('night'), field('night')]],
-    [
-      'a field without its options',
-      [field('night'), field('rules', { fieldType: 'select' })],
-    ],
-  ])('creates none of them with %s', async (_, fields) => {
-    mocks.existing = [{ entityType: 'flight', key: 'booking', order: 0 }];
+  it('creates none of them when one needs options', async () => {
     await expect(
-      caller('custom_fields.manage').createDefinitions(fields),
+      callerWith('custom_fields.manage').createDefinitions({
+        entityType: 'flight',
+        fields: [
+          { label: 'Night', fieldType: 'duration' },
+          { label: 'Rules', fieldType: 'select' },
+        ],
+      }),
     ).rejects.toThrow();
     expect(mocks.inserted).toEqual([]);
   });
 
-  it('allows the same key for flights and passengers', async () => {
-    await caller('custom_fields.manage').createDefinitions([
-      field('night'),
-      field('night', { entityType: 'flight_passenger' }),
-    ]);
-    expect(mocks.inserted).toHaveLength(2);
-  });
-
   it('is only for those who manage custom fields', async () => {
     await expect(
-      caller('flight.import.own').createDefinitions([field('night')]),
+      create(callerWith('flight.import.own'), 'Night'),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
 
 describe('adding an option', () => {
-  const manager = caller('custom_fields.manage');
+  const manager = callerWith('custom_fields.manage');
 
   it('adds it to a select field once', async () => {
     mocks.field = { id: 1, fieldType: 'select', options: ['VFR'] };
@@ -144,7 +131,7 @@ describe('adding an option', () => {
 
   it('is only for those who manage custom fields', async () => {
     await expect(
-      caller('flight.import.own').addOption({ id: 1, option: 'IFR' }),
+      callerWith('flight.import.own').addOption({ id: 1, option: 'IFR' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

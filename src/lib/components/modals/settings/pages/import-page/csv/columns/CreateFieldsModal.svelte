@@ -3,8 +3,6 @@
   import { untrack } from 'svelte';
   import { toast } from 'svelte-sonner';
 
-  import { newFieldKeys } from '../../../custom-fields-page/helpers';
-
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
@@ -87,28 +85,16 @@
   const save = async () => {
     saving = true;
     try {
-      const existing = await api.customField.listDefinitions.query({
+      const created = await api.customField.createDefinitions.mutate({
         entityType,
-        includeInactive: true,
-      });
-      const labels = chosen.map(({ label }) => label.trim());
-      const keys = newFieldKeys(
-        labels,
-        existing.map(({ key }) => key),
-      );
-      const created = await api.customField.createDefinitions.mutate(
-        chosen.map(({ type }, index) => ({
-          entityType,
-          key: keys[index]!,
-          label: labels[index]!,
+        fields: chosen.map(({ label, type }) => ({
+          label: label.trim(),
           fieldType: type,
         })),
-      );
-      const byKey = new Map(created.map((field) => [field.key, field]));
+      });
+      // They come back in the order they were sent.
       oncreated(
-        new Map(
-          chosen.map(({ column }, index) => [column, byKey.get(keys[index]!)!]),
-        ),
+        new Map(chosen.map(({ column }, index) => [column, created[index]!])),
       );
       invalidateCustomFields();
       toast.success(

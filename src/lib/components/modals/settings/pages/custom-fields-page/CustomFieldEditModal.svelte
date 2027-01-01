@@ -30,9 +30,10 @@
     isTextLike,
     itemToEditing,
     setPreviewValue,
-    toKey,
     validatePayload,
   } from './helpers';
+
+  import { toKey } from '#lib/utils/custom-fields.ts';
 
   let {
     open = $bindable(false),

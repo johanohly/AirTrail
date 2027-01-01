@@ -19,6 +19,7 @@ import {
   MAX_CUSTOM_FIELD_LABEL_LENGTH,
   MAX_NEW_CUSTOM_FIELDS,
   MIN_CUSTOM_FIELD_KEY_LENGTH,
+  newFieldKeys,
   normalizeOptions,
   type EntityType,
   validateCustomFieldDefinition,
@@ -169,50 +170,44 @@ export const customFieldRouter = router({
         .executeTakeFirstOrThrow();
     }),
 
-  /** Creates them all or none, behind the fields there are. */
+  /** Creates them all or none, behind the fields there are and in that order. */
   createDefinitions: permissionProcedure('custom_fields.manage')
     .input(
-      z
-        .array(definitionInputSchema.omit({ order: true }))
-        .min(1)
-        .max(MAX_NEW_CUSTOM_FIELDS),
+      z.object({
+        entityType: entityTypeSchema,
+        fields: z
+          .array(definitionInputSchema.pick({ label: true, fieldType: true }))
+          .min(1)
+          .max(MAX_NEW_CUSTOM_FIELDS),
+      }),
     )
-    .mutation(async ({ input }) => {
-      for (const definition of input)
-        ensureDefinitionIsValid({ ...definition, order: 0 });
-
-      const identity = ({
-        entityType,
-        key,
-      }: {
-        entityType: string;
-        key: string;
-      }) => `${entityType}:${key}`;
+    .mutation(async ({ input: { entityType, fields } }) => {
       return await db.transaction().execute(async (trx) => {
         const existing = await trx
           .selectFrom('customFieldDefinition')
-          .select(['entityType', 'key', 'order'])
+          .select(['key', 'order'])
+          .where('entityType', '=', entityType)
           .execute();
-        const taken = new Set(existing.map(identity));
-        for (const definition of input) {
-          if (taken.has(identity(definition)))
-            throw new TRPCError({
-              code: 'CONFLICT',
-              message: `A custom field with the key "${definition.key}" already exists`,
-            });
-          taken.add(identity(definition));
-        }
-
+        const keys = newFieldKeys(
+          fields.map(({ label }) => label),
+          existing.map(({ key }) => key),
+        );
         const first = Math.max(0, ...existing.map(({ order }) => order + 1));
-        return await trx
+        const definitions = fields.map((field, index) =>
+          definitionInputSchema.parse({
+            ...field,
+            entityType,
+            key: keys[index],
+            order: first + index,
+          }),
+        );
+        definitions.forEach(ensureDefinitionIsValid);
+        const created = await trx
           .insertInto('customFieldDefinition')
-          .values(
-            input.map((definition, index) =>
-              definitionColumns({ ...definition, order: first + index }),
-            ),
-          )
+          .values(definitions.map(definitionColumns))
           .returningAll()
           .execute();
+        return created.toSorted((a, b) => a.order - b.order);
       });
     }),
 

@@ -325,3 +325,34 @@ export const validateCustomFieldDefinition = (
   );
   return defaultError ? `Default value: ${defaultError}` : null;
 };
+
+export const toKey = (value: string) =>
+  value
+    .toLowerCase()
+    .trim()
+    .replaceAll(/[^a-z0-9\s_-]/g, '')
+    .replaceAll(/[\s-]+/g, '_')
+    .replaceAll(/_+/g, '_')
+    .replaceAll(/(?:^_+)|(?:_+$)/g, '');
+
+/** A different key for each new field, also where a label has none to offer. */
+export const newFieldKeys = (
+  labels: readonly string[],
+  existing: Iterable<string>,
+): string[] => {
+  const taken = new Set(existing);
+  return labels.map((label) => {
+    const plain = toKey(label.normalize('NFD')).slice(
+      0,
+      MAX_CUSTOM_FIELD_KEY_LENGTH - 4,
+    );
+    const base =
+      plain.length < MIN_CUSTOM_FIELD_KEY_LENGTH
+        ? ['field', plain].filter(Boolean).join('_')
+        : plain;
+    let key = base;
+    for (let count = 2; taken.has(key); count++) key = `${base}_${count}`;
+    taken.add(key);
+    return key;
+  });
+};

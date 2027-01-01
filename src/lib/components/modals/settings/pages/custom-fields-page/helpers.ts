@@ -13,8 +13,6 @@ import type {
 import {
   isEntityType,
   isTextLike,
-  MAX_CUSTOM_FIELD_KEY_LENGTH,
-  MIN_CUSTOM_FIELD_KEY_LENGTH,
   normalizeOptions,
 } from '#lib/utils/custom-fields.ts';
 
@@ -29,37 +27,6 @@ const parseValidation = (value: unknown): Validation => {
     minLength: typeof v.minLength === 'number' ? v.minLength : undefined,
     maxLength: typeof v.maxLength === 'number' ? v.maxLength : undefined,
   };
-};
-
-export const toKey = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replaceAll(/[^a-z0-9\s_-]/g, '')
-    .replaceAll(/[\s-]+/g, '_')
-    .replaceAll(/_+/g, '_')
-    .replaceAll(/(?:^_+)|(?:_+$)/g, '');
-
-/** A different key for each new field, also where a label has none to offer. */
-export const newFieldKeys = (
-  labels: readonly string[],
-  existing: Iterable<string>,
-): string[] => {
-  const taken = new Set(existing);
-  return labels.map((label) => {
-    const plain = toKey(label.normalize('NFD')).slice(
-      0,
-      MAX_CUSTOM_FIELD_KEY_LENGTH - 4,
-    );
-    const base =
-      plain.length < MIN_CUSTOM_FIELD_KEY_LENGTH
-        ? ['field', plain].filter(Boolean).join('_')
-        : plain;
-    let key = base;
-    for (let count = 2; taken.has(key); count++) key = `${base}_${count}`;
-    taken.add(key);
-    return key;
-  });
 };
 
 export const createBlankEditing = (order: number): EditingState => ({
