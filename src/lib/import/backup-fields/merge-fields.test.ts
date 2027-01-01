@@ -27,3 +27,32 @@ it('asks once about a field that two backups share, for the flights of both', ()
   expect(merged.problems.map(({ flights }) => flights)).toEqual([[0, 2], [6]]);
   expect(first.missing[0]?.flights).toEqual([0, 2]);
 });
+
+it.each([false, true])(
+  'takes what a newer backup says over the guess for an older one (newer first: %s)',
+  (isNewerFirst) => {
+    const missing = (isSuggested: boolean, fieldType: string) =>
+      ({
+        ...noBackupFields(),
+        missing: [
+          {
+            id: 'flight:night',
+            isSuggested,
+            definition: { fieldType },
+            flights: [0],
+          },
+        ],
+      }) as unknown as BackupFields;
+    const files = [
+      { backupFields: missing(true, 'number'), offset: 0 },
+      { backupFields: missing(false, 'duration'), offset: 1 },
+    ];
+    const merged = mergeBackupFields(isNewerFirst ? files.toReversed() : files);
+    expect(merged.missing).toMatchObject([
+      { isSuggested: false, definition: { fieldType: 'duration' } },
+    ]);
+    expect(merged.missing[0]?.flights.toSorted((a, b) => a - b)).toEqual([
+      0, 1,
+    ]);
+  },
+);

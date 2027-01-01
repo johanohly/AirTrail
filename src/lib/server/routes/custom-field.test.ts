@@ -111,19 +111,17 @@ describe('creating several custom fields', () => {
       options: ['Vegan', 'Standard'],
       defaultValue: 'Standard',
       required: true,
-      order: 3,
     } satisfies NewCustomField;
     const rules = {
       entityType: 'flight',
       key: 'rules',
       label: 'Rules',
       fieldType: 'text',
-      order: 2,
     } as const;
     const created = await manager.createDefinitions([meal, rules]);
     expect(created).toMatchObject([
-      { key: 'meal__type', order: 3, required: true, active: true },
-      { key: 'rules', order: 7 },
+      { key: 'meal__type', order: 0, required: true, active: true },
+      { key: 'rules', order: 5 },
     ]);
   });
 

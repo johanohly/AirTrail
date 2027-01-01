@@ -6,7 +6,6 @@
   import type { ImportFile } from '../import-file.svelte';
 
   import ColumnsStep from './columns/ColumnsStep.svelte';
-  import { loadCustomFields } from './load-custom-fields';
 
   import { page } from '$app/state';
   import * as Alert from '#lib/components/ui/alert/index.ts';
@@ -29,6 +28,7 @@
     saveMatching,
   } from '#lib/import/csv/saved-matching.ts';
   import { suggestTimesIn } from '#lib/import/csv/suggest-times-in.ts';
+  import { loadCustomFields } from '#lib/import/load-custom-fields.ts';
   import { api } from '#lib/trpc/index.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 

@@ -27,8 +27,8 @@ const cleanUp = async () => {
 test.beforeEach(cleanUp);
 test.afterEach(cleanUp);
 
-/** One field of every type for `entityType`, and a value for each. */
-const createFields = async (entityType: 'flight' | 'flight_passenger') => {
+type Entities = { airport: number; airline: number; aircraft: number };
+const createEntities = async (): Promise<Entities> => {
   const { airport } = await airportsFactory.getOrCreate(JFK);
   const airline = await db
     .insertInto('airline')
@@ -40,6 +40,14 @@ const createFields = async (entityType: 'flight' | 'flight_passenger') => {
     .values(AIRCRAFT)
     .returning('id')
     .executeTakeFirstOrThrow();
+  return { airport: airport.id, airline: airline.id, aircraft: aircraft.id };
+};
+
+/** One field of every type for `entityType`, and a value for each. */
+const createFields = async (
+  entityType: 'flight' | 'flight_passenger',
+  { airport, airline, aircraft }: Entities,
+) => {
   const options = ['Calm', 'Windy', 'Stormy'];
   const fields = [
     { fieldType: 'text', value: 'ABC', validationJson: { maxLength: 6 } },
@@ -50,9 +58,9 @@ const createFields = async (entityType: 'flight' | 'flight_passenger') => {
     { fieldType: 'date', value: '2024-02-29' },
     { fieldType: 'select', value: 'Windy', options },
     { fieldType: 'multi-select', value: ['Stormy', 'Calm'], options },
-    { fieldType: 'airport', value: airport.id },
-    { fieldType: 'airline', value: airline.id },
-    { fieldType: 'aircraft', value: aircraft.id },
+    { fieldType: 'airport', value: airport },
+    { fieldType: 'airline', value: airline },
+    { fieldType: 'aircraft', value: aircraft },
   ] as const;
   const rows = await db
     .insertInto('customFieldDefinition')
@@ -109,9 +117,10 @@ const customFieldsIn = (backup: {
 test('custom fields of every type survive a backup and its import', async ({
   page,
 }) => {
+  const entities = await createEntities();
   const values = [
-    ...(await createFields('flight')),
-    ...(await createFields('flight_passenger')),
+    ...(await createFields('flight', entities)),
+    ...(await createFields('flight_passenger', entities)),
   ];
   const { user } = await usersFactory.create();
   const { airport: from } = await airportsFactory.getOrCreate(JFK);

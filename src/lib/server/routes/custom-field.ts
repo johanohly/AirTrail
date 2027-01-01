@@ -13,6 +13,7 @@ import type { AuthorizationContext } from '#lib/server/authorization/context.ts'
 import { canAccessFlight } from '#lib/server/authorization/flight.ts';
 import {
   CUSTOM_FIELD_ENTITY_TYPES,
+  hasOptions,
   MAX_NEW_CUSTOM_FIELDS,
   newFieldKeys,
   normalizeOptions,
@@ -60,35 +61,30 @@ const placeNewFields = (
   fields: z.infer<typeof newCustomFieldSchema>[],
   existing: readonly { entityType: EntityType; key: string; order: number }[],
 ): CustomFieldInput[] => {
-  const placed = new Map<(typeof fields)[number], CustomFieldInput>();
-  for (const entityType of CUSTOM_FIELD_ENTITY_TYPES) {
-    const own = fields.filter((field) => field.entityType === entityType);
-    const others = existing.filter((field) => field.entityType === entityType);
-    const taken = new Set(others.map(({ key }) => key));
-    for (const { key, label } of own) {
-      if (!key) continue;
-      if (taken.has(key))
-        badRequest(`${label}: there is a custom field "${key}" already`);
-      taken.add(key);
-    }
-    const newKeys = newFieldKeys(
-      own.flatMap(({ key, label }) => (key ? [] : [label])),
-      taken,
-    ).values();
-    const first = Math.max(0, ...others.map(({ order }) => order + 1));
-    for (const [index, field] of own.entries()) {
-      const definition = {
-        ...field,
-        key: field.key ?? newKeys.next().value!,
-        order: first + (field.order ?? index),
-        active: true,
-      };
-      const message = validateCustomFieldDefinition(definition);
-      if (message) badRequest(`${field.label}: ${message}`);
-      placed.set(field, definition);
-    }
-  }
-  return fields.map((field) => placed.get(field)!);
+  const listOf = (entityType: EntityType) => {
+    const own = existing.filter((field) => field.entityType === entityType);
+    return {
+      keys: new Set(own.map(({ key }) => key)),
+      next: Math.max(0, ...own.map(({ order }) => order + 1)),
+    };
+  };
+  const lists = {
+    flight: listOf('flight'),
+    flight_passenger: listOf('flight_passenger'),
+  };
+  return fields.map((field) => {
+    const list = lists[field.entityType];
+    if (field.key && list.keys.has(field.key))
+      badRequest(
+        `${field.label}: there is a custom field "${field.key}" already`,
+      );
+    const key = field.key ?? newFieldKeys([field.label], list.keys)[0]!;
+    list.keys.add(key);
+    const definition = { ...field, key, order: list.next++, active: true };
+    const message = validateCustomFieldDefinition(definition);
+    if (message) badRequest(`${field.label}: ${message}`);
+    return definition;
+  });
 };
 
 async function assertEntityAccess(
@@ -230,7 +226,7 @@ export const customFieldRouter = router({
             message: 'The custom field was deleted',
           });
         }
-        if (field.fieldType !== 'select' && field.fieldType !== 'multi-select')
+        if (!hasOptions(field.fieldType))
           badRequest('Only select fields have options');
 
         const options = normalizeOptions(field.options);

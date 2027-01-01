@@ -139,10 +139,24 @@ const readByType = (
   }
 };
 
+/**
+ * The rule of a field that a value breaks, if any. A required field may stay
+ * empty, as a file can't be asked to fill it in.
+ */
+export const ruleProblem = (
+  field: CustomField,
+  text: string,
+  value: unknown,
+): string | null => {
+  const error = validateCustomFieldValue({ ...field, required: false }, value);
+  return error
+    ? `${quoted(text)} ${error.charAt(0).toLowerCase()}${error.slice(1)}`
+    : null;
+};
+
 /*
  * The value of a custom field for the text of a cell. The rules are those of
- * the form, except that a required field may stay empty: a file can't be asked
- * to fill it in.
+ * the form.
  */
 export const readCustomValue = (
   field: CustomField,
@@ -151,13 +165,6 @@ export const readCustomValue = (
 ): CustomReading => {
   const reading = readByType(field, text, context);
   if (reading.value === null) return reading;
-  const error = validateCustomFieldValue(
-    { ...field, required: false },
-    reading.value,
-  );
-  if (!error) return reading;
-  return unreadable(
-    ...reading.problems,
-    `${quoted(text)} ${error.charAt(0).toLowerCase()}${error.slice(1)}`,
-  );
+  const problem = ruleProblem(field, text, reading.value);
+  return problem ? unreadable(...reading.problems, problem) : reading;
 };

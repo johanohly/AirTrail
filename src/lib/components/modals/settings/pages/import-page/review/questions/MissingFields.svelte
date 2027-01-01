@@ -1,14 +1,18 @@
 <script lang="ts">
   import { CircleAlert } from '@o7/icon/lucide';
 
-  import CreateFieldsModal from '../../csv/columns/CreateFieldsModal.svelte';
+  import CreateFieldsModal from '../../fields/CreateFieldsModal.svelte';
   import type { ImportSession } from '../../import-session.svelte';
 
   import { page } from '$app/state';
   import { hasClientPermission } from '#lib/authorization/permissions.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import type { MissingField } from '#lib/import/backup-fields/model.ts';
-  import { newFieldFrom } from '#lib/import/backup-fields/new-field.ts';
+  import {
+    describeSettings,
+    newFieldFrom,
+  } from '#lib/import/backup-fields/new-field.ts';
+  import type { FieldType } from '#lib/utils/custom-fields.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
   /** Custom fields of a backup that don't exist here. */
@@ -26,9 +30,9 @@
   const places = $derived([
     ...new Set(missing.flatMap(({ flights }) => flights)),
   ]);
-  /** Creating them now would no longer change these flights. */
+  /** Flights that are saved don't get the values of a field created later. */
   const isSettled = $derived(
-    places.every((index) => session.run.saved.has(index)),
+    places.some((index) => session.run.saved.has(index)),
   );
   const count = $derived(
     `${missing.length.toLocaleString()} custom ${pluralize(missing.length, 'field')}`,
@@ -59,12 +63,34 @@
       : `${flights} ${uses} ${them}. The values are left out, as your role can't create custom fields`;
   });
 
-  const noteFor = ({ definition, unknownDefault }: MissingField) => {
+  const noteFor = ({
+    definition,
+    isDefaultUnknown,
+    defaultText,
+  }: MissingField) => {
     if (!definition.active) return 'This field was turned off in the backup';
-    return unknownDefault
-      ? `Created without its default, as AirTrail doesn't know ${unknownDefault}`
+    return isDefaultUnknown
+      ? `Created without its default, as AirTrail doesn't know ${defaultText}`
       : undefined;
   };
+  const suggestions = $derived(
+    missing.map((field, id) => ({
+      id,
+      label: field.definition.label,
+      type: field.definition.fieldType,
+      types: field.types,
+      sample: field.samples.join(' · '),
+      settings: (type: FieldType) => describeSettings(field, type),
+      note: noteFor(field),
+      group:
+        field.definition.entityType === 'flight'
+          ? 'Flight fields'
+          : 'Passenger fields',
+      isOptional: !field.definition.active,
+      toField: (chosen: { label: string; type: FieldType }) =>
+        newFieldFrom(field, chosen),
+    })),
+  );
 </script>
 
 <div
@@ -100,24 +126,7 @@
 {#if canCreate}
   <CreateFieldsModal
     bind:open={creating}
-    suggestions={missing.map((field) => ({
-      id: field.id,
-      label: field.definition.label,
-      type: field.definition.fieldType,
-      types: field.types,
-      sample: field.samples.join(' · '),
-      note: noteFor(field),
-      group:
-        field.definition.entityType === 'flight'
-          ? 'Flight fields'
-          : 'Passenger fields',
-      isOptional: !field.definition.active,
-    }))}
-    toField={(id, chosen) =>
-      newFieldFrom(
-        missing.find((field) => field.id === id)!,
-        chosen,
-      )}
+    {suggestions}
     oncreated={session.useNewFields}
   />
 {/if}

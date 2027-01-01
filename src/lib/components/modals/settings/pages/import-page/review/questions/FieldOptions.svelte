@@ -1,5 +1,5 @@
 <script lang="ts">
-  import OptionMatches from '../../csv/columns/OptionMatches.svelte';
+  import OptionMatches from '../../fields/OptionMatches.svelte';
   import type { ImportSession } from '../../import-session.svelte';
 
   import Fold from './Fold.svelte';
@@ -20,7 +20,7 @@
   const choices = $derived(session.fieldChoices[id] ?? {});
   /** Too late for an answer, but the list still says what was left out. */
   const isSettled = $derived(
-    flights.every((index) => session.run.saved.has(index)),
+    flights.some((index) => session.run.saved.has(index)),
   );
   const open = $derived(
     values.filter((value) => !Object.hasOwn(choices, value)).length,
@@ -41,8 +41,8 @@
 >
   <div inert={isSettled}>
     <OptionMatches
+      name={field.label}
       unmatched={{
-        column: { name: field.label },
         field,
         options: fieldOptions(field),
         values,

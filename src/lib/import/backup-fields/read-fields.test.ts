@@ -41,7 +41,8 @@ vi.mock('#lib/utils/data/airlines.ts', () => ({
 }));
 vi.mock('#lib/utils/data/aircraft.ts', () => ({
   getAircraftByIcao: mocks.only('A20N', 33, 'Airbus A320neo'),
-  getAircraftByName: async () => null,
+  getAircraftByName: async (text: string) =>
+    text === 'Airbus A320neo CJ' ? { id: 34, name: text, icao: 'A20N' } : null,
 }));
 
 const EKCH = { icao: 'EKCH', iata: 'CPH', name: 'Kastrup', tz: 'UTC' };
@@ -104,9 +105,13 @@ const read = async (
 };
 
 /** Creates a missing field the way the server does. */
-const create = (field: MissingField, type = field.definition.fieldType) => {
+const create = (
+  field: MissingField,
+  order = 0,
+  type = field.definition.fieldType,
+) => {
   const label = field.definition.label;
-  const { order = 0, ...input } = newCustomFieldSchema.parse(
+  const input = newCustomFieldSchema.parse(
     newFieldFrom(field, { label, type }),
   );
   return here(input.key!, input.fieldType, {
@@ -164,7 +169,8 @@ it('brings back every type for flights and passengers, with all settings', async
   expect(before.missing).toHaveLength(22);
   expect(before.flights).toEqual([flight({}, {}, {})]);
 
-  mocks.here = before.missing.map((field) => create(field));
+  // Behind each other in the list of flights and in that of passengers.
+  mocks.here = before.missing.map((field, index) => create(field, index % 11));
   const after = await read(flights, definitions);
   expect(after.flights).toEqual([flight(valuesAt(2), valuesAt(2), {})]);
   expect(after).toMatchObject({
@@ -283,6 +289,17 @@ describe('airports, airlines and aircraft in values', () => {
     expect(result.flights).toEqual([flight({ operator: 23 })]);
   });
 
+  it('tells aircraft apart that share a code', async () => {
+    mocks.here = [here('plane', 'aircraft')];
+    const plane = { name: 'Airbus A320neo CJ', icao: 'A20N' };
+    const other = { name: 'Made up', icao: 'A20N' };
+    const result = await read([flight({ plane }), flight({ plane: other })]);
+    expect(result.flights).toEqual([
+      flight({ plane: 34 }),
+      flight({ plane: 33 }),
+    ]);
+  });
+
   it('looks each of several hundred up once, and names all unknown ones', async () => {
     mocks.here = [here('alternate', 'airport')];
     const flights = Array.from({ length: 1200 }, (_, index) =>
@@ -335,18 +352,27 @@ describe('options that are missing here', () => {
 describe('fields that are missing here', () => {
   it('lists them in the order of the backup, flights first', async () => {
     const { missing } = await read(
-      [flight({ b: 'x', a: 'x' }, { c: 'x' }), flight({ a: 'y' })],
       [
-        described('c', 'text', { entityType: 'flight_passenger' }),
-        described('a', 'text', { order: 1, label: 'First' }),
-        described('b', 'text', { order: 2 }),
-      ].map((field) => ({ ...field, key: field.key })),
+        flight({ second: 'x', first: 'x' }, { meal: 'x' }),
+        flight({ first: 'y' }),
+      ],
+      [
+        described('meal', 'text', { entityType: 'flight_passenger' }),
+        described('first', 'text', { order: -1 }),
+        described('second', 'text', { order: 2 }),
+      ],
     );
     expect(missing.map(({ id }) => id)).toEqual([
-      'flight:b',
-      'flight:a',
-      'flight_passenger:c',
+      'flight:first',
+      'flight:second',
+      'flight_passenger:meal',
     ]);
+  });
+
+  it('names a field whose key nobody can create', async () => {
+    const result = await read([flight({ 'Booking Ref': 'x' })]);
+    expect(result.missing).toEqual([]);
+    expect(result.problems).toMatchObject([{ label: 'Booking Ref' }]);
   });
 
   it.each([
@@ -398,7 +424,8 @@ describe('fields that are missing here', () => {
       await read(flights, [described('alternate', 'airport', { defaultValue })])
     ).missing;
     expect(field).toMatchObject({
-      unknownDefault: 'Field XXXX',
+      defaultText: 'Field XXXX',
+      isDefaultUnknown: true,
       definition: { defaultValue: null },
     });
   });
@@ -423,7 +450,6 @@ describe('fields that are missing here', () => {
       fieldType: 'text',
       description: null,
       required: false,
-      order: 0,
     });
   });
 });

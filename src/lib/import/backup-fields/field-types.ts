@@ -91,24 +91,22 @@ export const suggestDefinition = (
   };
 };
 
-/** What a backup calls an airport, airline or aircraft: its code, or its name. */
+const textIn = (value: unknown) =>
+  typeof value === 'string' && value ? value : null;
+
+/** What a backup calls an airport, airline or aircraft. */
 export const referenceOf = (value: unknown) => {
   if (!isObject(value)) return null;
-  const { icao, name } = value;
-  if (typeof icao === 'string' && icao) return { code: icao, isCode: true };
-  return typeof name === 'string' && name
-    ? { code: name, isCode: false }
-    : null;
+  const [code, name] = [textIn(value.icao), textIn(value.name)];
+  return code || name ? { code, name } : null;
 };
 
-/** A value of a backup as text. */
 export const describeValue = (type: FieldType, value: unknown): string => {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number')
     return type === 'duration' ? formatDuration(value) : String(value);
   if (Array.isArray(value)) return value.map(String).join(', ');
   if (!isObject(value)) return String(value);
-  return typeof value.name === 'string' && value.name
-    ? value.name
-    : (referenceOf(value)?.code ?? 'an unnamed value');
+  const reference = referenceOf(value);
+  return reference?.name ?? reference?.code ?? 'an unnamed value';
 };

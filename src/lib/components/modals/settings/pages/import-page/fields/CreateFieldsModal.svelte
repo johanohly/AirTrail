@@ -1,24 +1,34 @@
 <script lang="ts" module>
-  import type { FieldType as Type } from '#lib/utils/custom-fields.ts';
+  import type {
+    CustomFieldDefinition,
+    EntityType,
+    FieldType,
+  } from '#lib/utils/custom-fields.ts';
+  import type { NewCustomField } from '#lib/zod/custom-field.ts';
+
+  type Chosen = { label: string; type: FieldType; entityType: EntityType };
 
   /** A custom field to create, as the file suggests it. */
-  export type FieldSuggestion<Id> = {
-    id: Id;
+  export type FieldSuggestion = {
+    id: number;
     label: string;
-    type: Type;
+    type: FieldType;
     /** The types to choose from. */
-    types: readonly Type[];
+    types: readonly FieldType[];
     sample: string;
+    /** What else is set when it is created with a type. */
+    settings?: (type: FieldType) => string;
     /** What is different from the field in the file. */
     note?: string;
     /** A heading for the fields that share it. */
     group?: string;
     /** Only created when the user asks for it. */
     isOptional?: boolean;
+    toField: (chosen: Chosen) => NewCustomField;
   };
 </script>
 
-<script lang="ts" generics="Id extends string | number">
+<script lang="ts">
   import { SlidersHorizontal } from '@o7/icon/lucide';
   import { untrack } from 'svelte';
   import { toast } from 'svelte-sonner';
@@ -41,40 +51,31 @@
     FIELD_TYPE_LABELS,
     MAX_CUSTOM_FIELD_LABEL_LENGTH,
     MAX_NEW_CUSTOM_FIELDS,
-    type CustomFieldDefinition,
-    type EntityType,
-    type FieldType,
   } from '#lib/utils/custom-fields.ts';
   import { getErrorText } from '#lib/utils/error.ts';
   import { pluralize } from '#lib/utils/index.ts';
-  import type { NewCustomField } from '#lib/zod/custom-field.ts';
 
   let {
     open = $bindable(false),
     suggestions,
     asksOwner = false,
-    toField,
     oncreated,
   }: {
     open?: boolean;
-    suggestions: FieldSuggestion<Id>[];
+    suggestions: FieldSuggestion[];
     /** The file doesn't say whether the fields are for flights or passengers. */
     asksOwner?: boolean;
-    toField: (
-      id: Id,
-      chosen: { label: string; type: FieldType; entityType: EntityType },
-    ) => NewCustomField;
     /** With the fields that were created, by the id of their suggestion. */
-    oncreated: (created: Map<Id, CustomFieldDefinition>) => void;
+    oncreated: (created: Map<number, CustomFieldDefinition>) => void;
   } = $props();
 
-  type Draft = FieldSuggestion<Id> & { create: boolean };
+  type Draft = FieldSuggestion & { create: boolean };
 
   let entityType = $state<EntityType>('flight');
   let saving = $state(false);
   let drafts = $state<Draft[]>([]);
 
-  const draftsFor = (from: FieldSuggestion<Id>[]): Draft[] =>
+  const draftsFor = (from: FieldSuggestion[]): Draft[] =>
     from.map((suggestion, position) => ({
       ...suggestion,
       label: suggestion.label.slice(0, MAX_CUSTOM_FIELD_LABEL_LENGTH),
@@ -94,8 +95,8 @@
     const sent = chosen;
     try {
       const created = await api.customField.createDefinitions.mutate(
-        sent.map(({ id, label, type }) =>
-          toField(id, { label: label.trim(), type, entityType }),
+        sent.map(({ toField, label, type }) =>
+          toField({ label: label.trim(), type, entityType }),
         ),
       );
       // They come back in the order they were sent.
@@ -161,6 +162,7 @@
           {#if group}<h3 class="text-sm font-medium">{group}</h3>{/if}
           <ul class="divide-y rounded-lg border">
             {#each own as draft (draft.id)}
+              {@const settings = draft.settings?.(draft.type)}
               <li
                 class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_9.5rem]"
               >
@@ -212,6 +214,13 @@
                 >
                   {draft.sample}
                 </p>
+                {#if settings}
+                  <p
+                    class="col-start-2 px-px text-xs text-pretty text-muted-foreground [overflow-wrap:anywhere] sm:col-end-4"
+                  >
+                    {settings}
+                  </p>
+                {/if}
                 {#if draft.note}
                   <p class="col-start-2 px-px text-xs text-pretty sm:col-end-4">
                     {draft.note}

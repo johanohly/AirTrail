@@ -4,7 +4,7 @@ import type { ImportMappings } from '../model';
 
 import { referenceOf } from './field-types';
 
-import type { FieldType } from '#lib/utils/custom-fields.ts';
+import type { EntityFieldType } from '#lib/utils/custom-fields.ts';
 import {
   getAircraftByIcao,
   getAircraftByName,
@@ -15,18 +15,15 @@ import {
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
 
-type Entity = { id: number; name: string };
-type Find = (code: string) => Promise<Entity | null>;
+type Entity = { id: number; name: string; icao: string | null };
+type Find = (text: string) => Promise<Entity | null>;
 
-const nothing: Find = async () => null;
-/** An airline or aircraft can have no code, so those are also known by name. */
-const KINDS: Partial<
-  Record<
-    FieldType,
-    { mapping: keyof ImportMappings; byCode: Find; byName: Find }
-  >
+/** Airports always have a code of their own, so a name adds nothing. */
+const KINDS: Record<
+  EntityFieldType,
+  { mapping: keyof ImportMappings; byCode: Find; byName: Find | null }
 > = {
-  airport: { mapping: 'airports', byCode: getAirportByIcao, byName: nothing },
+  airport: { mapping: 'airports', byCode: getAirportByIcao, byName: null },
   airline: {
     mapping: 'airlines',
     byCode: getAirlineByIcao,
@@ -39,35 +36,44 @@ const KINDS: Partial<
   },
 };
 
-const keyOf = (type: FieldType, value: unknown) =>
+const findEntity = async (
+  type: EntityFieldType,
+  value: unknown,
+  mappings: Partial<ImportMappings>,
+): Promise<Entity | null> => {
+  const reference = referenceOf(value);
+  if (!reference) return null;
+  const { mapping, byCode, byName } = KINDS[type];
+  const { code, name } = reference;
+  return await findMapped<Entity>(mappings[mapping], code ?? name, async () => {
+    const found = code ? await byCode(code) : null;
+    if (!byName || !name || found?.name === name) return found;
+    // Several can share a code: the MD-11 and its freighter are both MD11.
+    const named = await byName(name);
+    return !code || named?.icao === code ? named : found;
+  });
+};
+
+const keyOf = (type: EntityFieldType, value: unknown) =>
   JSON.stringify([type, referenceOf(value)]);
 
 /*
- * Finds the airports, airlines and aircraft in values here, by the same codes
- * as those of the flights. What the user chose for an unknown code of a flight
- * counts for the same code in a value.
+ * Finds the airports, airlines and aircraft in values here, each of them once.
+ * What the user chose for an unknown code of a flight counts for the same code
+ * in a value.
  */
 export const findEntities = async (
-  values: readonly { type: FieldType; value: unknown }[],
+  values: readonly { type: EntityFieldType; value: unknown }[],
   mappings: Partial<ImportMappings>,
 ) => {
   const wanted = new Map(
     values.map(({ type, value }) => [keyOf(type, value), { type, value }]),
   );
-  const found = await findAll(
-    wanted.keys(),
-    async (key): Promise<Entity | null> => {
-      const { type, value } = wanted.get(key)!;
-      const kind = KINDS[type];
-      const reference = referenceOf(value);
-      if (!kind || !reference) return null;
-      return await findMapped<Entity>(
-        mappings[kind.mapping],
-        reference.code,
-        reference.isCode ? kind.byCode : kind.byName,
-      );
-    },
-  );
-  return (type: FieldType, value: unknown) =>
+  const found = await findAll(wanted.keys(), (key) => {
+    const { type, value } = wanted.get(key)!;
+    return findEntity(type, value, mappings);
+  });
+  return (type: EntityFieldType, value: unknown) =>
     found.get(keyOf(type, value)) ?? null;
 };
+export type FindEntity = Awaited<ReturnType<typeof findEntities>>;

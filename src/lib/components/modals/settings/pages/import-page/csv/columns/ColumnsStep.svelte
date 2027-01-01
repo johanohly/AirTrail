@@ -1,8 +1,9 @@
 <script lang="ts">
   import { CircleAlert } from '@o7/icon/lucide';
 
+  import CreateFieldsModal from '../../fields/CreateFieldsModal.svelte';
+
   import ColumnList from './ColumnList.svelte';
-  import CreateFieldsModal from './CreateFieldsModal.svelte';
   import ReadingOptions from './ReadingOptions.svelte';
   import UnmatchedNotice from './UnmatchedNotice.svelte';
 
@@ -196,13 +197,13 @@
       type: suggestFieldType(values, table.separator),
       types: NEW_FIELD_TYPES,
       sample: values.slice(0, 3).join(' · '),
+      toField: ({ label, type, entityType }) => ({
+        entityType,
+        label,
+        fieldType: type,
+      }),
     }))}
     asksOwner
-    toField={(_, { label, type, entityType }) => ({
-      entityType,
-      label,
-      fieldType: type,
-    })}
     oncreated={onfieldscreated}
   />
 {/if}

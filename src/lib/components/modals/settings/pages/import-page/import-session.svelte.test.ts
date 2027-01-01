@@ -216,11 +216,13 @@ describe('a backup', () => {
       'flight:rules': { IFR: 'VFR' },
     });
 
-    mocks.processFile.mockClear();
+    // The fields exist now, so the flights can have their values.
+    const flights = [{ date: '2024-01-01', customFields: { rules: 'VFR' } }];
+    mocks.processFile.mockResolvedValue({ ...backup(), flights });
     session.useNewFields();
     await settle(session);
-    // Once for what is open now, and once more with the answers.
-    expect(mocks.processFile).toHaveBeenCalledTimes(2);
+    expect(session.merged.flights).toEqual(flights);
+    expect(session.unanswered.flights).toEqual(flights);
 
     session.remove(session.files);
     expect(session.fieldChoices).toEqual({});

@@ -38,16 +38,12 @@ export const customFieldInputSchema = z.object({
 });
 export type CustomFieldInput = z.infer<typeof customFieldInputSchema>;
 
-/** Leaves room behind the fields there are, in an integer column. */
-const MAX_NEW_ORDER = 1_000_000;
-
-/** One of several new fields. Without a key it gets one from its label. */
+/** One of several new fields, in the order to add them. */
 export const newCustomFieldSchema = customFieldInputSchema
-  .omit({ active: true })
+  .omit({ active: true, order: true })
   .extend({
+    /** Comes from the label when it's left out. */
     key: customFieldInputSchema.shape.key.optional(),
-    /** Its place among the new fields, or else the one it was sent in. */
-    order: z.number().int().min(0).max(MAX_NEW_ORDER).optional(),
   });
 export type NewCustomField = z.input<typeof newCustomFieldSchema>;
 

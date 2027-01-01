@@ -1,6 +1,6 @@
 <script lang="ts">
   import ColumnPicker from './ColumnPicker.svelte';
-  import OptionMatches from './OptionMatches.svelte';
+  import OptionMatches from '../../fields/OptionMatches.svelte';
 
   import { Card } from '#lib/components/ui/card/index.ts';
   import type {
@@ -66,6 +66,7 @@
         {#if unmatched}
           {@const target = column.target!}
           <OptionMatches
+            name={column.name}
             {unmatched}
             choices={choices[target] ?? {}}
             canAdd={canAddOptions}

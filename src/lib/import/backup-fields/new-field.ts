@@ -1,6 +1,10 @@
 import type { MissingField } from './model';
 
-import { hasOptions, type FieldType } from '#lib/utils/custom-fields.ts';
+import {
+  hasOptions,
+  type CustomFieldValidation,
+  type FieldType,
+} from '#lib/utils/custom-fields.ts';
 import type { NewCustomField } from '#lib/zod/custom-field.ts';
 
 /*
@@ -11,8 +15,7 @@ export const newFieldFrom = (
   { definition }: Pick<MissingField, 'definition'>,
   { label, type }: { label: string; type: FieldType },
 ): NewCustomField => {
-  const { entityType, key, description, required, order, options } = definition;
-  const isSameType = type === definition.fieldType;
+  const { entityType, key, description, required, options } = definition;
   return {
     entityType,
     key,
@@ -20,11 +23,40 @@ export const newFieldFrom = (
     fieldType: type,
     description,
     required,
-    order,
     ...(hasOptions(type) && options ? { options } : {}),
-    ...(isSameType && {
+    ...(type === definition.fieldType && {
       defaultValue: definition.defaultValue ?? undefined,
       validationJson: definition.validation,
     }),
   };
+};
+
+const range = (min: number | undefined, max: number | undefined) => {
+  if (min !== undefined && max !== undefined) return `${min} to ${max}`;
+  if (min !== undefined) return `at least ${min}`;
+  return max === undefined ? '' : `at most ${max}`;
+};
+const describeLimits = (limits: CustomFieldValidation) => {
+  const length = range(limits.minLength, limits.maxLength);
+  return [
+    range(limits.min, limits.max),
+    length && `${length} characters`,
+    limits.regex && `pattern ${limits.regex}`,
+  ];
+};
+
+/** What `newFieldFrom` sets besides the name and type, for the user to see. */
+export const describeSettings = (
+  { definition, defaultText, isDefaultUnknown }: MissingField,
+  type: FieldType,
+): string => {
+  const isSameType = type === definition.fieldType;
+  const text = [
+    definition.required && 'required',
+    ...(isSameType ? describeLimits(definition.validation ?? {}) : []),
+    isSameType && !isDefaultUnknown && defaultText && `default ${defaultText}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 };

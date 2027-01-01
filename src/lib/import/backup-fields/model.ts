@@ -18,17 +18,18 @@ export const fieldIdOf = ({
 /** A field with values in the backup that doesn't exist here. */
 export type MissingField = {
   id: FieldId;
-  /** As the backup describes it, or else as its values suggest. */
+  /** As the backup describes it, unless it `isSuggested` by its values. */
   definition: Omit<BackupCustomField, 'defaultValue'> & {
     /** With the id of an airport, airline or aircraft here. */
     defaultValue: unknown;
   };
+  isSuggested: boolean;
   /** The types that can hold its values. */
   types: FieldType[];
-  /** Some of its values. */
   samples: string[];
-  /** What the backup calls a default that AirTrail doesn't know. */
-  unknownDefault: string | null;
+  defaultText: string | null;
+  /** The default is an airport, airline or aircraft that isn't here. */
+  isDefaultUnknown: boolean;
   /** The places of the flights that use it. */
   flights: number[];
 };

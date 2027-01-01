@@ -48,7 +48,11 @@ export const mergeBackupFields = (
       ).values(),
     ],
     names: Object.assign({}, ...all.map(({ names }) => names)),
-    missing: joinById(placed(({ missing }) => missing)),
+    // What a newer backup says about a field is better than a guess.
+    missing: joinById(
+      placed(({ missing }) => missing),
+      (first, other) => (first.isSuggested ? other : first),
+    ),
     missingOptions: joinById(
       placed((file) => file.missingOptions),
       (first, other) => ({

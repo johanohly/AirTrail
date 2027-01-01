@@ -74,44 +74,38 @@
     code: string | null | undefined,
   ): Detail => ({ label, value: name ?? code, isUnknown: !name });
 
-  const valueOf = ({ entityType, key }: CustomField) =>
-    (entityType === 'flight' ? flight.customFields : own?.customFields)?.[key];
-  const customFields = $derived.by((): Detail[] => {
-    const columns = session.merged.files[place.file]?.columns;
-    if (!columns) {
+  /** The fields of the file, and what it calls an airport in one of them. */
+  const source = $derived.by(() => {
+    const input = session.merged.files[place.file]?.columns;
+    if (!input) {
       const { fields, names } = session.merged.backupFields;
-      return fields.map((field) => {
-        const { label, fieldType } = field;
-        const value = valueOf(field);
-        return {
-          label,
-          value: formatCustomFieldValue(
-            { fieldType, value: names[`${fieldType}:${value}`] ?? value },
-            prefs,
-          ),
-        };
-      });
+      const nameIn = ({ fieldType }: CustomField, value: unknown) =>
+        names[`${fieldType}:${value}`];
+      return { fields, nameIn };
     }
-    const cells = columns.table.rows.find(
-      ({ row }) => row === place.row,
-    )!.cells;
-    return columns.fields.map((field) => {
-      const value = valueOf(field);
-      if (value !== undefined && isEntityType(field.fieldType)) {
-        const column = columns.columns.find(
-          ({ target }) => target === customTarget(field),
-        )!;
-        return { label: field.label, value: cells[column.index] };
-      }
-      return {
-        label: field.label,
-        value: formatCustomFieldValue(
-          { fieldType: field.fieldType, value },
-          prefs,
-        ),
-      };
-    });
+    const row = input.table.rows.find(({ row }) => row === place.row)!;
+    const nameIn = (field: CustomField) =>
+      row.cells[
+        input.columns.find(({ target }) => target === customTarget(field))!
+          .index
+      ];
+    return { fields: input.fields, nameIn };
   });
+  const customFields = $derived(
+    source.fields.map((field): Detail => {
+      const { entityType, key, label, fieldType } = field;
+      const values =
+        entityType === 'flight' ? flight.customFields : own?.customFields;
+      const value = values?.[key];
+      const isNamed = value !== undefined && isEntityType(fieldType);
+      return {
+        label,
+        value: isNamed
+          ? source.nameIn(field, value)
+          : formatCustomFieldValue({ fieldType, value }, prefs),
+      };
+    }),
+  );
 
   const details = $derived<Detail[]>(
     [
