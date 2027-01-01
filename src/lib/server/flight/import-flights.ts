@@ -21,6 +21,7 @@ import {
   type MissingFlightReferenceUpdate,
 } from './import-matching';
 
+import { RUNWAY_FILL_FIELDS } from '#lib/api/v1/fill-report.ts';
 import { db } from '#lib/db/index.ts';
 import {
   createManyFlightsPrimitive,
@@ -31,6 +32,9 @@ import type { DB } from '#lib/db/schema.d.ts';
 import type { CreateFlight, Flight } from '#lib/db/types.ts';
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessResolvedOwnership } from '#lib/server/authorization/flight.ts';
+
+const withRunwayTimes = (flight: CreateFlight) =>
+  withTrackEventTimes(flight, RUNWAY_FILL_FIELDS);
 
 /*
  * Saves flights produced by an importer, all of them or none. Importing a file
@@ -54,7 +58,7 @@ export const createManyFlights = async (
   ) => {
     const created = await createManyFlightsPrimitive(
       trx,
-      flights.map(withTrackEventTimes),
+      flights.map(withRunwayTimes),
     );
     if (flights.some(hasCustomFields))
       await saveImportedCustomFields(trx, valuesOfNewFlights(flights, created));
@@ -225,7 +229,10 @@ export const createManyFlights = async (
           .executeTakeFirst();
         if (stored) continue;
         await upsertFlightTrackPrimitive(trx, flightId, track);
-        await fillFlightTimesFromTrack(trx, flightId, track, sent);
+        await fillFlightTimesFromTrack(trx, flightId, track, {
+          sent,
+          fields: RUNWAY_FILL_FIELDS,
+        });
       }
 
       if (passengersToAttach.length) {

@@ -189,8 +189,9 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-set-flight-track',
     {
       description:
-        'Replace a flight track and fill empty takeoff and landing times from it.' +
-        FILL_REPORT_HINT,
+        'Replace a flight track and fill empty actual departure, takeoff, landing and arrival times from it.' +
+        FILL_REPORT_HINT +
+        " Recommend the track's time when you ask, as it was recorded on the flight itself.",
       inputSchema: flightTrackInputSchema.extend({
         ...idInput,
         overwrite: overwriteInput(TRACK_FILL_FIELDS),

@@ -15,6 +15,9 @@ export const latestFlightFor = (userId: string, fromId: number, toId: number) =>
       'date',
       'departure',
       'arrival',
+      'takeoffActual',
+      'landingActual',
+      'departureGate',
       'datePrecision',
       'duration',
     ])
