@@ -38,10 +38,16 @@ export const flightValuesFromForm = (
     time: string | null,
     tzId: string,
     path: string,
+    start: TZDate | null = null,
   ) => {
     if (!date || !time) return { value: null as TZDate | null };
     try {
-      return { value: mergeTimeWithDate(date, time, tzId) };
+      const value = mergeTimeWithDate(date, time, tzId);
+      // When the clocks go back, an end before its start is the second of the
+      // repeated times.
+      return start && value < start
+        ? { value: mergeTimeWithDate(date, time, tzId, 'last') }
+        : { value };
     } catch {
       return { error: pathError(path, 'Invalid time format') };
     }
@@ -175,6 +181,7 @@ export const flightValuesFromForm = (
     data.arrivalTime,
     to.tz,
     'arrivalTime',
+    departure,
   );
   if (arrivalResult.error) return arrivalResult.error;
   const arrival = arrivalResult.value;
@@ -184,6 +191,7 @@ export const flightValuesFromForm = (
     data.arrivalScheduledTime,
     to.tz,
     'arrivalScheduledTime',
+    departureScheduled,
   );
   if (arrivalScheduledResult.error) return arrivalScheduledResult.error;
   const arrivalScheduled = arrivalScheduledResult.value;
@@ -193,6 +201,7 @@ export const flightValuesFromForm = (
     data.landingScheduledTime,
     to.tz,
     'landingScheduledTime',
+    takeoffScheduled,
   );
   if (landingScheduledResult.error) return landingScheduledResult.error;
   const landingScheduled = landingScheduledResult.value;
@@ -202,6 +211,7 @@ export const flightValuesFromForm = (
     data.landingActualTime,
     to.tz,
     'landingActualTime',
+    takeoffActual,
   );
   if (landingActualResult.error) return landingActualResult.error;
   const landingActual = landingActualResult.value;

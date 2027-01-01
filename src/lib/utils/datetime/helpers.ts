@@ -136,7 +136,7 @@ export const getFlightDateRange = (
 
   return {
     start,
-    end: parseLocalISO(`${endDate}T23:59:59.999`, tzId),
+    end: parseLocalISO(`${endDate}T23:59:59.999`, tzId, 'last'),
   };
 };
 
