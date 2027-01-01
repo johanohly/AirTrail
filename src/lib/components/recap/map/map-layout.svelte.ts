@@ -9,7 +9,11 @@ import type { YearMapData } from '#lib/recap/map-data.ts';
 
 import { cameraTarget, type Viewport } from './camera';
 import { hideCities } from './city-labels';
-import { type FlightPaths, type Point, spreadAlong } from './flight-path';
+import {
+  type FlightPaths,
+  type Point,
+  spreadAlong,
+} from '#lib/map/flight-path.ts';
 import {
   forgetWidths,
   type Label,

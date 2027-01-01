@@ -24,7 +24,7 @@
   import AirportKeyboard from './AirportKeyboard.svelte';
   import AirportLabels from './AirportLabels.svelte';
   import type { Padding } from './camera';
-  import { flightPaths, partOf, routeLines } from './flight-path';
+  import { flightPaths, partOf, routeLines } from '#lib/map/flight-path.ts';
   import { BLANK_SOURCE } from './label-space.svelte';
   import { createMapLayout, type Spot } from './map-layout.svelte';
   import type { RecapScene } from './recap-scene';

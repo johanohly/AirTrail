@@ -9,9 +9,12 @@
   import FlightList from './flights/FlightList.svelte';
   import ImportBar from './ImportBar.svelte';
   import ImportResult from './ImportResult.svelte';
+  import ImportMap from './map/ImportMap.svelte';
   import MapLegend from './map/MapLegend.svelte';
   import ImportOptions from './options/ImportOptions.svelte';
   import Questions from './questions/Questions.svelte';
+
+  import { supportsMapWebGL } from '#lib/map/runtime.ts';
 
   let { session, onreset }: { session: ImportSession; onreset: () => void } =
     $props();
@@ -25,6 +28,8 @@
       !counts.unchecked &&
       !run.isSaving,
   );
+
+  const hasMap = supportsMapWebGL();
 
   let year = $state<number | null>(null);
   let top = $state<HTMLElement>();
@@ -60,7 +65,12 @@
     {/key}
   {/if}
   {#if hasFlights}
-    <MapLegend {session} />
+    <div class="space-y-2.5">
+      {#if hasMap}
+        <ImportMap {session} {year} />
+      {/if}
+      <MapLegend {session} />
+    </div>
   {/if}
   <Questions {session} />
   {#if hasFlights}
