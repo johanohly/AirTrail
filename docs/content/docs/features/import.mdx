@@ -6,6 +6,7 @@ The import feature lets you bring flight data from other sources into AirTrail.
 AirTrail can import flights from [MyFlightradar24](https://my.flightradar24.com),
 [App in the Air](https://appintheair.com), [JetLog](https://github.com/pbogre/jetlog), [TripIt (ICS)](https://www.tripit.com),
 [Flighty](https://flightyapp.com), [byAir](https://byair.app), [JetLovers](https://www.jetlovers.com), [OpenFlights](https://openflights.org), [Miles & More](https://www.miles-and-more.com), [LogMyTrip](https://www.logmytrip.net), and [AirTrail JSON files](/docs/features/export).
+It can also read [any other CSV file](#any-csv-file), such as your own spreadsheet or pilot logbook.
 
 First export your data from the source, as described in its section below. Then import the file into AirTrail.
 
@@ -18,6 +19,8 @@ Open **Settings > Import**. The page is available to users whose role includes t
 3. **Options**: Review the options below, then click **Import**.
 4. **Users**: Shown only for AirTrail files. See [AirTrail JSON files](#airtrail-json-files).
 5. **Status**: Review the result.
+
+The **Any CSV file** source has the steps **Columns** and **Check** instead of **Options**. See [Any CSV file](#any-csv-file).
 
 ### Options
 
@@ -32,6 +35,7 @@ Which options appear depends on the source.
 
 The last step shows how many flights were imported or updated, and lists problems:
 
+- **Rows with problems** lists what could not be read in [any CSV file](#any-csv-file), by the row number in your spreadsheet.
 - **Skipped rows** could not be parsed. The browser console has the details.
 - **Validation errors** list flights that the server rejected, with the reason.
 - **Unmatched items** are airport, airline, or aircraft codes that AirTrail could not find.
@@ -189,3 +193,70 @@ imports that assign flights to another local user, even if the file or client
 requests those assignments.
 
 Flight tracks in the file are restored. Custom field values are included in exports for reference but are not restored during import.
+
+## Any CSV file
+
+Use the **Any CSV file** source for your own spreadsheet or pilot logbook. You say what each column means, check the result, and then import it. If your file comes from one of the apps above, use the source of that app instead.
+
+### Preparing the file
+
+Save your spreadsheet as CSV:
+
+- **Excel**: **File > Save As**, then choose **CSV UTF-8**.
+- **Google Sheets**: **File > Download > Comma-separated values (.csv)**.
+- **Numbers**: **File > Export To > CSV**.
+
+The file needs one row per flight, with a date, a departure airport and an arrival airport. Everything else is optional. Commas, semicolons, tabs and vertical bars all work as separators, and files from older versions of Excel do too.
+
+If you start from scratch, click **Download an empty template** in the **File** step. It has a column for every field, including your custom fields.
+
+This is enough for a pilot logbook:
+
+```csv
+Date;From;Dep time;To;Arr time;Aircraft;Registration;Night;Remarks
+17.02.2010;LSZB Bern-Belp;13:58;LSZS Samedan;15:15;C172;HB-CXA;;First lesson
+20.12.2010;KDAG;15:38;KEMT;19:32;C172;HB-CXA;1:33;Trip with the family
+```
+
+### Columns
+
+AirTrail matches the columns by their names, in English, German, French, Spanish and Danish, and by their values. Change a match by choosing another field next to the column. Choose **Not imported** to leave a column out.
+
+- A field takes one column. Only the note can hold several, each as "Name: value".
+- The date can be one column, or a day, a month and a year column. A departure time that includes the date works too.
+- Airports can be IATA or ICAO codes, also together with a name, such as `LSZB Bern-Belp`. One column with both airports, such as `LSZB-LSZS`, fills in the departure and the arrival.
+- If the first row already holds a flight, turn off **The first row has the column names**.
+
+AirTrail remembers your choices in this browser for files with the same column names, so a monthly export only takes a few clicks.
+
+### Dates, times and numbers
+
+- **Dates**: If every date in the file could be read in two ways, such as 03/04/2010, AirTrail asks which one is right.
+- **Times**: Choose whether the departure and arrival times are local at each airport or in UTC. UTC is already selected if the durations in the file only add up that way.
+- **Overnight flights**: An arrival time before the departure time is on the next day, unless the file has an arrival date.
+- **Flight duration**: AirTrail works it out from the times, and only uses the column when one of them is missing.
+- **Durations**: Write them as `1:33`. Decimal hours such as `1.5` work too. A column with only whole numbers, such as `93`, can't be read, because it doesn't say whether they are hours or minutes.
+- **Yes or no**: `yes`, `no`, `true`, `false`, `1`, `0` and `x` work, and so do the words in the languages above.
+
+### Custom fields
+
+Columns that AirTrail has no field for can go into [custom fields](/docs/features/custom-fields). If your role can manage custom fields, click **Create custom fields** to add all of them at once, with a name and a type already filled in. Otherwise, ask an administrator to create them, or click **Add to the note**.
+
+If a select field, the seat class or the reason has values that aren't an option, they are listed below the column. Match each one to an option, or leave it empty.
+
+Values must follow the rules of the field, such as its type and limits. A required field can stay empty, and default values are not filled in.
+
+### Checking the result
+
+The **Check** step lists everything that can't be read, with the row number in your spreadsheet and the reason. Nothing is saved yet.
+
+- A row without a readable date or without both airports is left out.
+- Any other value that can't be read is left out, and the flight is imported without it.
+
+Correct the file and upload it again, or import the rest. Below the list you can look through your flights as they will be saved.
+
+### Importing a file again
+
+With **Skip flights you already have** turned on, flights from an earlier import are not added twice. Their empty custom fields, airline and aircraft are filled in from the file, and nothing is overwritten. For example, you can import your flights now and import the same file again once the custom fields exist.
+
+AirTrail recognizes a flight by its date, airports, flight number, registration and times. If you change any of these, or switch between local times and UTC, it is imported as a new flight.
