@@ -18,23 +18,28 @@
 
   const { id, field, values, flights } = $derived(unmatched);
   const choices = $derived(session.fieldChoices[id] ?? {});
+  /** Too late for an answer, but the list still says what was left out. */
   const isSettled = $derived(
     flights.every((index) => session.run.saved.has(index)),
   );
   const open = $derived(
     values.filter((value) => !Object.hasOwn(choices, value)).length,
   );
+  const note = $derived.by(() => {
+    if (!open) return 'All of them are answered';
+    return isSettled ? 'Left empty' : 'Left empty, unless you choose';
+  });
 </script>
 
-<div inert={isSettled}>
-  <Fold
-    title="{field.label}: {values.length.toLocaleString()} {pluralize(
-      values.length,
-      'value',
-    )} {values.length === 1 ? "isn't" : "aren't"} an option here"
-    note={open ? 'Left empty, unless you choose' : 'All of them are answered'}
-    isWarning={open > 0}
-  >
+<Fold
+  title="{field.label}: {values.length.toLocaleString()} {pluralize(
+    values.length,
+    'value',
+  )} {values.length === 1 ? "isn't" : "aren't"} an option here"
+  {note}
+  isWarning={open > 0}
+>
+  <div inert={isSettled}>
     <OptionMatches
       unmatched={{
         column: { name: field.label },
@@ -50,5 +55,5 @@
       onchoose={(chosen) => session.chooseOptions(id, chosen)}
       onadded={session.useNewFields}
     />
-  </Fold>
-</div>
+  </div>
+</Fold>

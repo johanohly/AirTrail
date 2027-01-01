@@ -3,15 +3,14 @@ import { expect, it } from 'vitest';
 import { mergeBackupFields } from './merge-fields';
 import { noBackupFields, type BackupFields } from './model';
 
-const backup = (flights: number[], values: string[]): BackupFields => ({
-  ...noBackupFields(),
-  fields: [{ id: 1 }] as BackupFields['fields'],
-  missing: [{ id: 'flight:meal', flights }] as BackupFields['missing'],
-  missingOptions: [
-    { id: 'flight:rules', values, flights },
-  ] as BackupFields['missingOptions'],
-  problems: [{ label: 'Pitch', message: 'No', flights }],
-});
+const backup = (flights: number[], values: string[]) =>
+  ({
+    ...noBackupFields(),
+    fields: [{ id: 1 }],
+    missing: [{ id: 'flight:meal', flights }],
+    missingOptions: [{ id: 'flight:rules', values, flights }],
+    problems: [{ label: 'Pitch', message: 'No', flights }],
+  }) as unknown as BackupFields;
 
 it('asks once about a field that two backups share, for the flights of both', () => {
   const first = backup([0, 2], ['IFR']);
