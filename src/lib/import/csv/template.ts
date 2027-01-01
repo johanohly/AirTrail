@@ -1,4 +1,4 @@
-import { FLIGHT_COLUMNS } from './flight-columns';
+import { ALTERNATIVE_COLUMNS, FLIGHT_COLUMNS } from './flight-columns';
 
 import { escapeCell } from '#lib/utils/csv.ts';
 import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
@@ -16,7 +16,7 @@ export const csvTemplate = (
   locale?: string,
 ) => {
   const names = [
-    ...FLIGHT_COLUMNS.filter(({ alternative }) => !alternative),
+    ...FLIGHT_COLUMNS.filter(({ id }) => !ALTERNATIVE_COLUMNS.includes(id)),
     ...fields,
   ].map(({ label }) => escapeCell(label));
   return `\uFEFF${names.join(localSeparator(locale))}\r\n`;

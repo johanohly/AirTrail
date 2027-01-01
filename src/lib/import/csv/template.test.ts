@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { FLIGHT_COLUMNS } from './flight-columns';
+import { ALTERNATIVE_COLUMNS, FLIGHT_COLUMNS } from './flight-columns';
 import { matchColumns } from './match-columns';
 import { readTable } from './read-table';
 import { csvTemplate } from './template';
@@ -24,7 +24,9 @@ it.each(['en-US', 'de-DE'])(
       seatType: 'Window',
       text: 'x',
     };
-    const columns = FLIGHT_COLUMNS.filter(({ alternative }) => !alternative);
+    const columns = FLIGHT_COLUMNS.filter(
+      ({ id }) => !ALTERNATIVE_COLUMNS.includes(id),
+    );
     const row = [...columns.map(({ kind }) => sample[kind]), 'x', 'x'];
     const filled = readTable(template + row.join(table.separator));
     expect(matchColumns(filled, fields).map(({ target }) => target)).toEqual([
