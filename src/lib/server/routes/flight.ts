@@ -14,6 +14,7 @@ import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/flight/move-flight.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
+import { checkManyFlights } from '#lib/server/flight/plan-import.ts';
 import {
   deleteFlight,
   getFlight,
@@ -26,7 +27,11 @@ import {
   findFlights,
   lookupAircraftFromReg,
 } from '#lib/server/flight/lookup/flight-lookup.ts';
-import { validateFlightImportPermissions } from '#lib/server/flight/import-matching.ts';
+import {
+  importModeProblem,
+  personalImportProblem,
+  validateFlightImportPermissions,
+} from '#lib/server/flight/import-matching.ts';
 import { findDateOrderError } from '#lib/server/flight/date-order.ts';
 import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
@@ -40,6 +45,10 @@ import {
   canExportFlights,
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
+
+const checkedFlightSchema = importedFlightSchema.extend({
+  hasTrack: z.boolean().optional(),
+});
 
 export const flightRouter = router({
   lookup: authedProcedure
@@ -218,6 +227,50 @@ export const flightRouter = router({
       await db.deleteFrom('flight').where('id', 'in', idsToDelete).execute();
     },
   ),
+  /*
+   * What `createMany` would do with each flight, without saving anything. Only a
+   * mutation because the flights of a file don't fit in a URL.
+   */
+  checkMany: authedProcedure
+    .input(
+      z.object({
+        flights: z.array(z.unknown()),
+        dedupe: z.boolean(),
+        mode: z.enum(['personal', 'restore']),
+      }),
+    )
+    .mutation(async ({ ctx: { authorization }, input }) => {
+      const modeProblem = importModeProblem(authorization, input.mode);
+      if (modeProblem) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: modeProblem });
+      }
+
+      const read = input.flights.map((sent) => {
+        const { data: flight, error } = checkedFlightSchema.safeParse(sent);
+        if (!flight) {
+          return { problem: error.issues[0]?.message ?? 'Invalid flight' };
+        }
+        const dateError = findDateOrderError(flight);
+        if (dateError) return { problem: dateError.message };
+        const passengerProblem =
+          input.mode === 'personal' &&
+          personalImportProblem(flight, authorization.userId);
+        if (passengerProblem) return { problem: `It ${passengerProblem}` };
+        return { flight };
+      });
+      const checks = (
+        await checkManyFlights(
+          read.flatMap(({ flight }) => flight ?? []),
+          authorization,
+          input,
+        )
+      ).values();
+      return read.map(({ flight, problem }) =>
+        flight
+          ? checks.next().value!
+          : { outcome: 'refused' as const, problem },
+      );
+    }),
   createMany: authedProcedure
     .input(
       z.object({

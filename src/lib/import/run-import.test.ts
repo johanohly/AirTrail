@@ -22,11 +22,7 @@ const server = () => {
     if (flights.some(({ note }) => note === 'bad'))
       throw new Error('Arrival must be after departure');
     stored.push(...flights.map(({ note }) => note!));
-    return {
-      insertedFlights: flights.length,
-      updatedFlights: 0,
-      attachedPassengers: 0,
-    };
+    return { inserted: flights.length, updated: 0 };
   });
   return { send, stored };
 };

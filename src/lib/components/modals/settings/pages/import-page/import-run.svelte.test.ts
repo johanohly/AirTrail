@@ -66,11 +66,9 @@ beforeEach(() => {
     async ({ flights }: { flights: CreateFlight[] }) => {
       if (flights.some(({ note }) => note === 'bad'))
         throw new Error('Arrival must be after departure');
-      return {
-        insertedFlights: flights.filter(({ note }) => note !== 'known').length,
-        updatedFlights: flights.filter(({ note }) => note === 'known').length,
-        attachedPassengers: 0,
-      };
+      return flights.map(({ note }) =>
+        note === 'known' ? 'completed' : 'new',
+      );
     },
   );
 });
@@ -192,11 +190,7 @@ describe('ImportRun', () => {
   });
 
   it('says so when a file has nothing new', async () => {
-    mocks.createMany.mockResolvedValue({
-      insertedFlights: 0,
-      updatedFlights: 0,
-      attachedPassengers: 0,
-    });
+    mocks.createMany.mockResolvedValue(['known']);
     const run = new ImportRun();
     await run.start(
       job(() => result(['a'])),

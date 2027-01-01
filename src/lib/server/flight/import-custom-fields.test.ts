@@ -2,7 +2,9 @@ import type { Transaction } from 'kysely';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  customFieldProblem,
   hasCustomFields,
+  listFieldDefinitions,
   saveImportedCustomFields,
   valuesOfNewFlights,
   valuesOfStoredFlights,
@@ -43,23 +45,13 @@ const fields: Record<string, object[]> = {
   flight_passenger: [definition(4, 'pic'), definition(5, 'night')],
 };
 
-/** Values that are stored already, as `type:entity:field`. */
-let stored: Set<string>;
 type Row = { entityType: string; entityId: string; fieldId: number };
 
 beforeEach(() => {
-  stored = new Set();
   mocks.listActiveDefinitions
     .mockReset()
     .mockImplementation(async (_: unknown, type: string) => fields[type]);
-  mocks.fill
-    .mockReset()
-    .mockImplementation((rows: Row[]) =>
-      rows.filter(
-        ({ entityType, entityId, fieldId }) =>
-          !stored.has(`${entityType}:${entityId}:${fieldId}`),
-      ),
-    );
+  mocks.fill.mockReset();
 });
 
 type Passenger = {
@@ -87,7 +79,6 @@ const transaction = (passengers: Passenger[] = []) => {
             expect(doNothing).toHaveBeenCalled();
             return insert;
           },
-          returning: () => insert,
           execute: async () => mocks.fill(rows),
         };
         return insert;
@@ -167,9 +158,13 @@ describe('custom fields of new flights', () => {
     ['a passenger field on the flight', { pic: 'Self' }, 'no custom field'],
     ['a field by its id', { 1: 93 }, 'no custom field'],
     ['a name from the prototype', { constructor: 'x' }, 'no custom field'],
-  ])('refuses %s', async (_, values, message) => {
+  ])('refuses %s, and the check says so too', async (_, values, message) => {
     await expect(save(flight(values))).rejects.toThrow(message);
     expect(mocks.fill).not.toHaveBeenCalled();
+    const definitions = await listFieldDefinitions(transaction());
+    expect(
+      customFieldProblem([{ entityType: 'flight', values }], definitions),
+    ).toContain(message);
   });
 
   it('neither requires fields nor fills in defaults', async () => {
@@ -215,18 +210,5 @@ describe('custom fields of flights that were there already', () => {
       'flight_passenger:50',
       'flight_passenger:51',
     ]);
-  });
-
-  it('counts the flights that got a value, not those that had one', async () => {
-    stored = new Set(['flight:5:1']);
-    const fill = (flightId: number) => ({
-      flightId,
-      entityType: 'flight' as const,
-      entityId: flightId,
-      values: { night: 93 },
-    });
-    expect(
-      await saveImportedCustomFields(transaction(), [fill(5), fill(7)]),
-    ).toEqual(new Set([7]));
   });
 });

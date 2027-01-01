@@ -123,17 +123,22 @@ export class ImportRun {
     }
 
     preloadStampCard();
-    const { inserted, updated, attached, failures, unknowns } = await runImport(
-      result,
-      {
-        handled: this.#handled,
-        allowUnmappedOptional,
-        send: (flights) =>
-          api.flight.createMany.mutate({ flights, dedupe, mode }),
-        onprogress: (done, total) => (this.progress = { done, total }),
+    const { inserted, updated, failures, unknowns } = await runImport(result, {
+      handled: this.#handled,
+      allowUnmappedOptional,
+      send: async (flights) => {
+        const outcomes = await api.flight.createMany.mutate({
+          flights,
+          dedupe,
+          mode,
+        });
+        const count = (outcome: (typeof outcomes)[number]) =>
+          outcomes.filter((other) => other === outcome).length;
+        return { inserted: count('new'), updated: count('completed') };
       },
-    );
-    if (inserted > 0 || updated > 0 || attached > 0) {
+      onprogress: (done, total) => (this.progress = { done, total }),
+    });
+    if (inserted > 0 || updated > 0) {
       // The flights are saved, also when showing them fails.
       await invalidateFlightData().catch(console.error);
       flightAddedState.added = true;

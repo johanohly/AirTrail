@@ -19,15 +19,13 @@ export type ImportFailure = {
 };
 
 type SendFlights = (flights: CreateFlight[]) => Promise<{
-  insertedFlights: number;
-  updatedFlights: number;
-  attachedPassengers: number;
+  inserted: number;
+  updated: number;
 }>;
 
 type BatchResult = {
   inserted: number;
   updated: number;
-  attached: number;
   failures: ImportFailure[];
 };
 
@@ -39,7 +37,6 @@ export type ImportResult = BatchResult & {
 const combine = (results: BatchResult[]): BatchResult => ({
   inserted: results.reduce((sum, r) => sum + r.inserted, 0),
   updated: results.reduce((sum, r) => sum + r.updated, 0),
-  attached: results.reduce((sum, r) => sum + r.attached, 0),
   failures: results.flatMap((r) => r.failures),
 });
 
@@ -54,13 +51,8 @@ const sendBatch = async (
   send: SendFlights,
 ): Promise<BatchResult> => {
   try {
-    const stats = await send(batch.map(({ flight }) => flight));
-    return {
-      inserted: stats.insertedFlights,
-      updated: stats.updatedFlights,
-      attached: stats.attachedPassengers,
-      failures: [],
-    };
+    const saved = await send(batch.map(({ flight }) => flight));
+    return { ...saved, failures: [] };
   } catch (error) {
     if (batch.length === 1) {
       return {

@@ -1,0 +1,246 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Permission } from '#lib/authorization/permissions.ts';
+import type { CreateFlight } from '#lib/db/types.ts';
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
+
+const mocks = vi.hoisted(() => ({
+  stored: [] as object[],
+  tracked: [] as { flightId: number }[],
+  values: [] as { entityType: string; entityId: string; key: string }[],
+  created: vi.fn(),
+}));
+
+/** Answers a query on `table`, whatever it asks. */
+const query = (table: string) => {
+  const rows: Record<string, unknown[]> = {
+    flightTrack: mocks.tracked,
+    'customFieldValue as v': mocks.values,
+    customFieldDefinition: [
+      { id: 1, key: 'night', label: 'Night', fieldType: 'duration' },
+    ],
+  };
+  const self: object = new Proxy(
+    {},
+    {
+      get: (_, name) => {
+        if (name === 'execute') return async () => rows[table] ?? [];
+        if (name === 'executeTakeFirst') return async () => rows[table]?.[0];
+        return () => self;
+      },
+    },
+  );
+  return self;
+};
+const trx = {
+  selectFrom: query,
+  updateTable: query,
+  insertInto: query,
+};
+vi.mock('#lib/db/index.ts', () => ({
+  db: {
+    selectFrom: (table: string) => query(table),
+    transaction: () => ({
+      execute: (run: (db: object) => unknown) => run(trx),
+    }),
+  },
+}));
+vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/db/queries.ts')>()),
+  createManyFlightsPrimitive: mocks.created,
+  upsertFlightTrackPrimitive: async () => {},
+  listFlightBaseQuery: () => {
+    const list = {
+      where: () => list,
+      orderBy: () => list,
+      execute: async () => mocks.stored,
+    };
+    return list;
+  },
+}));
+vi.mock('./track-times', () => ({
+  fillFlightTimesFromTrack: async () => {},
+  withTrackEventTimes: (flight: object) => flight,
+}));
+
+const { createManyFlights } = await import('./import-flights');
+const { checkManyFlights } = await import('./plan-import');
+
+const allowed = (...permissions: Permission[]): AuthorizationContext => ({
+  userId: 'me',
+  isOwner: false,
+  roleId: 'role',
+  roleName: 'Role',
+  roleAssignmentSource: 'local',
+  permissions: new Set(permissions),
+});
+const me = allowed('flight.import.own', 'flight.update.own');
+
+const passenger = (name: string, extra: object = {}) => ({
+  userId: name === 'me' ? name : null,
+  guestName: name === 'me' ? null : name,
+  ...extra,
+});
+const flight = (values: object = {}) =>
+  ({
+    date: '2024-05-01',
+    from: { id: 1, tz: 'UTC' },
+    to: { id: 2, tz: 'UTC' },
+    flightNumber: 'SK1',
+    airline: { id: 3 },
+    passengers: [passenger('me')],
+    ...values,
+  }) as unknown as CreateFlight;
+const stored = (values: object = {}) => ({
+  ...flight({ passengers: [passenger('me', { id: 50 })] }),
+  id: 5,
+  ...values,
+});
+const track = { coordinates: [], times: [], sourceFormat: 'gpx' };
+
+type Mode = 'personal' | 'restore';
+/** The outcomes of checking and then of saving, which must be the same. */
+const outcomes = async (
+  flights: CreateFlight[],
+  {
+    authorization = me,
+    dedupe = true,
+    mode = 'personal' as Mode,
+  }: {
+    authorization?: AuthorizationContext;
+    dedupe?: boolean;
+    mode?: Mode;
+  } = {},
+) => {
+  const checked = (
+    await checkManyFlights(
+      flights.map(({ track, ...rest }) => ({ ...rest, hasTrack: !!track })),
+      authorization,
+      { dedupe, mode },
+    )
+  ).map(({ outcome }) => outcome);
+  expect(mocks.created).not.toHaveBeenCalled();
+  const saved = await createManyFlights(flights, authorization, dedupe, mode);
+  expect(saved).toEqual(checked);
+  const inserted = mocks.created.mock.calls.flatMap(([, flights]) => flights);
+  expect(inserted).toHaveLength(saved.filter((o) => o === 'new').length);
+  return saved;
+};
+
+beforeEach(() => {
+  mocks.stored = [];
+  mocks.tracked = [];
+  mocks.values = [];
+  mocks.created
+    .mockReset()
+    .mockImplementation(async (_, flights: CreateFlight[]) =>
+      flights.map(({ passengers }, index) => ({
+        id: 100 + index,
+        passengerIds: passengers.map((_, place) => 1000 + index * 10 + place),
+      })),
+    );
+});
+
+describe('an import, checked and then saved', () => {
+  it('tells new, repeated and known flights apart, in the order of the file', async () => {
+    mocks.stored = [stored()];
+    expect(
+      await outcomes([
+        flight({ flightNumber: 'SK2' }),
+        flight(),
+        flight({ flightNumber: 'SK2' }),
+      ]),
+    ).toEqual(['new', 'known', 'repeated']);
+  });
+
+  it('saves everything when it should not compare', async () => {
+    mocks.stored = [stored()];
+    expect(await outcomes([flight(), flight()], { dedupe: false })).toEqual([
+      'new',
+      'new',
+    ]);
+  });
+
+  it('keeps look-alikes that nothing says are the same flight', async () => {
+    const trip = flight({ flightNumber: null, datePrecision: 'year' });
+    mocks.stored = [stored({ flightNumber: null, datePrecision: 'year' })];
+    expect(await outcomes([trip, { ...trip }])).toEqual(['known', 'new']);
+  });
+
+  it('completes a flight that misses its airline', async () => {
+    mocks.stored = [stored({ airline: null })];
+    expect(await outcomes([flight()])).toEqual(['completed']);
+    expect(
+      await outcomes([flight()], {
+        authorization: allowed('flight.import.own'),
+      }),
+    ).toEqual(['known']);
+  });
+
+  it('completes a flight that misses its track, and keeps one it has', async () => {
+    mocks.stored = [stored()];
+    expect(await outcomes([flight({ track })])).toEqual(['completed']);
+    // Its distance can be unknown, so only the track itself says it's there.
+    mocks.tracked = [{ flightId: 5 }];
+    expect(await outcomes([flight({ track })])).toEqual(['known']);
+  });
+
+  it('adds missing passengers only to a flight of someone else, or when restoring', async () => {
+    const withAnna = flight({
+      passengers: [passenger('me'), passenger('Anna')],
+    });
+    mocks.stored = [stored()];
+    expect(await outcomes([withAnna])).toEqual(['known']);
+    expect(
+      await outcomes([withAnna], {
+        authorization: allowed('flight.import.any'),
+        mode: 'restore',
+      }),
+    ).toEqual(['completed']);
+  });
+
+  it('completes empty custom fields, and keeps those with a value', async () => {
+    mocks.stored = [stored()];
+    const night = flight({ customFields: { night: 93 } });
+    expect(await outcomes([night])).toEqual(['completed']);
+    mocks.values = [{ entityType: 'flight', entityId: '5', key: 'night' }];
+    expect(await outcomes([night])).toEqual(['known']);
+  });
+});
+
+describe('a custom field the import would refuse', () => {
+  const check = (...flights: CreateFlight[]) =>
+    checkManyFlights(flights, me, { dedupe: true, mode: 'personal' });
+  const refused = {
+    outcome: 'refused',
+    problem: expect.stringContaining('must be a duration'),
+  };
+  const broken = (values: object = {}) =>
+    flight({ customFields: { night: 'n/a' }, ...values });
+
+  it('is refused in the check with the reason saving gives', async () => {
+    const [answer] = await check(broken());
+    expect(answer).toEqual(refused);
+    await expect(createManyFlights([broken()], me)).rejects.toThrow(
+      answer!.problem!,
+    );
+  });
+
+  it('is refused on a flight that is there already, unless it is left alone', async () => {
+    mocks.stored = [stored()];
+    expect(await check(broken())).toEqual([refused]);
+    expect(
+      await checkManyFlights([broken()], allowed('flight.import.own'), {
+        dedupe: true,
+        mode: 'personal',
+      }),
+    ).toEqual([{ outcome: 'known' }]);
+  });
+
+  it('makes room for the flight that repeated it', async () => {
+    expect(await check(broken(), flight())).toEqual([
+      refused,
+      { outcome: 'new' },
+    ]);
+  });
+});

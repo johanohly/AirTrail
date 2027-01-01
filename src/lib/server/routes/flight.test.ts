@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getFlighteraAircraftFromReg: vi.fn(),
   getAdsbdbFlightRoute: vi.fn(),
   createManyFlights: vi.fn(),
+  checkManyFlights: vi.fn(),
 }));
 
 vi.mock('#lib/db/index.ts', () => ({ db: {} }));
@@ -39,6 +40,10 @@ vi.mock('#lib/server/flight/import-flights.ts', async (original) => ({
   createManyFlights: mocks.createManyFlights,
 }));
 
+vi.mock('#lib/server/flight/plan-import.ts', () => ({
+  checkManyFlights: mocks.checkManyFlights,
+}));
+
 const { flightRouter } = await import('./flight');
 
 const caller = flightRouter.createCaller({
@@ -61,7 +66,8 @@ beforeEach(() => {
   mocks.getFlighteraFlightRoute.mockReset().mockResolvedValue([]);
   mocks.getFlighteraAircraftFromReg.mockReset().mockResolvedValue(null);
   mocks.getAdsbdbFlightRoute.mockReset().mockResolvedValue([]);
-  mocks.createManyFlights.mockReset().mockResolvedValue({});
+  mocks.createManyFlights.mockReset().mockResolvedValue([]);
+  mocks.checkManyFlights.mockReset();
 });
 
 describe('flight lookups in the public demo', () => {
@@ -216,10 +222,37 @@ describe('importing flights', () => {
     ['no passengers', { passengers: [] }],
     ['an unknown seat', { passengers: [{ ...passenger, seat: 'roof' }] }],
     ['an arrival before the departure', { arrival: '2025-06-15T09:00:00Z' }],
-  ])('refuses %s', async (_, values) => {
+  ])('refuses %s, and so does the check', async (_, values) => {
     await expect(importFlight(values)).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
     expect(mocks.createManyFlights).not.toHaveBeenCalled();
+
+    mocks.checkManyFlights.mockResolvedValue([{ outcome: 'new' }]);
+    const checks = await caller.checkMany({
+      flights: [{ ...flight, ...values }, flight],
+      dedupe: true,
+      mode: 'personal',
+    });
+    expect(checks).toEqual([
+      { outcome: 'refused', problem: expect.any(String) },
+      { outcome: 'new' },
+    ]);
+    expect(mocks.checkManyFlights.mock.calls[0]![0]).toHaveLength(1);
+  });
+
+  it('refuses flights of other users in the check, one by one', async () => {
+    mocks.checkManyFlights.mockResolvedValue([{ outcome: 'new' }]);
+    const other = { ...flight, passengers: [{ ...passenger, userId: 'x' }] };
+    const check = (mode: 'personal' | 'restore') =>
+      caller.checkMany({ flights: [other, flight], dedupe: true, mode });
+    expect(await check('personal')).toEqual([
+      {
+        outcome: 'refused',
+        problem: 'It assigns another user as a passenger',
+      },
+      { outcome: 'new' },
+    ]);
+    await expect(check('restore')).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

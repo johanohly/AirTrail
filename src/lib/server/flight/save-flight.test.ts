@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   upsertFlightTrackPrimitive: vi.fn(),
   existingFlights: [] as unknown[],
   storedTrack: undefined as object | undefined,
+  storedValues: new Set<string>(),
   updates: [] as unknown[][],
   events: [] as string[],
   saveImportedCustomFields: vi.fn(),
@@ -49,6 +50,14 @@ const recordingTrx = () => {
 
 vi.mock('#lib/db/index.ts', () => ({
   db: {
+    selectFrom: () => {
+      const tracks = {
+        select: () => tracks,
+        where: () => tracks,
+        execute: async () => (mocks.storedTrack ? [mocks.storedTrack] : []),
+      };
+      return tracks;
+    },
     transaction: () => ({
       execute: (run: (trx: object) => unknown) => run(recordingTrx()),
     }),
@@ -65,6 +74,7 @@ vi.mock('#lib/db/queries.ts', async (importOriginal) => ({
   listFlightBaseQuery: () => {
     const query = {
       where: () => query,
+      orderBy: () => query,
       execute: async () => mocks.existingFlights,
     };
     return query;
@@ -95,6 +105,7 @@ vi.mock('./import-custom-fields', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./import-custom-fields')>()),
   saveImportedCustomFields: mocks.saveImportedCustomFields,
   valuesOfStoredFlights: mocks.valuesOfStoredFlights,
+  listStoredValues: async () => mocks.storedValues,
 }));
 
 const { createManyFlights } = await import('./import-flights');
@@ -722,7 +733,7 @@ describe('takeoff and landing times from a written track', () => {
       mocks.createManyFlightsPrimitive
         .mockReset()
         .mockResolvedValue([{ id: 5, passengerIds: [10] }]);
-      mocks.saveImportedCustomFields.mockReset().mockResolvedValue(new Set());
+      mocks.saveImportedCustomFields.mockReset().mockResolvedValue(undefined);
       mocks.valuesOfStoredFlights.mockReset().mockResolvedValue([]);
       mocks.existingFlights = [];
     });
@@ -746,14 +757,11 @@ describe('takeoff and landing times from a written track', () => {
       }
     });
 
-    it('count a flight they were added to as updated', async () => {
+    it('complete a flight that was there already', async () => {
       mocks.existingFlights = [plain({ id: 5 })];
-      mocks.saveImportedCustomFields.mockResolvedValue(new Set([5]));
-      expect(await createManyFlights([incoming], importer)).toEqual({
-        insertedFlights: 0,
-        updatedFlights: 1,
-        attachedPassengers: 0,
-      });
+      expect(await createManyFlights([incoming], importer)).toEqual([
+        'completed',
+      ]);
       expect(mocks.valuesOfStoredFlights).toHaveBeenCalledWith(
         expect.anything(),
         [{ flightId: 5, flight: incoming }],
@@ -763,11 +771,9 @@ describe('takeoff and landing times from a written track', () => {
 
     it('stay off a flight the importer cannot edit', async () => {
       mocks.existingFlights = [plain({ id: 5 })];
-      const result = await createManyFlights(
-        [incoming],
-        role('flight.import.own'),
-      );
-      expect(result.updatedFlights).toBe(0);
+      expect(
+        await createManyFlights([incoming], role('flight.import.own')),
+      ).toEqual(['known']);
       expect(mocks.saveImportedCustomFields).not.toHaveBeenCalled();
     });
   });
@@ -794,11 +800,7 @@ describe('takeoff and landing times from a written track', () => {
       ],
       role('flight.import.own'),
     );
-    expect(result).toEqual({
-      insertedFlights: 0,
-      updatedFlights: 0,
-      attachedPassengers: 0,
-    });
+    expect(result).toEqual(['known']);
     expect(mocks.createManyFlightsPrimitive).not.toHaveBeenCalled();
     expect(mocks.upsertFlightTrackPrimitive).not.toHaveBeenCalled();
     expect(mocks.updates).toEqual([]);
