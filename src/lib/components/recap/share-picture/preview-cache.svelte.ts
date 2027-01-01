@@ -9,11 +9,17 @@ import { pictureDefaults } from './picture-options';
 export const createPreviewCache = (
   getData: () => ShareData | null,
   supported: () => boolean | undefined,
+  tracksPending: () => boolean,
 ) => {
   const options = $derived(pictureDefaults(mapPreferences));
   const pictures = new SvelteMap<string, Blob>();
   // A flight edited in another tab can change the picture for the same year.
-  const key = $derived(JSON.stringify([options, getData()]));
+  const key = $derived.by(() => {
+    const data = getData();
+    const drawn =
+      data && options.routeDisplay === 'points' ? { ...data, paths: [] } : data;
+    return JSON.stringify([options, drawn]);
+  });
   const preview = $derived(pictures.get(key));
   const remember = (image: Blob) => pictures.set(key, image);
   let failed = $state<string>();
@@ -49,6 +55,9 @@ export const createPreviewCache = (
     },
     get loading() {
       return loading;
+    },
+    get tracksPending() {
+      return tracksPending();
     },
     get failed() {
       return failed === key;

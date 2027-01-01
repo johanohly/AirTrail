@@ -16,9 +16,13 @@
   } from '#lib/components/recap/recap-url.ts';
   import SharePictureFallback from '#lib/components/recap/share-picture/SharePictureFallback.svelte';
   import { createPreviewCache } from '#lib/components/recap/share-picture/preview-cache.svelte.ts';
-  import { initMapPreferences } from '#lib/map/map-preferences.svelte.ts';
+  import {
+    initMapPreferences,
+    mapPreferences,
+  } from '#lib/map/map-preferences.svelte.ts';
+  import { mapData } from '#lib/recap/map-data.ts';
   import { buildYear, completedLog, yearsIn } from '#lib/recap/recap-year.ts';
-  import { shareData, sharePaths } from '#lib/recap/share-data.ts';
+  import { shareData } from '#lib/recap/share-data.ts';
   import { trpc } from '#lib/trpc/index.ts';
   import { prepareFlightData } from '#lib/utils/index.ts';
   import { getPreferences } from '#lib/utils/preferences/index.ts';
@@ -35,19 +39,21 @@
     // Everyone opened here stays available offline.
     { enabled: allowed, gcTime: Infinity },
   );
-  // The same tracks the recap map draws. The picture can show them or arcs.
   const trackQuery = trpc.flightTrack.list.query(
     toStore(() => scope),
-    {
-      enabled: allowed,
-    },
+    { enabled: allowed, gcTime: Infinity },
   );
+  const tracks = $derived($trackQuery.data);
   const tracksById = $derived(
-    new Map(($trackQuery.data ?? []).map((t) => [t.flightId, t.coordinates])),
+    new Map(tracks?.map((t) => [t.flightId, t.coordinates])),
   );
-  // A picture drawn before the tracks arrive would only be drawn again.
+  // A picture drawn before the tracks arrive would only be drawn again. Once
+  // loading them has failed, the picture goes ahead with arcs.
   const tracksPending = $derived(
-    $trackQuery.isPending && $trackQuery.fetchStatus === 'fetching',
+    mapPreferences.routeDisplay === 'tracks' &&
+      $trackQuery.fetchStatus === 'fetching' &&
+      !$trackQuery.isFetched &&
+      !$trackQuery.failureCount,
   );
   const prefs = $derived(getPreferences(page.data.user));
   const now = new Date();
@@ -64,14 +70,12 @@
 
   const label = $derived(selectedYear(years[0] ?? now.getFullYear()));
   const year = $derived(buildYear(all, label));
-  const base = $derived(year && shareData(year, prefs));
-  // Tracks arriving later leave the map's geometry as it was.
+  // On its own, so the map doesn't start over when the tracks arrive.
+  const geometry = $derived(year && mapData(year));
   const data = $derived(
     year &&
-      base && {
-        ...base,
-        paths: sharePaths(year, (id) => tracksById.get(id)),
-      },
+      geometry &&
+      shareData(year, geometry, prefs, (id) => tracksById.get(id)),
   );
   const share = $derived(recapUrl().searchParams.get('view') === 'share');
   const canMap = $derived(
@@ -80,6 +84,7 @@
   const previewCache = createPreviewCache(
     () => data,
     () => supported,
+    () => tracksPending,
   );
 </script>
 

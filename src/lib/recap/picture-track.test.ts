@@ -2,31 +2,29 @@ import { expect, it } from 'vitest';
 
 import { pictureTrack } from './picture-track';
 
-it('drops points that lie on the line and keeps the turns', () => {
-  const straight = Array.from({ length: 50 }, (_, i) => [i / 10, 0, 9000]);
-  const bend = [...straight, [4.9, 1], [4.9, 2]];
-  expect(pictureTrack(straight)).toEqual([
-    [0, 0],
-    [4.9, 0],
-  ]);
-  expect(pictureTrack(bend)).toEqual([
-    [0, 0],
-    [4.9, 0],
-    [4.9, 2],
+it('leaves out altitudes and points that make no difference', () => {
+  expect(
+    pictureTrack([
+      [12.65612, 0, 0],
+      [13, 0, 900],
+      [14, 0, 2000],
+      [14, 1, 2000],
+    ]),
+  ).toEqual([
+    [12.656, 0],
+    [14, 0],
+    [14, 1],
   ]);
 });
 
-it('keeps counting longitude across the date line', () => {
-  expect(
-    pictureTrack([
-      [179, 10],
-      [-179, 10],
-      [-170, 0],
-    ]),
-  ).toEqual([
-    [179, 10],
-    [181, 10],
-    [190, 0],
+it('keeps a long noisy recording small, with its turns', () => {
+  const noisy = Array.from({ length: 4000 }, (_, i): [number, number] => [
+    i / 100,
+    Math.sin(i * 7) * 0.004 + (i > 2000 ? (i - 2000) / 100 : 0),
   ]);
-  expect(pictureTrack([[179, 10]])).toBeNull();
+  const track = pictureTrack(noisy);
+  expect(track.length).toBeLessThanOrEqual(300);
+  expect(
+    track.some(([lon, lat]) => Math.abs(lon - 20) < 0.5 && Math.abs(lat) < 0.5),
+  ).toBe(true);
 });

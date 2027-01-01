@@ -58,7 +58,7 @@
   const covered = $derived({ ...padding, top: 40, right: 8, left: 8 });
   const routes = $derived(
     flightPaths(geometry, (index) =>
-      routeDisplay === 'tracks' ? (paths[index] ?? undefined) : undefined,
+      routeDisplay === 'tracks' ? paths[index] : undefined,
     ),
   );
   const indices = $derived(routes.map((_, index) => index));
