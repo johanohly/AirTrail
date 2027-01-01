@@ -1,5 +1,6 @@
 import { plainText } from './read-values';
 
+import { findMapped } from '../flight-collector';
 import type { ImportMappings } from '../model';
 
 import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
@@ -199,17 +200,16 @@ export const findReferences = async (
   texts: Record<keyof References, readonly string[]>,
   mappings: Partial<ImportMappings>,
 ): Promise<References> => {
-  const mappedOr =
-    <Value>(
-      mapping: Record<string, Value> | undefined,
-      find: (text: string) => Promise<Value | null>,
-    ) =>
-    async (text: string) =>
-      mapping && Object.hasOwn(mapping, text) ? mapping[text]! : find(text);
   const [airports, airlines, aircraft] = await Promise.all([
-    findAll(texts.airports, mappedOr(mappings.airports, findAirport)),
-    findAll(texts.airlines, mappedOr(mappings.airlines, findAirline)),
-    findAll(texts.aircraft, mappedOr(mappings.aircraft, findAircraft)),
+    findAll(texts.airports, (text) =>
+      findMapped(mappings.airports, text, findAirport),
+    ),
+    findAll(texts.airlines, (text) =>
+      findMapped(mappings.airlines, text, findAirline),
+    ),
+    findAll(texts.aircraft, (text) =>
+      findMapped(mappings.aircraft, text, findAircraft),
+    ),
   ]);
   return { airports, airlines, aircraft };
 };

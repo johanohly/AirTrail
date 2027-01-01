@@ -116,7 +116,7 @@ const readByType = (
     return { value, problems: [] };
   }
   if (fieldType === 'duration') {
-    const value = readDuration(text, style.durations);
+    const value = readDuration(text, style);
     return typeof value === 'number'
       ? { value, problems: [] }
       : nothing(durationProblem(text, value));

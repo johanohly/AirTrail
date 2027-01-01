@@ -5,6 +5,7 @@ import {
   findAirline,
   findAirport,
   findAll,
+  findReferences,
   splitRoute,
 } from './find-references';
 
@@ -98,4 +99,14 @@ it('splits a route into two airports', () => {
   ]);
   expect(splitRoute('ZRH-LHR-JFK')).toBeNull();
   expect(splitRoute('ZRH')).toBeNull();
+});
+
+it('takes what the user chose for a text, and nothing from the prototype', async () => {
+  const zurich = (await findAirport('ZRH'))!;
+  const { airports } = await findReferences(
+    { airports: ['Lima', 'constructor'], airlines: [], aircraft: [] },
+    { airports: { Lima: zurich } },
+  );
+  expect(airports.get('Lima')).toBe(zurich);
+  expect(airports.get('constructor') ?? null).toBeNull();
 });

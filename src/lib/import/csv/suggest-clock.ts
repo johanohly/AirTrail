@@ -37,7 +37,7 @@ export const suggestClock = async (
   const sample = { ...table, rows: [...routes.values()] };
   const { orders } = dateOrders(columns, fields, source.answers.order);
   const style = columnStyles([duration], table.separator, orders) //
-    .get(duration.index)!.durations;
+    .get(duration.index)!;
   const stated = new Map(
     sample.rows.map(({ row, cells }) => [
       row,

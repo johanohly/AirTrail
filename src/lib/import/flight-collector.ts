@@ -139,5 +139,10 @@ export const findMapped = async <Value>(
   mapping: Record<string, Value> | undefined,
   code: string | null | undefined,
   lookup: (code: string) => Promise<Value | null | undefined>,
-): Promise<Value | null> =>
-  code ? (mapping?.[code] ?? (await lookup(code)) ?? null) : null;
+): Promise<Value | null> => {
+  if (!code) return null;
+  // A file can hold any text, also `constructor`.
+  const mapped =
+    mapping && Object.hasOwn(mapping, code) ? mapping[code] : undefined;
+  return mapped ?? (await lookup(code)) ?? null;
+};

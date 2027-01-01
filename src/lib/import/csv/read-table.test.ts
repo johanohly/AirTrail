@@ -114,13 +114,10 @@ describe('readTable', () => {
     expect(
       shifted('2010-02-17,a,', '2010-02-18,Nice, sunny,', '2010-02-19,b'),
     ).toEqual([false, true, false]);
-  });
-
-  it('notices moved values in front of an empty last column', () => {
-    const { rows } = readTable(
-      'Date,From,To,Note\n2020-01-01,Paris, France,LHR,\n2020-01-02,Lyon, France,LHR,\n2020-01-03,ZRH,LHR,',
-    );
-    expect(rows.map(({ shifted }) => shifted)).toEqual([true, true, false]);
+    // Also when most rows have them, in front of an empty last column.
+    expect(
+      shifted('2010-02-17,a, b,', '2010-02-18,c, d,', '2010-02-19,e,'),
+    ).toEqual([true, true, false]);
   });
 
   it('ignores a separator at the end of every row', () => {

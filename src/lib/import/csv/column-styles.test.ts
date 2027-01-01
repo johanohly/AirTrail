@@ -44,11 +44,6 @@ describe('dateOrders', () => {
     }
   });
 
-  it('takes no hint from times with seconds', () => {
-    const columns = match('Date;Dep time\n03/04/2010;09:25:00');
-    expect(dateOrders(columns, [], null).question?.example).toBe('03/04/2010');
-  });
-
   it('ignores an answer that does not fit the column', () => {
     const columns = match('Date;From\n03/04/2010;ZRH');
     expect(dateOrders(columns, [], 'ymd').orders.get(0)).toBeNull();

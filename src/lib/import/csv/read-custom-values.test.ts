@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { readCustomValue, type CustomField } from './read-custom-values';
-import { durationStyle, numberMarks } from './read-values';
+import { hasDecimalHours, numberMarks } from './read-values';
 
 const read = (
   field: Partial<CustomField>,
@@ -29,7 +29,7 @@ const read = (
       style: {
         order: 'dmy',
         marks: numberMarks(column, ';'),
-        durations: durationStyle(column, ';'),
+        inHours: hasDecimalHours(column, numberMarks(column, ';')),
       },
       durationUnit: 'hours',
       findEntity: (type, text) =>

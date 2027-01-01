@@ -21,12 +21,7 @@ import {
   type OptionChoices,
 } from './read-custom-values';
 import type { CsvRow, CsvTable } from './read-table';
-import {
-  minutesBetween,
-  readFlightDate,
-  readTimeCell,
-  readTimes,
-} from './read-times';
+import { readFlightDate, readTimeCell, readTimes } from './read-times';
 import { readDate, readDuration, type DateOrder } from './read-values';
 import { columnOptions, type OptionColumnId } from './value-options';
 
@@ -106,8 +101,11 @@ const openSource = ({ table, columns, fields, answers }: CsvSource) => {
   return {
     cell,
     valuesOf: (target: ColumnTarget) => byTarget.get(target)?.values ?? [],
-    datedTimes: (row: CsvRow) =>
-      datedTimes.flatMap((column) => cellIn(row, column) ?? []),
+    datedTime: (row: CsvRow) =>
+      cellIn(
+        row,
+        datedTimes.find(({ index }) => row.cells[index]),
+      ),
     notes: (row: CsvRow) =>
       notes.flatMap((column) => cellIn(row, column) ?? []),
     hasSeveralNotes: notes.length > 1,
@@ -200,14 +198,13 @@ const readRow = (
       `It has more values than there are columns. Put text that contains “${table.separator}” in quotes.`,
     );
   const dateCell = cellOf('date');
+  const timeCell = file.datedTime(row);
   const day = readFlightDate({
-    date: dateCell && { text: dateCell.text, order: dateCell.style.order },
+    date: dateCell && { ...dateCell, order: dateCell.style.order },
     day: textOf('day'),
     month: textOf('month'),
     year: textOf('year'),
-    times: file
-      .datedTimes(row)
-      .map(({ name, text, style }) => ({ name, text, order: style.order })),
+    time: timeCell && { ...timeCell, order: timeCell.style.order },
   });
   const names = file.airports(row);
   if (!names.from || !names.to) {
@@ -260,10 +257,10 @@ const readRow = (
 
   const readFlightDuration = () => {
     if (times.departure !== null && times.arrival !== null)
-      return minutesBetween(times.departure, times.arrival) * 60;
+      return Math.round((times.arrival - times.departure) / 60_000) * 60;
     const cell = cellOf('duration');
     if (cell) {
-      const minutes = readDuration(cell.text, cell.style.durations);
+      const minutes = readDuration(cell.text, cell.style);
       if (typeof minutes === 'number') return minutes * 60;
       leaveOut(cell.name, durationProblem(cell.text, minutes));
     }

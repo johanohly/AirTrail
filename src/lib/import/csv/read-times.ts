@@ -1,3 +1,6 @@
+import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
+
 import type { TimeColumnId } from './flight-columns';
 import { quoted } from './read-custom-values';
 import {
@@ -13,10 +16,8 @@ import {
 } from './read-values';
 
 import { mapNames, FLIGHT_TIME_NAMES } from '#lib/flight/fields.ts';
-import { parseLocalizeISO } from '#lib/utils/datetime/parse.ts';
 
 const DAY_MS = 86_400_000;
-const MINUTE_MS = 60_000;
 /** Longer than any flight, so one of its two times must be wrong. */
 const MAX_FLIGHT_MS = 2 * DAY_MS;
 
@@ -32,13 +33,10 @@ export const readTimeCell = (
   return readDate(text, order);
 };
 
-const localDate = (instant: number, timeZone: string) => {
-  const local = parseLocalizeISO(new Date(instant).toISOString(), timeZone);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}`;
-};
-
 type Instants = Record<TimeColumnId, number | null>;
+
+/** Across the date line, a flight can land on the day before. */
+const DAYS_AROUND = [-1, 0, 1, 2];
 
 /** Each arrival time with the departure time it follows. */
 const PAIRS = [
@@ -91,13 +89,12 @@ export const readTimes = ({
     };
   };
 
-  /** The time of a cell. Without a date, `pick` chooses among `offsets`. */
+  /** The time of a cell. Without a date, `pick` chooses the day. */
   const place = (
     cell: TimeCell | undefined,
     timeZone: string,
     day: string,
-    offsets: readonly number[] = [0],
-    pick: (instants: number[]) => number | undefined = ([first]) => first,
+    pick: (instants: number[]) => number | undefined = () => undefined,
   ) => {
     if (!cell?.clock) return null;
     const { clock } = cell;
@@ -105,43 +102,34 @@ export const readTimes = ({
     const onDay = (offset: number) =>
       toInstant(addDays(day, offset), clock, timeZone);
     if (clock.addDays) return onDay(0);
-    return pick(offsets.map(onDay)) ?? onDay(0);
+    return pick(DAYS_AROUND.map(onDay)) ?? onDay(0);
   };
-  const closestTo = (anchor: number) => (instants: number[]) =>
-    instants.toSorted((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor))[0];
+  const closestTo = (anchor: number | null) => (instants: number[]) =>
+    anchor === null
+      ? undefined
+      : instants.toSorted(
+          (a, b) => Math.abs(a - anchor) - Math.abs(b - anchor),
+        )[0];
+  const firstAfter = (start: number | null) => (instants: number[]) =>
+    start === null ? undefined : instants.find((instant) => instant >= start);
 
   times.departure = place(cells.departure, departureZone, date);
   for (const [id] of PAIRS.slice(1))
-    times[id] =
-      times.departure === null
-        ? place(cells[id], departureZone, date)
-        : place(
-            cells[id],
-            departureZone,
-            date,
-            [-1, 0, 1],
-            closestTo(times.departure),
-          );
-
-  for (const [startId, id] of PAIRS) {
-    const cell = arrivalCell(id);
-    const day = arrivalDate ?? date;
-    const start = times[startId] ?? times.departure ?? times.takeoffActual;
-    if (id !== 'arrival' && times.arrival !== null)
-      times[id] = place(
-        cell,
-        arrivalZone,
-        day,
-        [-1, 0, 1, 2],
-        closestTo(times.arrival),
-      );
-    else if (start === null) times[id] = place(cell, arrivalZone, day);
-    else
-      // Across the date line, a flight can land on the day before.
-      times[id] = place(cell, arrivalZone, day, [-1, 0, 1, 2], (instants) =>
-        instants.find((instant) => instant >= start),
-      );
-  }
+    times[id] = place(
+      cells[id],
+      departureZone,
+      date,
+      closestTo(times.departure),
+    );
+  for (const [startId, id] of PAIRS)
+    times[id] = place(
+      arrivalCell(id),
+      arrivalZone,
+      arrivalDate ?? date,
+      id !== 'arrival' && times.arrival !== null
+        ? closestTo(times.arrival)
+        : firstAfter(times[startId] ?? times.departure ?? times.takeoffActual),
+    );
 
   for (const [startId, id] of PAIRS) {
     const start = times[startId];
@@ -167,7 +155,7 @@ export const readTimes = ({
     date:
       times.departure === null || isLocalDate
         ? date
-        : localDate(times.departure, fromTz),
+        : format(new TZDate(times.departure, fromTz), 'yyyy-MM-dd'),
     times,
     problems,
   };
@@ -179,8 +167,8 @@ type DateCells = {
   day: string | null;
   month: string | null;
   year: string | null;
-  /** Departure times that can have the date in front. */
-  times: { name: string; text: string; order: DateOrder | null }[];
+  /** A departure time that can have the date in front. */
+  time: { name: string; text: string; order: DateOrder | null } | null;
 };
 
 /** The date of a flight, or why it can't be read. */
@@ -189,7 +177,7 @@ export const readFlightDate = ({
   day,
   month,
   year,
-  times,
+  time,
 }: DateCells): { date: string } | { problem: string } => {
   if (date) {
     const read = readDate(date.text, date.order);
@@ -209,7 +197,6 @@ export const readFlightDate = ({
       ? { date: read }
       : { problem: `The date ${day}.${month}.${year} doesn't exist.` };
   }
-  const [time] = times;
   if (time) {
     const read = readDate(time.text, time.order);
     return read
@@ -220,7 +207,3 @@ export const readFlightDate = ({
     problem: day || month || year ? "The date isn't complete." : 'No date.',
   };
 };
-
-/** Whole minutes between two moments. */
-export const minutesBetween = (start: number, end: number) =>
-  Math.round((end - start) / MINUTE_MS);

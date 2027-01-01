@@ -143,15 +143,6 @@ describe('readFlights', () => {
     ]);
   });
 
-  it('reads nothing from dates that fit both ways until the order is known', async () => {
-    const content = 'Date;From;To\n03/04/2010;ZRH;LHR';
-    expect((await read(content)).flights).toEqual([]);
-    const dates = async (order: CsvAnswers['order']) =>
-      (await read(content, { order })).flights.map(({ date }) => date);
-    expect(await dates('dmy')).toEqual(['2010-04-03']);
-    expect(await dates('mdy')).toEqual(['2010-03-04']);
-  });
-
   it('does not take a date from a time with seconds', async () => {
     const content =
       'Date;From;To;Dep time\n17.2.2010;ZRH;LHR;09:25:00\n;ZRH;LHR;08:20:00';

@@ -1,5 +1,3 @@
-import { parseISO } from 'date-fns';
-
 import { parseLocalISO } from '#lib/utils/datetime/parse.ts';
 import { parseDuration } from '#lib/utils/duration-text.ts';
 
@@ -207,10 +205,11 @@ export const addDays = (date: string, days: number) =>
 
 /** The moment of a local time in `timeZone`, unless the text has its own. */
 export const toInstant = (date: string, clock: ClockTime, timeZone: string) => {
-  const local = `${addDays(date, clock.addDays)}T${clock.time}`;
-  return clock.zone
-    ? parseISO(`${local}${clock.zone}`).getTime()
-    : parseLocalISO(local, timeZone).getTime();
+  const day = addDays(date, clock.addDays);
+  return parseLocalISO(
+    `${day}T${clock.time}${clock.zone ?? ''}`,
+    timeZone,
+  ).getTime();
 };
 
 type Mark = ',' | '.';
@@ -284,31 +283,20 @@ export const readNumber = (
   return Number(`${sign}${whole!.replaceAll(group!, '')}.${fraction}`);
 };
 
-/** How a column writes durations that aren't like `1:33`. */
-export type DurationStyle = {
-  marks: NumberMarks;
-  /** `1.5` can only be hours, so a `2` in the same column is too. */
-  inHours: boolean;
-};
-
-export const durationStyle = (
+/** Whether a column has durations such as `1.5`, so that a `2` is hours too. */
+export const hasDecimalHours = (
   values: readonly string[],
-  separator: string,
-): DurationStyle => {
-  const marks = numberMarks(values, separator);
-  return {
-    marks,
-    inHours: values.some((value) => {
-      const number = readNumber(value, marks);
-      return typeof number === 'number' && !Number.isInteger(number);
-    }),
-  };
-};
+  marks: NumberMarks,
+) =>
+  values.some((value) => {
+    const number = readNumber(value, marks);
+    return typeof number === 'number' && !Number.isInteger(number);
+  });
 
 /** Minutes, or `unclear` for a number that can be hours or minutes. */
 export const readDuration = (
   text: string,
-  { marks, inHours }: DurationStyle,
+  { marks, inHours }: { marks: NumberMarks; inHours: boolean },
 ): number | 'unclear' | null => {
   const minutes = parseDuration(text);
   if (minutes !== null) return minutes;
