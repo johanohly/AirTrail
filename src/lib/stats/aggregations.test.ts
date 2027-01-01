@@ -13,6 +13,7 @@ import {
   routeLabelForFlight,
   seatNumberDistribution,
   toBreakdown,
+  type VisitedCountryStats,
 } from './aggregations';
 
 import { COUNTRIES } from '#lib/data/countries.ts';
@@ -43,6 +44,42 @@ describe('country statistics', () => {
       name: 'Kosovo',
       visited: true,
     });
+  });
+});
+
+describe('countries without a UN region', () => {
+  const visit = (
+    code: string,
+    status: VisitedCountryStats['status'] = 'visited',
+  ) => [{ code, status, note: null }];
+
+  it('places every country in a continent', () => {
+    expect(COUNTRIES.filter((country) => !country.continent)).toEqual([]);
+  });
+
+  it('counts Taiwan as a visited Asian country', () => {
+    expect(countriesByContinentDistribution(visit('TW')).Asia?.visited).toBe(1);
+    expect(countriesByContinentDetails(visit('TW')).Asia).toContainEqual({
+      name: 'Taiwan',
+      code: 'TW',
+      visited: true,
+    });
+  });
+
+  it('lists Antarctica only once it is visited', () => {
+    expect(countriesByContinentDistribution([])).not.toHaveProperty(
+      'Antarctica',
+    );
+    expect(
+      countriesByContinentDistribution(visit('AQ', 'wishlist')),
+    ).not.toHaveProperty('Antarctica');
+    expect(countriesByContinentDistribution(visit('AQ')).Antarctica).toEqual({
+      visited: 1,
+      total: 1,
+    });
+    expect(countriesByContinentDetails(visit('AQ')).Antarctica).toEqual([
+      { name: 'Antarctica', code: 'AQ', visited: true },
+    ]);
   });
 });
 
