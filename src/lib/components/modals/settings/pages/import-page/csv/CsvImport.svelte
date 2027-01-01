@@ -1,7 +1,3 @@
-<script lang="ts" module>
-  export type CsvStep = 'columns' | 'check' | 'status';
-</script>
-
 <script lang="ts">
   import { CircleAlert, LoaderCircle } from '@o7/icon/lucide';
   import { onMount, tick } from 'svelte';
@@ -24,6 +20,7 @@
     type CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
   import {
+    readFlights,
     type CsvAnswers,
     type CsvFlights,
     type CsvSource,
@@ -38,21 +35,23 @@
     saveMatching,
   } from '#lib/import/csv/saved-matching.ts';
   import { suggestClock } from '#lib/import/csv/suggest-clock.ts';
-  import { processFile } from '#lib/import/index.ts';
-  import type { ImportMappings } from '#lib/import/model.ts';
   import { api } from '#lib/trpc/index.ts';
   import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
+
+  type CsvStep = 'columns' | 'check' | 'status';
 
   let {
     file,
     run,
-    step = $bindable('columns'),
+    step,
+    onstep,
     onback,
     onclose,
   }: {
     file: File;
     run: ImportRun;
-    step?: CsvStep;
+    step: CsvStep;
+    onstep: (step: CsvStep) => void;
     onback: () => void;
     onclose: () => void;
   } = $props();
@@ -73,16 +72,16 @@
   let answers = $state.raw<CsvAnswers>(DEFAULT_ANSWERS);
   /** Nobody answered yet, so a better guess may still replace it. */
   let isClockGuessed = true;
-  let result = $state.raw<CsvFlights | null>(null);
+  /** What the Check step shows, and exactly what is saved after it. */
+  let checked = $state.raw<{ source: CsvSource; result: CsvFlights } | null>(
+    null,
+  );
   let dedupe = $state(true);
   let reading = $state(false);
   let failed = $state(false);
 
   const source = $derived<CsvSource | null>(
     table && { table, columns, fields, answers, ownReasons },
-  );
-  const matchedColumns = $derived(
-    columns.map(({ target }) => target ?? '').join('|'),
   );
 
   const match = (next: CsvTable) => {
@@ -95,7 +94,6 @@
   };
 
   onMount(async () => {
-    step = 'columns';
     try {
       const [bytes, loaded, reasons] = await Promise.all([
         file.arrayBuffer(),
@@ -112,13 +110,13 @@
     }
   });
 
-  // Which columns have the times decides what the durations say about them.
+  // The columns and the date order decide what the durations say. Until the
+  // user answers, every change can lead to a better guess.
+  let guessing: Promise<void> | null = null;
   $effect(() => {
-    void matchedColumns;
-    void answers.order;
-    if (!source || !isClockGuessed || step !== 'columns') return;
+    if (!source || !isClockGuessed || step !== 'columns' || reading) return;
     let isCurrent = true;
-    suggestClock(source).then(
+    guessing = suggestClock(source).then(
       (clock) => {
         if (isCurrent && isClockGuessed && clock !== answers.clock)
           answers = { ...answers, clock };
@@ -133,45 +131,35 @@
     answers = { ...answers, ...change };
   };
 
-  /** Loads the fields again, and matches columns to the ones just created. */
-  const updateFields = async (created: Map<number, { id: number }>) => {
-    fields = await loadCustomFields();
+  /** Matches columns to the fields that were just created for them. */
+  const addFields = (created: Map<number, CustomFieldDefinition>) => {
+    fields = [...fields, ...created.values()];
     columns = columns.map((column) => {
       const field = created.get(column.index);
-      const target: ColumnTarget | null = field
-        ? customTarget(field)
-        : column.target;
-      return { ...column, target };
+      return field ? { ...column, target: customTarget(field) } : column;
     });
+  };
+  const updateField = (updated: CustomFieldDefinition) => {
+    fields = fields.map((field) => (field.id === updated.id ? updated : field));
   };
 
   let container = $state<HTMLElement>();
   const show = async (next: CsvStep) => {
-    step = next;
+    onstep(next);
     await tick();
     container?.focus({ preventScroll: true });
-    container?.scrollIntoView({ block: 'nearest' });
     container?.scrollIntoView({ block: 'start' });
   };
 
-  const read = (mappings?: ImportMappings) =>
-    processFile(file, 'csv', {
-      filterOwner: false,
-      airlineFromFlightNumber: true,
-      importMode: 'personal',
-      airportMapping: mappings?.airports,
-      airlineMapping: mappings?.airlines,
-      aircraftMapping: mappings?.aircraft,
-      csv: source!,
-    }) as Promise<CsvFlights>;
-
   const check = async () => {
+    await guessing;
     if (!source) return;
     reading = true;
     try {
+      const current = source;
       // Also when the import stops here, to correct the file and come back.
-      saveMatching(userId, source.table, columns, fields, answers);
-      result = await read();
+      saveMatching(userId, current.table, columns, fields, answers);
+      checked = { source: current, result: await readFlights(current) };
       await show('check');
     } catch (error) {
       toast.error('Failed to read the file');
@@ -182,7 +170,13 @@
   };
 
   const save = async () => {
-    const saved = await run.start({ read, dedupe, mode: 'personal' });
+    if (!checked) return;
+    const { source } = checked;
+    const saved = await run.start({
+      read: (mappings) => readFlights(source, mappings),
+      dedupe,
+      mode: 'personal',
+    });
     if (saved) await show('status');
   };
 </script>
@@ -218,14 +212,14 @@
       onmatch={(next) => (columns = next)}
       onanswer={answer}
       onheaderchange={(hasHeader) => match(readTable(content, { hasHeader }))}
-      onfieldschange={updateFields}
+      onfieldscreated={addFields}
+      onfieldupdated={updateField}
       {onback}
       onnext={check}
     />
-  {:else if step === 'check' && result}
+  {:else if step === 'check' && checked}
     <CheckStep
-      {source}
-      {result}
+      {...checked}
       bind:dedupe
       {run}
       onback={() => show('columns')}

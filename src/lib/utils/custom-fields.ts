@@ -15,6 +15,11 @@ export const CUSTOM_FIELD_TYPES = [
 export type FieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
 export const CUSTOM_FIELD_KEY_PATTERN = /^[a-z0-9_]+$/;
+export const MIN_CUSTOM_FIELD_KEY_LENGTH = 2;
+export const MAX_CUSTOM_FIELD_KEY_LENGTH = 50;
+export const MAX_CUSTOM_FIELD_LABEL_LENGTH = 80;
+/** How many can be created at once. */
+export const MAX_NEW_CUSTOM_FIELDS = 100;
 
 export const CUSTOM_FIELD_ENTITY_TYPES = [
   'flight',

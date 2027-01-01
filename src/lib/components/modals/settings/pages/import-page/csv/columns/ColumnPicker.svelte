@@ -14,6 +14,7 @@
     type CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
   import type { CsvSource } from '#lib/import/csv/read-flights.ts';
+  import { plainText } from '#lib/import/csv/read-values.ts';
   import { FIELD_TYPE_LABELS } from '#lib/utils/custom-fields.ts';
   import { cn } from '#lib/utils/index.ts';
 
@@ -29,7 +30,13 @@
     onchange: (target: ColumnTarget | null) => void;
   } = $props();
 
-  type Choice = { target: ColumnTarget; label: string; hint?: string };
+  type Choice = {
+    target: ColumnTarget;
+    label: string;
+    hint?: string;
+    /** What files call it, to find the note as `Remarks`. */
+    names?: readonly string[];
+  };
 
   let open = $state(false);
 
@@ -51,7 +58,7 @@
       ...COLUMN_GROUPS.map((group) => ({
         heading: group,
         choices: FLIGHT_COLUMNS.filter((field) => field.group === group).map(
-          ({ id, label }) => ({ target: id, label }),
+          ({ id, label, names }) => ({ target: id, label, names }),
         ),
       })),
     ].filter(({ choices }) => choices.length),
@@ -69,17 +76,30 @@
           (other) => other.target === target && other.index !== column.index,
         )?.name;
 
+  const search = (_: string, text: string, names: string[] = []) => {
+    const wanted = plainText(text);
+    const [label = '', ...others] = names.map(plainText);
+    if (label.startsWith(wanted)) return 1;
+    if (label.includes(wanted)) return 0.8;
+    return others.some((name) => name.startsWith(wanted)) ? 0.5 : 0;
+  };
+
   const choose = (target: ColumnTarget | null) => {
     open = false;
     onchange(target);
   };
 </script>
 
-{#snippet item(target: ColumnTarget | null, text: string, hint?: string)}
+{#snippet item(
+  target: ColumnTarget | null,
+  text: string,
+  hint?: string,
+  names: readonly string[] = [],
+)}
   {@const other = usedBy(target)}
   <Command.Item
     value={target ?? 'none'}
-    keywords={[text]}
+    keywords={[text, ...names]}
     onSelect={() => choose(target)}
     class="gap-2"
   >
@@ -110,7 +130,7 @@
     <ChevronsUpDown size={16} class="shrink-0 opacity-50" />
   </Popover.Trigger>
   <Popover.Content align="end" class="w-80 max-w-[calc(100vw-2rem)] p-0">
-    <Command.Root>
+    <Command.Root filter={search}>
       <Command.Input
         placeholder="Search fields..."
         aria-label={`Field for ${column.name}`}
@@ -123,7 +143,12 @@
         {#each groups as { heading, choices } (heading)}
           <Command.Group {heading}>
             {#each choices as choice (choice.target)}
-              {@render item(choice.target, choice.label, choice.hint)}
+              {@render item(
+                choice.target,
+                choice.label,
+                choice.hint,
+                choice.names,
+              )}
             {/each}
           </Command.Group>
         {/each}

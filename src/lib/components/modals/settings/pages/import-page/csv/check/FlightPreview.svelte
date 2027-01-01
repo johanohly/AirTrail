@@ -33,19 +33,17 @@
   let index = $state(0);
   const flight = $derived(result.flights[index]!);
   const passenger = $derived(flight.passengers[0]!);
-  const row = $derived(result.rows[index]!);
+  /** What the file calls it, for everything AirTrail doesn't know. */
+  const texts = $derived(result.sources[index]!);
   const cells = $derived(
-    source.table.rows.find((entry) => entry.row === row)!.cells,
+    source.table.rows.find(({ row }) => row === texts.row)!.cells,
   );
-
-  /** What AirTrail didn't find for this flight, as the file writes it. */
-  const unknown = (kind: 'airports' | 'airlines' | 'aircraft') =>
-    Object.entries(result.unknowns[kind])
-      .filter(([, indices]) => indices.includes(index))
-      .map(([text]) => text);
-  const unknownAirports = $derived(unknown('airports'));
-  const from = $derived(flight.from?.name ?? unknownAirports[0]);
-  const to = $derived(flight.to?.name ?? unknownAirports.at(-1));
+  const unknownAirports = $derived([
+    ...new Set([
+      ...(flight.from ? [] : [texts.from]),
+      ...(flight.to ? [] : [texts.to]),
+    ]),
+  ]);
 
   const zoneOf = (id: TimeColumnId) =>
     (TIME_COLUMNS[id] === 'departure' ? flight.from?.tz : flight.to?.tz) ??
@@ -83,17 +81,16 @@
   const reference = (
     id: 'airline' | 'aircraft',
     name: string | undefined,
-    [missing]: string[],
   ): Detail => ({
-    ...named(id, name ?? missing),
-    isUnknown: !name && missing !== undefined,
+    ...named(id, name ?? texts[id]),
+    isUnknown: !name,
   });
 
   const details = $derived<Detail[]>(
     [
       named('flightNumber', flight.flightNumber),
-      reference('airline', flight.airline?.name, unknown('airlines')),
-      reference('aircraft', flight.aircraft?.name, unknown('aircraft')),
+      reference('airline', flight.airline?.name),
+      reference('aircraft', flight.aircraft?.name),
       named('aircraftReg', flight.aircraftReg),
       named(
         'duration',
@@ -148,7 +145,7 @@
       <h3 class="text-sm font-medium">How your flights will look</h3>
       <p class="text-xs tabular-nums text-muted-foreground" aria-live="polite">
         Flight {(index + 1).toLocaleString()} of {result.flights.length.toLocaleString()},
-        row {row} in the file
+        row {texts.row} in the file
       </p>
     </div>
     <div class="flex gap-1">
@@ -174,10 +171,10 @@
   </div>
   <Card class="p-4">
     <p class="flex flex-wrap items-center gap-x-2 font-medium">
-      <span>{from}</span>
+      <span>{flight.from?.name ?? texts.from}</span>
       <ArrowRight size={16} class="shrink-0 text-muted-foreground" />
       <span class="sr-only">to</span>
-      <span>{to}</span>
+      <span>{flight.to?.name ?? texts.to}</span>
     </p>
     <p class="mt-0.5 text-sm tabular-nums text-muted-foreground">
       {spellDate(flight.date!)}{times}

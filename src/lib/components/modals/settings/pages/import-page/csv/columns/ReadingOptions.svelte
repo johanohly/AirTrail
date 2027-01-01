@@ -6,11 +6,11 @@
   import { Label } from '#lib/components/ui/label/index.ts';
   import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
   import { Switch } from '#lib/components/ui/switch/index.ts';
-  import type { DateQuestion } from '#lib/import/csv/open-questions.ts';
+  import type { DateQuestion } from '#lib/import/csv/column-styles.ts';
   import type { CsvAnswers } from '#lib/import/csv/read-flights.ts';
   import type { CsvTable } from '#lib/import/csv/read-table.ts';
   import { readDate, spellDate } from '#lib/import/csv/read-values.ts';
-  import { parseDuration } from '#lib/utils/duration-text.ts';
+  import { minutesToHours, parseDuration } from '#lib/utils/duration-text.ts';
 
   let {
     table,
@@ -105,7 +105,7 @@
     {@render choice(
       'csv-unit-hours',
       'hours',
-      `Save hours: ${Math.round((minutes / 60) * 100) / 100}`,
+      `Save hours: ${minutesToHours(minutes)}`,
     )}
     {@render choice('csv-unit-minutes', 'minutes', `Save minutes: ${minutes}`)}
   </RadioGroup.Root>

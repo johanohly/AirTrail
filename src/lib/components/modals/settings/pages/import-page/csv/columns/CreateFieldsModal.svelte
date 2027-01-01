@@ -25,6 +25,9 @@
   import { invalidateCustomFields } from '#lib/trpc/invalidation.ts';
   import {
     FIELD_TYPE_LABELS,
+    MAX_CUSTOM_FIELD_LABEL_LENGTH,
+    MAX_NEW_CUSTOM_FIELDS,
+    type CustomFieldDefinition,
     type EntityType,
     type FieldType,
   } from '#lib/utils/custom-fields.ts';
@@ -41,7 +44,7 @@
     columns: CsvColumn[];
     separator: string;
     /** With the fields that were created, by the index of their column. */
-    oncreated: (created: Map<number, { id: number }>) => Promise<void>;
+    oncreated: (created: Map<number, CustomFieldDefinition>) => void;
   } = $props();
 
   /** A select field needs options first, and a file doesn't say which. */
@@ -53,8 +56,6 @@
     'boolean',
     'date',
   ];
-  const MAX_LABEL_LENGTH = 80;
-  const MAX_FIELDS = 100;
 
   type Draft = {
     column: number;
@@ -71,8 +72,8 @@
   const draftsFor = (from: CsvColumn[]): Draft[] =>
     from.map(({ index, name, values }, position) => ({
       column: index,
-      create: position < MAX_FIELDS,
-      label: name.slice(0, MAX_LABEL_LENGTH),
+      create: position < MAX_NEW_CUSTOM_FIELDS,
+      label: name.slice(0, MAX_CUSTOM_FIELD_LABEL_LENGTH),
       sample: values.slice(0, 3).join(' · '),
       type: suggestFieldType(values, separator),
     }));
@@ -104,7 +105,7 @@
         })),
       );
       const byKey = new Map(created.map((field) => [field.key, field]));
-      await oncreated(
+      oncreated(
         new Map(
           chosen.map(({ column }, index) => [column, byKey.get(keys[index]!)!]),
         ),
@@ -175,7 +176,7 @@
             <Input
               bind:value={draft.label}
               aria-label="Name"
-              maxlength={MAX_LABEL_LENGTH}
+              maxlength={MAX_CUSTOM_FIELD_LABEL_LENGTH}
               disabled={!draft.create}
             />
             <div class="col-start-2 sm:col-start-3">
@@ -213,7 +214,9 @@
     </Button>
     <Button
       loading={saving}
-      disabled={!chosen.length || chosen.length > MAX_FIELDS || hasUnnamed}
+      disabled={!chosen.length ||
+        chosen.length > MAX_NEW_CUSTOM_FIELDS ||
+        hasUnnamed}
       onclick={save}
     >
       Create {chosen.length}

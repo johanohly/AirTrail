@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   existing: [] as object[],
+  field: undefined as object | undefined,
+  updated: null as object | null,
   inserted: [] as { key: string; order: number }[],
 }));
 
@@ -18,7 +20,25 @@ vi.mock('#lib/db/index.ts', () => {
     returningAll: () => insert,
     execute: async () => mocks.inserted,
   };
-  const trx = { selectFrom: () => select, insertInto: () => insert };
+  const one = {
+    where: () => one,
+    forUpdate: () => one,
+    executeTakeFirst: async () => mocks.field,
+  };
+  const update = {
+    set: (values: object) => {
+      mocks.updated = values;
+      return update;
+    },
+    where: () => update,
+    returningAll: () => update,
+    executeTakeFirstOrThrow: async () => mocks.field,
+  };
+  const trx = {
+    selectFrom: () => ({ ...select, selectAll: () => one }),
+    insertInto: () => insert,
+    updateTable: () => update,
+  };
   return {
     db: {
       transaction: () => ({
@@ -51,6 +71,8 @@ const field = (key: string, values: object = {}) => ({
 beforeEach(() => {
   mocks.existing = [];
   mocks.inserted = [];
+  mocks.field = undefined;
+  mocks.updated = null;
 });
 
 describe('creating several custom fields', () => {
@@ -92,6 +114,37 @@ describe('creating several custom fields', () => {
   it('is only for those who manage custom fields', async () => {
     await expect(
       caller('flight.import.own').createDefinitions([field('night')]),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});
+
+describe('adding an option', () => {
+  const manager = caller('custom_fields.manage');
+
+  it('adds it to a select field once', async () => {
+    mocks.field = { id: 1, fieldType: 'select', options: ['VFR'] };
+    await manager.addOption({ id: 1, option: 'IFR' });
+    expect(mocks.updated).not.toBeNull();
+
+    mocks.updated = null;
+    await manager.addOption({ id: 1, option: 'VFR' });
+    expect(mocks.updated).toBeNull();
+  });
+
+  it('refuses fields without options and fields that are gone', async () => {
+    mocks.field = { id: 1, fieldType: 'text', options: null };
+    await expect(
+      manager.addOption({ id: 1, option: 'IFR' }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    mocks.field = undefined;
+    await expect(
+      manager.addOption({ id: 1, option: 'IFR' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('is only for those who manage custom fields', async () => {
+    await expect(
+      caller('flight.import.own').addOption({ id: 1, option: 'IFR' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

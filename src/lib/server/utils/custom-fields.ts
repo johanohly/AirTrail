@@ -2,6 +2,12 @@ import type { Kysely } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'kysely';
 
+import {
+  deleteCustomFieldValues,
+  writeCustomFieldValues,
+  type CustomFieldValueRow,
+} from './custom-field-values';
+
 import type { DB } from '#lib/db/schema.d.ts';
 import type { Flight, FlightCustomFieldValue } from '#lib/db/types.ts';
 import {
@@ -17,8 +23,6 @@ export class CustomFieldValidationError extends Error {
     this.name = 'CustomFieldValidationError';
   }
 }
-
-const toJsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`;
 
 type Definition = {
   id: number;
@@ -82,98 +86,6 @@ export const getCustomFieldEntriesToPersist = (
     if (changesExistingValue) entries.set(fieldId, value);
   }
   return entries;
-};
-
-export type CustomFieldValueRow = {
-  entityType: EntityType;
-  entityId: string;
-  fieldId: number;
-  value: unknown;
-};
-
-/** Keeps a query below the 65,535 parameters Postgres takes. */
-const ROWS_PER_QUERY = 5000;
-
-const inChunks = <Row>(rows: readonly Row[]) =>
-  Array.from({ length: Math.ceil(rows.length / ROWS_PER_QUERY) }, (_, index) =>
-    rows.slice(index * ROWS_PER_QUERY, (index + 1) * ROWS_PER_QUERY),
-  );
-
-/** Saves values, each for a field and entity that occurs once in `rows`. */
-const writeCustomFieldValues = async (
-  db: Kysely<DB>,
-  rows: readonly CustomFieldValueRow[],
-) => {
-  const updatedAt = new Date();
-  for (const chunk of inChunks(rows)) {
-    await db
-      .insertInto('customFieldValue')
-      .values(
-        chunk.map(({ value, ...row }) => ({
-          ...row,
-          value: toJsonb(value),
-          updatedAt,
-        })),
-      )
-      .onConflict((oc) =>
-        oc.columns(['fieldId', 'entityType', 'entityId']).doUpdateSet((eb) => ({
-          value: eb.ref('excluded.value'),
-          updatedAt,
-        })),
-      )
-      .execute();
-  }
-};
-
-/**
- * Saves only the values of fields that are still empty, and returns the rows it
- * saved. The database decides, so a value saved a moment ago is safe too.
- */
-export const fillCustomFieldValues = async (
-  db: Kysely<DB>,
-  rows: readonly CustomFieldValueRow[],
-): Promise<Pick<CustomFieldValueRow, 'entityType' | 'entityId'>[]> => {
-  const updatedAt = new Date();
-  const filled: Pick<CustomFieldValueRow, 'entityType' | 'entityId'>[] = [];
-  for (const chunk of inChunks(rows)) {
-    filled.push(
-      ...(await db
-        .insertInto('customFieldValue')
-        .values(
-          chunk.map(({ value, ...row }) => ({
-            ...row,
-            value: toJsonb(value),
-            updatedAt,
-          })),
-        )
-        .onConflict((oc) =>
-          oc.columns(['fieldId', 'entityType', 'entityId']).doNothing(),
-        )
-        .returning(['entityType', 'entityId'])
-        .execute()),
-    );
-  }
-  return filled;
-};
-
-const deleteCustomFieldValues = async (
-  db: Kysely<DB>,
-  rows: readonly Omit<CustomFieldValueRow, 'value'>[],
-) => {
-  for (const chunk of inChunks(rows)) {
-    await db
-      .deleteFrom('customFieldValue')
-      .where(({ eb, refTuple, tuple }) =>
-        eb(
-          refTuple('fieldId', 'entityType', 'entityId'),
-          'in',
-          chunk.map(({ fieldId, entityType, entityId }) =>
-            tuple(fieldId, entityType, entityId),
-          ),
-        ),
-      )
-      .execute();
-  }
 };
 
 type PlannedCustomFieldEntity = {

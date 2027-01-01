@@ -13,6 +13,8 @@ import type {
 import {
   isEntityType,
   isTextLike,
+  MAX_CUSTOM_FIELD_KEY_LENGTH,
+  MIN_CUSTOM_FIELD_KEY_LENGTH,
   normalizeOptions,
 } from '#lib/utils/custom-fields.ts';
 
@@ -38,9 +40,6 @@ export const toKey = (value: string) =>
     .replaceAll(/_+/g, '_')
     .replaceAll(/(?:^_+)|(?:_+$)/g, '');
 
-const MIN_KEY_LENGTH = 2;
-const MAX_KEY_LENGTH = 50;
-
 /** A different key for each new field, also where a label has none to offer. */
 export const newFieldKeys = (
   labels: readonly string[],
@@ -48,9 +47,12 @@ export const newFieldKeys = (
 ): string[] => {
   const taken = new Set(existing);
   return labels.map((label) => {
-    const plain = toKey(label.normalize('NFD')).slice(0, MAX_KEY_LENGTH - 4);
+    const plain = toKey(label.normalize('NFD')).slice(
+      0,
+      MAX_CUSTOM_FIELD_KEY_LENGTH - 4,
+    );
     const base =
-      plain.length < MIN_KEY_LENGTH
+      plain.length < MIN_CUSTOM_FIELD_KEY_LENGTH
         ? ['field', plain].filter(Boolean).join('_')
         : plain;
     let key = base;

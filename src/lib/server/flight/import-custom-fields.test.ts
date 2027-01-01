@@ -19,7 +19,10 @@ vi.mock('#lib/server/utils/custom-fields.ts', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('#lib/server/utils/custom-fields.ts')
   >()),
-  ...mocks,
+  listActiveDefinitions: mocks.listActiveDefinitions,
+}));
+vi.mock('#lib/server/utils/custom-field-values.ts', () => ({
+  fillCustomFieldValues: mocks.fillCustomFieldValues,
 }));
 
 const definition = (id: number, key: string, values: object = {}) => ({

@@ -85,30 +85,24 @@ export class ImportRun {
     }
   }
 
-  /** Saves the flights that are ready. False when the import failed. */
-  start(job: ImportJob): Promise<boolean> {
-    return this.#attempt(async () => {
-      this.#job = job;
-      await this.#save(job);
-      return true;
-    }, 'Failed to import file');
-  }
-
   /*
    * Starts over with a file. `isReady` looks at what it holds before anything
-   * is saved, and can hold the import back.
+   * is saved, and can hold the import back. False when nothing was saved.
    */
-  open(
+  start(
     job: ImportJob,
-    isReady: (result: ProcessResult) => boolean,
+    isReady: (result: ProcessResult) => boolean = () => true,
   ): Promise<boolean> {
     return this.#attempt(async () => {
-      this.#handled.clear();
       this.#job = job;
+      this.#handled.clear();
+      this.#appliedMappings = createEmptyImportMappings();
+      this.importedCount = 0;
+      this.updatedCount = 0;
       const result = await job.read();
       this.exportedUsers = result.exportedUsers;
       if (!isReady(result)) return false;
-      await this.#save(job);
+      await this.#save(job, result);
       return true;
     }, 'Failed to import file');
   }
@@ -117,14 +111,20 @@ export class ImportRun {
     return this.#attempt(async () => {
       if (!this.#job) return false;
       const mappings = mergeImportMappings(this.#appliedMappings, pending);
-      await this.#save(this.#job, mappings);
+      await this.#save(this.#job, await this.#job.read(mappings), {
+        // Mapping what is left means that the rest can stay empty.
+        allowUnmappedOptional: true,
+      });
       this.#appliedMappings = mappings;
       return true;
     }, 'Failed to import remaining flights');
   }
 
-  async #save({ read, dedupe, mode }: ImportJob, mappings?: ImportMappings) {
-    const result = await read(mappings);
+  async #save(
+    { dedupe, mode }: ImportJob,
+    result: ProcessResult,
+    { allowUnmappedOptional = false } = {},
+  ) {
     this.exportedUsers = result.exportedUsers;
     this.skippedRows = result.skippedRows ?? 0;
     this.rowProblems = result.rowProblems ?? [];
@@ -142,28 +142,28 @@ export class ImportRun {
       result,
       {
         handled: this.#handled,
-        // Mapping what is left means that the rest can stay empty.
-        allowUnmappedOptional: mappings !== undefined,
+        allowUnmappedOptional,
         send: (flights) =>
           api.flight.createMany.mutate({ flights, dedupe, mode }),
         onprogress: (done, total) => (this.progress = { done, total }),
       },
     );
     if (inserted > 0 || updated > 0 || attached > 0) {
-      await invalidateFlightData();
+      // The flights are saved, also when showing them fails.
+      await invalidateFlightData().catch(console.error);
       flightAddedState.added = true;
     }
 
     this.unknowns = unknowns;
     this.importedCount += inserted;
     this.updatedCount += updated;
-    const { rows } = result;
-    if (rows) {
+    const { sources } = result;
+    if (sources) {
       this.failures = [];
       this.rowProblems = [
         ...this.rowProblems,
         ...failures.map(({ index, message }) => ({
-          row: rows[index]!,
+          row: sources[index]!.row,
           message: `${message}. The flight isn't imported.`,
           skipped: true,
         })),

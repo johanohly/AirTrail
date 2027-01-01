@@ -9,8 +9,8 @@ import {
 } from 'kysely';
 import { describe, expect, it } from 'vitest';
 
+import { fillCustomFieldValues } from './custom-field-values';
 import {
-  fillCustomFieldValues,
   getCustomFieldEntriesToPersist,
   persistEntityCustomFieldPlan,
   type EntityCustomFieldPlan,

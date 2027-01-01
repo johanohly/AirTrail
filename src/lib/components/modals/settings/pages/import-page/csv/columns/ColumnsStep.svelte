@@ -11,18 +11,19 @@
   import * as Alert from '#lib/components/ui/alert/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
+  import { dateOrders } from '#lib/import/csv/column-styles.ts';
   import {
     assignTarget,
     missingColumns,
     type CsvColumn,
   } from '#lib/import/csv/match-columns.ts';
   import {
-    dateOrders,
     durationForNumberField,
     hasOpenClock,
     unmatchedValues,
   } from '#lib/import/csv/open-questions.ts';
   import type { CsvAnswers, CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
   let {
     source,
@@ -30,7 +31,8 @@
     onmatch,
     onanswer,
     onheaderchange,
-    onfieldschange,
+    onfieldscreated,
+    onfieldupdated,
     onback,
     onnext,
   }: {
@@ -40,7 +42,8 @@
     onanswer: (change: Partial<CsvAnswers>) => void;
     onheaderchange: (hasHeader: boolean) => void;
     /** With the fields that were created, by the index of their column. */
-    onfieldschange: (created: Map<number, { id: number }>) => Promise<void>;
+    onfieldscreated: (created: Map<number, CustomFieldDefinition>) => void;
+    onfieldupdated: (field: CustomFieldDefinition) => void;
     onback: () => void;
     onnext: () => void;
   } = $props();
@@ -68,7 +71,8 @@
   });
 </script>
 
-<div class="space-y-5 pt-2">
+<!-- What is being read must not change under it. -->
+<div class="space-y-5 pt-2" inert={reading}>
   {#if missing.length}
     <Alert.Root variant="warning">
       <CircleAlert />
@@ -140,7 +144,7 @@
       onchange={(index, target) =>
         onmatch(assignTarget(columns, index, target))}
       onchoose={(choices) => onanswer({ choices })}
-      onoptionadded={() => onfieldschange(new Map())}
+      onoptionadded={onfieldupdated}
     />
   </div>
 
@@ -174,6 +178,6 @@
     bind:open={creating}
     columns={unmatched}
     separator={table.separator}
-    oncreated={onfieldschange}
+    oncreated={onfieldscreated}
   />
 {/if}

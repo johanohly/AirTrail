@@ -15,6 +15,11 @@ import {
   CUSTOM_FIELD_ENTITY_TYPES,
   CUSTOM_FIELD_KEY_PATTERN,
   CUSTOM_FIELD_TYPES,
+  MAX_CUSTOM_FIELD_KEY_LENGTH,
+  MAX_CUSTOM_FIELD_LABEL_LENGTH,
+  MAX_NEW_CUSTOM_FIELDS,
+  MIN_CUSTOM_FIELD_KEY_LENGTH,
+  normalizeOptions,
   type EntityType,
   validateCustomFieldDefinition,
 } from '#lib/utils/custom-fields.ts';
@@ -38,8 +43,12 @@ const validationSchema = z
 
 const definitionInputSchema = z.object({
   entityType: entityTypeSchema,
-  key: z.string().min(2).max(50).regex(CUSTOM_FIELD_KEY_PATTERN),
-  label: z.string().min(1).max(80),
+  key: z
+    .string()
+    .min(MIN_CUSTOM_FIELD_KEY_LENGTH)
+    .max(MAX_CUSTOM_FIELD_KEY_LENGTH)
+    .regex(CUSTOM_FIELD_KEY_PATTERN),
+  label: z.string().min(1).max(MAX_CUSTOM_FIELD_LABEL_LENGTH),
   description: z.string().max(200).nullable().optional(),
   fieldType: fieldTypeSchema,
   required: z.boolean().default(false),
@@ -50,8 +59,20 @@ const definitionInputSchema = z.object({
   validationJson: validationSchema.nullable().optional(),
 });
 
-/** More than any spreadsheet has columns worth keeping. */
-const MAX_NEW_DEFINITIONS = 100;
+const definitionColumns = (input: z.infer<typeof definitionInputSchema>) => ({
+  entityType: input.entityType,
+  key: input.key,
+  label: input.label,
+  description: input.description ?? null,
+  fieldType: input.fieldType,
+  required: input.required,
+  active: input.active,
+  order: input.order,
+  options: toJsonb(input.options),
+  defaultValue: toJsonb(input.defaultValue),
+  validationJson: toJsonb(input.validationJson),
+  updatedAt: new Date(),
+});
 
 const badRequest = (message: string): never => {
   throw new TRPCError({ code: 'BAD_REQUEST', message });
@@ -143,20 +164,7 @@ export const customFieldRouter = router({
 
       return await db
         .insertInto('customFieldDefinition')
-        .values({
-          entityType: input.entityType,
-          key: input.key,
-          label: input.label,
-          description: input.description ?? null,
-          fieldType: input.fieldType,
-          required: input.required,
-          active: input.active,
-          order: input.order,
-          options: toJsonb(input.options),
-          defaultValue: toJsonb(input.defaultValue),
-          validationJson: toJsonb(input.validationJson),
-          updatedAt: new Date(),
-        })
+        .values(definitionColumns(input))
         .returningAll()
         .executeTakeFirstOrThrow();
     }),
@@ -167,7 +175,7 @@ export const customFieldRouter = router({
       z
         .array(definitionInputSchema.omit({ order: true }))
         .min(1)
-        .max(MAX_NEW_DEFINITIONS),
+        .max(MAX_NEW_CUSTOM_FIELDS),
     )
     .mutation(async ({ input }) => {
       for (const definition of input)
@@ -199,20 +207,9 @@ export const customFieldRouter = router({
         return await trx
           .insertInto('customFieldDefinition')
           .values(
-            input.map((definition, index) => ({
-              entityType: definition.entityType,
-              key: definition.key,
-              label: definition.label,
-              description: definition.description ?? null,
-              fieldType: definition.fieldType,
-              required: definition.required,
-              active: definition.active,
-              order: first + index,
-              options: toJsonb(definition.options),
-              defaultValue: toJsonb(definition.defaultValue),
-              validationJson: toJsonb(definition.validationJson),
-              updatedAt: new Date(),
-            })),
+            input.map((definition, index) =>
+              definitionColumns({ ...definition, order: first + index }),
+            ),
           )
           .returningAll()
           .execute();
@@ -226,24 +223,45 @@ export const customFieldRouter = router({
 
       return await db
         .updateTable('customFieldDefinition')
-        .set({
-          entityType: input.entityType,
-          key: input.key,
-          label: input.label,
-          description: input.description ?? null,
-          fieldType: input.fieldType,
-          required: input.required,
-          active: input.active,
-          order: input.order,
-          options: toJsonb(input.options),
-          defaultValue: toJsonb(input.defaultValue),
-          validationJson: toJsonb(input.validationJson),
-          updatedAt: new Date(),
-        })
+        .set(definitionColumns(input))
         .where('id', '=', input.id)
         .where('entityType', '=', input.entityType)
         .returningAll()
         .executeTakeFirstOrThrow();
+    }),
+
+  addOption: permissionProcedure('custom_fields.manage')
+    .input(z.object({ id: z.number().int(), option: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      return await db.transaction().execute(async (trx) => {
+        // Locked, so that two people adding an option both keep theirs.
+        const field = await trx
+          .selectFrom('customFieldDefinition')
+          .selectAll()
+          .where('id', '=', input.id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!field) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'The custom field was deleted',
+          });
+        }
+        if (field.fieldType !== 'select' && field.fieldType !== 'multi-select')
+          badRequest('Only select fields have options');
+
+        const options = normalizeOptions(field.options);
+        if (options.includes(input.option)) return field;
+        return await trx
+          .updateTable('customFieldDefinition')
+          .set({
+            options: toJsonb([...options, input.option]),
+            updatedAt: new Date(),
+          })
+          .where('id', '=', input.id)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
     }),
 
   reorderDefinitions: permissionProcedure('custom_fields.manage')

@@ -10,6 +10,7 @@
   import type { UnmatchedValues } from '#lib/import/csv/open-questions.ts';
   import type { OptionChoices } from '#lib/import/csv/read-custom-values.ts';
   import type { CsvSource } from '#lib/import/csv/read-flights.ts';
+  import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
 
   let {
     shown,
@@ -30,7 +31,7 @@
     canAddOptions: boolean;
     onchange: (index: number, target: ColumnTarget | null) => void;
     onchoose: (choices: Record<string, OptionChoices>) => void;
-    onoptionadded: () => Promise<void>;
+    onoptionadded: (field: CustomFieldDefinition) => void;
   } = $props();
 
   const SAMPLES = 3;

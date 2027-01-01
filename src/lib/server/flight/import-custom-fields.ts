@@ -6,9 +6,12 @@ import type { CreatedFlightIds } from '#lib/db/queries.ts';
 import type { DB } from '#lib/db/schema.d.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
 import {
+  fillCustomFieldValues,
+  type CustomFieldValueRow,
+} from '#lib/server/utils/custom-field-values.ts';
+import {
   assertCustomFieldValue,
   CustomFieldValidationError,
-  fillCustomFieldValues,
   listActiveDefinitions,
 } from '#lib/server/utils/custom-fields.ts';
 import {
@@ -113,19 +116,21 @@ export const valuesOfStoredFlights = async (
   });
 };
 
+/** A value for a field that was found, and the flight it belongs to. */
+type ImportedValueRow = CustomFieldValueRow & { flightId: number };
+
 /*
- * Saves the custom fields of an import by the rules of the form, and returns
- * the flights that got a value. A field that has a value keeps it. Required
- * fields can stay empty and defaults aren't filled in, as the file says nothing
- * about either. An unknown field is an error rather than dropped, because the
- * user has seen its value in the preview.
+ * Finds the field of each value by its key, and checks the value by the rules
+ * of the form. Required fields can stay empty and defaults aren't filled in, as
+ * the file says nothing about either. An unknown field is an error rather than
+ * dropped, because the user has seen its value in the preview.
  */
-export const saveImportedCustomFields = async (
+export const checkImportedValues = async (
   trx: Transaction<DB>,
   imported: readonly ImportedValues[],
-): Promise<Set<number>> => {
+): Promise<ImportedValueRow[]> => {
   const entities = imported.filter(({ values }) => hasValues(values));
-  if (!entities.length) return new Set();
+  if (!entities.length) return [];
 
   const definitions = new Map(
     await Promise.all(
@@ -139,8 +144,8 @@ export const saveImportedCustomFields = async (
     ),
   );
 
-  const rows = entities.flatMap(({ entityType, entityId, values }) =>
-    Object.entries(values!).flatMap(([key, value]) => {
+  return entities.flatMap(({ flightId, entityType, entityId, values = {} }) =>
+    Object.entries(values).flatMap(([key, value]) => {
       if (isCustomFieldValueEmpty(value)) return [];
       const definition = definitions.get(entityType)!.get(key);
       if (!definition)
@@ -150,6 +155,7 @@ export const saveImportedCustomFields = async (
       assertCustomFieldValue(definition, value);
       return [
         {
+          flightId,
           entityType,
           entityId: String(entityId),
           fieldId: definition.id,
@@ -158,17 +164,29 @@ export const saveImportedCustomFields = async (
       ];
     }),
   );
-
-  const flightOf = new Map(
-    entities.map(({ entityType, entityId, flightId }) => [
-      `${entityType}:${entityId}`,
-      flightId,
-    ]),
-  );
-  const filled = await fillCustomFieldValues(trx, rows);
-  return new Set(
-    filled.map(({ entityType, entityId }) =>
-      flightOf.get(`${entityType}:${entityId}`)!,
-    ),
-  );
 };
+
+/** Fills the fields that are empty, and returns the flights that got a value. */
+export const fillImportedValues = async (
+  trx: Transaction<DB>,
+  rows: readonly ImportedValueRow[],
+): Promise<Set<number>> => {
+  if (!rows.length) return new Set();
+  const entityKey = ({
+    entityType,
+    entityId,
+  }: Pick<CustomFieldValueRow, 'entityType' | 'entityId'>) =>
+    `${entityType}:${entityId}`;
+  const flightOf = new Map(rows.map((row) => [entityKey(row), row.flightId]));
+  const filled = await fillCustomFieldValues(
+    trx,
+    rows.map(({ flightId: _flightId, ...row }) => row),
+  );
+  return new Set(filled.map((entity) => flightOf.get(entityKey(entity))!));
+};
+
+export const saveImportedCustomFields = async (
+  trx: Transaction<DB>,
+  imported: readonly ImportedValues[],
+): Promise<Set<number>> =>
+  await fillImportedValues(trx, await checkImportedValues(trx, imported));

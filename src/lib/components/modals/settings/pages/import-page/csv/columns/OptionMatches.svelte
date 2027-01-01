@@ -7,7 +7,7 @@
   import type { OptionChoices } from '#lib/import/csv/read-custom-values.ts';
   import { api } from '#lib/trpc/index.ts';
   import { invalidateCustomFields } from '#lib/trpc/invalidation.ts';
-  import { normalizeOptions } from '#lib/utils/custom-fields.ts';
+  import type { CustomFieldDefinition } from '#lib/utils/custom-fields.ts';
   import { getErrorText } from '#lib/utils/error.ts';
   import { pluralize } from '#lib/utils/index.ts';
 
@@ -22,7 +22,7 @@
     choices: OptionChoices;
     canAdd: boolean;
     onchoose: (choices: OptionChoices) => void;
-    onadded: () => Promise<void>;
+    onadded: (field: CustomFieldDefinition) => void;
   } = $props();
 
   // An option can be any text, so these can't be mistaken for one.
@@ -45,40 +45,17 @@
     return options.find((option) => option.value === value)?.label ?? value;
   };
 
-  const addOption = async (text: string) => {
+  const addOption = async (option: string) => {
     if (!field) return;
     adding = true;
     try {
-      // Someone else can have changed the field since the file was opened.
-      const current = (
-        await api.customField.listDefinitions.query({
-          entityType: field.entityType,
-        })
-      ).find(({ id }) => id === field.id);
-      if (!current) throw new Error('The custom field was deleted');
-      const existing = normalizeOptions(current.options);
-      if (!existing.includes(text)) {
-        await api.customField.updateDefinition.mutate({
-          id: current.id,
-          entityType: current.entityType,
-          key: current.key,
-          label: current.label,
-          description: current.description,
-          fieldType: current.fieldType,
-          required: current.required,
-          active: current.active,
-          order: current.order,
-          options: [...existing, text],
-          defaultValue: current.defaultValue,
-          validationJson: current.validationJson as Record<
-            string,
-            never
-          > | null,
-        });
-      }
+      const updated = await api.customField.addOption.mutate({
+        id: field.id,
+        option,
+      });
+      onadded(updated);
       invalidateCustomFields();
-      await onadded();
-      toast.success(`Added “${text}” to ${current.label}`);
+      toast.success(`Added “${option}” to ${field.label}`);
     } catch (error) {
       toast.error(getErrorText(error) || 'Failed to add the option');
       console.error(error);

@@ -4,7 +4,7 @@
 
   import { PageHeader } from '../';
 
-  import CsvImport, { type CsvStep } from './csv/CsvImport.svelte';
+  import CsvImport from './csv/CsvImport.svelte';
   import FileStep from './FileStep.svelte';
   import { ImportRun, type ImportJob } from './import-run.svelte';
   import OptionsStep from './OptionsStep.svelte';
@@ -17,14 +17,24 @@
   import * as Alert from '#lib/components/ui/alert/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
-  import { processFile } from '#lib/import/index.ts';
+  import { processFile, type AppPlatform } from '#lib/import/index.ts';
   import { platforms, type Platform } from '#lib/import/platforms.ts';
   import { cn } from '#lib/utils/index.ts';
 
   let { open = $bindable() }: { open: boolean } = $props();
 
-  let step = $state<1 | 2 | 3 | 4 | 5>(1);
-  let csvStep = $state<CsvStep>('columns');
+  const STEP_LABELS = {
+    source: 'Source',
+    file: 'File',
+    options: 'Options',
+    users: 'Users',
+    columns: 'Columns',
+    check: 'Check',
+    status: 'Status',
+  };
+  type Step = keyof typeof STEP_LABELS;
+
+  let step = $state<Step>('source');
 
   let files: FileList | null = $state(null);
   let fileError: string | null = $state(null);
@@ -43,18 +53,11 @@
   const canRestore = $derived(canRestoreAllFlights(page.data.authorization));
   const isCsv = $derived(platform.value === 'csv');
 
-  const steps = $derived(
-    isCsv
-      ? (['Source', 'File', 'Columns', 'Check', 'Status'] as const)
-      : platform.value === 'airtrail'
-        ? (['Source', 'File', 'Options', 'Users', 'Status'] as const)
-        : (['Source', 'File', 'Options', 'Status'] as const),
-  );
-  const displayStep = $derived.by(() => {
-    if (isCsv && step === 3)
-      return { columns: 3, check: 4, status: 5 }[csvStep];
-    if (platform.value === 'airtrail') return step;
-    return step === 5 ? 4 : step;
+  const steps = $derived.by((): Step[] => {
+    if (isCsv) return ['source', 'file', 'columns', 'check', 'status'];
+    return platform.value === 'airtrail'
+      ? ['source', 'file', 'options', 'users', 'status']
+      : ['source', 'file', 'options', 'status'];
   });
 
   const validateFile = () => {
@@ -79,17 +82,20 @@
 
   const canImport = $derived(!!files?.[0] && !fileError);
 
-  const jobFor = (file: File, mapping?: Record<string, string>): ImportJob => {
+  const jobFor = (
+    file: File,
+    source: AppPlatform,
+    mapping?: Record<string, string>,
+  ): ImportJob => {
     const options = {
       filterOwner: ownerOnly,
       airlineFromFlightNumber: matchAirlineFromFlightNumber,
       importMode,
       userMapping: mapping,
     };
-    const { value } = platform;
     return {
       read: (mappings) =>
-        processFile(file, value, {
+        processFile(file, source, {
           ...options,
           airportMapping: mappings?.airports,
           airlineMapping: mappings?.airlines,
@@ -104,18 +110,19 @@
 
   const handleImport = async () => {
     const file = files?.[0];
-    if (!file || fileError) return;
+    const { value } = platform;
+    if (!file || fileError || value === 'csv') return;
     originalFile = file;
 
-    const imported = await run.open(jobFor(file), (result) => {
+    const imported = await run.start(jobFor(file, value), (result) => {
       // Pre-v3 AirTrail exports have no user mapping to choose.
-      if (platform.value === 'airtrail' && result.exportedUsers.length > 0) {
+      if (value === 'airtrail' && result.exportedUsers.length > 0) {
         userMapping = Object.fromEntries(
           result.exportedUsers
             .filter((user) => user.mappedUserId)
             .map((user) => [user.id, user.mappedUserId!]),
         );
-        step = 4;
+        step = 'users';
         return false;
       }
       if (!result.flights.length) {
@@ -127,13 +134,14 @@
     });
     if (!imported) return;
     files = null;
-    step = platform.value === 'airtrail' ? 5 : 4;
+    step = 'status';
   };
 
   const handleUserMappingNext = async (mapping: Record<string, string>) => {
     userMapping = mapping;
     if (!originalFile) return;
-    if (await run.start(jobFor(originalFile, mapping))) step = 5;
+    if (await run.start(jobFor(originalFile, 'airtrail', mapping)))
+      step = 'status';
   };
 
   const closeAndReset = () => {
@@ -147,7 +155,7 @@
     dedupeImportedFlights = true;
     restoreMode = false;
     platform = platforms[0];
-    step = 1;
+    step = 'source';
     open = false;
   };
 </script>
@@ -170,23 +178,24 @@
       {#each steps as s, i (s)}
         <li
           class={cn('flex items-center gap-2', {
-            'text-primary': displayStep === i + 1,
+            'text-primary': step === s,
           })}
         >
           <div
             class={cn(
               'h-6 w-6 rounded-full border flex items-center justify-center text-[0.8rem]',
               {
-                'bg-primary text-primary-foreground border-primary':
-                  displayStep === i + 1,
-                'text-muted-foreground border-muted': displayStep !== i + 1,
+                'bg-primary text-primary-foreground border-primary': step === s,
+                'text-muted-foreground border-muted': step !== s,
               },
             )}
-            aria-current={displayStep === i + 1 ? 'step' : undefined}
+            aria-current={step === s ? 'step' : undefined}
           >
             {i + 1}
           </div>
-          <span class="hidden sm:inline text-muted-foreground">{s}</span>
+          <span class="hidden sm:inline text-muted-foreground">
+            {STEP_LABELS[s]}
+          </span>
           {#if i < steps.length - 1}
             <span class="text-muted-foreground">/</span>
           {/if}
@@ -195,7 +204,7 @@
     </ol>
   </nav>
 
-  {#if step === 1}
+  {#if step === 'source'}
     <!-- Step 1: Choose source/platform -->
     <div class="space-y-2">
       <h3 class="text-sm font-medium">Choose a source</h3>
@@ -204,9 +213,9 @@
       </Card>
     </div>
     <div class="mt-4 flex justify-end">
-      <Button onclick={() => (step = 2)}>Next</Button>
+      <Button onclick={() => (step = 'file')}>Next</Button>
     </div>
-  {:else if step === 2}
+  {:else if step === 'file'}
     <!-- Not shown while choosing a source: it would resize the window under a
          press on Next, and the click would miss. -->
     {#if platform.value === 'airtrail'}
@@ -242,18 +251,19 @@
       {validateFile}
       {isCsv}
       canNext={canImport}
-      onback={() => (step = 1)}
-      onnext={() => (step = 3)}
+      onback={() => (step = 'source')}
+      onnext={() => (step = isCsv ? 'columns' : 'options')}
     />
-  {:else if step === 3 && isCsv && files?.[0]}
+  {:else if isCsv && files?.[0]}
     <CsvImport
       file={files[0]}
       {run}
-      bind:step={csvStep}
-      onback={() => (step = 2)}
+      step={step === 'check' || step === 'status' ? step : 'columns'}
+      onstep={(next) => (step = next)}
+      onback={() => (step = 'file')}
       onclose={closeAndReset}
     />
-  {:else if step === 3}
+  {:else if step === 'options'}
     <OptionsStep
       showAirlineFromFlightNumber={platform.options.airlineFromFlightNumber}
       showFilterOwner={platform.options.filterOwner}
@@ -264,16 +274,16 @@
       bind:restoreMode
       importing={run.busy}
       {canImport}
-      onback={() => (step = 2)}
+      onback={() => (step = 'file')}
       onimport={handleImport}
     />
-  {:else if step === 4 && platform.value === 'airtrail'}
+  {:else if step === 'users'}
     <UserMappingStep
       exportedUsers={run.exportedUsers}
       {userMapping}
       {restoreMode}
       busy={run.busy}
-      onback={() => (step = 3)}
+      onback={() => (step = 'options')}
       onnext={handleUserMappingNext}
     />
   {:else}

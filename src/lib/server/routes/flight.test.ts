@@ -208,14 +208,6 @@ describe('importing flights', () => {
     });
   });
 
-  it('lets nobody give custom fields to another user', async () => {
-    const other = { ...passenger, userId: 'someone-else', customFields: {} };
-    await expect(
-      importFlight({ passengers: [passenger, other] }),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    expect(mocks.createManyFlights).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['a date that is not a date', { date: 'yesterday' }],
     ['a time without a timezone', { departure: '2025-06-15 10:00' }],

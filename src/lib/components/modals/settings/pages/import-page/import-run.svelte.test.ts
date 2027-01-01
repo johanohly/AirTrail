@@ -61,6 +61,7 @@ const sent = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  mocks.invalidate.mockResolvedValue(undefined);
   mocks.createMany.mockImplementation(
     async ({ flights }: { flights: CreateFlight[] }) => {
       if (flights.some(({ note }) => note === 'bad'))
@@ -82,7 +83,7 @@ describe('ImportRun', () => {
       dedupe: false,
       mode: 'restore' as const,
     };
-    expect(await run.open(restore, () => true)).toBe(true);
+    expect(await run.start(restore, () => true)).toBe(true);
 
     expect(mocks.createMany).toHaveBeenCalledWith(
       expect.objectContaining({ dedupe: false, mode: 'restore' }),
@@ -103,7 +104,7 @@ describe('ImportRun', () => {
       { id: 'x', username: 'x', displayName: 'X', mappedUserId: null },
     ];
     const file = job(() => result(['a'], { exportedUsers: users }));
-    expect(await run.open(file, () => false)).toBe(false);
+    expect(await run.start(file, () => false)).toBe(false);
     expect(mocks.createMany).not.toHaveBeenCalled();
     expect(run.exportedUsers).toEqual(users);
 
@@ -119,7 +120,7 @@ describe('ImportRun', () => {
     };
     const file = job(() => result(['a', 'airport', 'airline'], { unknowns }));
     const run = new ImportRun();
-    await run.open(file, () => true);
+    await run.start(file, () => true);
     expect(sent()).toEqual([['a']]);
     expect(run.unknowns).toEqual(unknowns);
 
@@ -136,7 +137,7 @@ describe('ImportRun', () => {
     };
     const file = job(() => result(['a', 'b'], { unknowns }));
     const run = new ImportRun();
-    await run.open(file, () => true);
+    await run.start(file, () => true);
     const airport = (id: number) => ({ id }) as never;
     const pending = (airports: object) => ({
       ...createEmptyImportMappings(),
@@ -151,7 +152,7 @@ describe('ImportRun', () => {
 
   it('shows flights the server refuses by their place in the file', async () => {
     const run = new ImportRun();
-    await run.open(
+    await run.start(
       job(() => result(['a', 'bad'], { skippedRows: 2 })),
       () => true,
     );
@@ -170,8 +171,13 @@ describe('ImportRun', () => {
   it('names the spreadsheet row where the source knows it', async () => {
     const run = new ImportRun();
     const problem = { row: 9, message: 'No date.', skipped: true };
-    await run.open(
-      job(() => result(['a', 'bad'], { rows: [2, 7], rowProblems: [problem] })),
+    await run.start(
+      job(() =>
+        result(['a', 'bad'], {
+          sources: [{ row: 2 }, { row: 7 }],
+          rowProblems: [problem],
+        }),
+      ),
       () => true,
     );
     expect(run.failures).toEqual([]);
@@ -192,7 +198,7 @@ describe('ImportRun', () => {
       attachedPassengers: 0,
     });
     const run = new ImportRun();
-    await run.open(
+    await run.start(
       job(() => result(['a'])),
       () => true,
     );
@@ -200,12 +206,27 @@ describe('ImportRun', () => {
     expect(mocks.invalidate).not.toHaveBeenCalled();
   });
 
+  it('counts saved flights as imported when showing them fails', async () => {
+    mocks.invalidate.mockRejectedValue(new Error('offline'));
+    const run = new ImportRun();
+    expect(await run.start(job(() => result(['a'])))).toBe(true);
+    expect(run.importedCount).toBe(1);
+  });
+
+  it('forgets the flights of the file before', async () => {
+    const run = new ImportRun();
+    await run.start(job(() => result(['a'])));
+    await run.start(job(() => result(['b', 'c'])));
+    expect(sent()).toEqual([['a'], ['b', 'c']]);
+    expect(run.importedCount).toBe(2);
+  });
+
   it('reports a file that cannot be read and stays ready', async () => {
     const run = new ImportRun();
     const broken = job(() => {
       throw new Error('Not a CSV file');
     });
-    expect(await run.open(broken, () => true)).toBe(false);
+    expect(await run.start(broken, () => true)).toBe(false);
     expect(mocks.toast.error).toHaveBeenCalledWith('Not a CSV file');
     expect(run.busy).toBe(false);
   });
@@ -213,11 +234,11 @@ describe('ImportRun', () => {
   it('forgets everything on reset', async () => {
     const run = new ImportRun();
     const file = job(() => result(['a']));
-    await run.open(file, () => true);
+    await run.start(file, () => true);
     run.reset();
     expect(run.importedCount).toBe(0);
     expect(await run.importRemaining(createEmptyImportMappings())).toBe(false);
-    await run.open(file, () => true);
+    await run.start(file, () => true);
     expect(sent()).toEqual([['a'], ['a']]);
   });
 });
