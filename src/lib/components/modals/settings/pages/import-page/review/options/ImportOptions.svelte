@@ -63,7 +63,7 @@
               Other people on its flights become guests
             </span>
           </span>
-          <AccountSelect {session} {backup} size="sm" class="w-40 min-w-0" />
+          <AccountSelect {session} {backup} size="sm" class="w-40 shrink-0" />
         </div>
       {/if}
     {/each}

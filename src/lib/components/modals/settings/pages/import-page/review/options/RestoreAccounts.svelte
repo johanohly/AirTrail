@@ -46,7 +46,7 @@
       >
         <Select.Trigger
           size="sm"
-          class="w-40 min-w-0"
+          class="w-40 shrink-0"
           aria-label="Who {displayName} is here"
         >
           <span class="truncate">
