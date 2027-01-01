@@ -36,7 +36,10 @@ vi.mock('#lib/utils/data/airports/cache.ts', () => ({
   getAirportByIcao: mocks.airport,
 }));
 vi.mock('#lib/utils/data/airlines.ts', () => ({
-  getAirlineByIcao: mocks.only('SAS', 22, 'Scandinavian'),
+  getAirlineByIcao: async (code: string) =>
+    code === 'SAS'
+      ? { id: 22, name: 'Scandinavian', icao: code, iata: 'SK' }
+      : null,
   getAirlineByName: mocks.only('Village Air', 23, 'Village Air'),
 }));
 vi.mock('#lib/utils/data/aircraft.ts', () => ({
@@ -297,6 +300,20 @@ describe('airports, airlines and aircraft in values', () => {
     expect(result.flights).toEqual([
       flight({ plane: 34 }),
       flight({ plane: 33 }),
+    ]);
+  });
+
+  it('never takes an airline that uses the code of another one now', async () => {
+    mocks.here = [here('operator', 'airline')];
+    const gone = { name: 'Gone Air', icao: 'SAS', iata: 'GA' };
+    const renamed = { name: 'SAS Group', icao: 'SAS', iata: 'SK' };
+    const result = await read([
+      flight({ operator: gone }),
+      flight({ operator: renamed }),
+    ]);
+    expect(result.flights).toEqual([flight({}), flight({ operator: 22 })]);
+    expect(result.problems).toMatchObject([
+      { message: "AirTrail doesn't know the airline “Gone Air” (SAS)" },
     ]);
   });
 

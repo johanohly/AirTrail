@@ -97,8 +97,9 @@ const textIn = (value: unknown) =>
 /** What a backup calls an airport, airline or aircraft. */
 export const referenceOf = (value: unknown) => {
   if (!isObject(value)) return null;
-  const [code, name] = [textIn(value.icao), textIn(value.name)];
-  return code || name ? { code, name } : null;
+  const code = textIn(value.icao);
+  const name = textIn(value.name);
+  return code || name ? { code, name, iata: textIn(value.iata) } : null;
 };
 
 export const describeValue = (type: FieldType, value: unknown): string => {

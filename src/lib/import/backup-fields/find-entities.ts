@@ -15,7 +15,12 @@ import {
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
 
-type Entity = { id: number; name: string; icao: string | null };
+type Entity = {
+  id: number;
+  name: string;
+  icao: string | null;
+  iata?: string | null;
+};
 type Find = (text: string) => Promise<Entity | null>;
 
 /** Airports always have a code of their own, so a name adds nothing. */
@@ -44,13 +49,16 @@ const findEntity = async (
   const reference = referenceOf(value);
   if (!reference) return null;
   const { mapping, byCode, byName } = KINDS[type];
-  const { code, name } = reference;
+  const { code, name, iata } = reference;
   return await findMapped<Entity>(mappings[mapping], code ?? name, async () => {
     const found = code ? await byCode(code) : null;
     if (!byName || !name || found?.name === name) return found;
     // Several can share a code: the MD-11 and its freighter are both MD11.
     const named = await byName(name);
-    return !code || named?.icao === code ? named : found;
+    if (!code || named?.icao === code) return named;
+    // Codes of airlines that are gone get used again: BER was Air Berlin's.
+    const isReused = type === 'airline' && iata && found?.iata !== iata;
+    return isReused ? null : found;
   });
 };
 
