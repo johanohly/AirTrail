@@ -1,6 +1,19 @@
-import type { ImportSession } from './import-session.svelte';
+import { ImportSession } from './import-session.svelte';
 
 import { page } from '$app/state';
+
+/*
+ * A new import. What it works out from its state would stop with the component
+ * that created it, and an import goes on when Settings is closed.
+ */
+export const newImport = (): ImportSession => {
+  let session: ImportSession | undefined;
+  $effect.root(() => {
+    session = new ImportSession();
+  });
+  // Effects don't run on the server.
+  return session ?? new ImportSession();
+};
 
 let kept: { session: ImportSession; userId: string | undefined } | null = null;
 

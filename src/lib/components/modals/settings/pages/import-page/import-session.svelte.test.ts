@@ -56,8 +56,8 @@ vi.mock('#lib/import/sources/recognize-source.ts', async (importOriginal) => {
 });
 
 const { ImportSession } = await import('./import-session.svelte');
-const { keepRunningImport, takeRunningImport } =
-  await import('./running-import');
+const { keepRunningImport, newImport, takeRunningImport } =
+  await import('./running-import.svelte');
 
 const TRIP = 'BEGIN:VCALENDAR';
 const BACKUP = '{"users":[],"flights":[]}';
@@ -408,7 +408,7 @@ describe('restoring a backup of several people', () => {
 
 describe('closing Settings', () => {
   it('keeps an import that is running, and gives it back once', async () => {
-    const session = new ImportSession();
+    const session = newImport();
     await session.take([file(TRIP)]);
     const importing = session.import();
     keepRunningImport(session);

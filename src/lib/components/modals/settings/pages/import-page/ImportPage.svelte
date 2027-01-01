@@ -4,16 +4,19 @@
   import { PageHeader } from '../';
 
   import CsvColumns from './csv/CsvColumns.svelte';
-  import { ImportSession } from './import-session.svelte';
   import ReviewScreen from './review/ReviewScreen.svelte';
-  import { keepRunningImport, takeRunningImport } from './running-import';
+  import {
+    keepRunningImport,
+    newImport,
+    takeRunningImport,
+  } from './running-import.svelte';
   import StartScreen from './start/StartScreen.svelte';
 
   import { cn } from '#lib/utils/index.ts';
 
-  let session = $state.raw(takeRunningImport() ?? new ImportSession());
+  let session = $state.raw(takeRunningImport() ?? newImport());
   onDestroy(() => keepRunningImport(session));
-  const reset = () => (session = new ImportSession());
+  const reset = () => (session = newImport());
 
   const canDrop = $derived(
     session.stage !== 'columns' && !session.run.isSaving && !session.isDone,
