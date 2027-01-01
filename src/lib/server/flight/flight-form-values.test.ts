@@ -124,4 +124,16 @@ describe('a time without its own date', () => {
       ).toMatchObject({ [field]: '2025-01-16T08:55:00.000+00:00' });
     },
   );
+
+  it('takes the flight time from the schedule without both actual times', () => {
+    expect(
+      values({
+        departureScheduled: '2025-01-15T00:00:00.000Z',
+        departureScheduledTime: '12:00',
+        arrivalScheduled: '2025-01-15T00:00:00.000Z',
+        arrivalScheduledTime: '13:05',
+        arrivalTime: '13:40',
+      }),
+    ).toMatchObject({ duration: 125 * 60 });
+  });
 });
