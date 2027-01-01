@@ -148,39 +148,43 @@ export const matchImportedFlights = <Stored extends Flight>(
   return matches;
 };
 
+/** What keeps a flight out of a personal import, after "Flight 3". */
+export const personalImportProblem = (
+  { passengers }: CreateFlight,
+  importerId: string,
+): string | null => {
+  if (passengers.some(({ userId }) => userId != null && userId !== importerId))
+    return 'assigns another user as a passenger';
+  if (!passengers.some(({ userId }) => userId === importerId))
+    return 'must include the importing user';
+  return null;
+};
+
+/** Why someone can't import this way at all, whatever the flights. */
+export const importModeProblem = (
+  authorization: AuthorizationContext,
+  mode: FlightImportMode,
+): string | null => {
+  if (mode === 'restore')
+    return hasPermission(authorization, 'flight.import.any')
+      ? null
+      : 'You cannot restore flights for other users';
+  return hasPermission(authorization, 'flight.import.own')
+    ? null
+    : 'You cannot import flights';
+};
+
 export const validateFlightImportPermissions = (
   authorization: AuthorizationContext,
   flights: CreateFlight[],
   mode: FlightImportMode,
 ): string | null => {
-  if (mode === 'restore') {
-    return hasPermission(authorization, 'flight.import.any')
-      ? null
-      : 'You cannot restore flights for other users';
-  }
-
-  if (!hasPermission(authorization, 'flight.import.own')) {
-    return 'You cannot import flights';
-  }
+  const modeProblem = importModeProblem(authorization, mode);
+  if (modeProblem || mode === 'restore') return modeProblem;
 
   for (const [index, flight] of flights.entries()) {
-    if (
-      flight.passengers.some(
-        (passenger) =>
-          passenger.userId != null && passenger.userId !== authorization.userId,
-      )
-    ) {
-      return `Flight ${index + 1} assigns another user as a passenger`;
-    }
-
-    if (
-      !flight.passengers.some(
-        (passenger) => passenger.userId === authorization.userId,
-      )
-    ) {
-      return `Flight ${index + 1} must include the importing user`;
-    }
+    const problem = personalImportProblem(flight, authorization.userId);
+    if (problem) return `Flight ${index + 1} ${problem}`;
   }
-
   return null;
 };

@@ -2,6 +2,11 @@ import { geoDistance } from 'd3-geo';
 import { LngLat, type Map as MapLibreMap } from 'maplibre-gl';
 import { onDestroy, untrack } from 'svelte';
 
+import {
+  type FlightPaths,
+  type Point,
+  spreadAlong,
+} from '#lib/map/flight-path.ts';
 import { globeHorizon } from '#lib/map/globe-fit.ts';
 import { registerPmtilesProtocol } from '#lib/map/pmtiles.ts';
 import { exposeRenderState } from '#lib/map/render-state.ts';
@@ -9,7 +14,6 @@ import type { YearMapData } from '#lib/recap/map-data.ts';
 
 import { cameraTarget, type Viewport } from './camera';
 import { hideCities } from './city-labels';
-import { type FlightPaths, type Point, spreadAlong } from './flight-path';
 import {
   forgetWidths,
   type Label,

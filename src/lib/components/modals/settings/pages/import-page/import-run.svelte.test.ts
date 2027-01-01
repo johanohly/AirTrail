@@ -1,26 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CreateFlight } from '#lib/db/types.ts';
-import {
-  createEmptyImportMappings,
-  createEmptyImportUnknowns,
-  type ProcessResult,
-} from '#lib/import/model.ts';
 
 const mocks = vi.hoisted(() => ({
   createMany: vi.fn(),
+  checkMany: vi.fn(),
   invalidate: vi.fn(),
   notifySaved: vi.fn(),
-  toast: {
-    info: vi.fn(),
-    success: vi.fn(),
-    warning: vi.fn(),
-    error: vi.fn(),
-  },
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 vi.mock('svelte-sonner', () => ({ toast: mocks.toast }));
 vi.mock('#lib/trpc/index.ts', () => ({
-  api: { flight: { createMany: { mutate: mocks.createMany } } },
+  api: {
+    flight: {
+      createMany: { mutate: mocks.createMany },
+      checkMany: { mutate: mocks.checkMany },
+    },
+  },
 }));
 vi.mock('#lib/trpc/invalidation.ts', () => ({
   invalidateFlightData: mocks.invalidate,
@@ -32,31 +28,24 @@ vi.mock('#lib/components/recap/home/save-confirmation.svelte.ts', () => ({
 
 const { ImportRun } = await import('./import-run.svelte');
 
-const flight = (note: string) =>
-  ({
-    date: '2025-01-01',
-    from: { id: 1 },
-    to: { id: 2 },
-    note,
-  }) as unknown as CreateFlight;
-const result = (
-  notes: string[],
-  rest: Partial<ProcessResult> = {},
-): ProcessResult => ({
-  flights: notes.map(flight),
-  unknowns: createEmptyImportUnknowns(),
-  exportedUsers: [],
-  ...rest,
-});
-const job = (read: () => ProcessResult) => ({
-  read: vi.fn(async () => read()),
-  dedupe: true,
-  mode: 'personal' as const,
-});
-const sent = () =>
-  mocks.createMany.mock.calls.map(([{ flights }]) =>
-    flights.map(({ note }: CreateFlight) => note),
-  );
+/** What the server does with a flight, by the note of it. */
+const OUTCOMES: Record<string, string> = {
+  known: 'known',
+  incomplete: 'completed',
+};
+const outcomeOf = ({ note }: CreateFlight) => OUTCOMES[note ?? ''] ?? 'new';
+const flights = (...notes: string[]) =>
+  notes.map((note, index) => ({
+    index: index * 10,
+    flight: {
+      date: '2025-01-01',
+      from: { id: 1 },
+      to: { id: 2 },
+      note,
+    } as unknown as CreateFlight,
+  }));
+const personal = { dedupe: true, mode: 'personal' } as const;
+const unreachable = new Error('fetch failed', { cause: new TypeError() });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -66,168 +55,121 @@ beforeEach(() => {
     async ({ flights }: { flights: CreateFlight[] }) => {
       if (flights.some(({ note }) => note === 'bad'))
         throw new Error('Arrival must be after departure');
-      return {
-        insertedFlights: flights.filter(({ note }) => note !== 'known').length,
-        updatedFlights: flights.filter(({ note }) => note === 'known').length,
-        attachedPassengers: 0,
-      };
+      return flights.map(outcomeOf);
     },
+  );
+  mocks.checkMany.mockImplementation(
+    async ({ flights }: { flights: CreateFlight[] }) =>
+      flights.map((flight) => ({ outcome: outcomeOf(flight) })),
   );
 });
 
-describe('ImportRun', () => {
-  it('saves a file with the chosen options and refreshes the flights', async () => {
+describe('saving', () => {
+  it('remembers what happened to each flight and refreshes the list', async () => {
     const run = new ImportRun();
-    const restore = {
-      ...job(() => result(['a', 'known'])),
-      dedupe: false,
-      mode: 'restore' as const,
-    };
-    expect(await run.start(restore, () => true)).toBe(true);
-
-    expect(mocks.createMany).toHaveBeenCalledWith(
-      expect.objectContaining({ dedupe: false, mode: 'restore' }),
+    expect(await run.save(flights('a', 'known', 'incomplete'), personal)).toBe(
+      true,
     );
-    expect(run).toMatchObject({
-      busy: false,
-      importedCount: 1,
-      updatedCount: 1,
-    });
+    expect([...run.saved]).toEqual([
+      [0, 'new'],
+      [10, 'known'],
+      [20, 'completed'],
+    ]);
+    expect(run.isSaving).toBe(false);
     expect(mocks.invalidate).toHaveBeenCalledTimes(1);
     expect(mocks.notifySaved).toHaveBeenCalledWith('Imported 1 flight');
     expect(mocks.toast.success).toHaveBeenCalledWith('Updated 1 flight');
   });
 
-  it('saves nothing while the user still has to choose', async () => {
-    const run = new ImportRun();
-    const users = [
-      { id: 'x', username: 'x', displayName: 'X', mappedUserId: null },
-    ];
-    const file = job(() => result(['a'], { exportedUsers: users }));
-    expect(await run.start(file, () => false)).toBe(false);
-    expect(mocks.createMany).not.toHaveBeenCalled();
-    expect(run.exportedUsers).toEqual(users);
-
-    expect(await run.start(file)).toBe(true);
-    expect(run.importedCount).toBe(1);
-  });
-
-  it('holds unknown airlines back until they are mapped or left empty', async () => {
-    const unknowns = {
-      ...createEmptyImportUnknowns(),
-      airports: { XXX: [1] },
-      airlines: { ZZ: [2] },
-    };
-    const file = job(() => result(['a', 'airport', 'airline'], { unknowns }));
-    const run = new ImportRun();
-    await run.start(file, () => true);
-    expect(sent()).toEqual([['a']]);
-    expect(run.unknowns).toEqual(unknowns);
-
-    expect(await run.importRemaining(createEmptyImportMappings())).toBe(true);
-    expect(sent()).toEqual([['a'], ['airline']]);
-    expect(run.importedCount).toBe(2);
-    expect(run.unknowns.airports).toEqual({ XXX: [1] });
-  });
-
-  it('remembers the mappings of earlier rounds', async () => {
-    const unknowns = {
-      ...createEmptyImportUnknowns(),
-      airports: { XXX: [0], YYY: [1] },
-    };
-    const file = job(() => result(['a', 'b'], { unknowns }));
-    const run = new ImportRun();
-    await run.start(file, () => true);
-    const airport = (id: number) => ({ id }) as never;
-    const pending = (airports: object) => ({
-      ...createEmptyImportMappings(),
-      airports: airports as never,
-    });
-    await run.importRemaining(pending({ XXX: airport(1) }));
-    await run.importRemaining(pending({ YYY: airport(2) }));
-    expect(file.read).toHaveBeenLastCalledWith(
-      pending({ XXX: airport(1), YYY: airport(2) }),
+  it('sends the options of the import', async () => {
+    const restore = { dedupe: false, mode: 'restore' } as const;
+    await new ImportRun().save(flights('a'), restore);
+    expect(mocks.createMany).toHaveBeenCalledWith(
+      expect.objectContaining(restore),
     );
   });
 
-  it('shows flights the server refuses by their place in the file', async () => {
+  it('keeps why the server refused a flight', async () => {
     const run = new ImportRun();
-    await run.start(
-      job(() => result(['a', 'bad'], { skippedRows: 2 })),
-      () => true,
-    );
-    expect(run.failures).toEqual([
-      { index: 1, message: 'Arrival must be after departure' },
+    expect(await run.save(flights('a', 'bad'), personal)).toBe(true);
+    expect([...run.failures]).toEqual([
+      [10, 'Arrival must be after departure'],
     ]);
-    expect(run.rowProblems).toEqual([]);
-    expect(mocks.toast.warning).toHaveBeenCalledWith(
-      'Skipped 2 rows that could not be parsed',
-    );
     expect(mocks.toast.error).toHaveBeenCalledWith(
-      'Skipped 1 flight with validation errors',
+      "1 flight couldn't be imported",
     );
   });
 
-  it('names the spreadsheet row where the source knows it', async () => {
+  it('gives a flight that failed another chance with the next check', async () => {
     const run = new ImportRun();
-    const problem = { row: 9, message: 'No date.', skipped: true };
-    await run.start(
-      job(() =>
-        result(['a', 'bad'], {
-          flightRows: [{ row: 2 }, { row: 7 }],
-          rowProblems: [problem],
-        }),
-      ),
-      () => true,
-    );
-    expect(run.failures).toEqual([]);
-    expect(run.rowProblems).toEqual([
-      {
-        row: 7,
-        message: "Arrival must be after departure. The flight isn't imported.",
-        skipped: true,
-      },
-      problem,
-    ]);
+    await run.save(flights('bad'), personal);
+    await run.check(flights('a'), personal);
+    expect(run.failures.size).toBe(0);
   });
 
-  it('says so when a file has nothing new', async () => {
-    mocks.createMany.mockResolvedValue({
-      insertedFlights: 0,
-      updatedFlights: 0,
-      attachedPassengers: 0,
-    });
+  it('adds to what earlier rounds saved', async () => {
     const run = new ImportRun();
-    await run.start(
-      job(() => result(['a'])),
-      () => true,
-    );
-    expect(mocks.toast.info).toHaveBeenCalledWith('No new flights to import');
+    const [first, second] = flights('a', 'b');
+    await run.save([first!], personal);
+    await run.save([second!], personal);
+    expect([...run.saved.keys()]).toEqual([0, 10]);
+  });
+
+  it('refreshes nothing when a file has nothing new', async () => {
+    await new ImportRun().save(flights('known'), personal);
     expect(mocks.invalidate).not.toHaveBeenCalled();
+    expect(mocks.notifySaved).not.toHaveBeenCalled();
   });
 
-  it('counts saved flights as imported when showing them fails', async () => {
+  it('counts flights as saved when showing them fails', async () => {
     mocks.invalidate.mockRejectedValue(new Error('offline'));
     const run = new ImportRun();
-    expect(await run.start(job(() => result(['a'])))).toBe(true);
-    expect(run.importedCount).toBe(1);
+    expect(await run.save(flights('a'), personal)).toBe(true);
+    expect(run.saved.size).toBe(1);
   });
 
-  it('forgets the flights of the file before', async () => {
+  it('says how many flights are left when the server is gone', async () => {
     const run = new ImportRun();
-    await run.start(job(() => result(['a'])));
-    await run.start(job(() => result(['b', 'c'])));
-    expect(sent()).toEqual([['a'], ['b', 'c']]);
-    expect(run.importedCount).toBe(2);
+    mocks.createMany.mockRejectedValue(unreachable);
+    expect(await run.save(flights('a', 'b'), personal)).toBe(false);
+    expect(run.isSaving).toBe(false);
+    expect(run.failures.size).toBe(0);
+    expect(mocks.toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("couldn't save 2 flights"),
+    );
+  });
+});
+
+describe('checking', () => {
+  it('keeps the answers by the place of the flight, and saves nothing', async () => {
+    const run = new ImportRun();
+    await run.check(flights('a', 'known'), personal);
+    expect([...run.checks]).toEqual([
+      [0, { outcome: 'new' }],
+      [10, { outcome: 'known' }],
+    ]);
+    expect(mocks.createMany).not.toHaveBeenCalled();
   });
 
-  it('reports a file that cannot be read and stays ready', async () => {
+  it('can fail without standing in the way of the import', async () => {
+    mocks.checkMany.mockRejectedValue(unreachable);
     const run = new ImportRun();
-    const broken = job(() => {
-      throw new Error('Not a CSV file');
-    });
-    expect(await run.start(broken, () => true)).toBe(false);
-    expect(mocks.toast.error).toHaveBeenCalledWith('Not a CSV file');
-    expect(run.busy).toBe(false);
+    await run.check(flights('a'), personal);
+    expect(run).toMatchObject({ checkFailed: true, isChecking: false });
+    expect(await run.save(flights('a'), personal)).toBe(true);
+  });
+
+  it('ignores the answer to an older question', async () => {
+    const run = new ImportRun();
+    let answerFirst = (_: object[]) => {};
+    mocks.checkMany.mockImplementationOnce(
+      () => new Promise((resolve) => (answerFirst = resolve)),
+    );
+    const first = run.check(flights('a'), personal);
+    await run.check(flights('known'), personal);
+    answerFirst([{ outcome: 'new' }]);
+    await first;
+    expect(run.checks.get(0)).toEqual({ outcome: 'known' });
+    expect(run.isChecking).toBe(false);
   });
 });

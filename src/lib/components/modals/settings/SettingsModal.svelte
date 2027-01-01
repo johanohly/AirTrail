@@ -235,7 +235,7 @@
           {:else if activeTab === 'share'}
             <SharePage />
           {:else if activeTab === 'import'}
-            <ImportPage bind:open />
+            <ImportPage />
           {:else if activeTab === 'export'}
             <ExportPage />
           {:else if activeTab === 'data'}

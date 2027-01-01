@@ -2,15 +2,10 @@ import { db } from '#lib/db/index.ts';
 import {
   getFlightPrimitive,
   listAllFlightsPrimitive,
-  listFlightBaseQuery,
   listFlightPrimitive,
   listGuestNamesPrimitive,
 } from '#lib/db/queries.ts';
 import type { ResolvedFlightScope } from '#lib/flight/scope.ts';
-
-export const listFlightsQuery = (userId: string) => {
-  return listFlightBaseQuery(db, userId);
-};
 
 export const listFlights = async (userId: string) => {
   return await listFlightPrimitive(db, userId);

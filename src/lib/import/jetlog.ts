@@ -1,5 +1,4 @@
-import { tz } from '@date-fns/tz';
-import { addDays, differenceInSeconds, isBefore } from 'date-fns';
+import { differenceInSeconds } from 'date-fns';
 import { z } from 'zod';
 
 import type { FlightPassenger } from '#lib/db/types.ts';
@@ -18,6 +17,7 @@ import {
 import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
 import {
   estimateFlightDuration,
+  moveAfter,
   parseLocalISO,
   toUtc,
 } from '#lib/utils/datetime/index.ts';
@@ -99,11 +99,9 @@ export const processJetLogFile = async (
             )
           : null;
 
-    // If arrival time appears to be before departure time (e.g., overnight flight or large timezone difference),
-    // keep adding days until arrival is after departure.
-    while (departure && arrival && isBefore(arrival, departure)) {
-      arrival = addDays(arrival, 1, { in: tz('UTC') });
-    }
+    // An overnight flight, or one across many time zones, can seem to arrive
+    // before it departs.
+    if (departure && arrival) arrival = moveAfter(arrival, departure);
 
     // We ignore the duration provided by JetLog and calculate it ourselves, as theirs is at best just as good as our calculation
     const duration =

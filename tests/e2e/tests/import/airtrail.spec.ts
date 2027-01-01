@@ -6,7 +6,12 @@ import { usersFactory, type User } from '@test/factories/users';
 import { CDG, JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
 import { latestFlightFor } from '@test/helpers/flight-db';
-import { exportedFlight, importFile } from '@test/helpers/import';
+import {
+  chooseFiles,
+  exportedFlight,
+  importButton,
+  importFile,
+} from '@test/helpers/import';
 import { db, expect, test } from '@test/index';
 
 const exportOf = (user: User, flights: object[]) =>
@@ -108,8 +113,8 @@ test('a backup restores the flights, in the order they were moved to', async ({
     displayName: other.displayName,
   }));
   await login(page, other);
-  await importFile(page, 'airtrail', JSON.stringify(backup));
-  await expect(page.getByText('Successfully imported 3 flights')).toBeVisible();
+  await importFile(page, JSON.stringify(backup));
+  await expect(page.getByText('3 flights added to AirTrail')).toBeVisible();
   expect(await newestFirst(other.id)).toEqual(expected);
 });
 
@@ -144,16 +149,28 @@ test('look-alike flights are each imported once, whatever else is in the file', 
     trip('Autumn trip'),
   ]);
 
-  // Importing the same file again adds nothing.
-  for (const attempt of ['first', 'second']) {
-    await login(page, user);
-    await importFile(page, 'airtrail', file);
+  const expectEachOnce = async () => {
     const notes = (await storedFlights(user.id)).map(({ note }) => note);
-    expect(notes, `${attempt} import`).toHaveLength(62);
-    expect(notes, `${attempt} import`).toEqual(
+    expect(notes).toHaveLength(62);
+    expect(notes).toEqual(
       expect.arrayContaining(['Spring trip', 'Autumn trip']),
     );
-  }
+  };
+  await login(page, user);
+  await importFile(page, file);
+  await expect(page.getByText('62 flights added to AirTrail')).toBeVisible();
+  await page
+    .getByRole('button', { name: "1 flight can't be imported" })
+    .click();
+  await expect(page.getByText('Arrival must be after departure')).toBeVisible();
+  await expectEachOnce();
+
+  // The same file again has nothing new, and the check says so.
+  await login(page, user);
+  await chooseFiles(page, { name: 'flights.json', contents: file });
+  await expect(page.getByText('You already have all 62 flights')).toBeVisible();
+  await expect(importButton(page)).toHaveCount(0);
+  await expectEachOnce();
 });
 
 test('a file with a detailed track larger than 5 MB is imported', async ({
@@ -193,8 +210,8 @@ test('a file with a detailed track larger than 5 MB is imported', async ({
   expect(file.length).toBeGreaterThan(5 * 1024 * 1024);
 
   await login(page, user);
-  await importFile(page, 'airtrail', file);
-  await expect(page.getByText('Successfully imported 1 flight')).toBeVisible();
+  await importFile(page, file);
+  await expect(page.getByText('1 flight added to AirTrail')).toBeVisible();
 
   const { airport: from } = await airportsFactory.getOrCreate(JFK);
   const { airport: to } = await airportsFactory.getOrCreate(LHR);

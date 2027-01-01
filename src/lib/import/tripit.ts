@@ -1,4 +1,4 @@
-import { differenceInSeconds, format } from 'date-fns';
+import { differenceInSeconds, format, isValid } from 'date-fns';
 
 import type { Airline } from '#lib/db/types.ts';
 import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
@@ -112,6 +112,8 @@ export const processTripItFile = async (
     summary?: string;
     dtstart?: { value: string; tzid?: string; isDate?: boolean };
     dtend?: { value: string; tzid?: string; isDate?: boolean };
+    /** The file ends before the event does. */
+    isCutOff?: boolean;
   };
 
   const events: Event[] = [];
@@ -147,15 +149,34 @@ export const processTripItFile = async (
     }
   }
 
+  if (current) {
+    const { summary, ...cut } = current as Event;
+    const isSummaryWhole = !lines.at(-1)?.startsWith('SUMMARY');
+    events.push({
+      ...cut,
+      summary: isSummaryWhole ? summary : undefined,
+      isCutOff: true,
+    });
+  }
+
   const collector = createFlightCollector();
+  let skippedRows = 0;
 
   for (const ev of events) {
     // Skip all-day events (trip headers)
-    if (ev.dtstart?.isDate || ev.dtend?.isDate) continue;
-    if (!ev.summary || !ev.dtstart || !ev.dtend) continue;
+    if (!ev.isCutOff && (ev.dtstart?.isDate || ev.dtend?.isDate)) continue;
 
-    const sm = FLIGHT_SUMMARY_REGEX.exec(ev.summary);
+    const sm = FLIGHT_SUMMARY_REGEX.exec(ev.summary ?? '');
+    if (ev.isCutOff) {
+      // Without its name, it could have been a flight.
+      if (sm || !ev.summary) skippedRows++;
+      continue;
+    }
     if (!sm || !sm.groups) continue; // not a flight
+    if (!ev.dtstart || !ev.dtend) {
+      skippedRows++;
+      continue;
+    }
 
     const flightNumber = sm.groups['flight'];
     const fromCode = sm.groups['from'];
@@ -168,7 +189,11 @@ export const processTripItFile = async (
       ev.dtstart.tzid ?? undefined,
     );
     const arrival = parseIcsDate(ev.dtend.value, ev.dtend.tzid ?? undefined);
-    if (!departure || !arrival) continue;
+    if (!departure || !arrival || !isValid(departure) || !isValid(arrival)) {
+      console.warn('Skipping TripIt flight with an impossible time:', ev);
+      skippedRows++;
+      continue;
+    }
 
     const from = await findMapped(
       options.airportMapping,
@@ -206,5 +231,5 @@ export const processTripItFile = async (
     );
   }
 
-  return collector.result();
+  return collector.result({ skippedRows });
 };

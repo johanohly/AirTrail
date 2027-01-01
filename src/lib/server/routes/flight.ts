@@ -12,7 +12,15 @@ import {
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
 import { moveFlight } from '#lib/server/flight/move-flight.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
+import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
+import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
 import { createManyFlights } from '#lib/server/flight/import-flights.ts';
+import { ImportBusyError } from '#lib/server/flight/import-lock.ts';
+import {
+  databaseRefusal,
+  RefusedFlightError,
+} from '#lib/server/flight/refused-flight.ts';
+import { checkManyFlights } from '#lib/server/flight/check-import.ts';
 import {
   deleteFlight,
   getFlight,
@@ -25,7 +33,10 @@ import {
   findFlights,
   lookupAircraftFromReg,
 } from '#lib/server/flight/lookup/flight-lookup.ts';
-import { validateFlightImportPermissions } from '#lib/server/flight/import-matching.ts';
+import {
+  importModeProblem,
+  validateFlightImportPermissions,
+} from '#lib/server/flight/import-matching.ts';
 import { findDateOrderError } from '#lib/server/flight/date-order.ts';
 import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
@@ -220,6 +231,26 @@ export const flightRouter = router({
       await db.deleteFrom('flight').where('id', 'in', idsToDelete).execute();
     },
   ),
+  /*
+   * What `createMany` would do with each flight, without saving anything. Only a
+   * mutation because the flights of a file don't fit in a URL.
+   */
+  checkMany: authedProcedure
+    .input(
+      z.object({
+        flights: z.array(z.unknown()),
+        dedupe: z.boolean(),
+        mode: z.enum(['personal', 'restore']),
+      }),
+    )
+    .mutation(async ({ ctx: { authorization }, input }) => {
+      const modeProblem = importModeProblem(authorization, input.mode);
+      if (modeProblem) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: modeProblem });
+      }
+
+      return await checkManyFlights(input.flights, authorization, input);
+    }),
   createMany: authedProcedure
     .input(
       z.object({
@@ -261,11 +292,28 @@ export const flightRouter = router({
           input.mode,
         );
       } catch (error) {
-        if (error instanceof CustomFieldValidationError)
-          throw new TRPCError({ code: 'BAD_REQUEST', message: error.message });
+        if (error instanceof ImportBusyError)
+          throw new TRPCError({ code: 'CONFLICT', message: error.message });
+        const problem =
+          error instanceof CustomFieldValidationError ||
+          error instanceof RefusedFlightError
+            ? error.message
+            : databaseRefusal(error);
+        // The client finds the flight at fault and saves the others.
+        if (problem)
+          throw new TRPCError({ code: 'BAD_REQUEST', message: problem });
         throw error;
       }
     }),
+  /** How many flights the tool for duplicates would show. */
+  duplicateCount: authedProcedure.query(
+    async ({ ctx: { user, authorization } }) => {
+      if (!canDeduplicateOwnFlights(authorization)) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
+      return findDuplicateFlights(await listFlights(user.id)).length;
+    },
+  ),
   exportJson: authedProcedure.query(
     async ({ ctx: { user, authorization } }) => {
       // The personal export intentionally remains separate from general read.

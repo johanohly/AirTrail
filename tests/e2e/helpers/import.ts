@@ -1,49 +1,31 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-/*
- * The dialog resizes shortly after every choice. A button that moves between
- * the press and the release gets no click, so press it until the next step
- * shows. It is disabled while an import runs, so nothing is imported twice.
- */
-export const clickUntil = (button: Locator, nextStep: Locator) =>
-  expect(async () => {
-    if ((await nextStep.count()) > 0) return;
-    await button.click({ timeout: 1_000 });
-    await expect(nextStep).toBeAttached({ timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
+type File = { name: string; contents: string };
 
-/** Imports a file through Settings, up to and including the result. */
-export const importFile = async (
-  page: Page,
-  platform: 'airtrail' | 'milesandmore',
-  contents: string,
-) => {
-  const next = page.getByRole('button', { name: 'Next' });
-  const file = page.locator('#file');
-  // The first button with this name opens the page itself.
-  const start = page
-    .getByRole('button', { name: 'Import', exact: true })
-    .nth(1);
-  const confirmUsers = page.getByRole('button', { name: 'Continue Import' });
-  const result = page.getByText('Import Complete');
-
+/** Opens Settings at the import page and chooses files there. */
+export const chooseFiles = async (page: Page, ...files: File[]) => {
   await page.locator('#settings-button').first().click();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.locator(`label[for="${platform}"]`).click();
-  await clickUntil(next, file);
-  await file.setInputFiles({
-    name: `${platform}.json`,
-    mimeType: 'application/json',
-    buffer: Buffer.from(contents),
-  });
-  await clickUntil(next, start);
-  // An AirTrail file first asks which user each exported user is.
-  if (platform === 'airtrail') {
-    await clickUntil(start, confirmUsers);
-    await clickUntil(confirmUsers, result);
-  } else {
-    await clickUntil(start, result);
-  }
+  await page.locator('input[type="file"]').setInputFiles(
+    files.map(({ name, contents }) => ({
+      name,
+      mimeType: 'text/plain',
+      buffer: Buffer.from(contents),
+    })),
+  );
+};
+
+/** The button that starts the import, once the file has been checked. */
+export const importButton = (page: Page) =>
+  page.getByRole('button', { name: /^(Import|Complete) [\d,]+ flights?$/ });
+
+/** Imports a file with new flights through Settings, until it is done. */
+export const importFile = async (page: Page, contents: string) => {
+  await chooseFiles(page, { name: 'flights', contents });
+  await importButton(page).click();
+  await expect(
+    page.getByRole('button', { name: 'See your map' }),
+  ).toBeVisible();
 };
 
 /** A flight as an AirTrail export writes it, flown by `exported-user`. */

@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { decodeCsv, readTable } from './read-table';
+import { decodeText, readTable } from './read-table';
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;
 const cells = (content: string) =>
   readTable(content).rows.map(({ cells }) => cells);
 
-describe('decodeCsv', () => {
+describe('decodeText', () => {
   it('reads UTF-8, and anything else as Windows-1252', () => {
-    expect(decodeCsv(new TextEncoder().encode('Zürich').buffer)).toBe('Zürich');
-    expect(decodeCsv(bytes(0x5a, 0xfc, 0x72, 0x69, 0x63, 0x68))).toBe('Zürich');
-    expect(decodeCsv(bytes(0xff, 0xfe, 0xfc, 0x00))).toBe('ü');
+    expect(decodeText(new TextEncoder().encode('Zürich').buffer)).toBe(
+      'Zürich',
+    );
+    expect(decodeText(bytes(0x5a, 0xfc, 0x72, 0x69, 0x63, 0x68))).toBe(
+      'Zürich',
+    );
+    expect(decodeText(bytes(0xff, 0xfe, 0xfc, 0x00))).toBe('ü');
   });
 });
 

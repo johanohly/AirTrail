@@ -1,5 +1,5 @@
-import { tz, TZDate } from '@date-fns/tz';
-import { addDays, differenceInSeconds, isBefore } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { differenceInSeconds, isBefore } from 'date-fns';
 import { z } from 'zod';
 
 import type { FlightPassenger } from '#lib/db/types.ts';
@@ -15,7 +15,7 @@ import {
   getAirlineByIcao,
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
-import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import { moveAfter, parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
 import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
@@ -198,9 +198,7 @@ export const processByAirFile = async (
     let arrivalScheduled = parseByAirTime(row.arrivalScheduled, toTz);
 
     if (!row.arrivalHasDate) {
-      while (departure && arrival && isBefore(arrival, departure)) {
-        arrival = addDays(arrival, 1, { in: tz('UTC') });
-      }
+      if (departure && arrival) arrival = moveAfter(arrival, departure);
     } else {
       // The server rejects an arrival before its departure. A delayed actual
       // departure paired with the scheduled arrival is the common cause.

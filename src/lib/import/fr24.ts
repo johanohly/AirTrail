@@ -1,5 +1,5 @@
 import { tz } from '@date-fns/tz/tz';
-import { addDays, addSeconds, isBefore } from 'date-fns';
+import { addSeconds } from 'date-fns';
 import { z } from 'zod';
 
 import type { FlightDatePrecision, FlightPassenger } from '#lib/db/types.ts';
@@ -13,7 +13,7 @@ import { parseCsv } from '#lib/utils/index.ts';
 import { getAircraftByIcao } from '#lib/utils/data/aircraft.ts';
 import { getAirlineByCodes } from '#lib/utils/data/airlines.ts';
 import { getAirportByIcao } from '#lib/utils/data/airports/cache.ts';
-import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import { moveAfter, parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
 import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const FR24_AIRPORT_REGEX = /\(([a-zA-Z0-9]{3})\/(?<ICAO>[a-zA-Z]{4})\)/;
@@ -214,10 +214,8 @@ export const processFR24File = async (
     if (!arrival && departure && duration > 0) {
       arrival = addSeconds(departure, duration, { in: tz('UTC') });
     }
-    while (departure && arrival && isBefore(arrival, departure)) {
-      // arrival is before departure in UTC, so it must be on a later day
-      arrival = addDays(arrival, 1, { in: tz('UTC') });
-    }
+    // arrival is before departure in UTC, so it must be on a later day
+    if (departure && arrival) arrival = moveAfter(arrival, departure);
 
     const seatType = FR24_SEAT_TYPE_MAP?.[row.seat_type ?? 'noop'] ?? null;
     const seatClass =

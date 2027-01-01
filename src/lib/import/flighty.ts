@@ -1,5 +1,5 @@
-import { tz, TZDate } from '@date-fns/tz';
-import { addDays, differenceInSeconds, isBefore } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { differenceInSeconds } from 'date-fns';
 import { z } from 'zod';
 
 import type { FlightPassenger } from '#lib/db/types.ts';
@@ -15,7 +15,7 @@ import {
   getAirlineByIcao,
 } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
-import { parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
+import { moveAfter, parseLocalISO, toUtc } from '#lib/utils/datetime/index.ts';
 import type { BuiltinFlightReason } from '#lib/flight/reasons.ts';
 
 const nullTransformer = (v: string) => (v === '' ? null : v);
@@ -152,6 +152,7 @@ export const processFlightyFile = async (
 ) => {
   const { rows: data, skipped } = parseCsv(input, FlightyFlight);
   const collector = createFlightCollector();
+  let withoutTimes = 0;
 
   for (const row of data) {
     const from = await findMapped(
@@ -200,12 +201,11 @@ export const processFlightyFile = async (
 
     if (!departure || !arrival) {
       console.warn('Skipping flight due to missing datetime:', row);
+      withoutTimes++;
       continue;
     }
 
-    while (isBefore(arrival, departure)) {
-      arrival = addDays(arrival, 1, { in: tz('UTC') });
-    }
+    arrival = moveAfter(arrival, departure);
 
     const duration = differenceInSeconds(arrival, departure);
 
@@ -274,5 +274,5 @@ export const processFlightyFile = async (
     );
   }
 
-  return collector.result({ skippedRows: skipped.length });
+  return collector.result({ skippedRows: skipped.length + withoutTimes });
 };

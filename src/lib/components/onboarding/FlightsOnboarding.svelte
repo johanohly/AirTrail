@@ -5,18 +5,14 @@
   import { Button } from '#lib/components/ui/button/index.ts';
   import { Card } from '#lib/components/ui/card/index.ts';
   import { Modal } from '#lib/components/ui/modal/index.ts';
-  import { platforms } from '#lib/import/platforms.ts';
+  import { SOURCES } from '#lib/import/sources/sources.ts';
   import { openModalsState } from '#lib/state.svelte.ts';
 
   let { flightsCount }: { flightsCount: number } = $props();
 
-  const importSources = $derived(
-    platforms
-      .map((platform) => platform.name)
-      .filter((name) => !name.startsWith('AirTrail'))
-      .map((name) => name.replace(' (ICS)', ''))
-      .join(', '),
-  );
+  const importSources = SOURCES.filter(({ kind }) => kind !== 'backup')
+    .map(({ name }) => name)
+    .join(', ');
 
   let open = $state(false);
 

@@ -4,7 +4,7 @@ import { customFieldsFactory } from '@test/factories/custom-fields';
 import { usersFactory } from '@test/factories/users';
 import { JFK, LHR } from '@test/fixtures/airports';
 import { login } from '@test/helpers/auth';
-import { clickUntil } from '@test/helpers/import';
+import { chooseFiles } from '@test/helpers/import';
 import { db, expect, test } from '@test/index';
 
 const LOGBOOK = `Date;From;Dep time;To;Arr time;Logbook night;Logbook pilot;Remarks
@@ -14,19 +14,9 @@ const LOGBOOK = `Date;From;Dep time;To;Arr time;Logbook night;Logbook pilot;Rema
 Total;;;;;1:43;;`;
 
 const openFile = async (page: Page) => {
-  const next = page.getByRole('button', { name: 'Next', exact: true });
-  const file = page.locator('#file');
-  await page.locator('#settings-button').first().click();
-  await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.locator('label[for="csv"]').click();
-  await clickUntil(next, file);
-  await file.setInputFiles({
-    name: 'logbook.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(LOGBOOK),
-  });
-  await clickUntil(next, page.getByText('8 of 8 columns matched'));
-  await clickUntil(next, page.getByText('How your flights will look'));
+  await chooseFiles(page, { name: 'logbook.csv', contents: LOGBOOK });
+  await expect(page.getByText('8 of 8 columns matched')).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
 };
 
 const storedFlights = async (userId: string) => {
@@ -87,16 +77,20 @@ test('a logbook is checked first, and importing it again only fills empty fields
   await login(page, user);
 
   await openFile(page);
+  await page.getByRole('button', { name: '3 rows with problems' }).click();
   for (const problem of [
     "Logbook night: “n/a” isn't a duration",
     "The date 30.02.2010 doesn't exist",
     'It looks like a row with totals',
   ])
     await expect(page.getByText(problem)).toBeVisible();
+  await page.getByRole('button', { name: 'Look through the flights' }).click();
+  await page.getByRole('button', { name: /^Feb 17/ }).click();
+  await expect(page.getByText('First crossing')).toBeVisible();
   expect(await storedFlights(user.id)).toEqual([]);
 
   await page.getByRole('button', { name: 'Import 2 flights' }).click();
-  await expect(page.getByText('Successfully imported 2 flights')).toBeVisible();
+  await expect(page.getByText('2 flights added to AirTrail')).toBeVisible();
   const imported = [
     {
       date: '2010-02-17',
@@ -145,8 +139,8 @@ test('a logbook is checked first, and importing it again only fills empty fields
 
   await login(page, user);
   await openFile(page);
-  await page.getByRole('button', { name: 'Import 2 flights' }).click();
-  await expect(page.getByText('Successfully updated 2 flights')).toBeVisible();
+  await page.getByRole('button', { name: 'Complete 2 flights' }).click();
+  await expect(page.getByText('2 flights completed')).toBeVisible();
   expect(await storedFlights(user.id)).toEqual([
     { ...imported[0], night: [40] },
     imported[1],

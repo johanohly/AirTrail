@@ -1,126 +1,96 @@
-import {
-  batchFlights,
-  getOutstandingUnknowns,
-  getPendingFlights,
-  type ImportUnknowns,
-  type IndexedFlight,
-  type ProcessResult,
-} from './model';
+import { batchFlights, type IndexedFlight } from './model';
 
 import type { CreateFlight } from '#lib/db/types.ts';
+import type { ImportOutcome } from '#lib/server/flight/plan-import.ts';
 import { getErrorText } from '#lib/utils/error.ts';
 
 /** Keeps a request under the server's body size limit. */
 const BATCH_SIZE = 50;
+/** So many flights in a row say that it's the server, and not the flights. */
+const MAX_FAILURES_IN_A_ROW = 3;
 
-export type ImportFailure = {
-  index: number;
-  message: string;
+type ImportHandlers = {
+  /** Saves all of these flights or none, and says what happened to each. */
+  send: (flights: CreateFlight[]) => Promise<ImportOutcome[]>;
+  onsaved: (outcomes: Map<number, ImportOutcome>) => void;
+  /** A flight that the server refuses, and why. */
+  onrefused: (index: number, problem: string) => void;
 };
-
-type SendFlights = (flights: CreateFlight[]) => Promise<{
-  insertedFlights: number;
-  updatedFlights: number;
-  attachedPassengers: number;
-}>;
-
-type BatchResult = {
-  inserted: number;
-  updated: number;
-  attached: number;
-  failures: ImportFailure[];
-};
-
-export type ImportResult = BatchResult & {
-  /** What still has to be mapped before its flights can be imported. */
-  unknowns: ImportUnknowns;
-};
-
-const combine = (results: BatchResult[]): BatchResult => ({
-  inserted: results.reduce((sum, r) => sum + r.inserted, 0),
-  updated: results.reduce((sum, r) => sum + r.updated, 0),
-  attached: results.reduce((sum, r) => sum + r.attached, 0),
-  failures: results.flatMap((r) => r.failures),
-});
 
 export const importErrorMessage = (
   error: unknown,
   fallback = 'Unknown import error',
 ) => getErrorText(error) || fallback;
 
-/** Halves a refused batch until only the flights at fault are left out. */
-const sendBatch = async (
-  batch: IndexedFlight[],
-  send: SendFlights,
-): Promise<BatchResult> => {
-  try {
-    const stats = await send(batch.map(({ flight }) => flight));
-    return {
-      inserted: stats.insertedFlights,
-      updated: stats.updatedFlights,
-      attached: stats.attachedPassengers,
-      failures: [],
-    };
-  } catch (error) {
-    if (batch.length === 1) {
-      return {
-        ...combine([]),
-        failures: [
-          { index: batch[0]!.index, message: importErrorMessage(error) },
-        ],
-      };
-    }
-
-    // Split along date and route groups where possible, so a retry doesn't
-    // separate look-alikes the server only tells apart within one request.
-    const half = Math.ceil(batch.length / 2);
-    const grouped = batchFlights(batch, half);
-    const parts =
-      grouped.length > 1 ? grouped : [batch.slice(0, half), batch.slice(half)];
-    const results: BatchResult[] = [];
-    for (const part of parts) results.push(await sendBatch(part, send));
-    return combine(results);
-  }
+type RequestError = {
+  cause?: unknown;
+  data?: { code?: string };
+  meta?: { response?: { status?: number } };
 };
 
+/** The session ended, or another import of this user is running. */
+const NOT_NOW = new Set(['UNAUTHORIZED', 'CONFLICT']);
+
 /*
- * Sends the flights of a file that are ready to import. Unresolved flights stay
- * pending for review: once the user continues, airlines and aircraft may remain
- * empty, but airports still hold a flight back. `handled` remembers the flights
- * that were stored, so running the same file again sends only the rest.
+ * Nothing says whether these flights are saved, or they can't be now. `fetch`
+ * rejects with a `TypeError` when it gets no answer, and a proxy answers for a
+ * server that doesn't. Sending them again could then save them twice.
+ */
+const isUnanswered = (error: RequestError) =>
+  error instanceof TypeError ||
+  error.cause instanceof TypeError ||
+  NOT_NOW.has(error.data?.code ?? '') ||
+  (!error.data && (error.meta?.response?.status ?? 0) >= 500);
+
+/** The server failed, which says nothing about the flight. */
+const isServerTrouble = ({ data }: RequestError) =>
+  data?.code === 'INTERNAL_SERVER_ERROR';
+
+/*
+ * Saves flights in batches, and reports each batch when it is done. A refused
+ * batch is halved until only the flights at fault are left out. Rejects when
+ * the server is in trouble: what was reported is saved, and the rest can be
+ * sent again.
  */
 export const runImport = async (
-  { flights, unknowns }: Pick<ProcessResult, 'flights' | 'unknowns'>,
-  {
-    handled,
-    allowUnmappedOptional = false,
-    send,
-    onprogress,
-  }: {
-    handled: Set<number>;
-    allowUnmappedOptional?: boolean;
-    send: SendFlights;
-    onprogress?: (done: number, total: number) => void;
-  },
-): Promise<ImportResult> => {
-  const pending = getPendingFlights(flights, unknowns, handled, {
-    allowUnknownAirlines: allowUnmappedOptional,
-    allowUnknownAircraft: allowUnmappedOptional,
-  });
+  flights: IndexedFlight[],
+  { send, onsaved, onrefused }: ImportHandlers,
+): Promise<void> => {
+  let failuresInARow = 0;
 
-  const results: BatchResult[] = [];
-  let done = 0;
-  for (const batch of batchFlights(pending, BATCH_SIZE)) {
-    const result = await sendBatch(batch, send);
-    results.push(result);
-    done += batch.length;
-    onprogress?.(done, pending.length);
-    const failed = new Set(result.failures.map(({ index }) => index));
-    for (const { index } of batch) if (!failed.has(index)) handled.add(index);
-  }
-
-  return {
-    ...combine(results),
-    unknowns: getOutstandingUnknowns(unknowns, handled),
+  const reportFailure = (index: number, error: RequestError) => {
+    if (!isServerTrouble(error)) {
+      onrefused(index, importErrorMessage(error));
+      return;
+    }
+    failuresInARow++;
+    if (failuresInARow >= MAX_FAILURES_IN_A_ROW) throw error;
   };
+
+  const sendBatch = async (batch: IndexedFlight[]): Promise<void> => {
+    let outcomes: ImportOutcome[];
+    try {
+      outcomes = await send(batch.map(({ flight }) => flight));
+    } catch (error) {
+      if (isUnanswered(error as RequestError)) throw error;
+      if (batch.length === 1) {
+        reportFailure(batch[0]!.index, error as RequestError);
+        return;
+      }
+      // Split along date and route groups where possible, so a retry doesn't
+      // separate look-alikes the server only tells apart within one request.
+      const half = Math.ceil(batch.length / 2);
+      const grouped = batchFlights(batch, half);
+      const parts =
+        grouped.length > 1
+          ? grouped
+          : [batch.slice(0, half), batch.slice(half)];
+      for (const part of parts) await sendBatch(part);
+      return;
+    }
+    failuresInARow = 0;
+    onsaved(new Map(batch.map(({ index }, at) => [index, outcomes[at]!])));
+  };
+
+  for (const batch of batchFlights(flights, BATCH_SIZE)) await sendBatch(batch);
 };

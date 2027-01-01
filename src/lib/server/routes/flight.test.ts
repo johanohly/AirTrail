@@ -1,6 +1,7 @@
 import { TZDate } from '@date-fns/tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ImportBusyError } from '#lib/server/flight/import-lock.ts';
 import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
 import { CustomFieldValidationError } from '#lib/server/utils/custom-fields.ts';
 
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   getFlighteraAircraftFromReg: vi.fn(),
   getAdsbdbFlightRoute: vi.fn(),
   createManyFlights: vi.fn(),
+  planImport: vi.fn(),
 }));
 
 vi.mock('#lib/db/index.ts', () => ({ db: {} }));
@@ -39,6 +41,10 @@ vi.mock('#lib/server/flight/import-flights.ts', async (original) => ({
   createManyFlights: mocks.createManyFlights,
 }));
 
+vi.mock('#lib/server/flight/plan-import.ts', () => ({
+  planImport: mocks.planImport,
+}));
+
 const { flightRouter } = await import('./flight');
 
 const caller = flightRouter.createCaller({
@@ -61,7 +67,14 @@ beforeEach(() => {
   mocks.getFlighteraFlightRoute.mockReset().mockResolvedValue([]);
   mocks.getFlighteraAircraftFromReg.mockReset().mockResolvedValue(null);
   mocks.getAdsbdbFlightRoute.mockReset().mockResolvedValue([]);
-  mocks.createManyFlights.mockReset().mockResolvedValue({});
+  mocks.createManyFlights.mockReset().mockResolvedValue([]);
+  mocks.planImport
+    .mockReset()
+    .mockImplementation(async (_: object, flights: object[]) => ({
+      created: flights,
+      matched: [],
+      outcomes: flights.map(() => 'new'),
+    }));
 });
 
 describe('flight lookups in the public demo', () => {
@@ -197,6 +210,39 @@ describe('importing flights', () => {
     });
   });
 
+  it.each([
+    ['a guest twice', { code: '23505' }, 'The same person is on it twice'],
+    ['an airport that is gone', { code: '23503' }, 'is gone'],
+    ['a number too large', { code: '22003' }, "can't be stored"],
+  ])(
+    'blames the flight when the database refuses %s',
+    async (_, error, message) => {
+      mocks.createManyFlights.mockRejectedValue(
+        Object.assign(new Error('database'), error),
+      );
+      await expect(importFlight({})).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message: expect.stringContaining(message),
+      });
+    },
+  );
+
+  it.each([
+    ['is down', Object.assign(new Error('gone'), { code: '57P01' })],
+    ['cannot be reached', Object.assign(new Error(), { code: 'ECONNREFUSED' })],
+    ['has a deadlock', Object.assign(new Error(), { code: '40P01' })],
+  ])('blames no flight when the database %s', async (_, error) => {
+    mocks.createManyFlights.mockRejectedValue(error);
+    await expect(importFlight({})).rejects.toMatchObject({
+      code: 'INTERNAL_SERVER_ERROR',
+    });
+  });
+
+  it('asks to wait while another import of the user is running', async () => {
+    mocks.createManyFlights.mockRejectedValue(new ImportBusyError());
+    await expect(importFlight({})).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
   it('says which custom field was refused', async () => {
     const message = 'Custom field "Night" must be a duration like 1:33';
     mocks.createManyFlights.mockRejectedValue(
@@ -216,10 +262,35 @@ describe('importing flights', () => {
     ['no passengers', { passengers: [] }],
     ['an unknown seat', { passengers: [{ ...passenger, seat: 'roof' }] }],
     ['an arrival before the departure', { arrival: '2025-06-15T09:00:00Z' }],
-  ])('refuses %s', async (_, values) => {
+  ])('refuses %s, and so does the check', async (_, values) => {
     await expect(importFlight(values)).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
     expect(mocks.createManyFlights).not.toHaveBeenCalled();
+
+    const checks = await caller.checkMany({
+      flights: [{ ...flight, ...values }, flight],
+      dedupe: true,
+      mode: 'personal',
+    });
+    expect(checks).toEqual([
+      { outcome: 'refused', problem: expect.any(String) },
+      { outcome: 'new' },
+    ]);
+    expect(mocks.planImport.mock.calls[0]![1]).toHaveLength(1);
+  });
+
+  it('refuses flights of other users in the check, one by one', async () => {
+    const other = { ...flight, passengers: [{ ...passenger, userId: 'x' }] };
+    const check = (mode: 'personal' | 'restore') =>
+      caller.checkMany({ flights: [other, flight], dedupe: true, mode });
+    expect(await check('personal')).toEqual([
+      {
+        outcome: 'refused',
+        problem: 'It assigns another user as a passenger',
+      },
+      { outcome: 'new' },
+    ]);
+    await expect(check('restore')).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

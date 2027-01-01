@@ -62,17 +62,9 @@ export type CsvInput = {
   ownReasons: readonly string[];
 };
 
-/** The row of a flight, and what the file calls its airports and aircraft. */
-type FlightRow = {
-  row: number;
-  from: string;
-  to: string;
-  airline: string | null;
-  aircraft: string | null;
-};
 export type CsvFlights = ProcessResult & {
   rowProblems: RowProblem[];
-  flightRows: FlightRow[];
+  flightRows: number[];
 };
 
 type FormattedColumn = CsvColumn & { format: ColumnFormat };
@@ -303,13 +295,7 @@ const readRow = (
   const aircraft = textOf('aircraft');
   const custom = readCustomFields(input, cellOf, references, leaveOut);
   return {
-    flightRow: {
-      row: row.row,
-      from: names.from,
-      to: names.to,
-      airline,
-      aircraft,
-    } satisfies FlightRow,
+    codes: { from: names.from, to: names.to, airline, aircraft },
     flight: {
       date,
       from,
@@ -370,10 +356,10 @@ export const readFlights = async (
 
   const collector = createFlightCollector();
   const rowProblems: RowProblem[] = [];
-  const flightRows: FlightRow[] = [];
+  const flightRows: number[] = [];
   for (const row of table.rows) {
     try {
-      const { flight, flightRow } = readRow(
+      const { flight, codes } = readRow(
         input,
         reader,
         references,
@@ -385,8 +371,8 @@ export const readFlights = async (
             skipped: false,
           }),
       );
-      collector.add(flight, flightRow);
-      flightRows.push(flightRow);
+      collector.add(flight, codes);
+      flightRows.push(row.row);
     } catch (error) {
       if (!(error instanceof UnreadableRow)) throw error;
       rowProblems.push({

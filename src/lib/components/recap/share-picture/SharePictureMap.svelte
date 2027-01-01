@@ -9,12 +9,9 @@
   } from 'svelte-maplibre';
 
   import type { Padding } from '#lib/components/recap/map/camera.ts';
-  import {
-    flightPaths,
-    routeLines,
-  } from '#lib/components/recap/map/flight-path.ts';
   import { BLANK_SOURCE } from '#lib/components/recap/map/label-space.svelte.ts';
   import { createMapLayout } from '#lib/components/recap/map/map-layout.svelte.ts';
+  import { flightPaths, routeLines } from '#lib/map/flight-path.ts';
   import type { YearMapData } from '#lib/recap/map-data.ts';
   import type { ShareData } from '#lib/recap/share-data.ts';
 

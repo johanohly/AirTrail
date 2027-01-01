@@ -188,3 +188,10 @@ it('reads an App in the Air flight with a one-digit number', async () => {
   expect(flights).toHaveLength(2);
   expect(flights[0]!.flightNumber).toBe('SK8');
 });
+
+it('counts a flight from App in the Air whose time does not exist', async () => {
+  const broken = aita.replace('2025-06-20T12:00:00', '2025-06-31T12:00:00');
+  const { flights, skippedRows } = await processAITAFile(broken, options);
+  expect(flights).toHaveLength(1);
+  expect(skippedRows).toBe(1);
+});

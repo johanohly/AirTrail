@@ -1,6 +1,6 @@
 import { tz, TZDate, tzOffset } from '@date-fns/tz';
 import { CalendarDateTime } from '@internationalized/date';
-import { isValid, parse, parseISO } from 'date-fns';
+import { addDays, isValid, parse, parseISO } from 'date-fns';
 
 type Occurrence = 'first' | 'last';
 
@@ -191,3 +191,9 @@ function parseNumber(value: string, min: number, max: number) {
 
   return val;
 }
+
+/** Moves `time` on by whole days until it isn't before `start`. */
+export const moveAfter = (time: TZDate, start: TZDate): TZDate => {
+  const days = Math.ceil((start.getTime() - time.getTime()) / DAY_MS);
+  return days > 0 ? addDays(time, days, { in: tz('UTC') }) : time;
+};
