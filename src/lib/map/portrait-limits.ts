@@ -6,6 +6,7 @@ import {
 
 export type PortraitView = {
   width: number;
+  height: number;
   /** Height that the map's padding leaves. */
   usableHeight: number;
   maxZoom: number;
@@ -22,7 +23,7 @@ const clamp = (value: number, min: number, max: number) =>
  * world fits across the screen rather than once it is as high as the screen.
  */
 export const constrainPortraitView = (
-  { width, usableHeight, maxZoom }: PortraitView,
+  { width, height, usableHeight, maxZoom }: PortraitView,
   center: LngLat,
   requestedZoom: number,
 ) => {
@@ -33,14 +34,18 @@ export const constrainPortraitView = (
     maxZoom,
   );
 
-  // Keep the poles out of view, or all of a world shorter than the view in it.
-  const edge = usableHeight / 2 / (WORLD_SIZE * 2 ** zoom);
-  const { x, y } = MercatorCoordinate.fromLngLat(center);
-  const constrainedY = clamp(
-    y,
-    Math.min(edge, 1 - edge),
-    Math.max(edge, 1 - edge),
+  // Keep the poles out of view, or a world shorter than the map inside it. The
+  // full height counts too, so that opening the details pane never moves the center.
+  const worldSize = WORLD_SIZE * 2 ** zoom;
+  const range = Math.min(
+    0.5,
+    Math.max(
+      Math.abs(0.5 - usableHeight / 2 / worldSize),
+      Math.abs(0.5 - height / 2 / worldSize),
+    ),
   );
+  const { x, y } = MercatorCoordinate.fromLngLat(center);
+  const constrainedY = clamp(y, 0.5 - range, 0.5 + range);
   if (constrainedY === y) return { center, zoom };
   const { lat } = new MercatorCoordinate(x, constrainedY).toLngLat();
   return { center: new LngLat(center.lng, lat), zoom };
@@ -52,34 +57,30 @@ export const constrainPortraitView = (
  * which on a phone leaves the sides of a worldwide log off screen.
  */
 export const bindPortraitLimits = (map: MapLibreMap) => {
-  const container = map.getContainer();
-  const setLimits = (portrait: boolean) => {
-    map.setTransformConstrain(
-      portrait
-        ? (center, zoom) => {
-            const { top = 0, bottom = 0 } = map.getPadding();
-            const view = {
-              width: container.clientWidth,
-              usableHeight: container.clientHeight - top - bottom,
-              maxZoom: map.getMaxZoom(),
-            };
-            return constrainPortraitView(view, center, zoom);
-          }
-        : null,
-    );
-    map.setMinZoom(portrait ? null : 0);
+  const resetLimits = () => {
+    map.setTransformConstrain(null);
+    map.setMinZoom(0);
   };
-  const update = () =>
-    setLimits(container.clientHeight > container.clientWidth);
+  const update = () => {
+    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    if (height <= width) return resetLimits();
+    map.setTransformConstrain((center, zoom) => {
+      const { top = 0, bottom = 0 } = map.getPadding();
+      const usableHeight = height - top - bottom;
+      const maxZoom = map.getMaxZoom();
+      return constrainPortraitView(
+        { width, height, usableHeight, maxZoom },
+        center,
+        zoom,
+      );
+    });
+    map.setMinZoom(null);
+  };
 
   update();
   map.on('resize', update);
-  // While the padding changes, `getPadding` is one step behind. Setting the
-  // limits again applies them with the final padding.
-  map.on('moveend', update);
   return () => {
     map.off('resize', update);
-    map.off('moveend', update);
-    setLimits(false);
+    resetLimits();
   };
 };
