@@ -1,11 +1,5 @@
 import { tz, TZDate } from '@date-fns/tz';
-import {
-  differenceInCalendarDays,
-  format,
-  isValid,
-  parse,
-  parseISO,
-} from 'date-fns';
+import { format, isValid, parse, parseISO } from 'date-fns';
 
 import { FlightLookupError } from './errors';
 import type {
@@ -112,10 +106,53 @@ async function fetchAeroDataBox(path: string): Promise<Response> {
   });
 }
 
-function isValidDateWithin365(date: Date): boolean {
-  if (!isValid(date)) return false;
-  const diff = Math.abs(differenceInCalendarDays(date, new Date()));
-  return diff <= 365;
+/* The reason AeroDataBox gives in an error response, if any. */
+async function readErrorMessage(resp: Response): Promise<string | null> {
+  const body = (await resp.json().catch(() => null)) as {
+    message?: unknown;
+  } | null;
+  return typeof body?.message === 'string' ? body.message.trim() || null : null;
+}
+
+/*
+ * How many days from today the plan allows, when that is why a date is refused:
+ * "Specified date-time '…' must not be earlier than 180 day(s) ago." The same
+ * limit applies ahead ("must not be later than 180 day(s) ahead").
+ */
+function readDayLimit(message: string): string | null {
+  return (
+    /must not be (?:earlier|later) than (\d+) day/i.exec(message)?.[1] ?? null
+  );
+}
+
+async function throwForErrorResponse(resp: Response): Promise<never> {
+  if (resp.status === 401 || resp.status === 403)
+    throw new FlightLookupError(
+      'provider_error',
+      'AeroDataBox rejected the API key',
+    );
+  if (resp.status === 429)
+    throw new FlightLookupError(
+      'provider_error',
+      'AeroDataBox request limit reached, try again later',
+    );
+
+  const message = await readErrorMessage(resp);
+  const days = resp.status === 400 && message ? readDayLimit(message) : null;
+  if (days)
+    throw new FlightLookupError(
+      'invalid_date',
+      `Date must be within ${days} days of today`,
+    );
+  if (resp.status === 400 && message)
+    throw new FlightLookupError('provider_error', `AeroDataBox: ${message}`);
+
+  console.error(
+    'Failed to fetch flight data from AeroDataBox:',
+    resp.status,
+    message ?? '',
+  );
+  throw new Error('Failed to fetch flight data');
 }
 
 export async function getFlightRoute(
@@ -127,11 +164,10 @@ export async function getFlightRoute(
   const cleaned = sanitizeFlightNumber(flightNumber);
 
   const date = opts?.date;
-  if (date && !isValidDateWithin365(date)) {
-    throw new FlightLookupError(
-      'invalid_date',
-      'Date must be within 365 days of today',
-    );
+  // How far back and ahead a date may be depends on the AeroDataBox plan, so
+  // AeroDataBox is left to refuse it.
+  if (date && !isValid(date)) {
+    throw new FlightLookupError('invalid_date', 'Invalid date');
   }
 
   // Without a date, AeroDataBox answers with the flight's nearest date. A
@@ -147,10 +183,7 @@ export async function getFlightRoute(
   if (resp.status === 204) {
     throw new FlightLookupError('not_found', 'No matching flights found');
   }
-  if (!resp.ok) {
-    console.error('Failed to fetch flight data:', resp.statusText);
-    throw new Error('Failed to fetch flight data');
-  }
+  if (!resp.ok) await throwForErrorResponse(resp);
 
   const data = (await resp.json()) as AedbxFlight[];
   if (!Array.isArray(data) || data.length === 0) {
@@ -233,7 +266,11 @@ export async function getAircraftFromReg(
   );
 
   if (!resp.ok) {
-    console.error('Failed to fetch aircraft data:', resp.statusText);
+    console.error(
+      'Failed to fetch aircraft data from AeroDataBox:',
+      resp.status,
+      (await readErrorMessage(resp)) ?? '',
+    );
     return null;
   }
 

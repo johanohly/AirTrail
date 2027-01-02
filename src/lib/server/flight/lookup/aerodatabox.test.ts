@@ -1,4 +1,4 @@
-import { format, subDays } from 'date-fns';
+import { addDays, format, subDays } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAircraftFromReg, getFlightRoute } from './aerodatabox';
@@ -224,6 +224,118 @@ describe('endpoint selection', () => {
       `https://api.aerodatabox.com/flights/number/SK728/${format(date, 'yyyy-MM-dd')}?dateLocalRole=Both&withAircraftImage=false&withLocation=false`,
     );
     expect(init).toEqual({ headers: { 'X-Api-Key': 'test-api-key' } });
+  });
+});
+
+describe('refused requests', () => {
+  const mockFetch = (body: string, status: number) => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(body, { status }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getConfig.mockResolvedValue({
+      integrations: {
+        aeroDataBoxKey: 'test-api-key',
+        aeroDataBoxEndpoint: 'direct',
+      },
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['past', subDays(new Date(), 400)],
+    ['future', addDays(new Date(), 400)],
+  ])('leaves a date far in the %s to AeroDataBox', async (_when, date) => {
+    const fetchMock = mockFetch('[]', 200);
+
+    await expect(getFlightRoute('SK728', { date })).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+    expect(fetchMock.mock.calls[0]![0]).toContain(
+      `/SK728/${format(date, 'yyyy-MM-dd')}?`,
+    );
+  });
+
+  it('refuses an invalid date without a request', async () => {
+    const fetchMock = mockFetch('[]', 200);
+
+    await expect(
+      getFlightRoute('SK728', { date: new Date(NaN) }),
+    ).rejects.toMatchObject({ kind: 'invalid_date' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      180,
+      "Specified date-time '27.11.2025 00:00' must not be earlier than 180 day(s) ago. Please consider upgrading your plan.",
+    ],
+    [
+      180,
+      "Specified date-time '15.05.2028 00:00' must not be later than 180 day(s) ahead. Please consider upgrading your plan.",
+    ],
+    [
+      365,
+      "Specified date-time '27.11.2025 00:00' must not be earlier than 365 day(s) ago. There are no flights or flight-derived data available on this date.",
+    ],
+  ])('names the limit of %i days from "%s"', async (days, message) => {
+    mockFetch(JSON.stringify({ message }), 400);
+
+    await expect(getFlightRoute('SK728')).rejects.toMatchObject({
+      kind: 'invalid_date',
+      message: `Date must be within ${days} days of today`,
+    });
+  });
+
+  it('passes on any other reason AeroDataBox gives', async () => {
+    mockFetch('{"message":"This date is not in your plan."}', 400);
+
+    await expect(getFlightRoute('SK728')).rejects.toMatchObject({
+      kind: 'provider_error',
+      message: 'AeroDataBox: This date is not in your plan.',
+    });
+  });
+
+  it.each([
+    [401, 'AeroDataBox rejected the API key'],
+    [403, 'AeroDataBox rejected the API key'],
+    [429, 'AeroDataBox request limit reached, try again later'],
+  ])('explains HTTP %i', async (status, message) => {
+    mockFetch('{"message":"upstream wording"}', status);
+
+    await expect(getFlightRoute('SK728')).rejects.toMatchObject({
+      kind: 'provider_error',
+      message,
+    });
+  });
+
+  it.each([
+    ['an unreadable 400', '<html>', 400],
+    ['a 400 without a message', '{}', 400],
+    ['a server error', '{"message":"internal detail"}', 500],
+  ])('keeps the general error for %s', async (_case, body, status) => {
+    mockFetch(body, status);
+
+    await expect(getFlightRoute('SK728')).rejects.toThrow(
+      /^Failed to fetch flight data$/,
+    );
+  });
+
+  it('finds no aircraft when its lookup is refused', async () => {
+    mockFetch('{"message":"Invalid registration"}', 400);
+
+    await expect(getAircraftFromReg('SE-ROX')).resolves.toBeNull();
   });
 });
 
