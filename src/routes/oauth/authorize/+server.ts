@@ -67,7 +67,6 @@ export const GET: RequestHandler = async (event) => {
   const scopes = parseScopes(requested);
   if (scopes.length !== requested.length)
     return oauthError('invalid_scope', 'One or more scopes are unsupported');
-  await cleanupExpiredOAuthRecords();
   const requestId = generateString();
   await db
     .insertInto('oauthAuthorizationRequest')
@@ -83,6 +82,8 @@ export const GET: RequestHandler = async (event) => {
       expiresAt: new Date(Date.now() + AUTHORIZATION_REQUEST_TTL_MS),
     })
     .execute();
+  // After the insert, so the pending request keeps this client.
+  await cleanupExpiredOAuthRecords();
   cookies.set(OAUTH_REQUEST_COOKIE, requestId, {
     path: '/',
     httpOnly: true,

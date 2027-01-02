@@ -56,7 +56,7 @@
 
 <Form.Field {form} name="tz" class="flex flex-col">
   <Form.Control>
-    {#snippet children({ props })}
+    {#snippet children()}
       <Form.Label>Timezone *</Form.Label>
       <Form.Description>
         The timezone of the airport. <HelpTooltip
@@ -89,12 +89,11 @@
           <ChevronsUpDown size={16} />
         </div>
       </div>
-      <input hidden bind:value={$formData.tz} name={props.name} />
     {/snippet}
   </Form.Control>
   {#if $open}
     <ul
-      class="z-5000 flex max-h-[300px] flex-col overflow-hidden rounded-lg"
+      class="pointer-events-auto z-5000 flex max-h-[300px] flex-col overflow-hidden rounded-lg"
       use:melt={$menu}
       transition:fly={{ duration: 150, y: -5 }}
     >

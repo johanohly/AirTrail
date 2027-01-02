@@ -1,3 +1,5 @@
+import type { BackupFields, FieldChoices } from './backup-fields/model';
+
 import type {
   Aircraft,
   Airline,
@@ -26,11 +28,35 @@ export type ExportedImportUser = {
   mappedUserId: string | null;
 };
 
+/** Something in a row of a file that couldn't be read. */
+export type RowProblem = {
+  /** The row number a spreadsheet shows. */
+  row: number;
+  message: string;
+  /** The whole row is left out, rather than only a value. */
+  skipped: boolean;
+};
+
+/** What a file calls the airports, airline and aircraft of a flight. */
+export type FlightCodes = {
+  from?: string | null;
+  to?: string | null;
+  airline?: string | null;
+  aircraft?: string | null;
+};
+
 export type ProcessResult = {
   flights: CreateFlight[];
+  /** The codes of each flight. */
+  flightCodes: FlightCodes[];
   unknowns: ImportUnknowns;
   exportedUsers: ExportedImportUser[];
   skippedRows?: number;
+  rowProblems?: RowProblem[];
+  /** Where each flight is in a spreadsheet, if the source has one. */
+  flightRows?: number[];
+  /** How the custom fields of a backup fit the ones here. */
+  backupFields?: BackupFields;
 };
 
 export type PlatformOptions = {
@@ -41,16 +67,13 @@ export type PlatformOptions = {
   airlineMapping?: ImportMappings['airlines'];
   aircraftMapping?: ImportMappings['aircraft'];
   userMapping?: Record<string, string>;
+  /** What the user chose for options that a custom field doesn't have. */
+  fieldChoices?: FieldChoices;
 };
 
 export type IndexedFlight = {
   flight: CreateFlight;
   index: number;
-};
-
-export type PendingFlightOptions = {
-  allowUnknownAirlines?: boolean;
-  allowUnknownAircraft?: boolean;
 };
 
 export const createEmptyImportMappings = (): ImportMappings => ({
@@ -59,59 +82,37 @@ export const createEmptyImportMappings = (): ImportMappings => ({
   aircraft: {},
 });
 
+// Without a prototype, as a file can name an airport `constructor`.
+const noValues = (): UnknownImportValues => Object.create(null);
 export const createEmptyImportUnknowns = (): ImportUnknowns => ({
-  airports: {},
-  airlines: {},
-  aircraft: {},
+  airports: noValues(),
+  airlines: noValues(),
+  aircraft: noValues(),
 });
 
-export const mergeImportMappings = (
-  current: ImportMappings,
-  pending: ImportMappings,
-): ImportMappings => ({
-  airports: { ...current.airports, ...pending.airports },
-  airlines: { ...current.airlines, ...pending.airlines },
-  aircraft: { ...current.aircraft, ...pending.aircraft },
-});
-export const getPendingFlights = (
-  flights: CreateFlight[],
-  unknowns: ImportUnknowns,
-  handledIndices: ReadonlySet<number>,
-  options: PendingFlightOptions = {},
-): IndexedFlight[] => {
-  const unknownIndices = new Set([
-    ...Object.values(unknowns.airports).flat(),
-    ...(options.allowUnknownAirlines
-      ? []
-      : Object.values(unknowns.airlines).flat()),
-    ...(options.allowUnknownAircraft
-      ? []
-      : Object.values(unknowns.aircraft).flat()),
-  ]);
+/**
+ * Splits flights into batches of about `size`. Flights on the same date and
+ * route stay together: the server tells look-alikes in one batch apart, but
+ * takes one in a later batch for a duplicate of the flight it just stored.
+ */
+export const batchFlights = (
+  flights: IndexedFlight[],
+  size: number,
+): IndexedFlight[][] => {
+  const groups = new Map<string, IndexedFlight[]>();
+  for (const indexed of flights) {
+    const { date, from, to } = indexed.flight;
+    const key = [date, from?.id, to?.id].join('|');
+    const group = groups.get(key);
+    if (group) group.push(indexed);
+    else groups.set(key, [indexed]);
+  }
 
-  return flights
-    .map((flight, index) => ({ flight, index }))
-    .filter(
-      ({ index }) => !unknownIndices.has(index) && !handledIndices.has(index),
-    );
-};
-
-export const getOutstandingUnknowns = (
-  unknowns: ImportUnknowns,
-  handledIndices: ReadonlySet<number>,
-): ImportUnknowns => {
-  const filterHandledIndices = (values: UnknownImportValues) => {
-    const outstanding: UnknownImportValues = {};
-    for (const [code, indices] of Object.entries(values)) {
-      const remaining = indices.filter((index) => !handledIndices.has(index));
-      if (remaining.length) outstanding[code] = remaining;
-    }
-    return outstanding;
-  };
-
-  return {
-    airports: filterHandledIndices(unknowns.airports),
-    airlines: filterHandledIndices(unknowns.airlines),
-    aircraft: filterHandledIndices(unknowns.aircraft),
-  };
+  const batches: IndexedFlight[][] = [];
+  for (const group of groups.values()) {
+    const batch = batches.at(-1);
+    if (batch && batch.length + group.length <= size) batch.push(...group);
+    else batches.push([...group]);
+  }
+  return batches.map((batch) => batch.sort((a, b) => a.index - b.index));
 };

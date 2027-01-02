@@ -3,7 +3,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 import { canFillOwnFlightTimes } from '#lib/authorization/permissions.ts';
-import { planTrackTimeFills } from '#lib/server/utils/track-event-times.ts';
+import { planTrackTimeFills } from '#lib/server/flight/backfill-track-times.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
   const user = locals.user;

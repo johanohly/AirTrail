@@ -2,7 +2,7 @@ import type { Kysely } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 import { sql } from 'kysely';
 
-import type { DB } from '#lib/db/schema';
+import type { DB } from '#lib/db/schema.d.ts';
 import type { Flight, FlightCustomFieldValue } from '#lib/db/types.ts';
 import {
   isCustomFieldValueEmpty,
@@ -11,10 +11,6 @@ import {
   validateCustomFieldValue,
 } from '#lib/utils/custom-fields.ts';
 
-type InputValueArray = Array<{ fieldId: number; value?: unknown | null }>;
-type InputValueRecord = Record<string, unknown>;
-type IncomingValues = InputValueArray | InputValueRecord | null;
-
 export class CustomFieldValidationError extends Error {
   constructor(message: string) {
     super(message);
@@ -22,40 +18,7 @@ export class CustomFieldValidationError extends Error {
   }
 }
 
-type NormalizedIncomingEntry =
-  | { fieldId: number; value: unknown | null }
-  | { key: string; value: unknown | null };
-
-const normalizeIncomingEntries = (values: IncomingValues | undefined) => {
-  const normalized: NormalizedIncomingEntry[] = [];
-
-  if (!values) return normalized;
-
-  if (Array.isArray(values)) {
-    for (const entry of values) {
-      if (
-        !entry ||
-        typeof entry !== 'object' ||
-        !Number.isFinite(entry.fieldId)
-      ) {
-        continue;
-      }
-      normalized.push({
-        fieldId: Number(entry.fieldId),
-        value: entry.value ?? null,
-      });
-    }
-    return normalized;
-  }
-
-  for (const [key, value] of Object.entries(values)) {
-    normalized.push({ key, value: value ?? null });
-  }
-
-  return normalized;
-};
-
-const toJsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`;
+export const toJsonb = (value: unknown) => sql`${JSON.stringify(value)}::jsonb`;
 
 type Definition = {
   id: number;
@@ -68,33 +31,18 @@ type Definition = {
   validationJson: unknown;
 };
 
-/** Resolve incoming entries (by fieldId or key) to a map of fieldId → value. */
+/** Resolve incoming entries (by key or fieldId) to a map of fieldId → value. */
 const resolveIncomingValues = (
-  values: IncomingValues | undefined,
+  values: Record<string, unknown> | undefined,
   defsById: Map<number, Definition>,
   defsByKey: Map<string, Definition>,
 ): Map<number, unknown | null> => {
   const result = new Map<number, unknown | null>();
-  for (const entry of normalizeIncomingEntries(values)) {
-    const fieldId = resolveFieldId(entry, defsById, defsByKey);
-    if (fieldId != null) result.set(fieldId, entry.value);
+  for (const [key, value] of Object.entries(values ?? {})) {
+    const definition = defsByKey.get(key) ?? defsById.get(Number(key));
+    if (definition) result.set(definition.id, value ?? null);
   }
   return result;
-};
-
-const resolveFieldId = (
-  entry: NormalizedIncomingEntry,
-  defsById: Map<number, Definition>,
-  defsByKey: Map<string, Definition>,
-): number | null => {
-  if ('fieldId' in entry) {
-    return defsById.has(entry.fieldId) ? entry.fieldId : null;
-  }
-  const byKey = defsByKey.get(entry.key);
-  if (byKey) return byKey.id;
-
-  const asId = Number(entry.key);
-  return Number.isFinite(asId) && defsById.has(asId) ? asId : null;
 };
 
 /**
@@ -173,26 +121,6 @@ const persistEntry = async (
     .execute();
 };
 
-export const persistEntityCustomFields = async (
-  db: Kysely<DB>,
-  {
-    entityType,
-    entityId,
-    values,
-  }: {
-    entityType: EntityType;
-    entityId: string;
-    values?: IncomingValues;
-  },
-) => {
-  const plan = await prepareEntityCustomFieldPlan(db, {
-    entityType,
-    entities: [{ entityId, values }],
-  });
-  validateEntityCustomFieldPlan(plan);
-  await persistEntityCustomFieldPlan(db, plan, [entityId]);
-};
-
 type PlannedCustomFieldEntity = {
   changed: boolean;
   mergedValues: Map<number, unknown>;
@@ -205,20 +133,11 @@ export type EntityCustomFieldPlan = {
   entities: PlannedCustomFieldEntity[];
 };
 
-export const prepareEntityCustomFieldPlan = async (
+export const listActiveDefinitions = async (
   db: Kysely<DB>,
-  {
-    entityType,
-    entities,
-  }: {
-    entityType: EntityType;
-    entities: Array<{
-      entityId: string | null;
-      values?: IncomingValues;
-    }>;
-  },
-): Promise<EntityCustomFieldPlan> => {
-  const definitions = await db
+  entityType: EntityType,
+): Promise<Definition[]> =>
+  await db
     .selectFrom('customFieldDefinition')
     .select([
       'id',
@@ -233,6 +152,21 @@ export const prepareEntityCustomFieldPlan = async (
     .where('entityType', '=', entityType)
     .where('active', '=', true)
     .execute();
+
+export const prepareEntityCustomFieldPlan = async (
+  db: Kysely<DB>,
+  {
+    entityType,
+    entities,
+  }: {
+    entityType: EntityType;
+    entities: Array<{
+      entityId: string | null;
+      values?: Record<string, unknown>;
+    }>;
+  },
+): Promise<EntityCustomFieldPlan> => {
+  const definitions = await listActiveDefinitions(db, entityType);
 
   const definitionsById = new Map(
     definitions.map((definition) => [definition.id, definition]),
@@ -303,20 +237,28 @@ export const prepareEntityCustomFieldPlan = async (
   return { entityType, definitions, entities: plannedEntities };
 };
 
+/** Throws when the form would refuse the value too. */
+export const assertCustomFieldValue = (
+  definition: Parameters<typeof validateCustomFieldValue>[0],
+  value: unknown,
+) => {
+  const message = validateCustomFieldValue(definition, value);
+  if (!message) return;
+  const detail =
+    message === `${definition.label} is required`
+      ? 'is required'
+      : `${message.charAt(0).toLowerCase()}${message.slice(1)}`;
+  throw new CustomFieldValidationError(
+    `Custom field "${definition.label}" ${detail}`,
+  );
+};
+
 export const validateEntityCustomFieldPlan = (plan: EntityCustomFieldPlan) => {
   for (const entity of plan.entities) {
     for (const definition of plan.definitions) {
-      const message = validateCustomFieldValue(
+      assertCustomFieldValue(
         definition,
         entity.mergedValues.get(definition.id),
-      );
-      if (!message) continue;
-      const detail =
-        message === `${definition.label} is required`
-          ? 'is required'
-          : `${message.charAt(0).toLowerCase()}${message.slice(1)}`;
-      throw new CustomFieldValidationError(
-        `Custom field "${definition.label}" ${detail}`,
       );
     }
   }

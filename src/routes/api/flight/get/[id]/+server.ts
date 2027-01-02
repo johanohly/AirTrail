@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 
 import { requireFlightScope } from '#lib/server/api/v1/access.ts';
 import { apiError, legacyApiRoute } from '#lib/server/utils/api.ts';
-import { getFlight } from '#lib/server/utils/flight.ts';
+import { getFlight } from '#lib/server/flight/flight-queries.ts';
 
 export const GET = legacyApiRoute(async ({ principal, event }) => {
   const id = Number(event.params.id);

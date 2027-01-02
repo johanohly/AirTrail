@@ -2,6 +2,7 @@
   import type { TZDate } from '@date-fns/tz';
   import { type DateValue, parseDate, Time } from '@internationalized/date';
   import { CalendarDays } from '@o7/icon/lucide';
+  import { watch } from 'runed';
   import type { SuperForm } from 'sveltekit-superforms';
   import { z } from 'zod';
 
@@ -18,8 +19,10 @@
     mergeTimeWithDate,
   } from '#lib/utils/datetime/index.ts';
   import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
-  import { compareTiming } from '#lib/utils/flight-timing.ts';
+  import { compareTiming } from '#lib/flight/timing.ts';
   import {
+    formatCompactDate,
+    formatDateWithWeekday,
     formatTime as formatTimeWithPrefs,
     getPreferences,
     pairToDisplay,
@@ -60,8 +63,6 @@
     compareDateTime = null,
     defaultDate = null,
     defaultTime = null,
-    placeholder = 'Add time',
-    disabled = false,
   }: {
     form: SuperForm<FlightFormData>;
     dateField: DateFieldKey;
@@ -72,8 +73,6 @@
     compareDateTime?: TZDate | null;
     defaultDate?: string | null;
     defaultTime?: string | null;
-    placeholder?: string;
-    disabled?: boolean;
   } = $props();
 
   const { form: formData, validate } = form;
@@ -129,9 +128,40 @@
     pairToDisplay(defaultDate, defaultTime, airportTz, editTz),
   );
 
+  const dayFields = (): (
+    'departure' | 'departureScheduled' | 'arrivalScheduled'
+  )[] => {
+    if (dateField.endsWith('Scheduled'))
+      return ['departureScheduled', 'departure'];
+    // An overnight flight lands on another day than it was due to leave.
+    return dateField === 'arrival' || dateField === 'landingActual'
+      ? ['departure', 'arrivalScheduled', 'departureScheduled']
+      : ['departure', 'departureScheduled'];
+  };
+
+  // The day a time typed without one is on: the departure's, or the scheduled
+  // arrival's for an arrival without an actual departure. One with a time comes
+  // first, as a day alone can't be converted to another zone.
+  const fallbackDay = $derived.by(() => {
+    const fields = dayFields();
+    const field =
+      fields.find((name) => $formData[name] && $formData[`${name}Time`]) ??
+      fields.find((name) => $formData[name]);
+    if (!field) return null;
+    const fieldTz =
+      (field === 'arrivalScheduled' ? $formData.to : $formData.from)?.tz ??
+      fallbackTimezone;
+    return pairToDisplay(
+      $formData[field],
+      $formData[`${field}Time`],
+      fieldTz,
+      resolveFlightEditTimeZone(prefs, fieldTz),
+    ).date;
+  });
+
   const applyDefaultDate = () => {
     if (dateValue) return;
-    const fallback = defaultPair.date;
+    const fallback = defaultPair.date ?? fallbackDay;
     if (fallback) {
       const fallbackDate = dateValueFromISO(fallback);
       dateValue = fallbackDate;
@@ -139,6 +169,18 @@
       validateField(dateField);
     }
   };
+
+  // A time typed before there was a departure gets its date here, while the
+  // zone it was typed in is still known.
+  watch(
+    () => fallbackDay,
+    (day, previousDay) => {
+      if (day && !previousDay && getValue(timeField) && !getValue(dateField)) {
+        applyDefaultDate();
+      }
+    },
+    { lazy: true },
+  );
 
   const applyDefaultDateTime = () => {
     if (!dateValue) {
@@ -257,6 +299,20 @@
     return null;
   });
 
+  // The timetable has no separate flight date, so the gate departure cells
+  // show theirs; every later cell counts its `+N` days from them.
+  const displayDate = $derived(
+    currentDateTime &&
+      (dateField === 'departure' || dateField === 'departureScheduled')
+      ? formatCompactDate(currentDateTime, editTz)
+      : null,
+  );
+  const fullDateTime = $derived(
+    currentDateTime && displayTime
+      ? `${formatDateWithWeekday(currentDateTime, prefs, editTz)} ${displayTime}`
+      : undefined,
+  );
+
   // Days between the date shown in the departure field and the one shown here,
   // each in its own field's time zone, as airline timetables count them.
   const dayOffset = $derived.by(() => {
@@ -351,11 +407,11 @@
   };
 </script>
 
-<div class="">
+<div>
   <Form.Field {form} name={dateField as any}>
     <Form.Control>
       {#snippet children({ props })}
-        <div class="relative">
+        <div class="relative" data-testid="timetable-{dateField}">
           <Popover.Root bind:open>
             <Popover.Trigger>
               {#snippet child({ props })}
@@ -365,9 +421,8 @@
                   class={cn(
                     'group flex h-8 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-2 text-sm font-medium shadow-xs transition-[color,box-shadow,background-color] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] hover:bg-border dark:bg-input/30 dark:hover:bg-input/50',
                     'hover:border-border focus-visible:outline-hidden',
-                    disabled && 'cursor-not-allowed opacity-60',
                   )}
-                  {disabled}
+                  title={fullDateTime}
                   onclick={(event) =>
                     handleTriggerClick(
                       event,
@@ -383,7 +438,12 @@
                       timingClass,
                     )}
                   >
-                    <span>{displayTime ?? placeholder}</span>
+                    {#if displayDate}
+                      <span class="text-xs font-normal text-muted-foreground">
+                        {displayDate}
+                      </span>
+                    {/if}
+                    <span>{displayTime ?? 'Add time'}</span>
                     {#if offsetLabel}
                       <span
                         class="text-[10px] font-semibold text-muted-foreground"
@@ -394,7 +454,7 @@
                   </span>
                   <CalendarDays
                     size={14}
-                    class="text-muted-foreground transition group-hover:text-foreground"
+                    class="shrink-0 text-muted-foreground transition group-hover:text-foreground md:max-lg:hidden"
                   />
                 </button>
               {/snippet}
@@ -535,11 +595,6 @@
             </Popover.Content>
           </Popover.Root>
           <input
-            hidden
-            bind:value={$formData[dateField as keyof FlightFormData]}
-            name={props.name}
-          />
-          <input
             bind:this={nativeInput}
             type="datetime-local"
             class={cn(
@@ -548,7 +603,6 @@
             )}
             tabindex={-1}
             value={nativeValue}
-            {disabled}
             onpointerdown={handleNativePointerDown}
             onblur={discardPartialNativeValue}
             onchange={(event) =>
@@ -562,15 +616,6 @@
     <Form.FieldErrors class="text-xs" />
   </Form.Field>
   <Form.Field {form} name={timeField as any}>
-    <Form.Control>
-      {#snippet children({ props })}
-        <input
-          hidden
-          bind:value={$formData[timeField as keyof FlightFormData]}
-          name={props.name}
-        />
-      {/snippet}
-    </Form.Control>
     <Form.FieldErrors class="text-xs" />
   </Form.Field>
 </div>

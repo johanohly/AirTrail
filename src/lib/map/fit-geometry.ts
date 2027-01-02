@@ -3,9 +3,11 @@ import { createGreatCircleArc, toUnitVector } from '#lib/track/great-circle.ts';
 
 export type Vec3 = readonly [number, number, number];
 
+type FitAirport = Pick<Airport, 'id' | 'lon' | 'lat'>;
+
 export type FitRoute = {
-  from: Airport;
-  to: Airport;
+  from: FitAirport;
+  to: FitAirport;
   frequency?: number;
 };
 
@@ -38,7 +40,7 @@ const normalize = (v: Vec3): Vec3 | undefined => {
   return [v[0] / length, v[1] / length, v[2] / length];
 };
 
-const airportVector = (airport: Airport) =>
+const airportVector = (airport: FitAirport) =>
   toUnitVector(airport.lon, airport.lat);
 
 const pushGreatCircle = (points: Vec3[], start: Vec3, end: Vec3) => {
@@ -66,7 +68,7 @@ const pushGreatCircle = (points: Vec3[], start: Vec3, end: Vec3) => {
 const sampleFitLines = (shape: FitShape): Vec3[][] => {
   const lines: Vec3[][] = [];
   const airportIds = new Set<number>();
-  const addAirport = (airport: Airport) => {
+  const addAirport = (airport: FitAirport) => {
     if (airportIds.has(airport.id)) return;
     airportIds.add(airport.id);
     lines.push([airportVector(airport)]);
@@ -287,12 +289,11 @@ const fitsHemisphere = (points: Vec3[]) => {
  */
 export const smallestEnclosingCap = (
   points: Vec3[],
-  random: () => number = Math.random,
 ): { center: Vec3; radius: number } | undefined => {
   if (!points.length || !fitsHemisphere(points)) return undefined;
   const shuffled = [...points];
   for (let index = shuffled.length - 1; index > 0; index--) {
-    const swap = Math.floor(random() * (index + 1));
+    const swap = Math.floor(Math.random() * (index + 1));
     [shuffled[index], shuffled[swap]] = [shuffled[swap]!, shuffled[index]!];
   }
 

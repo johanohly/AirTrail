@@ -1,7 +1,7 @@
 import {
   parseFlightScopeSearchParams,
   type FlightScope,
-} from '#lib/flight-scope.ts';
+} from '#lib/flight/scope.ts';
 import { ApiOperationError } from './errors';
 import { decodeCursor, type FlightPage } from './services/flight-page';
 

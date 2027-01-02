@@ -13,15 +13,8 @@
   } from './flight-indicators';
 
   import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-  import { cn } from '#lib/utils/index.ts';
 
-  let {
-    indicators,
-    class: className,
-  }: {
-    indicators: FlightIndicator[];
-    class?: string;
-  } = $props();
+  let { indicators }: { indicators: FlightIndicator[] } = $props();
 
   const icons: Record<FlightIndicatorKey, typeof Route> = {
     track: Route,
@@ -34,14 +27,11 @@
 
 {#snippet indicatorIcon(indicator: FlightIndicator)}
   {@const Icon = icons[indicator.key]}
-  <Icon size={16} aria-hidden="true" data-indicator={indicator.key} />
+  <Icon size={16} aria-hidden="true" />
 {/snippet}
 
 {#if indicators.length}
-  <div
-    class={cn('flex items-center gap-1.5 text-muted-foreground', className)}
-    data-testid="flight-indicators"
-  >
+  <div class="flex items-center gap-1.5 text-muted-foreground">
     {#each indicators as indicator (indicator.key)}
       <Tooltip.Root disableHoverableContent>
         <Tooltip.Trigger

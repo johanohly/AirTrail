@@ -1,7 +1,6 @@
 export { cn, flyAndScale, postViaForm } from './other';
 export { getErrorText } from './error';
 export { parseCsv } from './csv';
-export { readFile } from './file';
 export {
   type FlightData,
   type SimpleFlight,
@@ -14,10 +13,8 @@ export {
   prepareFlightArcData,
   prepareVisitedAirports,
 } from './data/data';
-export { distanceBetween, linearClamped } from './distance';
-export { leq, toTitleCase, pluralize } from './string';
-export { formatNumber, formatDuration } from './number';
-export { sortAndFilterByMatch } from './search';
+export { distanceBetween } from './distance';
+export { toTitleCase, pluralize } from './string';
 export { isOAuthCallback } from './oauth';
 export * from './boolean';
 export * from './highlight';

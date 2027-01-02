@@ -18,14 +18,16 @@ import {
   type OptionFilter,
   type OptionFilterId,
 } from './definitions';
+import { routeMatchesEndpoints } from '#lib/flight/route.ts';
 import {
   hasTempFilters,
-  routeMatchesEndpoints,
+  type TempFilters,
+} from '#lib/flight/drill-down-filters.ts';
+import {
   type FlightFilters,
   type MultiOptionFilterOperator,
   type OptionFilterOperator,
   type OptionFilterState,
-  type TempFilters,
 } from './types';
 
 import type { FilterModel, FiltersState } from '#lib/primitives/index.ts';
@@ -97,7 +99,7 @@ const defaultOperator = (id: OptionFilterId) =>
   optionFilterDefinition(id).multi ? 'include any of' : 'is any of';
 
 /* Keeps an operator's meaning when the number of selected values changes. */
-export function normalizeOperator(
+function normalizeOperator(
   operator: OptionFilterOperator | MultiOptionFilterOperator,
   valueCount: number,
 ): OptionFilterOperator | MultiOptionFilterOperator {
@@ -272,7 +274,7 @@ export function todayCalendarDate(): CalendarDate {
  * The date range a preset stands for, resolved against `today`. Rolling
  * windows are fixed when applied; they don't move on later days.
  */
-export function datePresetRange(
+function datePresetRange(
   id: DatePresetId,
   today: CalendarDate,
 ): { fromDate: CalendarDate; toDate: CalendarDate } {
@@ -519,7 +521,7 @@ export function filterScope(
   return { seatUserId };
 }
 
-export function optionMatches(
+function optionMatches(
   values: string[],
   selectedValues: string[],
   operator: OptionFilterOperator | MultiOptionFilterOperator,
@@ -552,14 +554,14 @@ export function optionMatches(
   }
 }
 
-export function matchesTempFilters(
+function matchesTempFilters(
   flight: FlightData,
   {
     departureAirports = [],
     arrivalAirports = [],
     airportsEither = [],
     routes = [],
-  }: Partial<TempFilters>,
+  }: Partial<TempFilters & Pick<FlightFilters, 'airportsEither'>>,
 ) {
   const fromId = flight.from?.id.toString() ?? '';
   const toId = flight.to?.id.toString() ?? '';
@@ -576,7 +578,11 @@ export function matchesTempFilters(
 }
 
 const dateBoundary = (date: CalendarDate, tzId: string, end = false) =>
-  parseLocalISO(`${date.toString()}T${end ? '23:59:59.999' : '00:00'}`, tzId);
+  parseLocalISO(
+    `${date.toString()}T${end ? '23:59:59.999' : '00:00'}`,
+    tzId,
+    end ? 'last' : 'first',
+  );
 
 function matchesDateRange(flight: FlightData, filters: FlightFilters) {
   const { fromDate, toDate } = filters;
@@ -600,7 +606,7 @@ function matchesDateRange(flight: FlightData, filters: FlightFilters) {
   );
 }
 
-export type FlightMatcherContext = {
+type FlightMatcherContext = {
   seatUserId?: string;
   /** An active map drilldown, which replaces the airport filters. */
   tempFilters?: TempFilters;

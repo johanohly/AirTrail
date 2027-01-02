@@ -14,8 +14,10 @@
   import * as Select from '#lib/components/ui/select/index.ts';
   import { Switch } from '#lib/components/ui/switch/index.ts';
   import { appConfig } from '#lib/state.svelte.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import {
     type AeroDataBoxEndpoint,
+    type FlightLookupProviderId,
     integrationsConfigSchema,
   } from '#lib/zod/config.ts';
 
@@ -24,11 +26,18 @@
     direct: 'AeroDataBox (direct)',
   };
 
+  const LOOKUP_PROVIDER_LABELS: Record<FlightLookupProviderId, string> = {
+    aerodatabox: 'AeroDataBox',
+    flightera: 'Flightera',
+  };
+
   const form = superForm(
     defaults<Infer<typeof integrationsConfigSchema>>(
       {
         aeroDataBoxKey: null,
         aeroDataBoxEndpoint: 'rapidapi',
+        flighteraKey: null,
+        flightLookupProvider: 'aerodatabox',
         openAipKey: null,
         aircraftPhotosEnabled: false,
       },
@@ -47,46 +56,35 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
-  const { form: formData, enhance } = form;
+  const { form: formData, enhance, tainted } = form;
 
-  let savedKey: string | null = $state(null);
-  let savedEndpoint: AeroDataBoxEndpoint = $state('rapidapi');
-  let savedOpenAipKey: string | null = $state(null);
-  let savedAircraftPhotosEnabled: boolean = $state(false);
+  // An empty key field clears the stored key, so nothing can be saved until the
+  // stored settings are in the form.
+  let loaded = $state(false);
 
   onMount(async () => {
     try {
       const res = await fetch('/api/integrations/config/get');
-      if (res.ok) {
-        const data = await res.json();
-        savedKey = data.aeroDataBoxKey ?? null;
-        savedEndpoint = data.aeroDataBoxEndpoint;
-        savedOpenAipKey = data.openAipKey ?? null;
-        savedAircraftPhotosEnabled = data.aircraftPhotosEnabled ?? false;
-        $formData.aeroDataBoxKey = savedKey ?? '';
-        $formData.aeroDataBoxEndpoint = savedEndpoint;
-        $formData.openAipKey = savedOpenAipKey ?? '';
-        $formData.aircraftPhotosEnabled = savedAircraftPhotosEnabled;
-      }
-    } catch (e) {
-      // ignore
+      if (!res.ok) throw new Error(res.statusText);
+      const config: Infer<typeof integrationsConfigSchema> = await res.json();
+      form.reset({
+        newState: {
+          ...config,
+          aeroDataBoxKey: config.aeroDataBoxKey ?? '',
+          flighteraKey: config.flighteraKey ?? '',
+          openAipKey: config.openAipKey ?? '',
+        },
+      });
+      loaded = true;
+    } catch {
+      toast.error("Couldn't load the integration settings");
     }
   });
 
-  const changes = $derived.by(() => {
-    const current = $formData.aeroDataBoxKey ?? '';
-    const base = savedKey ?? '';
-    const currentOpenAip = $formData.openAipKey ?? '';
-    const baseOpenAip = savedOpenAipKey ?? '';
-    return (
-      current !== base ||
-      $formData.aeroDataBoxEndpoint !== savedEndpoint ||
-      currentOpenAip !== baseOpenAip ||
-      $formData.aircraftPhotosEnabled !== savedAircraftPhotosEnabled
-    );
-  });
+  const changes = $derived(form.isTainted($tainted));
 </script>
 
 <PageHeader
@@ -167,6 +165,79 @@
     </Locked>
 
     <Locked
+      locked={appConfig.envConfigured?.integrations?.flighteraKey ?? false}
+      tooltip={lockedTooltip}
+    >
+      <Form.Field {form} name="flighteraKey">
+        <Form.Control>
+          {#snippet children({ props })}
+            <Form.Label>
+              Flightera API Key
+              <a
+                href="https://airtrail.johan.ohly.dk/docs/integrations/flightera"
+                target="_blank"
+                title="More info"
+              >
+                <Info class="text-primary inline-block" size={15} />
+              </a>
+            </Form.Label>
+            <Form.Description>
+              API key for Flightera, another flight lookup service, with
+              separate gate and runway times and flights back to 2017 on a paid
+              plan.
+            </Form.Description>
+            <Input
+              bind:value={$formData.flighteraKey}
+              {...props}
+              placeholder="Enter your Flightera API key"
+            />
+          {/snippet}
+        </Form.Control>
+        <Form.FieldErrors />
+      </Form.Field>
+    </Locked>
+
+    {#if $formData.aeroDataBoxKey && $formData.flighteraKey}
+      <Locked
+        locked={appConfig.envConfigured?.integrations?.flightLookupProvider ??
+          false}
+        tooltip={lockedTooltip}
+      >
+        <Form.Field {form} name="flightLookupProvider">
+          <Form.Control>
+            {#snippet children({ props })}
+              <Form.Label>Flight lookup service</Form.Label>
+              <Form.Description>
+                Which service to use, since both have an API key.
+              </Form.Description>
+              <Select.Root
+                type="single"
+                name={props.name}
+                bind:value={$formData.flightLookupProvider}
+              >
+                <Select.Trigger {...props} class="w-full">
+                  {LOOKUP_PROVIDER_LABELS[$formData.flightLookupProvider]}
+                </Select.Trigger>
+                <Select.Content>
+                  {#each Object.entries(LOOKUP_PROVIDER_LABELS) as [value, label] (value)}
+                    <Select.Item {value} {label} />
+                  {/each}
+                </Select.Content>
+              </Select.Root>
+            {/snippet}
+          </Form.Control>
+          <Form.FieldErrors />
+        </Form.Field>
+      </Locked>
+    {:else}
+      <input
+        type="hidden"
+        name="flightLookupProvider"
+        value={$formData.flightLookupProvider}
+      />
+    {/if}
+
+    <Locked
       locked={appConfig.envConfigured?.integrations?.openAipKey ?? false}
       tooltip={lockedTooltip}
     >
@@ -239,7 +310,7 @@
       </Form.Field>
     </Locked>
 
-    <Form.Button disabled={!changes}>Save</Form.Button>
+    <Form.Button disabled={!loaded || !changes}>Save</Form.Button>
   </form>
 </PageHeader>
 

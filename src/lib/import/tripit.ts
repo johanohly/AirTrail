@@ -1,7 +1,11 @@
-import { differenceInSeconds, format } from 'date-fns';
+import { differenceInSeconds, format, isValid } from 'date-fns';
 
-import { page } from '$app/state';
-import type { Airline, CreateFlight } from '#lib/db/types.ts';
+import type { Airline } from '#lib/db/types.ts';
+import { airlineCodeOf } from '#lib/import/airline-mapping.ts';
+import {
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
 import { getAirlineByIata } from '#lib/utils/data/airlines.ts';
 import { getAirportByIata } from '#lib/utils/data/airports/cache.ts';
@@ -96,22 +100,20 @@ const unescapeText = (s: string) =>
   s.replace(/\\n/g, '\n').replace(/\\,/g, ',');
 
 const FLIGHT_SUMMARY_REGEX =
-  /^(?<flight>[A-Z]{1,3}\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
+  /^(?<flight>(?:[A-Z]{1,3}|[A-Z]\d|\d[A-Z])\d{1,4})\s+(?<from>[A-Z]{3})\s+to\s+(?<to>[A-Z]{3})/;
 
 export const processTripItFile = async (
   input: string,
   options: PlatformOptions,
 ) => {
-  const userId = page.data.user?.id;
-  if (!userId) throw new Error('User not found');
-
   const lines = unfoldIcs(input);
 
   type Event = {
     summary?: string;
     dtstart?: { value: string; tzid?: string; isDate?: boolean };
     dtend?: { value: string; tzid?: string; isDate?: boolean };
-    location?: string;
+    /** The file ends before the event does. */
+    isCutOff?: boolean;
   };
 
   const events: Event[] = [];
@@ -132,8 +134,6 @@ export const processTripItFile = async (
     if (!prop) continue;
     if (prop.name === 'SUMMARY') {
       current.summary = unescapeText(prop.value);
-    } else if (prop.name === 'LOCATION') {
-      current.location = unescapeText(prop.value);
     } else if (prop.name === 'DTSTART') {
       current.dtstart = {
         value: prop.value,
@@ -149,17 +149,34 @@ export const processTripItFile = async (
     }
   }
 
-  const flights: CreateFlight[] = [];
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
+  if (current) {
+    const { summary, ...cut } = current as Event;
+    const isSummaryWhole = !lines.at(-1)?.startsWith('SUMMARY');
+    events.push({
+      ...cut,
+      summary: isSummaryWhole ? summary : undefined,
+      isCutOff: true,
+    });
+  }
+
+  const collector = createFlightCollector();
+  let skippedRows = 0;
 
   for (const ev of events) {
     // Skip all-day events (trip headers)
-    if (ev.dtstart?.isDate || ev.dtend?.isDate) continue;
-    if (!ev.summary || !ev.dtstart || !ev.dtend) continue;
+    if (!ev.isCutOff && (ev.dtstart?.isDate || ev.dtend?.isDate)) continue;
 
-    const sm = FLIGHT_SUMMARY_REGEX.exec(ev.summary);
+    const sm = FLIGHT_SUMMARY_REGEX.exec(ev.summary ?? '');
+    if (ev.isCutOff) {
+      // Without its name, it could have been a flight.
+      if (sm || !ev.summary) skippedRows++;
+      continue;
+    }
     if (!sm || !sm.groups) continue; // not a flight
+    if (!ev.dtstart || !ev.dtend) {
+      skippedRows++;
+      continue;
+    }
 
     const flightNumber = sm.groups['flight'];
     const fromCode = sm.groups['from'];
@@ -172,14 +189,24 @@ export const processTripItFile = async (
       ev.dtstart.tzid ?? undefined,
     );
     const arrival = parseIcsDate(ev.dtend.value, ev.dtend.tzid ?? undefined);
-    if (!departure || !arrival) continue;
+    if (!departure || !arrival || !isValid(departure) || !isValid(arrival)) {
+      console.warn('Skipping TripIt flight with an impossible time:', ev);
+      skippedRows++;
+      continue;
+    }
 
-    const mappedFrom = options.airportMapping?.[fromCode];
-    const mappedTo = options.airportMapping?.[toCode];
-    const from = mappedFrom ?? (await getAirportByIata(fromCode));
-    const to = mappedTo ?? (await getAirportByIata(toCode));
+    const from = await findMapped(
+      options.airportMapping,
+      fromCode,
+      getAirportByIata,
+    );
+    const to = await findMapped(
+      options.airportMapping,
+      toCode,
+      getAirportByIata,
+    );
 
-    const airlineIata = flightNumber.replace(/\d+.*/, '');
+    const airlineIata = airlineCodeOf(flightNumber);
     const mappedAirline = airlineIata
       ? options.airlineMapping?.[airlineIata]
       : undefined;
@@ -188,61 +215,21 @@ export const processTripItFile = async (
       airline = (await getAirlineByIata(airlineIata)) ?? null;
     }
 
-    const flightIndex = flights.length;
-
-    if (!from) {
-      (unknownAirports[fromCode] ??= []).push(flightIndex);
-    }
-    if (!to) {
-      (unknownAirports[toCode] ??= []).push(flightIndex);
-    }
-    if (!airline && airlineIata) {
-      (unknownAirlines[airlineIata] ??= []).push(flightIndex);
-    }
-
-    flights.push({
-      date: format(departure, 'yyyy-MM-dd'),
-      from: from || null,
-      to: to || null,
-      departure: departure.toISOString(),
-      arrival: arrival.toISOString(),
-      departureScheduled: null,
-      arrivalScheduled: null,
-      takeoffScheduled: null,
-      takeoffActual: null,
-      landingScheduled: null,
-      landingActual: null,
-      datePrecision: 'day',
-      departureTerminal: null,
-      departureGate: null,
-      arrivalTerminal: null,
-      arrivalGate: null,
-      duration: differenceInSeconds(arrival, departure),
-      flightNumber,
-      airline,
-      aircraft: null,
-      aircraftReg: null,
-      note: null,
-      passengers: [
-        {
-          userId,
-          seat: null,
-          seatNumber: null,
-          seatClass: null,
-          guestName: null,
-          flightReason: null,
-        },
-      ],
-    });
+    collector.add(
+      {
+        date: format(departure, 'yyyy-MM-dd'),
+        from,
+        to,
+        departure,
+        arrival,
+        duration: differenceInSeconds(arrival, departure),
+        flightNumber,
+        airline,
+        passenger: {},
+      },
+      { from: fromCode, to: toCode, airline: airlineIata },
+    );
   }
 
-  return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers: [],
-  };
+  return collector.result({ skippedRows });
 };

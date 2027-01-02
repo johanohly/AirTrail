@@ -58,7 +58,6 @@ type CameraSnapshot = {
   center: [number, number];
   zoom: number;
   bearing: number;
-  pitch: number;
   mode: CameraMode;
 };
 
@@ -151,7 +150,6 @@ export const createMapCameraController = (
       center: [center.lng, center.lat],
       zoom: map.getZoom(),
       bearing: map.getBearing(),
-      pitch: map.getPitch(),
       mode: cameraMode,
     };
   };

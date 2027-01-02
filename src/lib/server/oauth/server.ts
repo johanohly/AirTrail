@@ -14,7 +14,7 @@ const AUTHORIZATION_CODE_TTL_MS = 60_000;
 /** Reuse of a rotated refresh token within this is a retry, not theft. */
 const REFRESH_REUSE_GRACE_MS = 30_000;
 export const AUTHORIZATION_REQUEST_TTL_MS = 10 * 60_000;
-/** A registered client that never obtained a grant is removed after this. */
+/** A registered client that nobody approved is removed after this. */
 const UNUSED_CLIENT_TTL_MS = 24 * 3_600_000;
 
 export const randomOpaque = (bytes = 32) =>
@@ -103,6 +103,11 @@ export const issueAuthorizationCode = async (input: {
   const code = randomOpaque(32);
   const now = new Date();
   await db.transaction().execute(async (trx) => {
+    await trx
+      .updateTable('oauthClient')
+      .set({ approved: true })
+      .where('id', '=', input.clientId)
+      .execute();
     // oauth_grant has a unique key on (client_id, user_id, resource), so this
     // is one statement rather than a read plus a branch with a TOCTOU window.
     const grant = await trx
@@ -375,6 +380,9 @@ export const rotateRefreshToken = async (
  * opportunistically where they are created: /oauth/authorize and
  * /oauth/register, both unauthenticated. The same shape as
  * listUserShares/deleteExpiredShares.
+ *
+ * A client that was approved once is kept without a grant, because an app the
+ * user disconnected reconnects with the client id it already has.
  */
 export const cleanupExpiredOAuthRecords = async () => {
   const now = new Date();
@@ -382,12 +390,17 @@ export const cleanupExpiredOAuthRecords = async () => {
     db
       .deleteFrom('oauthClient')
       .where('createdAt', '<', new Date(now.getTime() - UNUSED_CLIENT_TTL_MS))
+      .where('approved', '=', false)
       .where(({ not, exists, selectFrom }) =>
         not(
           exists(
-            selectFrom('oauthGrant')
-              .select('oauthGrant.id')
-              .whereRef('oauthGrant.clientId', '=', 'oauthClient.id'),
+            selectFrom('oauthAuthorizationRequest')
+              .select('oauthAuthorizationRequest.id')
+              .whereRef(
+                'oauthAuthorizationRequest.clientId',
+                '=',
+                'oauthClient.id',
+              ),
           ),
         ),
       )

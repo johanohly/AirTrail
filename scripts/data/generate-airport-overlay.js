@@ -175,7 +175,8 @@ const parseMeters = (value) => {
     return undefined;
   }
 
-  if (trimmed.endsWith('ft') || trimmed.endsWith('feet')) {
+  // Only the unit right after the number counts: `45 m / 148 ft` is in metres.
+  if (/^[\d.]+\s*(ft|feet|')/.test(trimmed)) {
     return Math.round(number * 0.3048 * 100) / 100;
   }
 
@@ -335,7 +336,7 @@ const generateRunwayEndpointFeatures = (rawFeature, widthM) => {
       {
         aeroway: 'runway_designator',
         ref: endDes,
-        bearing: endBearing,
+        bearing: endBearing - 180,
         osm_id: id,
       },
       { minzoom: 13, maxzoom: 14 },

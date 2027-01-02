@@ -4,6 +4,7 @@
   import type { SuperForm } from 'sveltekit-superforms';
 
   import { page } from '$app/state';
+  import { TRACK_FILL_FIELDS } from '#lib/api/v1/fill-report.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import {
     Modal,
@@ -35,7 +36,9 @@
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
     buildTrackTimesMergePlan,
+    isAdded,
     isConflict,
+    TRACK_TIME_LABELS,
     type MergeChoices,
     type MergeField,
   } from './merge-fields';
@@ -67,30 +70,17 @@
     resolve: (choices: MergeChoices | null) => void;
   } | null>(null);
 
-  const TIME_FIELDS = [
-    'takeoffActual',
-    'takeoffActualTime',
-    'landingActual',
-    'landingActualTime',
-  ] as const;
-
   const prefs = $derived(getPreferences(page.data.user));
   const filledTimesNote = $derived.by(() => {
-    const takeoff = Boolean(
-      filledTimes.takeoffActual &&
-      filledTimes.takeoffActual === $formData.takeoffActual &&
-      filledTimes.takeoffActualTime === $formData.takeoffActualTime,
-    );
-    const landing = Boolean(
-      filledTimes.landingActual &&
-      filledTimes.landingActual === $formData.landingActual &&
-      filledTimes.landingActualTime === $formData.landingActualTime,
-    );
-    if (takeoff && landing)
-      return 'Takeoff and landing times filled from track.';
-    if (takeoff) return 'Takeoff time filled from track.';
-    if (landing) return 'Landing time filled from track.';
-    return null;
+    const labels = TRACK_FILL_FIELDS.filter(
+      (field) =>
+        filledTimes[field] &&
+        filledTimes[field] === $formData[field] &&
+        filledTimes[`${field}Time`] === $formData[`${field}Time`],
+    ).map((field) => TRACK_TIME_LABELS[field].toLowerCase());
+    if (!labels.length) return null;
+    const list = new Intl.ListFormat('en', { style: 'long' }).format(labels);
+    return `${list.slice(0, 1).toUpperCase()}${list.slice(1)} ${labels.length > 1 ? 'times' : 'time'} filled from track.`;
   });
 
   const track = $derived($formData.track);
@@ -184,7 +174,7 @@
   });
 
   /**
-   * Detect takeoff and landing from the track and merge them into the form.
+   * Detect the gate, takeoff and landing times and merge them into the form.
    * Empty fields are filled, and differing values go to the conflict picker.
    * `quiet` (on upload) skips the toasts, since the note under the track
    * already says which times were filled.
@@ -219,10 +209,10 @@
     const applied = plan.states.filter(
       (state) => state.fetchedPresent && !isConflict(state),
     );
-    const added = applied.filter((state) => !state.currentPresent);
+    const added = plan.states.filter(isAdded);
 
     if (!applied.length && !conflicts.length) {
-      if (!quiet) toast.info('No takeoff or landing found in this track');
+      if (!quiet) toast.info('No times found in this track');
       return;
     }
     if (!added.length && !conflicts.length) {
@@ -252,10 +242,10 @@
     const filled: Partial<FlightFormData> = {};
     // The patch holds only what the track wrote, including a time the plan
     // held back until the user's choices made its order valid.
-    for (const key of ['takeoffActual', 'landingActual'] as const) {
-      if (!(key in patch)) continue;
-      filled[key] = patch[key];
-      filled[`${key}Time`] = patch[`${key}Time`];
+    for (const field of TRACK_FILL_FIELDS) {
+      if (!(field in patch)) continue;
+      filled[field] = patch[field];
+      filled[`${field}Time`] = patch[`${field}Time`];
     }
     filledTimes = { ...filledTimes, ...filled };
 
@@ -328,8 +318,10 @@
   dismissal="form"
   dirty={formSnapshot !== null &&
     (JSON.stringify(track) !== JSON.stringify(formSnapshot.data.track) ||
-      TIME_FIELDS.some(
-        (field) => $formData[field] !== formSnapshot?.data[field],
+      TRACK_FILL_FIELDS.some(
+        (field) =>
+          $formData[field] !== formSnapshot?.data[field] ||
+          $formData[`${field}Time`] !== formSnapshot?.data[`${field}Time`],
       ))}
   busy={parsing}
   onDiscard={() => {
@@ -512,7 +504,7 @@
           size="sm"
           disabled={parsing || !trackSummary?.hasTimes}
           title={trackSummary?.hasTimes
-            ? 'Detect takeoff and landing times from this track'
+            ? 'Detect gate, takeoff and landing times from this track'
             : 'This track has no timestamps'}
           onclick={() => applyDetectedTimes(track, { quiet: false })}
         >

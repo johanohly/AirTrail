@@ -6,7 +6,6 @@
   import DrillDownFlights from '../DrillDownFlights.svelte';
   import DrillDownSheet from '../DrillDownSheet.svelte';
 
-  import { page } from '$app/state';
   import { Input } from '#lib/components/ui/input/index.ts';
   import * as Tabs from '#lib/components/ui/tabs/index.ts';
   import {
@@ -16,10 +15,8 @@
     type FlightChartKey,
   } from '#lib/stats/aggregations.ts';
   import { pluralize, type FlightData } from '#lib/utils/index.ts';
-  import {
-    formatDistance,
-    getPreferences,
-  } from '#lib/utils/preferences/index.ts';
+  import { formatDistance } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
   const SEARCH_THRESHOLD = 8;
 
@@ -29,6 +26,7 @@
     flights,
     onBack,
     onOpenFlight,
+    onOpenEntry,
     seatUserId,
   }: {
     chartKey: FlightChartKey;
@@ -36,10 +34,12 @@
     flights: FlightData[];
     onBack: () => void;
     onOpenFlight?: (flightId: number) => void;
+    /** Opens a row's own sheet, instead of its flights below it. */
+    onOpenEntry?: (key: string) => void;
     seatUserId?: string;
   } = $props();
 
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
   const breakdown = $derived(
     toBreakdown(
       FLIGHT_CHARTS[chartKey].aggregate(flights, { userId: seatUserId }),
@@ -135,8 +135,11 @@
       <BreakdownRow
         share={amountOf(key) / largest}
         value={formatAmount(key)}
-        expanded={expandedKey === key}
-        onclick={() => (expandedKey = expandedKey === key ? null : key)}
+        expanded={onOpenEntry ? undefined : expandedKey === key}
+        onclick={() =>
+          onOpenEntry
+            ? onOpenEntry(key)
+            : (expandedKey = expandedKey === key ? null : key)}
       >
         <BreakdownLabel {chartKey} entryKey={key} details={detailsFor(key)} />
       </BreakdownRow>

@@ -6,16 +6,12 @@ import {
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
 import { omit } from '#lib/utils/other.ts';
-import { listFlightsInScope } from '#lib/server/utils/flight.ts';
-import { orderNewestFirst } from '#lib/utils/data/flight-order.ts';
-import type { ResolvedFlightScope } from '#lib/flight-scope.ts';
-
-type CfValueRow = {
-  entityId: string;
-  key: string;
-  fieldType: string;
-  value: unknown;
-};
+import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
+import { hasPermission } from '#lib/server/authorization/authorize.ts';
+import { listFlightsInScope } from '#lib/server/flight/flight-queries.ts';
+import { orderNewestFirst } from '#lib/flight/order.ts';
+import type { ResolvedFlightScope } from '#lib/flight/scope.ts';
+import { loadBackupCustomFields } from '#lib/server/utils/backup-custom-fields.ts';
 
 export type BackupFormat = 'json' | 'yaml';
 
@@ -33,43 +29,11 @@ export const referencedBackupUserIds = (
   ),
 ];
 
-const collectEntityIds = (rows: CfValueRow[]) => {
-  const ids = {
-    airport: new Set<number>(),
-    airline: new Set<number>(),
-    aircraft: new Set<number>(),
-  };
-  for (const row of rows) {
-    if (typeof row.value !== 'number') continue;
-    if (row.fieldType === 'airport') ids.airport.add(row.value);
-    else if (row.fieldType === 'airline') ids.airline.add(row.value);
-    else if (row.fieldType === 'aircraft') ids.aircraft.add(row.value);
-  }
-  return ids;
-};
-
-const buildCfByFlight = (
-  rows: CfValueRow[],
-  entityLookup: Record<string, Map<number, object>>,
+/** Everything in `scope`, as the person with `authorization` may see it. */
+export const generateBackup = async (
+  scope: ResolvedFlightScope,
+  authorization: AuthorizationContext,
 ) => {
-  const cfByFlight = new Map<string, Record<string, unknown>>();
-  for (const row of rows) {
-    let map = cfByFlight.get(row.entityId);
-    if (!map) {
-      map = Object.create(null) as Record<string, unknown>;
-      cfByFlight.set(row.entityId, map);
-    }
-    const lookup = entityLookup[row.fieldType];
-    if (typeof row.value === 'number' && lookup) {
-      map[row.key] = lookup.get(row.value) ?? row.value;
-    } else {
-      map[row.key] = row.value;
-    }
-  }
-  return cfByFlight;
-};
-
-export const generateBackup = async (scope: ResolvedFlightScope) => {
   // Oldest first, so an import, which numbers flights in file order, keeps the
   // order of flights that share a date and have no time.
   const res = orderNewestFirst(
@@ -111,55 +75,11 @@ export const generateBackup = async (scope: ResolvedFlightScope) => {
     }),
   );
 
-  const getCustomFieldValues = async (
-    entityType: 'flight' | 'flight_passenger',
-    entityIds: number[],
-  ): Promise<CfValueRow[]> =>
-    entityIds.length > 0
-      ? await db
-          .selectFrom('customFieldValue as v')
-          .innerJoin('customFieldDefinition as d', 'd.id', 'v.fieldId')
-          .select(['v.entityId', 'd.key', 'd.fieldType', 'v.value'])
-          .where('v.entityType', '=', entityType)
-          .where('v.entityId', 'in', entityIds.map(String))
-          .execute()
-      : [];
-
-  const [flightCfValueRows, passengerCfValueRows] = await Promise.all([
-    getCustomFieldValues('flight', flightIds),
-    getCustomFieldValues('flight_passenger', passengerIds),
-  ]);
-
-  const entityIds = collectEntityIds([
-    ...flightCfValueRows,
-    ...passengerCfValueRows,
-  ]);
-
-  const fetchEntity = (
-    table: 'airport' | 'airline' | 'aircraft',
-    ids: Set<number>,
-  ) =>
-    ids.size > 0
-      ? db
-          .selectFrom(table)
-          .selectAll()
-          .where('id', 'in', [...ids])
-          .execute()
-      : Promise.resolve([]);
-
-  const [cfAirports, cfAirlines, cfAircrafts] = await Promise.all([
-    fetchEntity('airport', entityIds.airport),
-    fetchEntity('airline', entityIds.airline),
-    fetchEntity('aircraft', entityIds.aircraft),
-  ]);
-  const entityLookup = {
-    airport: new Map(cfAirports.map((a) => [a.id, omit(a, ['id'])])),
-    airline: new Map(cfAirlines.map((a) => [a.id, omit(a, ['id'])])),
-    aircraft: new Map(cfAircrafts.map((a) => [a.id, omit(a, ['id'])])),
-  } as Record<string, Map<number, object>>;
-
-  const cfByFlight = buildCfByFlight(flightCfValueRows, entityLookup);
-  const cfByPassenger = buildCfByFlight(passengerCfValueRows, entityLookup);
+  const { definitions, valuesOf } = await loadBackupCustomFields(
+    { flight: flightIds, flight_passenger: passengerIds },
+    // Settings shows the fields that are turned off only to these people.
+    { withInactive: hasPermission(authorization, 'custom_fields.manage') },
+  );
 
   const flights = res.map((flight: Flight) => ({
     ...omit(flight, ['id', 'trackDistance', 'sortKey']),
@@ -169,19 +89,20 @@ export const generateBackup = async (scope: ResolvedFlightScope) => {
     aircraft: flight.aircraft ? omit(flight.aircraft, ['id']) : null,
     passengers: flight.passengers.map((passenger) => ({
       ...omit(passenger, ['id', 'flightId']),
-      ...(cfByPassenger.has(String(passenger.id))
-        ? { customFields: cfByPassenger.get(String(passenger.id)) }
-        : {}),
+      ...valuesOf('flight_passenger', passenger.id),
     })),
     ...(tracksByFlight.has(flight.id)
       ? { track: tracksByFlight.get(flight.id) }
       : {}),
-    ...(cfByFlight.has(String(flight.id))
-      ? { customFields: cfByFlight.get(String(flight.id)) }
-      : {}),
+    ...valuesOf('flight', flight.id),
   }));
 
-  return { schemaVersion: BACKUP_SCHEMA_VERSION, users, flights };
+  return {
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    users,
+    customFields: definitions,
+    flights,
+  };
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

@@ -166,10 +166,3 @@ export const linkOAuthAccountWithToken = async (
     throw error;
   }
 };
-
-export const cleanupExpiredOAuthLinkTokens = async () => {
-  await db
-    .deleteFrom('oauthLinkToken')
-    .where('expiresAt', '<=', new Date())
-    .execute();
-};

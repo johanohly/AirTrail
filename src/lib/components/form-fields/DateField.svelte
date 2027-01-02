@@ -20,12 +20,10 @@
     form,
     name,
     label,
-    required = false,
   }: {
     form: SuperForm<T>;
     name: Name;
     label: string;
-    required?: boolean;
   } = $props();
 
   const { value: fieldValue } = formFieldProxy<
@@ -61,7 +59,7 @@
   <Form.Control>
     {#snippet children({ props })}
       <Form.Label>
-        {label}{required ? ' *' : ''}
+        {label}
       </Form.Label>
       <DateField.Root
         bind:value={() => dateValue, (value) => setDateValue(value)}
@@ -117,7 +115,6 @@
           </DateField.Input>
         </div>
       </DateField.Root>
-      <input hidden value={$fieldValue ?? ''} name={props.name} />
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />

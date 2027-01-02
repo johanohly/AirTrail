@@ -12,6 +12,8 @@
   import { z } from 'zod';
 
   import { page } from '$app/state';
+  import type { AirportDetails } from '#lib/flight/fields.ts';
+  import { AeroDataBoxCredit } from '#lib/components/display/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
@@ -19,9 +21,15 @@
   import {
     getFetchedSources,
     isFutureLookupResult,
-  } from '#lib/flight-lookup/fetched-times.ts';
-  import { getLookupDate } from '#lib/flight-lookup/lookup-date.ts';
-  import { appConfig } from '#lib/state.svelte.ts';
+    type FetchedSources,
+  } from '#lib/flight/lookup/fetched-times.ts';
+  import {
+    foundNearestDate,
+    getLookupDate,
+  } from '#lib/flight/lookup/lookup-date.ts';
+  import { lookupProvider } from '#lib/state.svelte.ts';
+  import { isTrackOnRoute } from '#lib/track/candidates.ts';
+  import { prepareTrackEventTimes } from '#lib/track/event-times.ts';
   import { api } from '#lib/trpc/index.ts';
   import {
     formatDate,
@@ -33,7 +41,9 @@
   import FlightMergeConflictModal from './FlightMergeConflictModal.svelte';
   import {
     buildMergePlan,
+    isAdded,
     isConflict,
+    preferTrackTimes,
     type MergeChoices,
     type MergeField,
   } from './merge-fields';
@@ -44,10 +54,16 @@
     formatDate(date, prefs, date.timeZone);
   // A delay past midnight moves the departure off the day the flight is
   // filed under, and both cards would otherwise show the same date.
-  const departsOffSchedule = (r: LookupResult) =>
-    !!r.departure &&
-    !!r.departureScheduled &&
-    differenceInCalendarDays(r.departure, r.departureScheduled) !== 0;
+  const departsOffSchedule = (r: LookupResult) => {
+    const departed = r.departure ?? r.takeoffActual;
+    return (
+      !!departed &&
+      !!r.departureScheduled &&
+      differenceInCalendarDays(departed, r.departureScheduled) !== 0
+    );
+  };
+  const timeRange = (from: TZDate, to: TZDate) =>
+    `${formatTime(from, prefs, from.timeZone)} – ${formatTime(to, prefs, to.timeZone)}`;
   const resultRelativeLabel = (date: TZDate) => {
     if (isYesterday(date)) return 'Yesterday';
     if (isTomorrow(date)) return 'Tomorrow';
@@ -59,15 +75,15 @@
 
   let {
     form,
-    onLookupApplied = () => {},
+    onLookupApplied,
   }: {
     form: SuperForm<z.infer<typeof flightSchema>>;
-    onLookupApplied?: (preferredTab: TimetableTab) => void;
+    onLookupApplied: (preferredTab: TimetableTab) => void;
   } = $props();
   const { form: formData } = form;
 
   // Result type after parsing - uses TZDate for timezone-aware dates
-  type LookupResult = {
+  type LookupResult = Partial<AirportDetails> & {
     from: FlightFormData['from'];
     to: FlightFormData['to'];
     departure: TZDate | null;
@@ -79,16 +95,16 @@
     airline: FlightFormData['airline'];
     aircraft: FlightFormData['aircraft'];
     aircraftReg?: FlightFormData['aircraftReg'];
-    departureTerminal?: FlightFormData['departureTerminal'];
-    departureGate?: FlightFormData['departureGate'];
-    arrivalTerminal?: FlightFormData['arrivalTerminal'];
-    arrivalGate?: FlightFormData['arrivalGate'];
     takeoffActual?: TZDate | null;
     landingActual?: TZDate | null;
   };
 
   let lookupResults: LookupResult[] | null = $state(null);
+  // Whether the shown results are for the nearest date rather than one given.
+  let lookupUndated = $state(false);
   let isSearching = $state(false);
+  // Stays after the result is applied, since the form then shows its data.
+  let showsLookupData = $state(false);
   let isApplying = $state(false);
 
   // When set, the merge-conflict picker is shown; `resolve` returns the user's
@@ -103,22 +119,32 @@
     lookupResults = null;
   }
 
-  function getPreferredTimetableTab(result: LookupResult): TimetableTab | null {
-    const futureFlight = isFutureLookupResult(result);
-    const hasActualTimes = !!(
-      result.departure &&
-      result.arrival &&
-      !futureFlight
-    );
-    const hasScheduledTimes = !!(
-      result.departureScheduled ||
-      result.arrivalScheduled ||
-      (futureFlight && (result.departure || result.arrival))
-    );
+  function getPreferredTimetableTab(
+    sources: FetchedSources,
+  ): TimetableTab | null {
+    if (
+      sources.departure ||
+      sources.arrival ||
+      sources.takeoffActual ||
+      sources.landingActual
+    )
+      return 'actual';
+    return sources.departureScheduled || sources.arrivalScheduled
+      ? 'scheduled'
+      : null;
+  }
 
-    if (hasActualTimes) return 'actual';
-    if (hasScheduledTimes) return 'scheduled';
-    return null;
+  /** The lookup's times, or the attached track's where it has them. */
+  function withTrackTimes(sources: FetchedSources, result: LookupResult) {
+    const { track } = $formData;
+    const current = {
+      ...$formData,
+      from: $formData.from ?? result.from,
+      to: $formData.to ?? result.to,
+    };
+    if (!track || !isTrackOnRoute(track, current)) return sources;
+    const { detected } = prepareTrackEventTimes(track, current);
+    return preferTrackTimes({ current, sources, detected });
   }
 
   async function applyLookupResult(result: LookupResult) {
@@ -137,7 +163,10 @@
       isApplying = false;
     }
 
-    const sources = getFetchedSources(result, isFutureLookupResult(result));
+    const sources = withTrackTimes(
+      getFetchedSources(result, isFutureLookupResult(result)),
+      result,
+    );
     const plan = buildMergePlan({
       current: $formData,
       result,
@@ -162,17 +191,14 @@
       fetchedDisplay,
     });
     const conflicts = states.filter(isConflict);
-    // Non-conflicting fetched values that will be applied automatically.
-    const applied = states.filter((s) => s.fetchedPresent && !isConflict(s));
-    // Fields the lookup actually added (previously empty), i.e. genuinely new data.
-    const newDataCount = applied.filter((s) => !s.currentPresent).length;
+    const added = states.filter(isAdded);
 
     let choices: MergeChoices = {};
     if (conflicts.length > 0) {
       const resolved = await new Promise<MergeChoices | null>((resolve) => {
         mergeState = {
           fields: conflicts.map(toField),
-          applied: applied.map(toField),
+          applied: added.map(toField),
           resolve,
         };
       });
@@ -184,7 +210,7 @@
     const patch = plan.buildPatch(choices);
     formData.update((current) => ({ ...current, ...patch }));
 
-    const preferredTimetableTab = getPreferredTimetableTab(result);
+    const preferredTimetableTab = getPreferredTimetableTab(sources);
 
     if (preferredTimetableTab) {
       onLookupApplied(preferredTimetableTab);
@@ -194,7 +220,7 @@
 
     if (conflicts.length > 0) {
       toast.success('Flight found — fetched data conflicts with local data');
-    } else if (newDataCount > 0) {
+    } else if (added.length > 0) {
       toast.success('Flight found — merged new data with no conflicts');
     } else {
       toast.info('Flight found — no new data to add');
@@ -202,7 +228,15 @@
   }
 
   function getPrimaryDate(item: LookupResult): TZDate | null {
-    return item.departure ?? item.arrival ?? null;
+    return (
+      item.departure ??
+      item.takeoffActual ??
+      item.departureScheduled ??
+      item.arrival ??
+      item.landingActual ??
+      item.arrivalScheduled ??
+      null
+    );
   }
 
   const lookupFlight = async () => {
@@ -217,11 +251,12 @@
       .trim()
       .replace(/\s/g, '');
 
+    const date = getLookupDate($formData);
     let results: LookupResult[] = [];
     try {
       const tempResults = await api.flight.lookup.query({
         flightNumber: normalizedFlightNumber,
-        date: getLookupDate($formData) ?? undefined,
+        date: date ?? undefined,
         preferredRoute:
           $formData.from || $formData.to
             ? {
@@ -268,7 +303,9 @@
       return;
     }
 
-    if (results.length === 1 && results[0]) {
+    showsLookupData = true;
+    lookupUndated = foundNearestDate(date, results.map(getPrimaryDate));
+    if (results.length === 1 && results[0] && !lookupUndated) {
       applyLookupResult(results[0]);
       return;
     }
@@ -286,7 +323,11 @@
     });
 
     lookupResults = sorted;
-    toast.info('Multiple flights found. Please choose one.');
+    toast.info(
+      sorted.length > 1
+        ? 'Multiple flights found. Please choose one.'
+        : 'Nearest flight found. Check its date.',
+    );
   };
 </script>
 
@@ -295,18 +336,18 @@
     {#snippet children({ props })}
       <Form.Label class="flex gap-2">
         Flight Number
-        {#if appConfig.configured?.integrations.aeroDataBoxKey}
+        {#if lookupProvider() !== 'adsbdb'}
           <HelpTooltip
-            text="If you set the departure date, origin or destination before searching, they will be considered when searching for flights."
+            text="Set the departure date before searching to find that day's flight. Without a date, the search finds the nearest flight with this number, which you confirm before it's filled in. Origin and destination are considered if set."
           />
         {:else}
           <HelpTooltip>
             {#snippet content()}
-              For more detailed results, configure the <a
-                href="https://airtrail.johan.ohly.dk/docs/integrations/aerodatabox"
+              For more detailed results, <a
+                href="https://airtrail.johan.ohly.dk/docs/integrations/flight-lookup"
                 target="_blank"
               >
-                AeroDataBox integration.
+                set up a flight lookup service.
               </a>
             {/snippet}
           </HelpTooltip>
@@ -335,14 +376,21 @@
     {/snippet}
   </Form.Control>
   <Form.FieldErrors />
+  {#if showsLookupData}
+    <AeroDataBoxCredit />
+  {/if}
 </Form.Field>
 
-{#if lookupResults && lookupResults.length > 1}
+{#if lookupResults}
   <div class="mt-3 space-y-2">
     <div
       class="flex items-center justify-between text-sm text-muted-foreground"
     >
-      <span>Select your flight</span>
+      <span>
+        {lookupUndated
+          ? `Nearest ${lookupResults.length > 1 ? 'flights' : 'flight'} with this number. Check the date`
+          : 'Select your flight'}
+      </span>
       <Button
         variant="ghost"
         size="sm"
@@ -358,6 +406,7 @@
         {@const primaryDate = getPrimaryDate(r)}
         {@const isFlightToday = primaryDate && isToday(primaryDate)}
         <button
+          type="button"
           onclick={() => applyLookupResult(r)}
           disabled={isApplying}
           class="group w-full rounded-lg border bg-card p-3 text-left transition-all hover:border-primary hover:shadow-sm active:scale-[0.98] {isFlightToday
@@ -404,17 +453,22 @@
                 <div
                   class="text-sm font-medium tabular-nums text-muted-foreground"
                 >
-                  {formatTime(r.departure, prefs, r.departure.timeZone)} – {formatTime(
-                    r.arrival,
-                    prefs,
-                    r.arrival.timeZone,
+                  {timeRange(r.departure, r.arrival)}
+                </div>
+              {:else if r.departureScheduled && r.arrivalScheduled}
+                <div
+                  class="text-sm font-medium tabular-nums text-muted-foreground"
+                >
+                  Scheduled {timeRange(
+                    r.departureScheduled,
+                    r.arrivalScheduled,
                   )}
                 </div>
               {/if}
 
               {#if r.departureScheduled && departsOffSchedule(r)}
                 <div class="text-sm font-medium text-muted-foreground">
-                  Scheduled {resultDateLabel(r.departureScheduled)}
+                  Scheduled for {resultDateLabel(r.departureScheduled)}
                 </div>
               {/if}
 

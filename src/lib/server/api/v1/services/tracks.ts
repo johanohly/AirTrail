@@ -1,14 +1,14 @@
 import { db } from '#lib/db/index.ts';
 import {
-  deleteFlightTrackPrimitiveWithConnection,
-  upsertFlightTrackPrimitiveWithConnection,
+  deleteFlightTrackPrimitive,
+  upsertFlightTrackPrimitive,
 } from '#lib/db/queries.ts';
 import {
   flightTrackPayloadSchema,
   type FlightTrackInput,
 } from '#lib/track/schema.ts';
 import type { TrackFillField } from '#lib/api/v1/fill-report.ts';
-import { fillFlightTimesFromTrackWithConnection } from '#lib/server/utils/flight.ts';
+import { fillFlightTimesFromTrack } from '#lib/server/flight/track-times.ts';
 import { requireFlightScope } from '../access';
 import type { ApiPrincipal } from '../principal';
 
@@ -44,9 +44,9 @@ export const getFlightTrack = async (
 };
 
 /**
- * Saves the track, fills empty takeoff and landing times from it and replaces
- * the stored ones listed in `overwrite`. Returns the saved track as `data`
- * and, beside it, `fill`: what happened to each time.
+ * Saves the track, fills empty actual times from it and replaces the stored
+ * ones listed in `overwrite`. Returns the saved track as `data` and, beside
+ * it, `fill`: what happened to each time.
  */
 export const setFlightTrack = async (
   principal: ApiPrincipal,
@@ -56,14 +56,12 @@ export const setFlightTrack = async (
 ) => {
   await requireFlightScope(principal, 'update', flightId);
   const fill = await db.transaction().execute(async (trx) => {
-    await upsertFlightTrackPrimitiveWithConnection(trx, flightId, track);
-    return fillFlightTimesFromTrackWithConnection(
-      trx,
-      flightId,
-      track,
-      {},
+    // First, as it locks the flight.
+    const report = await fillFlightTimesFromTrack(trx, flightId, track, {
       overwrite,
-    );
+    });
+    await upsertFlightTrackPrimitive(trx, flightId, track);
+    return report;
   });
   return { data: await readTrack(flightId), fill };
 };
@@ -73,5 +71,5 @@ export const deleteFlightTrack = async (
   flightId: number,
 ) => {
   await requireFlightScope(principal, 'update', flightId);
-  await deleteFlightTrackPrimitiveWithConnection(db, flightId);
+  await deleteFlightTrackPrimitive(db, flightId);
 };

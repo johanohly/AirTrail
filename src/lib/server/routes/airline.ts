@@ -36,11 +36,7 @@ export const airlineRouter = router({
   delete: permissionProcedure('data.airlines.manage')
     .input(z.number())
     .mutation(async ({ input }) => {
-      const result = await db
-        .deleteFrom('airline')
-        .where('id', '=', input)
-        .execute();
-      return result.length > 0;
+      await db.deleteFrom('airline').where('id', '=', input).execute();
     }),
   sync: permissionProcedure('data.airlines.manage')
     .input(

@@ -27,9 +27,9 @@ import {
 } from './model';
 import {
   createDefaultTempFilters,
-  type FlightFilters,
   type TempFilters,
-} from './types';
+} from '#lib/flight/drill-down-filters.ts';
+import { type FlightFilters } from './types';
 
 import type { FlightCustomFieldValue } from '#lib/db/types.ts';
 import type { FiltersState } from '#lib/primitives/index.ts';
@@ -76,7 +76,7 @@ const flight = ({
   passengers = [{ userId: 'maya' }],
   custom = [],
 }: FlightInput = {}) => {
-  const day = new TZDate(date, 'UTC');
+  const day = new TZDate(`${date}Z`, 'UTC');
   return {
     id,
     from: airport(from),
@@ -368,7 +368,10 @@ describe('map drilldown', () => {
     flight({ id: 2, from: [2, 'FI', 'EU'], to: [3, 'DK', 'EU'] }),
     flight({ id: 3, from: [4, 'US', 'NA'], to: [2, 'FI', 'EU'] }),
   ];
-  const tempFilters = { ...createDefaultTempFilters(), airportsEither: ['2'] };
+  const tempFilters = {
+    ...createDefaultTempFilters(),
+    departureAirports: ['2'],
+  };
 
   it('replaces the airport filters but keeps the others', () => {
     const filters = withOption(
@@ -378,7 +381,7 @@ describe('map drilldown', () => {
       withOption('departureContinents', ['EU']),
     );
     expect(matchingIds(flights, filters)).toEqual([1]);
-    expect(matchingIds(flights, filters, { tempFilters })).toEqual([1, 2]);
+    expect(matchingIds(flights, filters, { tempFilters })).toEqual([2]);
   });
 
   it('replaces a pinned airport', () => {
@@ -386,7 +389,7 @@ describe('map drilldown', () => {
       airportsEither: ['4'],
     });
     expect(matchingIds(flights, filters)).toEqual([3]);
-    expect(matchingIds(flights, filters, { tempFilters })).toEqual([1, 2, 3]);
+    expect(matchingIds(flights, filters, { tempFilters })).toEqual([2]);
   });
 
   it('counts options among the drilldown flights only', () => {
@@ -609,6 +612,25 @@ describe('custom field filters', () => {
     const kosher = withOption(MEAL, ['Kosher']);
     expect(matchingIds(shared, kosher, { seatUserId: 'maya' })).toEqual([]);
     expect(matchingIds(shared, kosher)).toEqual([1]);
+  });
+
+  it('shows durations as hours and minutes, shortest first', () => {
+    const night = (minutes: number) => [field('night', 'duration', minutes)];
+    const flown = [
+      flight({ id: 1, custom: night(613) }),
+      flight({ id: 2, custom: night(93) }),
+    ];
+    expect(
+      menuOptions(flown)['custom.flight.duration.night']?.map(
+        ({ value, label }) => [value, label],
+      ),
+    ).toEqual([
+      ['93', '1:33'],
+      ['613', '10:13'],
+    ]);
+    expect(
+      matchingIds(flown, withOption('custom.flight.duration.night', ['93'])),
+    ).toEqual([2]);
   });
 
   it('offers the fields the flights hold in settings order, except long text', () => {

@@ -1,3 +1,5 @@
+import { AIRPORT_DETAIL_NAMES } from '#lib/flight/fields.ts';
+
 /*
  * What a write that fills a flight from a source (a track or a flight lookup)
  * did with each field the source offered. API and MCP clients read it to find
@@ -58,8 +60,13 @@ export const fillAction = ({
   return overwrite ? 'overwritten' : 'kept';
 };
 
+export const RUNWAY_FILL_FIELDS = ['takeoffActual', 'landingActual'] as const;
 /** The fields a track can fill. */
-export const TRACK_FILL_FIELDS = ['takeoffActual', 'landingActual'] as const;
+export const TRACK_FILL_FIELDS = [
+  'departure',
+  ...RUNWAY_FILL_FIELDS,
+  'arrival',
+] as const;
 export type TrackFillField = (typeof TRACK_FILL_FIELDS)[number];
 
 /**
@@ -69,10 +76,7 @@ export type TrackFillField = (typeof TRACK_FILL_FIELDS)[number];
 export const LOOKUP_OVERWRITE_FIELDS = [
   'aircraft',
   'aircraftReg',
-  'departureTerminal',
-  'departureGate',
-  'arrivalTerminal',
-  'arrivalGate',
+  ...AIRPORT_DETAIL_NAMES,
   'departure',
   'arrival',
   'departureScheduled',

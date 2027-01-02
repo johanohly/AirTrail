@@ -6,14 +6,14 @@
 
   let {
     flights,
-    selected = [],
+    selected,
     onSelect,
-    compact = false,
+    compact,
   }: {
     flights: FlightData[];
-    selected?: number[];
+    selected: number[];
     onSelect?: (year: number) => void;
-    compact?: boolean;
+    compact: boolean;
   } = $props();
 
   const data = $derived(

@@ -1,9 +1,45 @@
-import { tz, TZDate } from '@date-fns/tz';
+import { tz, TZDate, tzOffset } from '@date-fns/tz';
 import { CalendarDateTime } from '@internationalized/date';
-import { isValid, parse, parseISO } from 'date-fns';
+import { addDays, isValid, parse, parseISO } from 'date-fns';
 
-export const parseLocalISO = (iso: string, tzId: string) =>
-  parseISO(iso, { in: tz(tzId) });
+type Occurrence = 'first' | 'last';
+
+const DAY_MS = 86_400_000;
+const EXPLICIT_OFFSET_REGEX = /[T ].*(?:Z|[+-]\d{2}(?::?\d{2})?)$/i;
+
+/**
+ * Parse an ISO string as a local time in `tzId`. A time that comes twice
+ * because the clocks go back is the first of the two, unless `occurrence` says
+ * otherwise. A time that the clocks skip is read with the offset before the
+ * change. A string with its own offset is already an exact moment.
+ *
+ * `parseISO` with `tz()` would do this, but around a clock change its result
+ * also depends on the time zone of the computer, see
+ * https://github.com/date-fns/tz/issues/40 and
+ * https://github.com/date-fns/tz/issues/13.
+ */
+export const parseLocalISO = (
+  iso: string,
+  tzId: string,
+  occurrence: Occurrence = 'first',
+): TZDate => {
+  if (EXPLICIT_OFFSET_REGEX.test(iso)) return parseISO(iso, { in: tz(tzId) });
+
+  // The clock time as if it were UTC, which no time zone can shift.
+  const wall = parseISO(
+    /[T ]/.test(iso) ? `${iso}Z` : `${iso}T00:00Z`,
+  ).getTime();
+  const before = tzOffset(tzId, new Date(wall - DAY_MS));
+  const after = tzOffset(tzId, new Date(wall + DAY_MS));
+  const withOffset = (offset: number) =>
+    new TZDate(wall - offset * 60_000, tzId);
+
+  const offsets = occurrence === 'first' ? [before, after] : [after, before];
+  const offset = offsets.find(
+    (offset) => tzOffset(tzId, withOffset(offset)) === offset,
+  );
+  return withOffset(offset ?? before);
+};
 export const parseLocalizeISO = (iso: string, toTz: string) =>
   new TZDate(parseISO(iso), toTz);
 
@@ -67,6 +103,7 @@ export const mergeTimeWithDate = (
   dateString: string,
   time: string,
   tzId: string,
+  occurrence: Occurrence = 'first',
 ): TZDate => {
   const { year, month, day } = extractDateFromISO(dateString);
   const match = time.match(timePartsRegex);
@@ -92,7 +129,7 @@ export const mergeTimeWithDate = (
 
   const pad = (value: number) => value.toString().padStart(2, '0');
   const iso = `${year}-${pad(month)}-${pad(day)}T${pad(hours)}:${pad(minutes)}`;
-  const result = parseLocalISO(iso, tzId);
+  const result = parseLocalISO(iso, tzId, occurrence);
   if (!isValid(result)) {
     throw new Error('Invalid format');
   }
@@ -154,3 +191,9 @@ function parseNumber(value: string, min: number, max: number) {
 
   return val;
 }
+
+/** Moves `time` on by whole days until it isn't before `start`. */
+export const moveAfter = (time: TZDate, start: TZDate): TZDate => {
+  const days = Math.ceil((start.getTime() - time.getTime()) / DAY_MS);
+  return days > 0 ? addDays(time, days, { in: tz('UTC') }) : time;
+};

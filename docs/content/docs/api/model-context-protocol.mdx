@@ -33,6 +33,8 @@ The exact configuration format depends on the MCP client.
 
 OAuth is the recommended option. AirTrail supports dynamic client registration, the authorization code flow with PKCE, refresh tokens, and protected-resource discovery. The consent screen pre-selects exactly the scopes the client requested. The user can approve those, widen the grant to anything else their role allows, or narrow it further before approving.
 
+AirTrail tells clients to request read access only. To let an assistant add or change data, choose **Full access** or select the extra permissions on the consent screen. For an app that is already connected, revoke its access under **Settings → Security → Connected apps**, then connect it again.
+
 Clients without OAuth support can use a personal API key. Create one under **Settings → Security → API Keys**, select only the scopes the client needs, and send it as a bearer token:
 
 ```json
@@ -77,7 +79,7 @@ Clients receive the complete tool names, descriptions, input schemas, and destru
 
 Each tool performs the same operation as its REST endpoint, requires the same scopes, and returns the same data. The flight list, export, and statistics tools take the REST `scope` (`mine`, `user`, or `all`) and `userId` arguments. Flight listings use cursor pagination: pass the returned `page.nextCursor` value unchanged as `cursor` on the next call. A `null` cursor means there are no more pages.
 
-`airtrail_set_flight_track` and `airtrail_lookup_flight_details` fill only empty fields. Their result adds `fill`, a report for each field the track or lookup offered, to the usual result. A field reported as `kept` has a stored value that differs from the `proposed` one. The tool descriptions ask the agent to show you both values and, once you choose the new one, call the tool again with that field in its `overwrite` argument. See [values from a track or lookup](/docs/api/getting-started#values-from-a-track-or-lookup).
+`airtrail_set_flight_track` and `airtrail_lookup_flight_details` fill only empty fields. Their result adds `fill`, a report for each field the track or lookup offered, to the usual result. A field reported as `kept` has a stored value that differs from the `proposed` one. The tool descriptions ask the agent to show you both values and, once you choose the new one, call the tool again with that field in its `overwrite` argument. For a time from a track, they ask it to recommend the track's. See [values from a track or lookup](/docs/api/getting-started#values-from-a-track-or-lookup).
 
 ## HTTP discovery and transport behavior
 

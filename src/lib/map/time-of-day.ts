@@ -8,9 +8,7 @@ import type {
 
 export const TIME_OF_DAY_SOURCE_ID = 'airtrail-time-of-day-source';
 export const TIME_OF_DAY_LAYER_ID_PREFIX = 'airtrail-time-of-day';
-export const TIME_OF_DAY_LAYER_ID = `${TIME_OF_DAY_LAYER_ID_PREFIX}-night`;
 
-export type TimeOfDayProjection = 'mercator' | 'globe';
 export type TimeOfDaySeverity = 'civil' | 'nautical' | 'astronomical' | 'night';
 
 export type TimeOfDayFeature = Feature<
@@ -69,7 +67,7 @@ const normalizeDegrees = (degrees: number) => {
   return normalized < -180 ? normalized + 360 : normalized;
 };
 
-const getSolarPosition = (date: Date) => {
+export const getSolarPosition = (date: Date) => {
   const julianDay = date.getTime() / DAY_IN_MS - 0.5 + JD1970;
   const days = julianDay - J2000;
   const meanLongitude = normalizeDegrees(280.459 + 0.98564736 * days);
@@ -328,8 +326,7 @@ const createCirclePolygon = (
 };
 
 export const createTimeOfDayGeoJson = (
-  date = new Date(),
-  _projection: TimeOfDayProjection = 'mercator',
+  date: Date,
 ): TimeOfDayFeatureCollection => {
   const { subsolarLatitude, subsolarLongitude } = getSolarPosition(date);
   const antiSolarCenter: Coordinate = [

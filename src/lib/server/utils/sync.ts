@@ -1,7 +1,6 @@
 import { entries } from 'tar';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 
-import { airlinesDataSchema, aircraftListDataSchema } from '#lib/data/types.ts';
 import { db } from '#lib/db/index.ts';
 import { appConfig } from '#lib/server/utils/config.ts';
 import { uploadManager } from '#lib/server/utils/uploads.ts';
@@ -10,6 +9,20 @@ const GITHUB_RAW_BASE_URL =
   'https://raw.githubusercontent.com/johanohly/AirTrail/main';
 const GITHUB_TARBALL_URL =
   'https://api.github.com/repos/johanohly/AirTrail/tarball/main';
+
+const airlineDataSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  icao: z.string().nullable(),
+  iata: z.string().nullable(),
+  defunct: z.boolean().optional(),
+});
+
+const aircraftDataSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  icao: z.string().nullable(),
+});
 
 interface SyncResult {
   added: number;
@@ -59,12 +72,7 @@ const formatError = (err: unknown): string =>
   err instanceof Error ? err.message : String(err);
 
 async function upsertAirline(
-  airline: {
-    id: string;
-    name: string;
-    icao: string | null;
-    iata: string | null;
-  },
+  airline: z.infer<typeof airlineDataSchema>,
   existingIds: Set<string | null>,
   overwrite: boolean,
 ): Promise<'added' | 'updated' | null> {
@@ -102,7 +110,7 @@ export const syncAirlines = async (options?: {
 
   const airlines = await fetchJsonData(
     `${GITHUB_RAW_BASE_URL}/data/airlines.json`,
-    airlinesDataSchema,
+    z.array(airlineDataSchema),
     result.errors,
   );
   if (!airlines) return { ...result, unavailable: true };
@@ -139,7 +147,7 @@ export const syncAirlines = async (options?: {
 };
 
 async function upsertAircraft(
-  aircraft: { id: string; name: string; icao: string | null },
+  aircraft: z.infer<typeof aircraftDataSchema>,
   existingIds: Set<string | null>,
   overwrite: boolean,
 ): Promise<'added' | 'updated' | null> {
@@ -170,7 +178,7 @@ export const syncAircraft = async (options?: {
 
   const aircraft = await fetchJsonData(
     `${GITHUB_RAW_BASE_URL}/data/aircraft.json`,
-    aircraftListDataSchema,
+    z.array(aircraftDataSchema),
     result.errors,
   );
   if (!aircraft) return { ...result, unavailable: true };

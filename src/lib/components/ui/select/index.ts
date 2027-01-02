@@ -3,7 +3,6 @@ import GroupHeading from './select-group-heading.svelte';
 import Item from './select-item.svelte';
 import ScrollDownButton from './select-scroll-down-button.svelte';
 import ScrollUpButton from './select-scroll-up-button.svelte';
-import Separator from './select-separator.svelte';
 import Trigger from './select-trigger.svelte';
 
 import { Select as SelectPrimitive } from '#lib/primitives/index.ts';
@@ -18,7 +17,6 @@ export {
   Item,
   Content,
   Trigger,
-  Separator,
   ScrollDownButton,
   ScrollUpButton,
   //
@@ -28,7 +26,6 @@ export {
   Item as SelectItem,
   Content as SelectContent,
   Trigger as SelectTrigger,
-  Separator as SelectSeparator,
   ScrollDownButton as SelectScrollDownButton,
   ScrollUpButton as SelectScrollUpButton,
 };

@@ -217,7 +217,6 @@
             >
               <div
                 {...props}
-                data-testid="time-display-tooltip"
                 style:z-index={payload.zIndex}
                 class={cn(popoverTooltipClass, 'p-3 min-w-[260px]')}
               >
@@ -271,6 +270,11 @@
                         </Popover.Content>
                       </Popover.Root>
                     </div>
+                    {#if payload.isSchedule}
+                      <p class="text-[11px] text-muted-foreground">
+                        Scheduled time
+                      </p>
+                    {/if}
                     {#if payload.note}
                       <p class="text-[11px] text-muted-foreground">
                         {payload.note}{payload.noteZone

@@ -2,6 +2,7 @@
   import { ChevronRight } from '@o7/icon/lucide';
 
   import { openAirportDetails } from '#lib/state.svelte.ts';
+  import { timeDifferenceLabel } from '#lib/utils/datetime/index.ts';
   import type { FlightData } from '#lib/utils/index.ts';
   import {
     distanceUnitLabel,
@@ -57,37 +58,15 @@
     }
   };
 
-  const minutesInZone = (timeZone: string) => {
-    const value = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hour: 'numeric',
-      minute: 'numeric',
-      hour12: false,
-    }).format(now);
-    const [hour = 0, minute = 0] = value
-      .split(':')
-      .map((part) => parseInt(part.trim(), 10));
-    return hour * 60 + minute;
-  };
-
   const routeTimeDeltaLabel = $derived.by(() => {
-    try {
-      const fromTz = routeAirports.from.tz ?? 'UTC';
-      const toTz = routeAirports.to.tz ?? 'UTC';
-      let diff = minutesInZone(toTz) - minutesInZone(fromTz);
-      if (diff > 12 * 60) diff -= 24 * 60;
-      if (diff < -12 * 60) diff += 24 * 60;
-      if (diff === 0) return 'same local time';
-      const abs = Math.abs(diff);
-      const hours = Math.floor(abs / 60);
-      const minutes = abs % 60;
-      const parts: string[] = [];
-      if (hours) parts.push(`${hours}h`);
-      if (minutes) parts.push(`${minutes}m`);
-      return `${airportCode(routeAirports.to)} ${parts.join(' ')} ${diff > 0 ? 'ahead' : 'behind'}`;
-    } catch {
-      return null;
-    }
+    const difference = timeDifferenceLabel(
+      routeAirports.to.tz ?? 'UTC',
+      routeAirports.from.tz ?? 'UTC',
+      now,
+    );
+    return difference
+      ? `${airportCode(routeAirports.to)} ${difference}`
+      : 'same local time';
   });
 </script>
 
@@ -143,13 +122,9 @@
     <div class="flex items-center gap-2 tabular-nums">
       {#if distance !== null}
         <span>{distance} {distanceUnitLabel(prefs)}</span>
-      {/if}
-      {#if distance !== null && routeTimeDeltaLabel}
         <span aria-hidden="true">·</span>
       {/if}
-      {#if routeTimeDeltaLabel}
-        <span>{routeTimeDeltaLabel}</span>
-      {/if}
+      <span>{routeTimeDeltaLabel}</span>
     </div>
     <div class="h-px bg-border/60"></div>
   </div>

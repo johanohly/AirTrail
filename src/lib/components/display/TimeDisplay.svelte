@@ -12,7 +12,7 @@
   import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
   import { Tooltip as TooltipPrimitive } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
-  import type { TimingSummary } from '#lib/utils/flight-timing.ts';
+  import type { TimingSummary } from '#lib/flight/timing.ts';
   import {
     formatCompactDate,
     formatDate,
@@ -88,6 +88,7 @@
       headline: timing?.headline ?? null,
       headlineStatus: timing?.status ?? null,
       scheduled: timing?.scheduled ?? null,
+      isSchedule: timing?.isSchedule ?? false,
       note: timing?.evidence.length
         ? timing.evidence
             .map((n) => `${n.label} ${formatTime(n.date, prefs, primaryTz)}`)

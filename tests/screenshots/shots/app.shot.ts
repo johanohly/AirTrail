@@ -68,20 +68,49 @@ test('add-flight', async ({ page, openAs, waitForMap, capture }) => {
 });
 
 // Full-screen modals are captured with the whole viewport.
-test('flight-list', async ({ page, openAs, waitForMap, capture }) => {
-  await openAs('maya');
-  await waitForMap();
-  await page.getByTestId('list-flights-button').click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await capture('flight-list');
-});
-
 test('statistics', async ({ page, openAs, waitForMap, capture }) => {
   await openAs('maya');
   await waitForMap();
   await page.getByTestId('statistics-button').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await capture('statistics');
+});
+
+test('statistics-airport', async ({ page, openAs, capture }) => {
+  // Tall enough for the runway compass and the runways below it.
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await openAs('maya', '/statistics');
+  await page.getByRole('button', { name: /^All \d+ airports$/ }).click();
+  const sheet = page.getByTestId('statistics-drill-down');
+  await sheet.getByRole('button', { name: /CPH/ }).click();
+  const airport = sheet.filter({ hasText: 'Runways' });
+  await expect(
+    airport.getByRole('img', { name: /^Runway directions/ }),
+  ).toBeVisible();
+  // The pointer would otherwise mark the row that is now below it.
+  await page.mouse.move(0, 0);
+  await capture('statistics-airport', { element: airport });
+});
+
+test('recap', async ({ page, openAs, waitForMap, capture }) => {
+  await openAs('maya', '/recap?year=2025');
+  // Drawn on a second map, which is gone once the picture is there.
+  await expect(page.locator('.picture-card img')).toBeVisible({
+    timeout: 30_000,
+  });
+  await waitForMap();
+  // Without the passport that starts below the map.
+  const map = page.getByRole('region', { name: '2025 on the map' });
+  await capture('recap', { element: map });
+});
+
+test('passport', async ({ page, openAs, capture }) => {
+  // The page turn runs on the clock, which stands still here.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openAs('maya', '/recap?year=2025&book=stamps');
+  const book = page.locator('[data-book]');
+  await expect(book.getByRole('img', { name: /^Stamps/ })).toHaveCount(2);
+  await capture('passport', { element: book, padding: 40 });
 });
 
 test('visited-countries', async ({ openAs, capture, waitForMap }) => {

@@ -13,3 +13,6 @@ Admin 0 supplies coordinated China and Taiwan geometries because the GISCO
 world-country data does not provide a separate Taiwan feature. These entries are
 travel territories; their inclusion does not express a position on sovereignty
 or legal status.
+
+The source gives no region for Taiwan or Antarctica. The generator places them
+in Asia and Antarctica, so the continent statistics count them.

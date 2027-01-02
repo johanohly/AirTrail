@@ -22,7 +22,7 @@ import { onDestroy } from 'svelte';
 
 import { browser } from '$app/env';
 
-export const DRAWER_TRANSITION_MS = 500;
+const DRAWER_TRANSITION_MS = 500;
 
 const AXIS_SLOP = 6;
 const AXIS_BIAS = 2;
@@ -118,18 +118,21 @@ const removeBackgroundOwner = (owner: symbol) => {
 /* Snap point resolution                                               */
 /* ------------------------------------------------------------------ */
 
-/** Resolves snap points to translateY offsets in px (0 = fully open). */
-export const resolveSnapOffsets = (
+/**
+ * Resolves snap points to translateY offsets in px (0 = fully open). Fractions
+ * are of the viewport. The content must be as tall as the highest snap point:
+ * anything taller hangs below the screen, where it can't be scrolled to.
+ */
+const resolveSnapOffsets = (
   snapPoints: SnapPoint[] | undefined,
-  containerHeight: number,
+  viewportHeight: number,
 ): number[] => {
   if (!snapPoints?.length) return [];
-  return snapPoints.map((point) => {
-    if (typeof point === 'string') {
-      return Math.max(0, containerHeight - parseInt(point, 10));
-    }
-    return Math.max(0, containerHeight - point * containerHeight);
-  });
+  const heights = snapPoints.map((point) =>
+    typeof point === 'string' ? parseInt(point, 10) : point * viewportHeight,
+  );
+  const highest = Math.max(...heights);
+  return heights.map((height) => highest - height);
 };
 
 const dampen = (value: number) => 8 * (Math.log(value + 1) - 2) + 16;
@@ -138,7 +141,7 @@ const dampen = (value: number) => 8 * (Math.log(value + 1) - 2) + 16;
 /* Root state                                                          */
 /* ------------------------------------------------------------------ */
 
-export interface DrawerRootOpts {
+interface DrawerRootOpts {
   open: () => boolean;
   setOpen: (open: boolean) => void;
   beforeDismiss: (attempt: DrawerDismissAttempt) => boolean | Promise<boolean>;
@@ -180,7 +183,6 @@ export class DrawerRootState {
   readonly parent: DrawerParentContext | null;
 
   drawerNode = $state<HTMLElement | null>(null);
-  overlayNode = $state<HTMLElement | null>(null);
 
   /** live drag offset in px, applied on top of the snap rest offset */
   delta = $state(0);

@@ -2,15 +2,7 @@
   import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
   import { cn } from '#lib/utils/index.ts';
 
-  let {
-    text,
-    class: className,
-    delayDuration = 0,
-  }: {
-    text: string;
-    class?: string;
-    delayDuration?: number;
-  } = $props();
+  let { text, class: className }: { text: string; class?: string } = $props();
   let open = $state(false);
 
   let trigger: HTMLParagraphElement;
@@ -23,7 +15,7 @@
   });
 </script>
 
-<Tooltip.Root bind:open {delayDuration}>
+<Tooltip.Root bind:open delayDuration={0}>
   <Tooltip.Trigger
     class={cn('text-left', { 'select-text cursor-text': !open })}
   >

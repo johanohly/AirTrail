@@ -1,18 +1,11 @@
 type PopStateLike = { state?: unknown };
-type KeydownLike = {
-  key: string;
-  defaultPrevented?: boolean;
-  preventDefault: () => void;
-  stopPropagation: () => void;
-};
 
 type HistoryAdapter = {
   pushState: (data: unknown, unused: string, url?: string) => void;
   back: () => void;
-  listen: (callback: (event: PopStateLike) => void) => () => void;
-  listenKeydown?: (callback: (event: KeydownLike) => void) => () => void;
+  listen: (callback: (event: PopStateLike) => void) => void;
   /** The state of the browser's current history entry. */
-  currentState?: () => unknown;
+  currentState: () => unknown;
 };
 
 type ModalHistoryEntryBase = {
@@ -147,7 +140,7 @@ export const createModalHistoryController = (adapter: HistoryAdapter) => {
     adapter.back();
   };
 
-  const stopListening = adapter.listen((event) => {
+  adapter.listen((event) => {
     const destination = stateFromEvent(event);
     const destinationModal = destination?.modal;
 
@@ -187,9 +180,9 @@ export const createModalHistoryController = (adapter: HistoryAdapter) => {
     flushQueuedEntries();
   });
 
-  const escape = (id?: string) => {
+  const escape = (id: string) => {
     const top = stack.at(-1);
-    if (!top || (id !== undefined && top.id !== id)) return false;
+    if (!top || top.id !== id) return false;
 
     if (top.status === 'queued' && top.queuedStates.length > 0) {
       top.queuedStates.pop();
@@ -201,15 +194,6 @@ export const createModalHistoryController = (adapter: HistoryAdapter) => {
     }
     return true;
   };
-
-  const stopListeningKeydown =
-    adapter.listenKeydown?.((event) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (!escape()) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-    }) ?? (() => {});
 
   const open = (
     id: string,
@@ -294,12 +278,12 @@ export const createModalHistoryController = (adapter: HistoryAdapter) => {
     // would undo that navigation, so only forget the entry. An entry of
     // another open modal (a child closing at the same time) is still ours to
     // unwind.
-    const current = adapter.currentState?.() as ModalBrowserState | undefined;
+    const current = adapter.currentState() as ModalBrowserState | undefined;
     const onOurEntry = stack.some(
       (candidate) =>
         candidate.status !== 'queued' && candidate.id === current?.modal,
     );
-    if (entry.status === 'active' && adapter.currentState && !onOurEntry) {
+    if (entry.status === 'active' && !onOurEntry) {
       removeEntry(id);
       flushQueuedEntries();
       return;
@@ -349,13 +333,6 @@ export const createModalHistoryController = (adapter: HistoryAdapter) => {
     peek() {
       return stack.at(-1)?.id;
     },
-
-    destroy() {
-      stopListening();
-      stopListeningKeydown();
-      stack.length = 0;
-      settleIdleWaiters();
-    },
   };
 };
 
@@ -373,14 +350,7 @@ const getBrowserController = () => {
       history.pushState(state, unused, url);
     },
     back: () => history.back(),
-    listen: (callback) => {
-      window.addEventListener('popstate', callback);
-      return () => window.removeEventListener('popstate', callback);
-    },
-    listenKeydown: (callback) => {
-      window.addEventListener('keydown', callback);
-      return () => window.removeEventListener('keydown', callback);
-    },
+    listen: (callback) => window.addEventListener('popstate', callback),
     currentState: () => history.state,
   });
   return browserController;

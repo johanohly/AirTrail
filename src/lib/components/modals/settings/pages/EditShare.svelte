@@ -5,6 +5,7 @@
   import { zod4 as zod } from 'sveltekit-superforms/adapters';
 
   import ShareFormFields from './ShareFormFields.svelte';
+  import { customExpiry } from './share-expiry';
 
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Form from '#lib/components/ui/form/index.ts';
@@ -17,13 +18,13 @@
   import { trpc } from '#lib/trpc/index.ts';
   import { shareSchema } from '#lib/zod/share.ts';
   import { TextTooltip } from '#lib/components/ui/tooltip/index.js';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { CalendarDate } from '@internationalized/date';
 
   interface Share {
     id: number;
     slug: string;
     expiresAt: Date | null;
-    createdAt: Date;
     showMap: boolean;
     showStats: boolean;
     showFlightList: boolean;
@@ -70,11 +71,21 @@
     showSeat: share.showSeat,
   };
 
+  // Without its own id, every mounted copy of this form gets its results.
+  const formId = $props.id();
   const form = superForm(
     defaults<Infer<typeof shareSchema>>(shareFormData, zod(shareSchema)),
     {
       dataType: 'json',
+      id: formId,
       validators: zod(shareSchema),
+      onSubmit({ jsonData }) {
+        if ($formData.expiryOption === 'custom' && $formData.expiresAt)
+          jsonData({
+            ...$formData,
+            customExpiresAt: customExpiry($formData.expiresAt, share.expiresAt),
+          });
+      },
       onUpdated({ form }) {
         if (form.message) {
           if (form.message.type === 'success') {
@@ -85,9 +96,10 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
-  const { enhance, submitting, tainted } = form;
+  const { form: formData, enhance, submitting, tainted } = form;
 </script>
 
 <TextTooltip content="Edit share">

@@ -23,11 +23,16 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   let {
     aeroDataBoxKey,
     aeroDataBoxEndpoint,
+    flighteraKey,
+    flightLookupProvider,
     openAipKey,
     aircraftPhotosEnabled,
   } = form.data;
   if (typeof aeroDataBoxKey === 'string' && aeroDataBoxKey.trim() === '') {
     aeroDataBoxKey = null;
+  }
+  if (typeof flighteraKey === 'string' && flighteraKey.trim() === '') {
+    flighteraKey = null;
   }
   if (typeof openAipKey === 'string' && openAipKey.trim() === '') {
     openAipKey = null;
@@ -48,6 +53,28 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     currentConfig &&
     aeroDataBoxEndpoint !== currentConfig.aeroDataBoxEndpoint &&
     appConfig.envConfigured?.integrations?.aeroDataBoxEndpoint
+  ) {
+    return error(
+      500,
+      'This config field is controlled by the .env file and cannot be changed here.',
+    );
+  }
+
+  if (
+    currentConfig &&
+    flightLookupProvider !== currentConfig.flightLookupProvider &&
+    appConfig.envConfigured?.integrations?.flightLookupProvider
+  ) {
+    return error(
+      500,
+      'This config field is controlled by the .env file and cannot be changed here.',
+    );
+  }
+
+  if (
+    currentConfig &&
+    flighteraKey !== currentConfig.flighteraKey &&
+    appConfig.envConfigured?.integrations?.flighteraKey
   ) {
     return error(
       500,
@@ -81,6 +108,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     integrations: {
       aeroDataBoxKey,
       aeroDataBoxEndpoint,
+      flighteraKey,
+      flightLookupProvider,
       openAipKey,
       aircraftPhotosEnabled,
     },

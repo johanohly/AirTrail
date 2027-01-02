@@ -16,6 +16,8 @@ declare global {
       authorization:
         | import('#lib/server/authorization/context.ts').ClientAuthorization
         | null;
+      /** The owner's preferences, set by a public share for signed-out visitors. */
+      shareOwnerPreferences?: Partial<import('#lib/zod/user.ts').Preferences>;
     }
 
     namespace Superforms {

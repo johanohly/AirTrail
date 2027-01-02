@@ -8,14 +8,12 @@
   import * as Select from '#lib/components/ui/select/index.ts';
   import type { Aircraft, Airline, Airport } from '#lib/db/types.ts';
   import { api } from '#lib/trpc/index.ts';
+  import { formatDuration, parseDuration } from '#lib/utils/duration-text.ts';
   import {
     isEntityType,
     normalizeOptions,
     type FieldType,
   } from '#lib/utils/custom-fields.ts';
-
-  // Module-level cache: avoids re-fetching the same entity on every mount
-  const entityCache = new Map<string, Airport | Airline | Aircraft>();
 
   let {
     id,
@@ -50,6 +48,9 @@
     onchange?.(v);
   };
 
+  // What is being typed, so that `1:3` on the way to `1:33` is left alone.
+  let typedDuration = $state<string | null>(null);
+
   // Entity picker state: resolve numeric ID → full object for the picker
   let entityObj = $state<Airport | Airline | Aircraft | null>(null);
   let resolvedId = $state<number | null>(null);
@@ -69,12 +70,6 @@
     }
 
     resolvedId = numId;
-    const cacheKey = `${fieldType}-${numId}`;
-    const cached = entityCache.get(cacheKey);
-    if (cached) {
-      entityObj = cached;
-      return;
-    }
 
     const fetchId = numId;
     (async () => {
@@ -90,7 +85,6 @@
         // Only apply if this is still the latest request
         if (resolvedId !== fetchId) return;
         if (result) {
-          entityCache.set(cacheKey, result);
           entityObj = result;
         }
       } catch {
@@ -102,7 +96,6 @@
   const onEntityChange = (entity: { id: number } | null) => {
     if (entity) {
       const obj = entity as Airport | Airline | Aircraft;
-      entityCache.set(`${fieldType}-${entity.id}`, obj);
       entityObj = obj;
       resolvedId = entity.id;
       set(entity.id);
@@ -143,6 +136,21 @@
         set(raw === '' || Number.isNaN(parsed) ? null : parsed);
       }}
       placeholder="Enter value..."
+    />
+  {:else if fieldType === 'duration'}
+    <Input
+      id={fieldId}
+      value={typedDuration ??
+        (typeof value === 'number'
+          ? formatDuration(value)
+          : ((value as string) ?? ''))}
+      oninput={(e) => {
+        typedDuration = e.currentTarget.value;
+        // Text that can't be read stays, so that saving points it out.
+        set(parseDuration(typedDuration) ?? (typedDuration.trim() || null));
+      }}
+      onblur={() => (typedDuration = null)}
+      placeholder="Hours and minutes, e.g. 1:33"
     />
   {:else if fieldType === 'boolean'}
     <Switch

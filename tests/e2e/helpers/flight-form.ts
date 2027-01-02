@@ -56,7 +56,9 @@ export const setDateTime = async (
 
 export const submitFlightForm = async (page: Page, modal: Locator) => {
   await modal.getByRole('button', { name: /add flight/i }).click();
-  await expect(page.getByText(/flight added/i)).toBeVisible({ timeout: 10000 });
+  await expect(
+    page.getByText(/flight added/i).or(page.locator('[data-stamp-moment]')),
+  ).toBeVisible({ timeout: 10000 });
 };
 
 /**

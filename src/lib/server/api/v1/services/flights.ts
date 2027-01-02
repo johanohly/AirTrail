@@ -5,14 +5,15 @@ import type { flightInputSchema } from '#lib/api/v1/schemas.ts';
 import { flightScope, flightScopeOwnership } from '#lib/api/v1/scopes.ts';
 import { db } from '#lib/db/index.ts';
 import type { CreateFlight, DatabaseConnection } from '#lib/db/types.ts';
-import { resolveFlightScope, type FlightScope } from '#lib/flight-scope.ts';
+import { resolveFlightScope, type FlightScope } from '#lib/flight/scope.ts';
 import { generateBackup } from '#lib/server/utils/backup.ts';
 import {
   getFlight as loadFlight,
   listFlightsInScope,
-  saveFlightAggregate,
-  withTrackEventTimes,
-} from '#lib/server/utils/flight.ts';
+} from '#lib/server/flight/flight-queries.ts';
+import { flightDuration } from '#lib/server/flight/flight-duration.ts';
+import { saveFlightAggregate } from '#lib/server/flight/save-flight.ts';
+import { withTrackEventTimes } from '#lib/server/flight/track-times.ts';
 import { computeCompletedFlightStatsSummary } from '#lib/stats/summary.ts';
 import {
   apiFlightWriter,
@@ -28,6 +29,9 @@ import {
 } from './flight-page';
 
 type FlightInput = z.infer<typeof flightInputSchema>;
+
+/** The most seconds the duration column holds, about 68 years. */
+const MAX_DURATION = 2 ** 31 - 1;
 
 /*
  * Which flights a list, export or stats call may see: the credential needs
@@ -74,7 +78,11 @@ export const listFlights = async (
 export const exportFlights = async (
   principal: ApiPrincipal,
   scope: FlightScope,
-) => generateBackup(visibleFlightScope(principal, scope, 'export'));
+) =>
+  generateBackup(
+    visibleFlightScope(principal, scope, 'export'),
+    principal.authorization,
+  );
 
 export const flightDto = async (id: number) => {
   const flight = await loadFlight(id);
@@ -133,8 +141,25 @@ const resolveReferences = async (
     manualDistanceKm,
     ...rest
   } = input;
+  const duration =
+    input.duration ??
+    flightDuration({
+      from,
+      to,
+      departure: input.departure ? new Date(input.departure) : null,
+      arrival: input.arrival ? new Date(input.arrival) : null,
+      departureScheduled: input.departureScheduled
+        ? new Date(input.departureScheduled)
+        : null,
+      arrivalScheduled: input.arrivalScheduled
+        ? new Date(input.arrivalScheduled)
+        : null,
+    });
+  if (duration !== null && duration > MAX_DURATION)
+    throw new ApiOperationError('validation_failed', 'Duration is too long');
   return {
     ...rest,
+    duration,
     manualDistance: manualDistanceKm,
     from,
     to,
@@ -147,12 +172,16 @@ const saveFlight = async (
   principal: ApiPrincipal,
   id: number | null,
   input: FlightInput,
-) =>
-  saveFlightAggregate(apiFlightWriter(principal), {
+) => {
+  const values = withTrackEventTimes(await resolveReferences(db, input));
+  return saveFlightAggregate(apiFlightWriter(principal), {
     id,
-    values: withTrackEventTimes(await resolveReferences(db, input)),
+    values: { ...values, duration: input.duration ?? values.duration },
     customFields: input.customFields,
+    durationEstimated:
+      input.duration === null && !(values.departure && values.arrival),
   });
+};
 
 export const createFlight = (principal: ApiPrincipal, input: FlightInput) =>
   saveFlight(principal, null, input);

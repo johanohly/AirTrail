@@ -36,7 +36,7 @@
   integrate with your OAuth provider.
 - **Responsive Design**: Use the application on any device with a responsive design.
 - **Dark Mode**: Switch between light and dark mode.
-- **Import Flights**: Import flights from various sources including MyFlightRadar24, App in the Air, JetLog, TripIt, Flighty, byAir, JetLovers, OpenFlights and LogMyTrip.
+- **Import Flights**: Import flights from Flightradar24, Flighty, TripIt, byAir, OpenFlights and other apps, or from your own spreadsheet.
 
 ## 🚀 Getting Started
 
@@ -104,7 +104,7 @@ AirTrail is free and open source, and every feature stays that way. If it's usef
 
 ### Airline Icons
 
-The airline icon list ([`static/airlines`](static/airlines)) is based on [Soaring Symbols](https://github.com/anhthang/soaring-symbols) by Anh Thang.
+The airline icon list ([`data/icons/airlines`](data/icons/airlines)) is based on [Soaring Symbols](https://github.com/anhthang/soaring-symbols) by Anh Thang.
 
 Airline logos/icons are provided for identification and reference purposes only. AirTrail does not claim ownership of any trademarks or copyrighted materials in those logos. All logos remain the intellectual property of their respective airlines.
 

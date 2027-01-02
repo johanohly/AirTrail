@@ -205,15 +205,18 @@ paths:
         Looks the flight up by its own flight number, date and route, with the
         same lookup as the flight form, and fills only fields that are empty:
         the airline, aircraft, registration, scheduled and actual departure
-        and arrival times, takeoff and landing times, terminals and gates.
+        and arrival times, takeoff and landing times, terminals, gates and
+        runways.
         The route, flight number and an existing airline are never changed.
-        Only a result on the flight's route is used. Actual times are not
-        filled for a flight that hasn't departed yet. When the departure or
-        arrival time is filled, the duration is recalculated, and the flight
-        date follows the departure's local day. Without an AeroDataBox key,
-        the lookup only provides the airline. `fill` reports every field the
-        lookup offered; a stored value that differs is `kept` unless it is
-        listed in `overwrite`.
+        Only a result on the flight's route is used. An actual time is only
+        filled once it has passed, and left out when AeroDataBox only has the
+        schedule. The duration is recalculated when a departure or arrival time
+        is filled and both are known, and the flight date follows the
+        departure's local day. If the flight has a track, the track's times are
+        used instead of the lookup's, except for fields listed in `overwrite`.
+        Without an API key for a lookup service, the lookup only provides the
+        airline. `fill` reports every field the lookup offered; a stored value
+        that differs is `kept` unless it is listed in `overwrite`.
       x-conditional-scopes: [flight.update.any]
       responses:
         '200':
@@ -285,10 +288,12 @@ paths:
         - bearerAuth: [tracks.write, flight.update.own]
       summary: Replace a flight track
       description: >-
-        Empty takeoff and landing times on the flight are filled from the
-        track, with the same rules as the flight form. `fill` reports what
-        happened to each; a stored time that differs is `kept` unless it is
-        listed in `overwrite`.
+        Empty actual departure, takeoff, landing and arrival times on the
+        flight are filled from the track, with the same rules as the flight
+        form. `fill` reports what happened to each; a stored time that differs
+        is `kept` unless it is listed in `overwrite`. A new departure also sets
+        the flight's date, and when both gate times are known its duration is
+        calculated from them.
       x-conditional-scopes: [flight.update.any]
       parameters:
         - $ref: '#/components/parameters/TrackOverwrite'
@@ -350,7 +355,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Backup'
             application/yaml:
               schema:
                 type: string
@@ -643,6 +648,10 @@ paths:
       security:
         - bearerAuth: [shares.write]
       summary: Create a public share
+      description: >-
+        Unless the request says otherwise, a new share includes all flights,
+        never expires, and shows only the map, flight numbers, airlines and
+        dates.
       requestBody:
         required: true
         content:
@@ -670,7 +679,9 @@ paths:
       operationId: api-v1-update-share
       security:
         - bearerAuth: [shares.write]
-      summary: Replace a public share
+      summary: Update a public share
+      description: >-
+        Changes the fields in the request. Fields left out stay as they are.
       requestBody:
         required: true
         content:
@@ -692,6 +703,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
     delete:
       tags: [Personal data]
       operationId: api-v1-delete-share
@@ -849,7 +862,7 @@ components:
         type: array
         items:
           type: string
-          enum: [takeoffActual, landingActual]
+          enum: [departure, takeoffActual, landingActual, arrival]
     LookupOverwrite:
       name: overwrite
       in: query
@@ -871,6 +884,8 @@ components:
             - departureGate
             - arrivalTerminal
             - arrivalGate
+            - departureRunway
+            - arrivalRunway
             - departure
             - arrival
             - departureScheduled
@@ -1324,6 +1339,7 @@ components:
           description: One of leisure, business, crew or other, or a custom reason of up to 100 characters.
         customFields:
           type: object
+          description: Values by field key. Durations are whole minutes, so 1:33 is 93. Airports, airlines and aircraft are numeric ids.
           additionalProperties: true
     TrackSummary:
       type: object
@@ -1445,6 +1461,7 @@ components:
           format: date-time
         duration:
           type: [integer, 'null']
+          description: Flight duration in seconds.
         distanceKm:
           type: [number, 'null']
           description: >-
@@ -1464,6 +1481,10 @@ components:
         arrivalTerminal:
           type: [string, 'null']
         arrivalGate:
+          type: [string, 'null']
+        departureRunway:
+          type: [string, 'null']
+        arrivalRunway:
           type: [string, 'null']
         flightNumber:
           type: [string, 'null']
@@ -1533,6 +1554,13 @@ components:
         duration:
           type: [integer, 'null']
           minimum: 0
+          description: >-
+            Flight duration in seconds. When omitted or null, it is the time
+            between departure and arrival, or an estimate from the distance if
+            either is missing. An update that keeps the airports doesn't
+            replace a stored duration with an estimate, unless the stored
+            flight has both times. Null when both airports are the same and
+            there is nothing else to go by.
         manualDistanceKm:
           type: [number, 'null']
           exclusiveMinimum: 0
@@ -1551,6 +1579,12 @@ components:
           type: [string, 'null']
           maxLength: 500
         arrivalGate:
+          type: [string, 'null']
+          maxLength: 500
+        departureRunway:
+          type: [string, 'null']
+          maxLength: 500
+        arrivalRunway:
           type: [string, 'null']
           maxLength: 500
         flightNumber:
@@ -1585,6 +1619,7 @@ components:
             - type: 'null'
         customFields:
           type: object
+          description: Values by field key. Durations are whole minutes, so 1:33 is 93. Airports, airlines and aircraft are numeric ids.
           additionalProperties: true
     FlightResponse:
       type: object
@@ -1617,6 +1652,8 @@ components:
                   - departureGate
                   - arrivalTerminal
                   - arrivalGate
+                  - departureRunway
+                  - arrivalRunway
                   - departure
                   - arrival
                   - departureScheduled
@@ -1671,8 +1708,9 @@ components:
             Why a field was skipped. `order` means writing it would put an
             arrival or landing before its departure or takeoff. A track can
             also give `mismatch` (more than 24 hours from the flight),
-            `inexact-date`, `no-airport`, `no-times`, `in-air` or
-            `not-detected`.
+            `inexact-date`, `no-airport`, `no-times`, `in-air`,
+            `not-detected` or `other-date` (the departure would move the flight
+            to another day; list `departure` in `overwrite` to accept that).
     SetTrackResponse:
       type: object
       required: [data, fill]
@@ -1681,11 +1719,15 @@ components:
           $ref: '#/components/schemas/Track'
         fill:
           type: object
-          description: What the track did to the flight's takeoff and landing times.
+          description: What the track did to the flight's actual times.
           properties:
+            departure:
+              $ref: '#/components/schemas/FillReportEntry'
             takeoffActual:
               $ref: '#/components/schemas/FillReportEntry'
             landingActual:
+              $ref: '#/components/schemas/FillReportEntry'
+            arrival:
               $ref: '#/components/schemas/FillReportEntry'
     TrackResponse:
       type: object
@@ -1856,10 +1898,14 @@ components:
           minLength: 1
           maxLength: 50
           pattern: ^[a-zA-Z0-9_-]+$
-          description: Public URL slug. Generated when omitted.
+          description: >-
+            Public URL slug. When omitted or null, a new share gets a random
+            one and an update keeps the current one.
         expiresAt:
           type: [string, 'null']
           format: date-time
+          description: >-
+            When the link stops working. Null means never.
         showMap:
           type: boolean
         showStats:
@@ -1871,11 +1917,24 @@ components:
           enum: [all, past, upcoming, custom]
           description: >-
             Which flights the share includes. dateFrom and dateTo only apply to
-            custom. When omitted, a request with dateFrom or dateTo uses custom.
+            custom. When omitted, a request with dateFrom or dateTo uses
+            custom. Without dates, a new share uses all and an update keeps the
+            current selection. An update can't end in a custom range without
+            dates unless the share already showed every flight. Use all for
+            that.
         dateFrom:
           type: [string, 'null']
+          format: date
+          description: >-
+            First day of a custom range. An update that omits it keeps the
+            current one, and null removes it. A custom range with neither date
+            set includes every flight.
         dateTo:
           type: [string, 'null']
+          format: date
+          description: >-
+            Last day of a custom range. Omitting it or sending null works as for
+            dateFrom.
         showFlightNumbers:
           type: boolean
         showAirlines:
@@ -1884,8 +1943,10 @@ components:
           type: boolean
         showTimes:
           type: boolean
+          description: Turning showDates off turns this off too.
         showTracks:
           type: boolean
+          description: Turning showMap off turns this off too.
         showDates:
           type: boolean
         showSeat:
@@ -2003,6 +2064,7 @@ components:
             - text
             - textarea
             - number
+            - duration
             - boolean
             - date
             - select
@@ -2016,6 +2078,100 @@ components:
           type: integer
         defaultValue: {}
         options: {}
+    Backup:
+      type: object
+      required: [schemaVersion, users, customFields, flights]
+      properties:
+        schemaVersion:
+          type: integer
+          description: Increases when the format changes in a way that matters for import.
+        users:
+          type: array
+          description: The users who are passengers on the exported flights.
+          items:
+            type: object
+            required: [id, username, displayName]
+            properties:
+              id:
+                type: string
+              username:
+                type: string
+              displayName:
+                type: string
+        customFields:
+          type: array
+          description: The custom fields that the exported flights and passengers have values for.
+          items:
+            $ref: '#/components/schemas/BackupCustomField'
+        flights:
+          type: array
+          description: The flights, each with its passengers, track and custom field values by key.
+          items:
+            type: object
+    BackupCustomField:
+      type: object
+      required:
+        - entityType
+        - key
+        - label
+        - description
+        - fieldType
+        - required
+        - active
+        - order
+        - options
+        - defaultValue
+        - validation
+      properties:
+        entityType:
+          type: string
+          enum: [flight, flight_passenger]
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: [string, 'null']
+        fieldType:
+          type: string
+          enum:
+            - text
+            - textarea
+            - number
+            - duration
+            - boolean
+            - date
+            - select
+            - multi-select
+            - airport
+            - airline
+            - aircraft
+        required:
+          type: boolean
+        active:
+          type: boolean
+          description: Fields that are turned off are only listed when the role of the user can manage custom fields.
+        order:
+          type: integer
+        options:
+          type: [array, 'null']
+          items:
+            type: string
+        defaultValue:
+          description: An airport, airline or aircraft is a whole object, like in the values of the flights.
+        validation:
+          type: [object, 'null']
+          properties:
+            regex:
+              type: string
+            minLength:
+              type: integer
+            maxLength:
+              type: integer
+            min:
+              type: number
+            max:
+              type: number
     CustomFieldsResponse:
       type: object
       required: [data]

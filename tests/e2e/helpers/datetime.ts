@@ -6,7 +6,7 @@ import type { Locator } from '@playwright/test';
  * preference doesn't affect the test.
  */
 export const fillDateField = async (scope: Locator, dateIso: string) => {
-  const [year, month, day] = dateIso.split('-');
+  const [year = '', month = '', day = ''] = dateIso.split('-');
   await typeSegment(scope.locator('[data-segment="day"]'), day);
   await typeSegment(scope.locator('[data-segment="month"]'), month);
   await typeSegment(scope.locator('[data-segment="year"]'), year);
@@ -18,8 +18,8 @@ export const fillDateField = async (scope: Locator, dateIso: string) => {
  *   12h: '10:30 pm'  (case-insensitive)
  */
 export const fillTimeField = async (scope: Locator, text: string) => {
-  const period = text.match(/(am|pm)\s*$/i)?.[1].toLowerCase();
-  const [h, m] = text.replace(/\s*(am|pm)\s*$/i, '').split(':');
+  const period = text.match(/(am|pm)\s*$/i)?.[1]?.toLowerCase();
+  const [h = '', m = ''] = text.replace(/\s*(am|pm)\s*$/i, '').split(':');
   await typeSegment(scope.locator('[data-segment="hour"]'), h.padStart(2, '0'));
   await typeSegment(
     scope.locator('[data-segment="minute"]'),

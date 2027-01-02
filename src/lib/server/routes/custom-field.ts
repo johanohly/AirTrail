@@ -12,69 +12,85 @@ import {
 import type { AuthorizationContext } from '#lib/server/authorization/context.ts';
 import { canAccessFlight } from '#lib/server/authorization/flight.ts';
 import {
-  CustomFieldValidationError,
-  persistEntityCustomFields,
-} from '#lib/server/utils/custom-fields.ts';
-import {
   CUSTOM_FIELD_ENTITY_TYPES,
-  CUSTOM_FIELD_KEY_PATTERN,
-  CUSTOM_FIELD_TYPES,
+  hasOptions,
+  MAX_NEW_CUSTOM_FIELDS,
+  newFieldKeys,
+  normalizeOptions,
   type EntityType,
   validateCustomFieldDefinition,
 } from '#lib/utils/custom-fields.ts';
+import {
+  customFieldInputSchema,
+  newCustomFieldSchema,
+  type CustomFieldInput,
+} from '#lib/zod/custom-field.ts';
 
 const entityTypeSchema = z.enum(CUSTOM_FIELD_ENTITY_TYPES);
 
 /** Convert a JS value to a Kysely `::jsonb` expression, or null. */
 const toJsonb = (value: unknown): RawBuilder<unknown> | null =>
   value != null ? sql`${JSON.stringify(value)}::jsonb` : null;
-const fieldTypeSchema = z.enum(CUSTOM_FIELD_TYPES);
 
-const validationSchema = z
-  .object({
-    regex: z.string().optional(),
-    min: z.number().optional(),
-    max: z.number().optional(),
-    minLength: z.number().int().optional(),
-    maxLength: z.number().int().optional(),
-  })
-  .partial();
-
-const definitionInputSchema = z.object({
-  entityType: entityTypeSchema,
-  key: z.string().min(2).max(50).regex(CUSTOM_FIELD_KEY_PATTERN),
-  label: z.string().min(1).max(80),
-  description: z.string().max(200).nullable().optional(),
-  fieldType: fieldTypeSchema,
-  required: z.boolean().default(false),
-  active: z.boolean().default(true),
-  order: z.number().int().default(0),
-  options: z.array(z.string().min(1)).optional(),
-  defaultValue: z.any().optional(),
-  validationJson: validationSchema.nullable().optional(),
-});
-
-const valueInputSchema = z.object({
-  fieldId: z.number().int(),
-  value: z.any().nullable(),
+const definitionColumns = (input: CustomFieldInput) => ({
+  entityType: input.entityType,
+  key: input.key,
+  label: input.label,
+  description: input.description ?? null,
+  fieldType: input.fieldType,
+  required: input.required,
+  active: input.active,
+  order: input.order,
+  options: toJsonb(input.options),
+  defaultValue: toJsonb(input.defaultValue),
+  validationJson: toJsonb(input.validationJson),
+  updatedAt: new Date(),
 });
 
 const badRequest = (message: string): never => {
   throw new TRPCError({ code: 'BAD_REQUEST', message });
 };
 
-const ensureDefinitionIsValid = (
-  input: z.infer<typeof definitionInputSchema>,
-) => {
+const ensureDefinitionIsValid = (input: CustomFieldInput) => {
   const message = validateCustomFieldDefinition(input);
   if (message) badRequest(message);
+};
+
+/** Gives each new field its key, and a place behind the fields there are. */
+const placeNewFields = (
+  fields: z.infer<typeof newCustomFieldSchema>[],
+  existing: readonly { entityType: EntityType; key: string; order: number }[],
+): CustomFieldInput[] => {
+  const listOf = (entityType: EntityType) => {
+    const own = existing.filter((field) => field.entityType === entityType);
+    return {
+      keys: new Set(own.map(({ key }) => key)),
+      next: Math.max(0, ...own.map(({ order }) => order + 1)),
+    };
+  };
+  const lists = {
+    flight: listOf('flight'),
+    flight_passenger: listOf('flight_passenger'),
+  };
+  return fields.map((field) => {
+    const list = lists[field.entityType];
+    if (field.key && list.keys.has(field.key))
+      badRequest(
+        `${field.label}: there is a custom field "${field.key}" already`,
+      );
+    const key = field.key ?? newFieldKeys([field.label], list.keys)[0]!;
+    list.keys.add(key);
+    const definition = { ...field, key, order: list.next++, active: true };
+    const message = validateCustomFieldDefinition(definition);
+    if (message) badRequest(`${field.label}: ${message}`);
+    return definition;
+  });
 };
 
 async function assertEntityAccess(
   entityType: EntityType,
   entityId: string,
   authorization: AuthorizationContext,
-  action: 'read' | 'update',
 ) {
   if (entityType === 'flight') {
     const flightId = Number(entityId);
@@ -92,7 +108,7 @@ async function assertEntityAccess(
       throw new TRPCError({ code: 'NOT_FOUND' });
     }
 
-    if (!(await canAccessFlight(authorization, action, flightId))) {
+    if (!(await canAccessFlight(authorization, 'read', flightId))) {
       throw new TRPCError({ code: 'NOT_FOUND' });
     }
     return;
@@ -111,10 +127,7 @@ async function assertEntityAccess(
       .executeTakeFirst();
 
     if (!passenger) throw new TRPCError({ code: 'NOT_FOUND' });
-    const flightAction = action === 'update' ? 'passengers.manage' : 'read';
-    if (
-      !(await canAccessFlight(authorization, flightAction, passenger.flightId))
-    ) {
+    if (!(await canAccessFlight(authorization, 'read', passenger.flightId))) {
       throw new TRPCError({ code: 'NOT_FOUND' });
     }
     return;
@@ -147,55 +160,87 @@ export const customFieldRouter = router({
     }),
 
   createDefinition: permissionProcedure('custom_fields.manage')
-    .input(definitionInputSchema)
+    .input(customFieldInputSchema)
     .mutation(async ({ input }) => {
       ensureDefinitionIsValid(input);
 
       return await db
         .insertInto('customFieldDefinition')
-        .values({
-          entityType: input.entityType,
-          key: input.key,
-          label: input.label,
-          description: input.description ?? null,
-          fieldType: input.fieldType,
-          required: input.required,
-          active: input.active,
-          order: input.order,
-          options: toJsonb(input.options),
-          defaultValue: toJsonb(input.defaultValue),
-          validationJson: toJsonb(input.validationJson),
-          updatedAt: new Date(),
-        })
+        .values(definitionColumns(input))
         .returningAll()
         .executeTakeFirstOrThrow();
     }),
 
+  /** Creates them all or none, behind the fields there are. */
+  createDefinitions: permissionProcedure('custom_fields.manage')
+    .input(z.array(newCustomFieldSchema).min(1).max(MAX_NEW_CUSTOM_FIELDS))
+    .mutation(async ({ input }) => {
+      return await db.transaction().execute(async (trx) => {
+        const existing = await trx
+          .selectFrom('customFieldDefinition')
+          .select(['entityType', 'key', 'order'])
+          .execute();
+        const definitions = placeNewFields(input, existing);
+        const created = await trx
+          .insertInto('customFieldDefinition')
+          .values(definitions.map(definitionColumns))
+          .returningAll()
+          .execute();
+        // In the order they were sent.
+        return definitions.map(({ entityType, key }) =>
+          created.find(
+            (field) => field.entityType === entityType && field.key === key,
+          )!,
+        );
+      });
+    }),
+
   updateDefinition: permissionProcedure('custom_fields.manage')
-    .input(definitionInputSchema.extend({ id: z.number().int() }))
+    .input(customFieldInputSchema.extend({ id: z.number().int() }))
     .mutation(async ({ input }) => {
       ensureDefinitionIsValid(input);
 
       return await db
         .updateTable('customFieldDefinition')
-        .set({
-          entityType: input.entityType,
-          key: input.key,
-          label: input.label,
-          description: input.description ?? null,
-          fieldType: input.fieldType,
-          required: input.required,
-          active: input.active,
-          order: input.order,
-          options: toJsonb(input.options),
-          defaultValue: toJsonb(input.defaultValue),
-          validationJson: toJsonb(input.validationJson),
-          updatedAt: new Date(),
-        })
+        .set(definitionColumns(input))
         .where('id', '=', input.id)
         .where('entityType', '=', input.entityType)
         .returningAll()
         .executeTakeFirstOrThrow();
+    }),
+
+  addOption: permissionProcedure('custom_fields.manage')
+    .input(z.object({ id: z.number().int(), option: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      return await db.transaction().execute(async (trx) => {
+        // Locked, so that two people adding an option both keep theirs.
+        const field = await trx
+          .selectFrom('customFieldDefinition')
+          .selectAll()
+          .where('id', '=', input.id)
+          .forUpdate()
+          .executeTakeFirst();
+        if (!field) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'The custom field was deleted',
+          });
+        }
+        if (!hasOptions(field.fieldType))
+          badRequest('Only select fields have options');
+
+        const options = normalizeOptions(field.options);
+        if (options.includes(input.option)) return field;
+        return await trx
+          .updateTable('customFieldDefinition')
+          .set({
+            options: toJsonb([...options, input.option]),
+            updatedAt: new Date(),
+          })
+          .where('id', '=', input.id)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
     }),
 
   reorderDefinitions: permissionProcedure('custom_fields.manage')
@@ -216,7 +261,6 @@ export const customFieldRouter = router({
             .execute();
         }
       });
-      return true;
     }),
 
   deleteDefinition: permissionProcedure('custom_fields.manage')
@@ -227,74 +271,20 @@ export const customFieldRouter = router({
         .where('id', '=', input.id)
         .where('entityType', '=', input.entityType)
         .execute();
-      return true;
     }),
 
   getEntityValues: authedProcedure
     .input(z.object({ entityType: entityTypeSchema, entityId: z.string() }))
     .query(async ({ ctx: { authorization }, input }) => {
-      await assertEntityAccess(
-        input.entityType,
-        input.entityId,
-        authorization,
-        'read',
-      );
+      await assertEntityAccess(input.entityType, input.entityId, authorization);
 
-      const rows = await db
+      return await db
         .selectFrom('customFieldValue as v')
         .innerJoin('customFieldDefinition as d', 'd.id', 'v.fieldId')
-        .select([
-          'v.fieldId',
-          'v.value',
-          'd.key',
-          'd.label',
-          'd.fieldType',
-          'd.required',
-          'd.options',
-          'd.defaultValue',
-          'd.order',
-        ])
+        .select(['v.fieldId', 'v.value'])
         .where('v.entityType', '=', input.entityType)
         .where('v.entityId', '=', input.entityId)
         .where('d.active', '=', true)
-        .orderBy('d.order', 'asc')
         .execute();
-
-      return rows;
-    }),
-
-  setEntityValues: authedProcedure
-    .input(
-      z.object({
-        entityType: entityTypeSchema,
-        entityId: z.string(),
-        values: z.array(valueInputSchema),
-      }),
-    )
-    .mutation(async ({ ctx: { authorization }, input }) => {
-      await assertEntityAccess(
-        input.entityType,
-        input.entityId,
-        authorization,
-        'update',
-      );
-      try {
-        await db.transaction().execute(async (trx) => {
-          await persistEntityCustomFields(trx, {
-            entityType: input.entityType,
-            entityId: input.entityId,
-            values: input.values,
-          });
-        });
-      } catch (e) {
-        if (e instanceof CustomFieldValidationError) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: e.message,
-          });
-        }
-        throw e;
-      }
-      return true;
     }),
 });

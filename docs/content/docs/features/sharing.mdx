@@ -48,11 +48,11 @@ Anyone who knows or guesses the URL can open the share. Use a generated slug if 
 | 1 week        | 7 days after saving              |
 | 1 month       | 30 days after saving             |
 | 3 months      | 90 days after saving             |
-| Custom date   | On the date picked in **Expires At** |
+| Custom date   | At the end of the day picked in **Expires At**, in your time zone |
 
 Expired shares stop working immediately and are removed the next time a share list is loaded.
 
-When you edit a share that has an expiry, the form shows it as **Custom date**. Choosing a relative option again counts from the moment you save.
+When you edit a share that has an expiry, the form shows it as **Custom date** and keeps the exact time unless you pick another day. Choosing a relative option again counts from the moment you save.
 
 ### Flights Included
 
@@ -89,7 +89,7 @@ Choosing **Custom date range** reveals the date fields. Set a start date, an end
 | Show Flight Dates                    | On      | Flight dates                                                             |
 | Show Seat                            | Off     | Seat type, seat number, and seat class                                   |
 
-Airports and flight durations are always included. Notes, terminals and gates, custom fields, and other passengers on your flights are never shared.
+Airports and flight durations are always included. Notes, terminals, gates and runways, custom fields, and other passengers on your flights are never shared.
 
 ## What visitors see
 
@@ -113,4 +113,8 @@ Shares can also be managed with the [v1 REST API](/docs/api/getting-started) or 
 | `PUT`    | `/api/v1/shares/{id}` | `shares.write` |
 | `DELETE` | `/api/v1/shares/{id}` | `shares.write` |
 
-Both scopes require the `flight.share.own` permission. The API takes the same fields as the form, with two differences: `expiresAt` is an ISO 8601 date-time instead of a duration option, and a random slug is generated when `slug` is omitted. `PUT` replaces the whole share: fields you leave out return to their defaults.
+Both scopes require the `flight.share.own` permission. The API takes the same fields as the form, with two differences: `expiresAt` is an ISO 8601 date-time instead of a duration option, and a random slug is generated when you create a share without `slug`.
+
+`PUT` changes only the fields you send. Everything you leave out stays as it is, including the link, the expiry date, and what the page shows. To remove the expiry date, send `expiresAt` as `null`. To hide something, set its field to `false`. Turning `showMap` off also turns `showTracks` off, and turning `showDates` off also turns `showTimes` off.
+
+In a custom range you can send one date and keep the other, or remove one by sending `null`. Dates sent without `flightSelection` turn the share into a custom range. To drop the range, set `flightSelection` to `all`, `past`, or `upcoming`. An update that would leave a custom range without any dates is rejected, so that a public link never opens up by accident.

@@ -42,7 +42,6 @@ export const updatePreferencesSchema = z.object({
   weekStartsOn: weekStartsOnSchema.optional(),
   flightTimeDisplay: flightTimeDisplaySchema.optional(),
 });
-export type UpdatePreferences = z.infer<typeof updatePreferencesSchema>;
 
 export const usernameSchema = z
   .string()
@@ -99,7 +98,3 @@ export const setPasswordSchema = z
   );
 
 export const addUserSchema = userSchema;
-
-export const createApiKeySchema = z.object({
-  name: z.string(),
-});

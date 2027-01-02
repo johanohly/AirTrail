@@ -23,10 +23,12 @@
   } from './model';
   import {
     hasTempFilters as hasActiveTempFilters,
+    type TempFilters,
+  } from '#lib/flight/drill-down-filters.ts';
+  import {
     type FlightFilters,
     type MultiOptionFilterOperator,
     type OptionFilterOperator,
-    type TempFilters,
   } from './types';
 
   import { page } from '$app/state';
@@ -260,7 +262,6 @@
       userId={option.icon.userId}
       avatarHash={option.icon.avatarHash ?? null}
       {size}
-      animated={false}
       class="size-[var(--mobile-filter-icon-size)]"
       {style}
     />

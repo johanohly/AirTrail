@@ -52,38 +52,3 @@ export async function getBaseOptions(): Promise<BaseLayoutProps> {
     },
   };
 }
-
-// Sync fallback for static imports (without star count)
-export const baseOptions: BaseLayoutProps = {
-  links: [
-    {
-      active: "nested-url",
-      text: "Docs",
-      url: "/docs/overview/introduction",
-    },
-    {
-      active: "url",
-      text: "Changelog",
-      url: "/changelog",
-    },
-    {
-      children: <GithubStars />,
-      secondary: true,
-      type: "custom",
-    },
-  ],
-  nav: {
-    title: (
-      <div className="flex items-center">
-        <img
-          alt="AirTrail Logo"
-          className="h-6 w-auto"
-          height={256}
-          src="/logo.png"
-          width={256}
-        />
-        <span style={{ marginLeft: "0.5rem" }}>AirTrail</span>
-      </div>
-    ),
-  },
-};

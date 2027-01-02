@@ -1,184 +1,115 @@
 ---
 title: Import
+description: Bring your flights into AirTrail from other apps, your own spreadsheet or an AirTrail backup.
 ---
 
-The import feature lets you bring flight data from other sources into AirTrail.
-AirTrail can import flights from [MyFlightradar24](https://my.flightradar24.com),
-[App in the Air](https://appintheair.com), [JetLog](https://github.com/pbogre/jetlog), [TripIt (ICS)](https://www.tripit.com),
-[Flighty](https://flightyapp.com), [byAir](https://byair.app), [JetLovers](https://www.jetlovers.com), [OpenFlights](https://openflights.org), [Miles & More](https://www.miles-and-more.com), [LogMyTrip](https://www.logmytrip.net), and [AirTrail JSON files](/docs/features/export).
+Open **Settings → Import** and drop your files. AirTrail sees which app each file is from, and shows you the flights before it saves anything. You need a role with the `flight.import.own` permission.
 
-First export your data from the source, as described in its section below. Then import the file into AirTrail.
+<Screenshot name="import-start" alt="The import page with an area to drop files and a button for every app" />
 
-## Importing a file
+AirTrail reads exports from App in the Air, byAir, Flightradar24, Flighty, JetLog, JetLovers, LogMyTrip, Miles & More, OpenFlights and TripIt. It also reads [any other CSV file](#any-csv-file) and [AirTrail backups](#airtrail-backups). Click an app to see how to get the file out of it.
 
-Open **Settings > Import**. The page is available to users whose role includes the `flight.import.own` permission. The import runs in steps:
+## Checking your flights
 
-1. **Source**: Select the platform the file comes from, then click **Next**. Each option lists the file type it expects.
-2. **File**: Click the upload area and select the file, then click **Next**. Supported file types are CSV, TXT, JSON, and ICS.
-3. **Options**: Review the options below, then click **Import**.
-4. **Users**: Shown only for AirTrail files. See [AirTrail JSON files](#airtrail-json-files).
-5. **Status**: Review the result.
+After you choose a file, its new flights appear on the map as dashed lines, next to the flights you already have.
 
-### Options
+<Screenshot name="import-review" alt="Flights from a Flighty export on a map, with a question about an unknown airport below it" />
 
-Which options appear depends on the source.
+- **Files**: Add more files to import them together. If AirTrail got the app wrong, click its name and choose another one.
+- **Questions**: AirTrail asks about airports it doesn't know, such as ones that have closed. You can import the other flights first and answer later on the same screen. Airlines and aircraft it doesn't know stay empty, unless you choose them before the import.
+- **Problems**: Everything that can't be read or imported is listed with the reason.
+- **Flights**: Click a year to look through its flights, and a flight to see everything that will be saved.
 
-- **Match airline from flight number**: Fills in the airline from the flight number prefix. Shown for App in the Air, JetLog, TripIt, byAir, JetLovers, and OpenFlights. On by default.
-- **Only import your flights**: Skips flights that the file marks as belonging to someone else. Shown for App in the Air and byAir. Off by default.
-- **Restore flights for all mapped users**: Instance restore for AirTrail files. See [AirTrail JSON files](#airtrail-json-files).
-- **Deduplicate imported flights**: On by default. A flight that matches one you already have, with the same date, route, flight number, registration, and times, is not imported twice. Instead, AirTrail fills in a missing airline, aircraft, or track on the existing flight from the file.
+If your role can manage airports, airlines or aircraft, you can also add a missing one from its question.
 
-### Import status
+You can close Settings while the import runs. Open the page again to see how far it is.
 
-The last step shows how many flights were imported or updated, and lists problems:
+## Flights you already have
 
-- **Skipped rows** could not be parsed. The browser console has the details.
-- **Validation errors** list flights that the server rejected, with the reason.
-- **Unmatched items** are airport, airline, or aircraft codes that AirTrail could not find.
+AirTrail recognizes a flight by its date, airports, flight number, registration and times. **Skip flights you already have** is on by default, so you can import the same file again. Nothing you filled in is overwritten. Only a missing airline, aircraft, flight track or custom field is added from the file.
 
-To handle unmatched items, pick the matching airport, airline, or aircraft for each code, then click **Import Remaining Flights**. Flights with an unmatched airport cannot be imported until the airport is mapped. Unmapped airlines and aircraft are left blank. If your role can manage airports, airlines, or aircraft, you can also create a missing one from here. **Search OurAirports** opens [OurAirports](https://ourairports.com/) to help find an unknown airport.
+Two apps can describe the same flight differently, for example with another flight number. AirTrail then imports it as a new flight. After an import it tells you how many of your flights look like duplicates, with a link to the tool that removes them.
 
-Click **Leave Remaining Unimported** to skip the rest, or **Done** when nothing is left. Imported flights appear on the map right away.
+Flights that look alike within a file, such as two trips known only by their year, are all imported.
 
-## MyFlightradar24
+## What each app leaves out
 
-While logged in to your MyFlightradar24 account:
+### LogMyTrip
 
-1. Go to the [MyFlightradar24](https://my.flightradar24.com) website.
-2. Click the "Settings" button in the top right corner.
-3. Open the "Export" tab.
-4. Click "Download CSV" to download your flights as a CSV file.
+- Times are read as local airport times. A flight with `00:00:00` as both times is imported with its date only.
+- Cancelled flights are left out.
+- The booking number, companions, aircraft nickname and livery, codeshare number and your reviews go into the note.
+- Price, carbon offset, baggage claim, runways, pictures and boarding passes are not imported.
 
-Import the file with the **FlightRadar24** source.
+### Miles & More
 
-## App in the Air
+Lufthansa has no export button, so AirTrail gives you a piece of code that saves your trips of the last 10 years. Your browser may ask you to type `allow pasting` first. Lufthansa itself may not keep trips that long.
 
-1. Open the App in the Air app on your device.
-2. Go to the "Profile" tab.
-3. Go to "Settings".
-4. Under "Other", tap "Export data". You receive your flights by email as a text file.
+- A trip with stops becomes one flight per leg. Lufthansa only gives the first departure and the last arrival, so the flight numbers and the times at the stops stay empty.
+- If such a trip runs past midnight, the date of a later flight can be a guess. Its note then says **estimated date**.
+- Cancelled trips, train and bus trips, and trips with unclear stops are left out.
+- The trips have no aircraft type. The booking code goes into the note.
+- Files from the older Miles & More segment list still work.
 
-Import the `.txt` file with the **App in the Air** source. Enable **Only import your flights** to skip flights that App in the Air does not mark as yours.
+### OpenFlights
 
-## JetLog
+Your browser downloads the airport and airline lists of OpenFlights from GitHub during the import, so it needs internet access.
 
-1. Go to your JetLog instance.
-2. Open the "Settings" page in the top right corner.
-3. Click "Export to CSV" to download your flights as a CSV file.
+### TripIt
 
-Import the file with the **JetLog** source.
+Any calendar file works, as long as its flights are named like `SK2535 CPH to BHX`. All other events are ignored.
 
-## TripIt (ICS)
+## AirTrail backups
 
-TripIt can export trip details as an ICS calendar file:
+Use the `.json` file from **Settings → Export**, from any version of AirTrail. Flight tracks and [custom fields](#custom-fields-in-a-backup) are restored too.
 
-1. Open TripIt on the web and navigate to your trip.
-2. Use the Export/Calendar option to download the trip as an `.ics` file.
+If your username is the same in the backup, AirTrail finds your flights by itself. Otherwise, choose which account in the backup is yours. Only the flights of that account are imported, and other people on them become guests.
 
-Import the file with the **TripIt (ICS)** source.
+To bring back everyone's flights, turn on **Restore the flights of all users** and check who each account is on this instance. Accounts without a match become guests. This needs a role with the `flight.import.any` and `users.directory.read` permissions, and the backup must be the only file.
 
-Notes and limitations:
+### Custom fields in a backup
 
-- All-day trip header events (`VALUE=DATE`) are ignored. Only flight events are imported.
-- Flight events are detected when the `SUMMARY` looks like "SK2535 CPH to BHX" (airline and flight number, origin IATA code, destination IATA code).
-- Times are parsed from `DTSTART` and `DTEND`. UTC (`Z`) and `TZID` times are supported.
+A value goes to the [custom field](/docs/features/custom-fields) with the same key. On flights you already have, only empty fields are filled.
 
-## Flighty
+- **Fields that don't exist here**: If your role can manage custom fields, click **Create fields** to add them as they were in the backup. Otherwise AirTrail shows which ones are left out. Fields that were turned off in the backup are only created if you tick them.
+- **Options that don't exist here**: Choose another option for each value, leave it empty, or add it to the field if your role can manage custom fields.
+- **Values that don't fit**: AirTrail lists every value it has to leave out, and why. That happens when a field has another type or stricter limits here, when it is turned off, or when AirTrail doesn't know an airport, airline or aircraft. Correct the field or add what is missing, then import the backup again to fill in the rest.
 
-1. Open the Flighty app on your device.
-2. Go to the "Profile" tab.
-3. Tap "Settings" (gear icon).
-4. Scroll down to the "Manage" section and tap "Account Data".
-5. Choose "Export Your Flights".
-6. Share or save the CSV file to your device.
+Older backups only have the values, and don't say what the fields were. AirTrail then suggests a name and a type for each field it has to create, which you can change first. A field that already exists is used as it is.
 
-Import the file with the **Flighty** source.
+## Any CSV file
 
-## byAir
+Your own spreadsheet or pilot logbook works too. Save it as CSV, with one row per flight. Every row needs a date, a departure airport and an arrival airport. Everything else is optional. To start from scratch, click **Any CSV file** and download the empty template.
 
-1. Open the byAir app.
-2. Go to the "Profile" tab.
-3. Scroll down to the "Help" section and tap "Export data".
-4. Enter your email address and tap "Export". You receive a CSV file by email.
+```csv
+Date;From;Dep time;To;Arr time;Aircraft;Registration;Night;Remarks
+17.02.2010;LSZB Bern-Belp;13:58;LSZS Samedan;15:15;C172;HB-CXA;;First lesson
+20.12.2010;KDAG;15:38;KEMT;19:32;C172;HB-CXA;1:33;Trip with the family
+```
 
-Import the file with the **byAir** source. Enable **Only import your flights** to skip flights that byAir does not mark as yours.
+### Columns
 
-## JetLovers
+AirTrail matches the columns by their names, in English, German, French, Spanish and Danish, and by their values. To change a match, choose another field next to the column. Your choices are remembered in this browser for files with the same columns.
 
-1. Open [JetLovers](https://www.jetlovers.com).
-2. Go to "My flights".
-3. Click "CSV Export".
+- Each field takes one column. Only the note can hold several.
+- The date can also be split into a day, a month and a year column, or be part of the departure time.
+- Airports can be IATA or ICAO codes, with or without a name. One column such as `LSZB-LSZS` fills in both.
+- If the first row already holds a flight, turn off **The first row has the column names**.
 
-Import the file with the **JetLovers** source.
+### Dates, times and numbers
 
-## OpenFlights
+- **Dates**: If every date could be read in two ways, such as 03/04/2010, AirTrail asks which one is right.
+- **Times**: Choose whether the times are local at each airport or in UTC.
+- **Overnight flights**: An arrival time before the departure time is on the next day, unless the file has an arrival date.
+- **Durations**: Write them as `1:33` or `1.5`. A column with only whole numbers, such as `93`, can't be read, because it doesn't say whether they are hours or minutes.
+- **Yes or no**: `yes`, `no`, `true`, `false`, `1`, `0` and `x` work, and so do the words in the languages above.
 
-1. Open OpenFlights.
-2. Go to Settings.
-3. Click "Backup to CSV" to download the CSV file.
+### Columns without a field
 
-Import the file with the **OpenFlights** source.
+Columns that AirTrail has no field for can go into [custom fields](/docs/features/custom-fields). If your role can manage those, click **Create custom fields** to add them all at once. Otherwise, click **Add to the note**.
 
-## LogMyTrip
+Values have to follow the rules of their field, such as its type and limits. A required field can stay empty, and default values are not filled in.
 
-Export your flights from [LogMyTrip](https://www.logmytrip.net) as a CSV file and import it with the **LogMyTrip** source.
+### Rows with problems
 
-Notes and limitations:
-
-- Departure and arrival times are read as local airport times.
-- Cancelled flights are skipped.
-- Flights whose departure and arrival times are both exported as `00:00:00` are imported with a date only.
-- Airports and airlines are matched by their ICAO code, then by IATA code (and airline name). Defunct airports and airlines (for example Berlin-Tegel or Air Berlin) may need to be mapped in the import status step.
-- Fields with no equivalent in AirTrail are appended to the flight's note, which is limited to 1000 characters: booking number, codeshare flight number, companions, aircraft nickname and livery, and your reviews. If the note is too long, the reviews at the end are cut off.
-- Price, carbon offset, baggage claim, runways, pictures, and boarding passes are not imported.
-
-## Miles & More
-
-Lufthansa doesn't offer an export button, but you can download your trip history as JSON from your browser
-while logged in.
-
-1. Log in to your account at [lufthansa.com](https://www.lufthansa.com).
-2. On a lufthansa.com page, open your browser's developer tools (F12, or Cmd+Option+I on a Mac) and go to
-   the **Console** tab.
-3. Paste the code below and press Enter. Your browser may ask you to type `allow pasting` first.
-
-   ```js
-   const r = await fetch(
-     'https://api.travelid.lufthansa.com/flights/v3/me/past-trips?numberOfDays=3650',
-     { headers: { tenant: 'LH', lang: 'en-DE' }, credentials: 'include' },
-   );
-   const a = document.createElement('a');
-   a.href = URL.createObjectURL(await r.blob());
-   a.download = 'lufthansa-trips.json';
-   a.click();
-   ```
-
-   It asks Lufthansa for the trips of the last 10 years and saves them as `lufthansa-trips.json`.
-
-Import the file with the **Miles & More** source.
-
-Notes and limitations:
-
-- The trip history is the one shown under **Profile** > **My flights** on lufthansa.com. Lufthansa may not
-  keep trips going back the full 10 years.
-- Times are the airports' local times. Trips with stops only list their first departure and last arrival,
-  so they are skipped. Cancelled trips are skipped too.
-- The trip history has no aircraft type. The booking code is added to the flight's note.
-- Files saved from the older Miles & More segment list (`flightstats/v3/me/segmentList`) still import.
-  For those, fare class letters are mapped to a seat class on a best-effort basis, aircraft types are
-  matched from IATA type codes, and award and status miles are added to the note.
-
-## AirTrail JSON files
-
-Use the **AirTrail** source for JSON files from the AirTrail [export](/docs/features/export). It recognizes exports from every AirTrail version, including those made before v3.
-
-AirTrail exports list the users on each flight, so the **AirTrail** source adds a **Users** step after **Options**. AirTrail offers two import modes:
-
-- **Personal import** is available to every user who can import. In the **Users** step, select the account in the export that belongs to you, then click **Continue Import**. AirTrail imports only that account's flights and adds other passengers as guests.
-- **Instance restore** requires a role with the `flight.import.any` and `users.directory.read` permissions. Enable **Restore flights for all mapped users** in the **Options** step. In the **Users** step, map each exported user to a local user. Unmapped users are imported as guests. Restore preserves user assignments and deduplicates against every flight on the instance.
-
-AirTrail treats uploaded files as untrusted. The server rejects personal
-imports that assign flights to another local user, even if the file or client
-requests those assignments.
-
-Flight tracks in the file are restored. Custom field values are included in exports for reference but are not restored during import.
+A row without a readable date or without both airports is left out. So is a row with more values than there are columns, which usually means that a text contains the separator and isn't in quotes. Any other value that can't be read is left out on its own. The list names the row in your spreadsheet, so you can correct the file and choose it again.

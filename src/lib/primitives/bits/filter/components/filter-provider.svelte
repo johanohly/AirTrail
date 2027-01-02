@@ -8,6 +8,7 @@
 		actions,
 		strategy,
 		locale = "en",
+		weekStartsOn,
 		entityName,
 		variant,
 		children,
@@ -28,6 +29,9 @@
 		},
 		get locale() {
 			return locale;
+		},
+		get weekStartsOn() {
+			return weekStartsOn;
 		},
 		get entityName() {
 			return entityName;

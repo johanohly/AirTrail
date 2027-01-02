@@ -1,18 +1,17 @@
 <script lang="ts">
   import NumberFlow from '@number-flow/svelte';
 
-  import { page } from '$app/state';
   import type { FlightArc } from '#lib/map/flight-layer-data.ts';
   import { pluralize } from '#lib/utils/index.ts';
   import {
     convertDistance,
     distanceUnitLabel,
-    getPreferences,
   } from '#lib/utils/preferences/index.ts';
+  import { getViewerPreferences } from '#lib/utils/preferences/viewer.ts';
 
   import PopupFlightList from './PopupFlightList.svelte';
 
-  const prefs = $derived(getPreferences(page.data.user));
+  const prefs = $derived(getViewerPreferences());
 
   let { data, clickable }: { data: FlightArc; clickable: boolean } = $props();
 

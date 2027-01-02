@@ -134,4 +134,15 @@ describe('processFlightyFile', () => {
     expect(resolved.unknowns.aircraft).toEqual({});
     expect(getAircraftByName).toHaveBeenCalledTimes(1);
   });
+
+  it('counts a flight without times that it has to leave out', async () => {
+    const content = createFlightyCsv('').replace('2025-01-01T12:00', '');
+    const { flights, skippedRows } = await processFlightyFile(content, {
+      filterOwner: false,
+      airlineFromFlightNumber: false,
+      importMode: 'personal',
+    });
+    expect(flights).toEqual([]);
+    expect(skippedRows).toBe(1);
+  });
 });

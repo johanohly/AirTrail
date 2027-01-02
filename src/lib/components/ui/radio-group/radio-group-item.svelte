@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { Circle } from '@o7/icon/lucide';
-
   import {
     RadioGroup as RadioGroupPrimitive,
     type WithoutChildrenOrChild,
@@ -17,16 +15,14 @@
 <RadioGroupPrimitive.Item
   bind:ref
   class={cn(
-    'border-primary text-primary ring-offset-background focus-visible:ring-ring aspect-square size-4 rounded-full border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+    'border-primary text-primary ring-offset-background focus-visible:ring-ring grid aspect-square size-4 shrink-0 place-items-center rounded-full border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
     className,
   )}
   {...restProps}
 >
   {#snippet children({ checked })}
-    <div class="flex items-center justify-center">
-      {#if checked}
-        <Circle class="size-2.5 fill-current text-current" />
-      {/if}
-    </div>
+    {#if checked}
+      <span class="size-2 rounded-full bg-current"></span>
+    {/if}
   {/snippet}
 </RadioGroupPrimitive.Item>

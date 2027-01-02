@@ -3,25 +3,20 @@
 
   import { RouteArrow } from '#lib/components/display/index.ts';
   import { Button } from '#lib/components/ui/button/index.ts';
-  import type { Airline } from '#lib/db/types.ts';
   import {
     FLIGHT_TIME_VIEW_COPY,
     type FlightTimeView,
-  } from '#lib/flight-time-view.ts';
+  } from '#lib/flight/time-view.ts';
+  import type { FlightData } from '#lib/utils/index.ts';
   import { emptyFlightsKind } from './empty-flights-state';
 
-  type PreviewAirport = {
-    iata: string | null;
-    icao: string | null;
-    municipality: string | null;
-    name: string;
-  };
-  type PreviewFlight = {
-    id: number;
-    from: PreviewAirport | null;
-    to: PreviewAirport | null;
-    airline: Airline | null;
-  };
+  const SAMPLE_CARDS = [
+    { from: 'JFK', to: 'LHR', city: 'New York' },
+    { from: 'HND', to: 'SIN', city: 'Tokyo' },
+    { from: 'SFO', to: 'SEA', city: 'San Francisco' },
+    { from: 'CDG', to: 'FCO', city: 'Paris' },
+    { from: 'LAX', to: 'NRT', city: 'Los Angeles' },
+  ];
 
   let {
     flights = [],
@@ -33,7 +28,7 @@
     onShowAllTimes,
     onAddFlight,
   }: {
-    flights?: PreviewFlight[];
+    flights?: FlightData[];
     hasTempFilters?: boolean;
     hasFilters?: boolean;
     timeView?: FlightTimeView;
@@ -43,92 +38,18 @@
     onAddFlight?: () => void;
   } = $props();
 
-  const previewFlights = $derived.by(() => {
-    if (flights.length > 0) {
-      return flights.slice(0, 5);
-    }
-
-    return [
-      {
-        id: 1,
-        from: {
-          iata: 'JFK',
-          icao: null,
-          municipality: 'New York',
-          name: 'John F Kennedy',
-        },
-        to: {
-          iata: 'LHR',
-          icao: null,
-          municipality: 'London',
-          name: 'Heathrow',
-        },
-        airline: null,
-      },
-      {
-        id: 2,
-        from: {
-          iata: 'HND',
-          icao: null,
-          municipality: 'Tokyo',
-          name: 'Haneda',
-        },
-        to: {
-          iata: 'SIN',
-          icao: null,
-          municipality: 'Singapore',
-          name: 'Changi',
-        },
-        airline: null,
-      },
-      {
-        id: 3,
-        from: {
-          iata: 'SFO',
-          icao: null,
-          municipality: 'San Francisco',
-          name: 'San Francisco',
-        },
-        to: {
-          iata: 'SEA',
-          icao: null,
-          municipality: 'Seattle',
-          name: 'Seattle-Tacoma',
-        },
-        airline: null,
-      },
-      {
-        id: 4,
-        from: {
-          iata: 'CDG',
-          icao: null,
-          municipality: 'Paris',
-          name: 'Charles de Gaulle',
-        },
-        to: {
-          iata: 'FCO',
-          icao: null,
-          municipality: 'Rome',
-          name: 'Fiumicino',
-        },
-        airline: null,
-      },
-      {
-        id: 5,
-        from: {
-          iata: 'LAX',
-          icao: null,
-          municipality: 'Los Angeles',
-          name: 'Los Angeles',
-        },
-        to: { iata: 'NRT', icao: null, municipality: 'Tokyo', name: 'Narita' },
-        airline: null,
-      },
-    ] as PreviewFlight[];
-  });
+  const cards = $derived(
+    flights.length
+      ? flights.slice(0, 5).map(({ from, to }) => ({
+          from: from?.iata || from?.icao || 'N/A',
+          to: to?.iata || to?.icao || 'N/A',
+          city: from?.municipality || from?.name || 'Unknown',
+        }))
+      : SAMPLE_CARDS,
+  );
 
   // Duplicate for infinite scroll illusion
-  const scrollCards = $derived([...previewFlights, ...previewFlights]);
+  const scrollCards = $derived([...cards, ...cards]);
 
   const kind = $derived(
     emptyFlightsKind({
@@ -169,11 +90,6 @@
         ? onShowAllTimes
         : undefined,
   );
-
-  const getCode = (airport: PreviewAirport | null) =>
-    airport?.iata || airport?.icao || 'N/A';
-  const getCity = (airport: PreviewAirport | null) =>
-    airport?.municipality || airport?.name || 'Unknown';
 </script>
 
 <div
@@ -184,21 +100,21 @@
     class="h-36 w-full max-w-64 overflow-hidden px-4 [mask-image:linear-gradient(transparent,black_10%,black_90%,transparent)]"
   >
     <div class="animate-infinite-scroll-y flex flex-col">
-      {#each scrollCards as flight, idx (idx)}
+      {#each scrollCards as card, idx (idx)}
         <div
           class="mt-4 flex items-center gap-3 rounded-lg border border-border bg-card p-3 shadow-[0_4px_12px_0_#0000000D]"
         >
           <div class="flex min-w-0 flex-1 items-center gap-1.5">
             <span class="text-sm font-bold tracking-wide">
-              {getCode(flight.from)}
+              {card.from}
             </span>
             <RouteArrow class="size-[14px] fill-muted-foreground" />
             <span class="text-sm font-bold tracking-wide">
-              {getCode(flight.to)}
+              {card.to}
             </span>
           </div>
           <span class="truncate text-xs text-muted-foreground">
-            {getCity(flight.from)}
+            {card.city}
           </span>
         </div>
       {/each}

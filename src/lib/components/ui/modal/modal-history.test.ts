@@ -4,14 +4,6 @@ import { createModalHistoryController } from './modal-history';
 
 const createAdapter = () => {
   let listener: ((event: { state?: unknown }) => void) | undefined;
-  let keydownListener:
-    | ((event: {
-        key: string;
-        defaultPrevented?: boolean;
-        preventDefault: () => void;
-        stopPropagation: () => void;
-      }) => void)
-    | undefined;
   const pushState = vi.fn();
   const back = vi.fn();
   let current: unknown = null;
@@ -24,15 +16,6 @@ const createAdapter = () => {
       back,
       listen: (callback: typeof listener) => {
         listener = callback;
-        return () => {
-          listener = undefined;
-        };
-      },
-      listenKeydown: (callback: typeof keydownListener) => {
-        keydownListener = callback;
-        return () => {
-          keydownListener = undefined;
-        };
       },
       currentState: () => current,
     },
@@ -44,16 +27,6 @@ const createAdapter = () => {
     back,
     pop(state: unknown = null) {
       listener?.({ state });
-    },
-    keydown(key: string, defaultPrevented = false) {
-      const event = {
-        key,
-        defaultPrevented,
-        preventDefault: vi.fn(),
-        stopPropagation: vi.fn(),
-      };
-      keydownListener?.(event);
-      return event;
     },
   };
 };
@@ -272,22 +245,6 @@ describe('modal history controller', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
-  it('dispatches Escape only to the top modal', () => {
-    const fake = createAdapter();
-    const closeParent = vi.fn();
-    const closeChild = vi.fn();
-    const controller = createModalHistoryController(fake.adapter);
-    controller.open('parent', closeParent);
-    controller.open('child', closeChild);
-
-    const event = fake.keydown('Escape');
-
-    expect(event.preventDefault).toHaveBeenCalledOnce();
-    expect(event.stopPropagation).toHaveBeenCalledOnce();
-    expect(closeChild).toHaveBeenCalledOnce();
-    expect(closeParent).not.toHaveBeenCalled();
-  });
-
   it('accepts targeted Escape only from the top modal layer', () => {
     const fake = createAdapter();
     const closeParent = vi.fn();
@@ -312,22 +269,9 @@ describe('modal history controller', () => {
     controller.open('statistics', close);
     controller.pushState('statistics', { activeChart: 'routes' });
 
-    fake.keydown('Escape');
+    controller.escape('statistics');
 
     expect(fake.back).toHaveBeenCalledOnce();
-    expect(close).not.toHaveBeenCalled();
-  });
-
-  it('leaves Escape to a nested control that already handled it', () => {
-    const fake = createAdapter();
-    const close = vi.fn();
-    const controller = createModalHistoryController(fake.adapter);
-    controller.open('add-flight', close);
-
-    const event = fake.keydown('Escape', true);
-
-    expect(event.preventDefault).not.toHaveBeenCalled();
-    expect(event.stopPropagation).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
   });
 

@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url';
 interface RawCountry {
   name: string;
   'alpha-2': string;
-  'alpha-3': string;
-  'country-code': string;
   region: string;
   'intermediate-region': string;
 }
@@ -13,8 +11,6 @@ interface RawCountry {
 interface Country {
   name: string;
   alpha2: string;
-  alpha3: string;
-  numeric?: number;
   continent: string;
 }
 
@@ -22,7 +18,6 @@ const COUNTRY_ADDITIONS: Country[] = [
   {
     name: 'Kosovo',
     alpha2: 'XK',
-    alpha3: 'XKX',
     continent: 'Europe',
   },
 ];
@@ -69,9 +64,12 @@ const NAME_OVERRIDES: Record<string, string> = {
 };
 
 // UN M49 places Cyprus in Western Asia, but as an EU member it's commonly
-// grouped with Europe, which is what users expect.
+// grouped with Europe, which is what users expect. It gives no region for
+// Taiwan or Antarctica, which would leave them out of the continent statistics.
 const CONTINENT_OVERRIDES: Record<string, string> = {
   CY: 'Europe',
+  TW: 'Asia',
+  AQ: 'Antarctica',
 };
 
 function mapContinentFromRawCountry(country: RawCountry): string {
@@ -116,8 +114,6 @@ async function main() {
     ...json.map((country) => ({
       name: NAME_OVERRIDES[country['alpha-2']] ?? country.name,
       alpha2: country['alpha-2'],
-      alpha3: country['alpha-3'],
-      numeric: parseInt(country['country-code'], 10),
       continent: mapContinentFromRawCountry(country),
     })),
     ...COUNTRY_ADDITIONS,
@@ -131,8 +127,6 @@ async function main() {
 export interface Country {
     name: string;
     alpha2: string;
-    alpha3: string;
-    numeric?: number;
     continent: string | null;
 }
 

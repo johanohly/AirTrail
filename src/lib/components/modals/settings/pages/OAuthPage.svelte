@@ -25,6 +25,7 @@
   import { api } from '#lib/trpc/index.ts';
   import { cancelHighlight, cn, highlightElement } from '#lib/utils/index.ts';
   import { getErrorText } from '#lib/utils/error.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { oauthConfigSchema } from '#lib/zod/config.ts';
 
   type ConnectionTestState =
@@ -76,6 +77,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { form: formData, enhance } = form;

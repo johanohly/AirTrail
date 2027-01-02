@@ -18,9 +18,14 @@
   import { MONTHS } from '#lib/data/datetime.ts';
   import { DateField } from '#lib/primitives/index.ts';
   import { cn, toTitleCase } from '#lib/utils/index.ts';
-  import { dateValueFromISO } from '#lib/utils/datetime/index.ts';
+  import {
+    dateValueFromISO,
+    mergeTimeWithDate,
+  } from '#lib/utils/datetime/index.ts';
   import { formatTimeValue, parseTimeValue } from '#lib/utils/datetime/time.ts';
   import {
+    formatCompactDate,
+    formatTime,
     getPreferences,
     pairToDisplay,
     pairToStorage,
@@ -92,6 +97,37 @@
       editTz,
     ).date;
 
+  // The day a time typed without one is on. The schedule knows it better than
+  // the other end does, unless an actual departure may have moved the arrival.
+  const fallbackDisplayDate = (): string | null => {
+    const departed =
+      field === 'arrival' && $formData.departure && $formData.departureTime;
+    const scheduled = pairToDisplay(
+      $formData[`${field}Scheduled`],
+      $formData[`${field}ScheduledTime`],
+      airportTz,
+      editTz,
+    ).date;
+    return (departed ? null : scheduled) ?? counterpartDisplayDate();
+  };
+
+  // Shown beside an empty time rather than filled in, as these inputs hold the
+  // actual times and saving would store the schedule as one.
+  const scheduledHint = $derived.by(() => {
+    const date = $formData[`${field}Scheduled`];
+    const time = $formData[`${field}ScheduledTime`];
+    if (!date || !time || $formData[timeKey]) return null;
+    try {
+      const at = mergeTimeWithDate(date, time, airportTz);
+      const day = pairToDisplay(date, time, airportTz, editTz).date;
+      const shownDay = getDisplayDate() ?? counterpartDisplayDate();
+      const otherDay = day?.slice(0, 10) !== shownDay?.slice(0, 10);
+      return `Scheduled ${otherDay ? `${formatCompactDate(at, editTz)}, ` : ''}${formatTime(at, prefs, editTz)}`;
+    } catch {
+      return null;
+    }
+  });
+
   const setValue = (
     key: 'departure' | 'arrival' | 'departureTime' | 'arrivalTime',
     value: string | null,
@@ -113,10 +149,10 @@
     }
 
     // Anchor on this field's date when present; otherwise borrow the
-    // counterpart's editTz date so the user can type a time alone. We don't
+    // schedule's or counterpart's so the user can type a time alone. We don't
     // borrow when the user is writing a date (a null date write is an
     // explicit clear, not a request to inherit).
-    const anchor = ownDate ?? (writingTime ? counterpartDisplayDate() : null);
+    const anchor = ownDate ?? (writingTime ? fallbackDisplayDate() : null);
     if (!anchor) {
       formData.update((current) => ({ ...current, [key]: value }));
       return;
@@ -231,15 +267,20 @@
 
   const syncPartialDate = () => {
     const iso = buildPartialIso(partialYear, partialMonth);
+    const precision = partialMonth ? 'month' : 'year';
+    // The inputs already show this. Syncing them back from it would empty both
+    // whenever the year isn't complete yet.
+    lastSyncedPartialDate = iso;
+    lastSyncedPartialPrecision = precision;
     setValue(field, iso);
-    setPartialPrecision(partialMonth ? 'month' : 'year');
+    setPartialPrecision(precision);
   };
 </script>
 
 {#if partialDateMode}
   <Form.Field {form} name={field}>
     <Form.Control>
-      {#snippet children({ props })}
+      {#snippet children()}
         <div
           class="grid gap-2 grid-cols-[minmax(96px,1fr)_minmax(0,1.4fr)] items-start"
         >
@@ -289,7 +330,6 @@
             </Select.Content>
           </Select.Root>
         </div>
-        <input hidden bind:value={$formData[field]} name={props.name} />
       {/snippet}
     </Form.Control>
     <Form.FieldErrors />
@@ -403,7 +443,6 @@
               </DateField.Input>
             </div>
           </DateField.Root>
-          <input hidden bind:value={$formData[field]} name={props.name} />
         {/snippet}
       </Form.Control>
       <Form.FieldErrors />
@@ -466,11 +505,9 @@
               'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
             )}
           />
-          <input
-            hidden
-            bind:value={$formData[`${field}Time`]}
-            name={props.name}
-          />
+          {#if scheduledHint}
+            <p class="text-xs text-muted-foreground">{scheduledHint}</p>
+          {/if}
         {/snippet}
       </Form.Control>
       <Form.FieldErrors />

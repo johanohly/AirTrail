@@ -145,14 +145,16 @@
 <div class="hidden md:block rounded-xl bg-card/70 py-4">
   <div class="space-y-1">
     <div
-      class="grid grid-cols-[1.2fr_1fr_1fr] gap-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+      class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
     >
       <div></div>
       <div>Scheduled</div>
       <div>Actual</div>
     </div>
     <div class="space-y-1">
-      <div class="grid grid-cols-[1.2fr_1fr_1fr] items-start gap-3">
+      <div
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3"
+      >
         <div class="flex h-8 items-center">
           <Label>Gate departure</Label>
         </div>
@@ -174,12 +176,13 @@
           timezone={$formData.from?.tz}
           baseDateTime={gateDepartureActual}
           compareDateTime={gateDepartureScheduled}
-          defaultDate={$formData.takeoffActual ?? $formData.departureScheduled}
-          defaultTime={$formData.takeoffActualTime ??
-            $formData.departureScheduledTime}
+          defaultDate={$formData.takeoffActual}
+          defaultTime={$formData.takeoffActualTime}
         />
       </div>
-      <div class="grid grid-cols-[1.2fr_1fr_1fr] items-start gap-3">
+      <div
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3"
+      >
         <div class="flex h-8 items-center">
           <Label class="text-muted-foreground">Taxi out</Label>
         </div>
@@ -190,7 +193,9 @@
           {formatDuration(taxiOutActual)}
         </div>
       </div>
-      <div class="grid grid-cols-[1.2fr_1fr_1fr] items-start gap-3">
+      <div
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3"
+      >
         <div class="flex h-8 items-center">
           <Label>Takeoff</Label>
         </div>
@@ -217,7 +222,7 @@
         />
       </div>
       <div
-        class="grid grid-cols-[1.2fr_1fr_1fr] items-start gap-3 pt-3 mt-3 border-t border-border/60"
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 pt-3 mt-3 border-t border-border/60"
       >
         <div class="flex h-8 items-center">
           <Label>Landing</Label>
@@ -244,7 +249,9 @@
           defaultTime={$formData.arrivalTime}
         />
       </div>
-      <div class="grid grid-cols-[1.2fr_1fr_1fr] items-start gap-3">
+      <div
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3"
+      >
         <div class="flex h-8 items-center">
           <Label class="text-muted-foreground">Taxi in</Label>
         </div>
@@ -255,7 +262,9 @@
           {formatDuration(taxiInActual)}
         </div>
       </div>
-      <div class="grid grid-cols-[1.2fr_1fr_1fr] items-start gap-3">
+      <div
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3"
+      >
         <div class="flex h-8 items-center">
           <Label>Gate arrival</Label>
         </div>
@@ -282,7 +291,7 @@
         />
       </div>
       <div
-        class="grid grid-cols-[1.2fr_1fr_1fr] items-center gap-3 mt-3 pt-3 border-t border-border/60"
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 mt-3 pt-3 border-t border-border/60"
       >
         <div class="flex h-8 items-center">
           <Label class="text-muted-foreground">Air time</Label>
@@ -294,7 +303,9 @@
           {formatDuration(airTimeActual)}
         </div>
       </div>
-      <div class="grid grid-cols-[1.2fr_1fr_1fr] items-center gap-3">
+      <div
+        class="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3"
+      >
         <div class="flex h-8 items-center">
           <Label class="text-muted-foreground">Total time</Label>
         </div>
@@ -321,7 +332,7 @@
 
   <div class="space-y-1">
     <!-- Gate departure -->
-    <div class="grid grid-cols-[1fr_1fr] items-start gap-3">
+    <div class="grid grid-cols-2 items-start gap-3">
       <div class="flex h-8 items-center">
         <Label>Gate departure</Label>
       </div>
@@ -345,15 +356,14 @@
           timezone={$formData.from?.tz}
           baseDateTime={gateDepartureActual}
           compareDateTime={gateDepartureScheduled}
-          defaultDate={$formData.takeoffActual ?? $formData.departureScheduled}
-          defaultTime={$formData.takeoffActualTime ??
-            $formData.departureScheduledTime}
+          defaultDate={$formData.takeoffActual}
+          defaultTime={$formData.takeoffActualTime}
         />
       {/if}
     </div>
 
     <!-- Taxi out -->
-    <div class="grid grid-cols-[1fr_1fr] items-start gap-3">
+    <div class="grid grid-cols-2 items-start gap-3">
       <div class="flex h-8 items-center">
         <Label class="text-muted-foreground">Taxi out</Label>
       </div>
@@ -365,7 +375,7 @@
     </div>
 
     <!-- Takeoff -->
-    <div class="grid grid-cols-[1fr_1fr] items-start gap-3">
+    <div class="grid grid-cols-2 items-start gap-3">
       <div class="flex h-8 items-center">
         <Label>Takeoff</Label>
       </div>
@@ -397,7 +407,7 @@
 
     <!-- Landing -->
     <div
-      class="grid grid-cols-[1fr_1fr] items-start gap-3 pt-3 mt-3 border-t border-border/60"
+      class="grid grid-cols-2 items-start gap-3 pt-3 mt-3 border-t border-border/60"
     >
       <div class="flex h-8 items-center">
         <Label>Landing</Label>
@@ -429,7 +439,7 @@
     </div>
 
     <!-- Taxi in -->
-    <div class="grid grid-cols-[1fr_1fr] items-start gap-3">
+    <div class="grid grid-cols-2 items-start gap-3">
       <div class="flex h-8 items-center">
         <Label class="text-muted-foreground">Taxi in</Label>
       </div>
@@ -441,7 +451,7 @@
     </div>
 
     <!-- Gate arrival -->
-    <div class="grid grid-cols-[1fr_1fr] items-start gap-3">
+    <div class="grid grid-cols-2 items-start gap-3">
       <div class="flex h-8 items-center">
         <Label>Gate arrival</Label>
       </div>
@@ -473,7 +483,7 @@
 
     <!-- Air time -->
     <div
-      class="grid grid-cols-[1fr_1fr] items-center gap-3 mt-3 pt-3 border-t border-border/60"
+      class="grid grid-cols-2 items-center gap-3 mt-3 pt-3 border-t border-border/60"
     >
       <div class="flex h-8 items-center">
         <Label class="text-muted-foreground">Air time</Label>
@@ -486,7 +496,7 @@
     </div>
 
     <!-- Total time -->
-    <div class="grid grid-cols-[1fr_1fr] items-center gap-3">
+    <div class="grid grid-cols-2 items-center gap-3">
       <div class="flex h-8 items-center">
         <Label class="text-muted-foreground">Total time</Label>
       </div>

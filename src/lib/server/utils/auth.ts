@@ -46,23 +46,6 @@ export const createUser = async ({
   return result.numInsertedOrUpdatedRows && result.numInsertedOrUpdatedRows > 0;
 };
 
-export const getDefaultRoleId = async () =>
-  (
-    await db
-      .selectFrom('authorizationSettings')
-      .select('defaultRoleId')
-      .where('id', '=', 1)
-      .executeTakeFirstOrThrow()
-  ).defaultRoleId;
-
-export const getUser = async (username: string) => {
-  return db
-    .selectFrom('user')
-    .where(usernameEquals(username))
-    .select(publicUserFields)
-    .executeTakeFirst();
-};
-
 export const getUserWithPassword = async (username: string) => {
   return db
     .selectFrom('user')

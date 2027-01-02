@@ -3,115 +3,96 @@ import { randomUUID } from 'node:crypto';
 import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
+import { JFK, LHR } from '@test/fixtures/airports';
+import { isoInstant, latestFlightFor } from '@test/helpers/flight-db';
 import { db, expect, test } from '@test/index';
 
-import type { ApiScope } from '#lib/api/v1/scopes.ts';
 import { hashSha256 } from '#lib/server/utils/hash.ts';
 
-const createApiKey = async (userId: string, scopes: ApiScope[]) => {
+const at = (time: string) => Date.parse(`2026-12-10T${time}Z`) / 1000;
+
+// Leaves the gate at 13:21, takes off at 13:40, lands at 20:02 and parks at
+// 20:11, all UTC.
+const track = {
+  sourceFormat: 'csv',
+  sourceName: null,
+  coordinates: [
+    [-73.7781, 40.6413, 0],
+    [-73.7781, 40.6423, 0],
+    [-73.79, 40.65, 0],
+    [-73.8, 40.66, 300],
+    [-0.44, 51.47, 300],
+    [-0.45, 51.47, 0],
+    [-0.46, 51.471, 0],
+    [-0.46, 51.472, 0],
+  ],
+  times: [
+    at('13:20:00'),
+    at('13:21:00'),
+    at('13:39:30'),
+    at('13:40:00'),
+    at('20:01:30'),
+    at('20:02:00'),
+    at('20:10:30'),
+    at('20:11:00'),
+  ],
+};
+
+test('the API and MCP fill gate times from a track, and replace one on request', async ({
+  request,
+}) => {
+  const { user } = await usersFactory.create();
+  const { airport: from } = await airportsFactory.getOrCreate(JFK);
+  const { airport: to } = await airportsFactory.getOrCreate(LHR);
+  const { flight } = await flightsFactory.create({
+    userId: user.id,
+    date: '2026-12-10',
+    fromId: from.id,
+    toId: to.id,
+    departure: '2026-12-10T13:40:00.000Z',
+  });
   const key = `key_${randomUUID()}`;
   await db
     .insertInto('apiKey')
-    .values({ name: 'e2e', userId, key: hashSha256(key), scopes })
+    .values({
+      name: 'e2e',
+      userId: user.id,
+      key: hashSha256(key),
+      scopes: ['tracks.read', 'tracks.write', 'flight.update.own'],
+    })
     .execute();
-  return { Authorization: `Bearer ${key}` };
-};
+  const headers = { Authorization: `Bearer ${key}` };
 
-const runwayTimes = (flightId: number) =>
-  db
-    .selectFrom('flight')
-    .select(['takeoffActual', 'landingActual'])
-    .where('id', '=', flightId)
-    .executeTakeFirstOrThrow();
-
-// Wheels up at 08:00:20 UTC and down at 10:59:50 UTC on 2026-03-14.
-const DAY = Date.UTC(2026, 2, 14) / 1000;
-const track = {
-  sourceFormat: 'gpx',
-  sourceName: 'e2e.gpx',
-  coordinates: [
-    [12.65, 55.61, 0],
-    [12.66, 55.62, 30],
-    [-0.45, 51.47, 30],
-    [-0.46, 51.47, 0],
-  ],
-  times: [DAY + 28_790, DAY + 28_820, DAY + 39_570, DAY + 39_590],
-};
-
-test.describe('Track times on API writes', () => {
-  test('fill empty takeoff and landing times and keep set ones', async ({
-    request,
-  }) => {
-    const { user } = await usersFactory.create();
-    const { airport } = await airportsFactory.getOrCreate({
-      icao: 'EKCH',
-      name: 'Copenhagen Airport',
-      lat: 55.618,
-      lon: 12.656,
-      country: 'DK',
-      continent: 'EU',
-      tz: 'Europe/Copenhagen',
-      type: 'large_airport',
-    });
-    const headers = await createApiKey(user.id, [
-      'flight.create.own',
-      'flight.update.own',
-      'tracks.write',
-    ]);
-
-    const { flight: empty } = await flightsFactory.create({
-      userId: user.id,
-      date: '2026-03-14',
-      fromId: airport.id,
-      toId: airport.id,
-      departure: '2026-03-14T07:45:00.000Z',
-    });
-    const put = await request.put(`/api/v1/flights/${empty.id}/track`, {
-      headers,
-      data: track,
-    });
-    expect(put.status()).toBe(200);
-    expect(await runwayTimes(empty.id)).toEqual({
-      takeoffActual: '2026-03-14T08:00:00.000Z',
-      landingActual: '2026-03-14T10:59:00.000Z',
-    });
-
-    const { flight: set } = await flightsFactory.create({
-      userId: user.id,
-      date: '2026-03-14',
-      fromId: airport.id,
-      toId: airport.id,
-    });
-    await db
-      .updateTable('flight')
-      .set({ takeoffActual: '2026-03-14T08:05:00.000Z' })
-      .where('id', '=', set.id)
-      .execute();
-    await request.put(`/api/v1/flights/${set.id}/track`, {
-      headers,
-      data: track,
-    });
-    expect(await runwayTimes(set.id)).toEqual({
-      takeoffActual: '2026-03-14T08:05:00.000Z',
-      landingActual: '2026-03-14T10:59:00.000Z',
-    });
-
-    const created = await request.post('/api/v1/flights', {
-      headers,
-      data: {
-        date: '2026-03-14',
-        fromId: airport.id,
-        toId: airport.id,
-        landingActual: '2026-03-14T11:02:00.000Z',
-        passengers: [{ userId: user.id }],
-        track,
-      },
-    });
-    expect(created.status()).toBe(201);
-    const { data } = await created.json();
-    expect(await runwayTimes(data.id)).toEqual({
-      takeoffActual: '2026-03-14T08:00:00.000Z',
-      landingActual: '2026-03-14T11:02:00.000Z',
-    });
+  const response = await request.put(`/api/v1/flights/${flight.id}/track`, {
+    headers,
+    data: track,
   });
+  expect(response.status(), await response.text()).toBe(200);
+  const { fill } = await response.json();
+  expect(fill.departure).toMatchObject({
+    action: 'kept',
+    proposed: '2026-12-10T13:21:00.000Z',
+  });
+  expect(fill.arrival.action).toBe('filled');
+  let saved = await latestFlightFor(user.id, from.id, to.id);
+  expect(isoInstant(saved.departure)).toBe('2026-12-10T13:40:00.000Z');
+  expect(isoInstant(saved.arrival)).toBe('2026-12-10T20:11:00.000Z');
+  expect(saved.duration).toBe(6 * 3600 + 31 * 60);
+
+  const call = await request.post('/api/mcp', {
+    headers: { ...headers, Accept: 'application/json, text/event-stream' },
+    data: {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        name: 'airtrail_set_flight_track',
+        arguments: { id: flight.id, ...track, overwrite: ['departure'] },
+      },
+    },
+  });
+  expect(await call.text()).toContain('overwritten');
+  saved = await latestFlightFor(user.id, from.id, to.id);
+  expect(isoInstant(saved.departure)).toBe('2026-12-10T13:21:00.000Z');
+  expect(saved.duration).toBe(6 * 3600 + 50 * 60);
 });

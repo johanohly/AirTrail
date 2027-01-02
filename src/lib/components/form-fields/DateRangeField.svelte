@@ -10,27 +10,29 @@
     type SuperForm,
   } from 'sveltekit-superforms';
 
+  import { page } from '$app/state';
   import { Button } from '#lib/components/ui/button/index.ts';
   import * as Calendar from '#lib/components/ui/calendar/index.ts';
-  import * as Form from '#lib/components/ui/form/index.ts';
   import { getModalContext } from '#lib/components/ui/modal/Modal.svelte';
   import { Portal } from '#lib/components/ui/popover/index.ts';
   import { ScrollArea } from '#lib/components/ui/scroll-area/index.ts';
   import { DateRangePicker } from '#lib/primitives/index.ts';
   import { cn } from '#lib/utils/index.ts';
+  import {
+    getCalendarWeekStartsOn,
+    getPreferences,
+  } from '#lib/utils/preferences/index.ts';
 
   let {
     form,
     startName,
     endName,
     label,
-    required = false,
   }: {
     form: SuperForm<T>;
     startName: StartName;
     endName: EndName;
     label: string;
-    required?: boolean;
   } = $props();
 
   const { value: startValue } = formFieldProxy<
@@ -133,10 +135,11 @@
   fixedWeeks={true}
   class="flex w-full max-w-[340px] flex-col gap-1.5"
   {locale}
+  weekStartsOn={getCalendarWeekStartsOn(getPreferences(page.data.user))}
   {minValue}
 >
   <DateRangePicker.Label class="text-sm font-medium">
-    {label}{required ? ' *' : ''}
+    {label}
   </DateRangePicker.Label>
   <div
     class={cn(
@@ -326,7 +329,3 @@
     </DateRangePicker.Content>
   </Portal>
 </DateRangePicker.Root>
-
-<!-- Hidden form inputs for form submission -->
-<input type="hidden" name={startName} value={$startValue ?? ''} />
-<input type="hidden" name={endName} value={$endValue ?? ''} />

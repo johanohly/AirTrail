@@ -75,24 +75,17 @@ export const findAircraft = async (
     .where((eb) =>
       eb.or([eb('name', 'ilike', pattern), eb('icao', 'ilike', input)]),
     )
-    .select(
-      sql`CASE
-            WHEN "icao" ILIKE ${input} THEN 1
-            WHEN "name" ILIKE ${pattern} THEN 2
-            ELSE 3
-          END`.as('match_rank'),
-    )
-    .orderBy('match_rank', 'asc')
+    .orderBy(sql`CASE WHEN "icao" ILIKE ${input} THEN 0 ELSE 1 END`)
     .orderBy('name')
     .limit(10)
     .execute();
 };
 
-export const createAircraft = async (data: Omit<Aircraft, 'id'>) => {
+const createAircraft = async (data: Omit<Aircraft, 'id'>) => {
   await db.insertInto('aircraft').values(data).execute();
 };
 
-export const updateAircraft = async (data: Aircraft) => {
+const updateAircraft = async (data: Aircraft) => {
   await db
     .updateTable('aircraft')
     .set(data)

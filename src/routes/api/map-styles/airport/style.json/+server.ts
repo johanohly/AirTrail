@@ -20,7 +20,6 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
     return Response.json(getArcgisWorldImageryStyle(), {
       headers: {
         'cache-control': 'private, max-age=300, stale-while-revalidate=3600',
-        'x-airtrail-basemap-provider': 'arcgis',
       },
     });
   }
@@ -95,10 +94,13 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
   });
   const headers: Record<string, string> = {
     'cache-control': 'private, max-age=300, stale-while-revalidate=3600',
-    'x-airtrail-basemap-provider': provider,
   };
   if (fallbackProvider) {
     headers['x-airtrail-basemap-fallback'] = fallbackProvider;
+  }
+  if (fallbackProvider === 'local') {
+    // The blank stand-in would otherwise outlive the outage in browser caches.
+    headers['cache-control'] = 'private, no-store';
   }
 
   return Response.json(style, { headers });

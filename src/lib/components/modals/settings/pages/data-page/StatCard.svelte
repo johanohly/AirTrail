@@ -5,12 +5,10 @@
     icon,
     title,
     value,
-    unit = undefined,
   }: {
     icon: Snippet;
     title: string;
     value: number | null;
-    unit?: string;
   } = $props();
 
   const zeros = $derived(() => {

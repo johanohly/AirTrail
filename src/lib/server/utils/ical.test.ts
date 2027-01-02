@@ -83,6 +83,8 @@ const flight = (overrides: Partial<Flight> = {}): Flight => ({
   departureGate: null,
   arrivalTerminal: null,
   arrivalGate: null,
+  departureRunway: null,
+  arrivalRunway: null,
   flightNumber: 'FR7362',
   aircraftReg: null,
   note: null,
@@ -466,6 +468,26 @@ describe('buildCalendarFeed', () => {
     );
     expect(description(ics)).toContain(
       'Arrives: 2025-07-01 12:20 local — London Stansted Airport (STN), London, GB · Terminal S · Gate B3',
+    );
+  });
+
+  it('includes the runway after terminal and gate', () => {
+    const ics = buildCalendarFeed(
+      [
+        flight({
+          departureGate: 'A12',
+          departureRunway: '22R',
+          arrivalRunway: '04',
+        }),
+      ],
+      options(),
+    );
+
+    expect(description(ics)).toContain(
+      'Departs: 2025-07-01 11:30 local — Copenhagen Airport (CPH), Copenhagen, DK · Gate A12 · Runway 22R',
+    );
+    expect(description(ics)).toContain(
+      'Arrives: 2025-07-01 12:20 local — London Stansted Airport (STN), London, GB · Runway 04',
     );
   });
 

@@ -1,7 +1,12 @@
 import { TZDate } from '@date-fns/tz';
 
+import { distanceMeters } from './candidates';
 import type { FlightTrackInput } from './schema';
 
+import {
+  TRACK_FILL_FIELDS,
+  type TrackFillField,
+} from '#lib/api/v1/fill-report.ts';
 import type { CreateFlight } from '#lib/db/types.ts';
 import {
   getFlightDateRange,
@@ -11,13 +16,31 @@ import type { FlightFormData } from '#lib/zod/flight.ts';
 
 const MAX_TRANSITION_GAP_SECONDS = 60;
 
-type EventTrack = Pick<FlightTrackInput, 'coordinates' | 'times' | 'ground'>;
+/** Position reports of a parked aircraft scatter by up to about this much. */
+const PARKED_RADIUS_METERS = 30;
+/** Faster than this at the end of a track, the aircraft is already taxiing. */
+const MAX_GATE_SPEED_KT = 10;
+/** A longer gap next to the gate hides when the aircraft moved. */
+const MAX_GATE_GAP_SECONDS = 2 * 60;
+/** Standing longer than this on the way, the aircraft may have been at a gate. */
+const MAX_TAXI_STOP_SECONDS = 15 * 60;
+/** From the middle of an airport, which the largest ones don't exceed. */
+const MAX_GATE_DISTANCE_METERS = 10_000;
+const METERS_PER_SECOND_TO_KT = 1.943844;
+
+type EventTrack = Pick<
+  FlightTrackInput,
+  'coordinates' | 'times' | 'ground' | 'groundSpeedKt'
+>;
 
 /** Prefer explicit ground state; otherwise require an exact-zero altitude. */
 const airborneAt = (track: EventTrack) => (i: number) =>
   track.ground
     ? track.ground[i] === false
     : (track.coordinates[i]?.[2] ?? 0) > 0;
+
+const groundedAt = (track: EventTrack) => (i: number) =>
+  track.ground ? track.ground[i] === true : track.coordinates[i]?.[2] === 0;
 
 export const detectTrackEventTimes = (track: EventTrack) => {
   const times = track.times;
@@ -26,8 +49,7 @@ export const detectTrackEventTimes = (track: EventTrack) => {
     return { takeoff: null, landing: null };
   }
   const isAirborne = airborneAt(track);
-  const isGrounded = (i: number) =>
-    track.ground ? track.ground[i] === true : points[i]![2] === 0;
+  const isGrounded = groundedAt(track);
   const isTransition = (airborne: number, grounded: number) => {
     if (!isGrounded(grounded)) return false;
     const gap = Math.abs(times[airborne]! - times[grounded]!);
@@ -49,6 +71,94 @@ export const detectTrackEventTimes = (track: EventTrack) => {
 };
 
 /*
+ * When the aircraft left the gate, or reached it with the reports in reverse:
+ * the report beside its parking spot, the first one in `taxi`. Null when that
+ * may not have been the gate, or not the moment it moved, because the aircraft
+ * was already moving there, moved during a gap, or stood somewhere else too.
+ */
+const findGateReport = (
+  track: EventTrack,
+  times: number[],
+  taxi: number[],
+  event: 'departure' | 'arrival',
+) => {
+  const metersBetween = (a: number, b: number) => {
+    const [lon, lat] = track.coordinates[b]!;
+    return distanceMeters(track.coordinates[a]!, { lon, lat });
+  };
+  const secondsBetween = (a: number, b: number) =>
+    event === 'departure' ? times[b]! - times[a]! : times[a]! - times[b]!;
+  const near = (a: number, b: number) =>
+    metersBetween(a, b) <= PARKED_RADIUS_METERS;
+
+  const spot = taxi[0];
+  if (spot === undefined) return null;
+  // A single stray position away from the spot isn't the aircraft leaving it.
+  const lastParked = taxi.findLastIndex((i) => near(spot, i));
+  const edge = taxi[lastParked]!;
+  const beyond = taxi[lastParked + 1];
+  if (beyond === undefined) return null;
+
+  const gap = secondsBetween(edge, beyond);
+  if (gap <= 0 || gap > MAX_GATE_GAP_SECONDS) return null;
+
+  const next = edge === spot ? beyond : edge;
+  const speed =
+    track.groundSpeedKt?.[spot] ??
+    (metersBetween(spot, next) / secondsBetween(spot, next)) *
+      METERS_PER_SECOND_TO_KT;
+  // Reports of the same second have no speed.
+  if (!(speed <= MAX_GATE_SPEED_KT)) return null;
+
+  let stop = beyond;
+  for (const i of taxi.slice(lastParked + 1)) {
+    if (!near(stop, i)) stop = i;
+    else if (secondsBetween(stop, i) > MAX_TAXI_STOP_SECONDS) return null;
+  }
+  return event === 'departure' ? beyond : edge;
+};
+
+/*
+ * When the aircraft left and reached the gate: the first report after it was
+ * last where the track starts, and the first one where the track ends. Against
+ * the US records (BTS) of over 40 flights, arrivals matched and departures were
+ * typically 4 minutes late, as few aircraft report before the pushback.
+ */
+export const detectTrackGateTimes = (track: EventTrack) => {
+  const times = track.times;
+  const points = track.coordinates;
+  const nothing = { departure: null, arrival: null };
+  if (!times || times.length !== points.length) return nothing;
+  const isAirborne = airborneAt(track);
+  const isGrounded = groundedAt(track);
+  const reports = points.map((_, i) => i);
+  const first = reports.findIndex(isAirborne);
+  const last = reports.findLastIndex(isAirborne);
+  if (first === -1) return nothing;
+  // A track that starts or ends in the air misses that gate.
+  const taxiOut = isGrounded(0) ? reports.slice(0, first) : [];
+  const taxiIn = isGrounded(reports.length - 1)
+    ? reports.slice(last + 1).reverse()
+    : [];
+  const out = findGateReport(
+    track,
+    times,
+    taxiOut.filter(isGrounded),
+    'departure',
+  );
+  const into = findGateReport(
+    track,
+    times,
+    taxiIn.filter(isGrounded),
+    'arrival',
+  );
+  return {
+    departure: out === null ? null : times[out]!,
+    arrival: into === null ? null : times[into]!,
+  };
+};
+
+/*
  * The track is compared against the first complete date and time on each side,
  * from the gate schedule down to the runway times, so a flight entered with
  * only simple times is still checked.
@@ -66,11 +176,13 @@ const COMPARISON_FIELDS = {
 type FlightSide = keyof typeof COMPARISON_FIELDS;
 type ComparisonField = (typeof COMPARISON_FIELDS)[FlightSide][number];
 
+type EventAirport = { tz?: string; lat?: number; lon?: number };
+
 /** The flight a track is checked against, with its times as instants. */
 type TrackEventFlight = {
   datePrecision: FlightFormData['datePrecision'];
-  departureTz: string | null | undefined;
-  arrivalTz: string | null | undefined;
+  from: EventAirport | null | undefined;
+  to: EventAirport | null | undefined;
   /** Missing or null when not set; an invalid date stops the comparison. */
   times: Partial<Record<ComparisonField, Date | null>>;
   /** Departure date (YYYY-MM-DD), the reference when a side has no time. */
@@ -80,25 +192,23 @@ type TrackEventFlight = {
 export type TrackEventSkipReason =
   /** The track is more than 24 hours from the flight's times. */
   | 'mismatch'
-  /** Only flights with an exact date get runway times. */
+  /** Only flights with an exact date get times. */
   | 'inexact-date'
   | 'no-airport'
   | 'no-times'
-  /** The track starts (takeoff) or ends (landing) in the air. */
+  /** The track starts (departure) or ends (arrival) in the air. */
   | 'in-air'
   | 'not-detected';
 
-export type TrackEventTime =
+type TrackEventTime =
   { at: TZDate; reason: null } | { at: null; reason: TrackEventSkipReason };
 
-export type TrackEventMismatch = {
+type TrackEventMismatch = {
   side: FlightSide;
   reference: 'the original schedule' | 'the entered time' | 'the flight date';
 };
 
-export type TrackEventTimes = {
-  takeoffActual: TrackEventTime;
-  landingActual: TrackEventTime;
+type TrackEventTimes = Record<TrackFillField, TrackEventTime> & {
   mismatches: TrackEventMismatch[];
 };
 
@@ -126,7 +236,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * same 24 hours of slack on either side.
  */
 const isOutsideFlightDate = (flight: TrackEventFlight, at: number) => {
-  const timezone = flight.departureTz ?? flight.arrivalTz;
+  const timezone = flight.from?.tz ?? flight.to?.tz;
   if (!flight.date || !timezone) return false;
   const { start, end } = getFlightDateRange(flight.date, 'day', timezone);
   if (!start || !end) return false;
@@ -134,41 +244,45 @@ const isOutsideFlightDate = (flight: TrackEventFlight, at: number) => {
 };
 
 /*
- * The rules the flight form and the server share for runway times from a
- * track, so the two can't drift apart. Takeoff and landing are detected in
- * each airport's timezone and rounded down to the minute, only for flights
- * with an exact date, and neither is filled when either end of the track is
- * more than 24 hours from the flight's times, or from its date when a side
- * has no time. Existing takeoff and landing
- * values are not considered here; the caller decides how to merge them.
+ * The rules the flight form and the server share for times from a track, so
+ * the two can't drift apart. Times are detected in each airport's timezone and
+ * rounded down to the minute, only for flights with an exact date, and none is
+ * filled when either end of the track is more than 24 hours from the flight's
+ * times, or from its date when a side has no time. A gate time also needs the
+ * track to start or end at that airport, as a diverted flight parks elsewhere.
+ * Existing values are not considered here; the caller decides how to merge
+ * them.
  */
 const resolveTrackEventTimes = (
   track: EventTrack,
   flight: TrackEventFlight,
 ): TrackEventTimes => {
-  const events = detectTrackEventTimes(track);
+  const runway = detectTrackEventTimes(track);
+  const gate = detectTrackGateTimes(track);
   const mismatches: TrackEventMismatch[] = [];
   const reasons: Record<FlightSide, TrackEventSkipReason | null> = {
     departure: null,
     arrival: null,
   };
-  const detected: Record<FlightSide, TZDate | null> = {
+  const detected: DetectedTrackTimes = {
     departure: null,
+    takeoffActual: null,
+    landingActual: null,
     arrival: null,
   };
   const airborne = airborneAt(track);
-  const lastIndex = track.coordinates.length - 1;
   for (const side of ['departure', 'arrival'] as const) {
     const departure = side === 'departure';
-    const event = departure ? events.takeoff : events.landing;
-    const time = event ?? (departure ? track.times?.[0] : track.times?.at(-1));
-    const timezone = departure ? flight.departureTz : flight.arrivalTz;
-    if (!timezone) {
+    const end = departure ? 0 : track.coordinates.length - 1;
+    const event = departure ? runway.takeoff : runway.landing;
+    const time = event ?? track.times?.[end];
+    const { tz, lat, lon } = (departure ? flight.from : flight.to) ?? {};
+    if (!tz) {
       reasons[side] = 'no-airport';
       continue;
     }
     const comparison = findComparisonTime(flight, side);
-    if (time !== undefined && time !== null) {
+    if (time !== undefined) {
       if (comparison) {
         if (Math.abs(time * 1000 - comparison.at) > DAY_MS) {
           mismatches.push({ side, reference: comparison.reference });
@@ -181,25 +295,33 @@ const resolveTrackEventTimes = (
       reasons[side] = 'inexact-date';
     } else if (!track.times?.length) {
       reasons[side] = 'no-times';
-    } else if (event === null) {
-      reasons[side] = airborne(departure ? 0 : lastIndex)
-        ? 'in-air'
-        : 'not-detected';
     } else {
+      reasons[side] = airborne(end) ? 'in-air' : 'not-detected';
       // The form stores times to the minute, so round down to match what a
       // previous fill saved and avoid a conflict on every re-detection.
-      detected[side] = new TZDate(Math.floor(event / 60) * 60_000, timezone);
+      const toMinute = (at: number | null) =>
+        at === null ? null : new TZDate(Math.floor(at / 60) * 60_000, tz);
+      detected[departure ? 'takeoffActual' : 'landingActual'] = toMinute(event);
+      if (
+        lat !== undefined &&
+        lon !== undefined &&
+        distanceMeters(track.coordinates[end]!, { lat, lon }) <=
+          MAX_GATE_DISTANCE_METERS
+      )
+        detected[side] = toMinute(gate[side]);
     }
   }
-  const sideResult = (side: FlightSide): TrackEventTime => {
-    const at = detected[side];
+  const result = (field: TrackFillField, side: FlightSide): TrackEventTime => {
+    const at = detected[field];
     if (mismatches.length) return { at: null, reason: 'mismatch' };
     if (at) return { at, reason: null };
     return { at: null, reason: reasons[side] ?? 'not-detected' };
   };
   return {
-    takeoffActual: sideResult('departure'),
-    landingActual: sideResult('arrival'),
+    departure: result('departure', 'departure'),
+    takeoffActual: result('takeoffActual', 'departure'),
+    landingActual: result('landingActual', 'arrival'),
+    arrival: result('arrival', 'arrival'),
     mismatches,
   };
 };
@@ -218,8 +340,8 @@ const storedEventFlight = (flight: StoredEventFlight): TrackEventFlight => {
   }
   return {
     datePrecision: flight.datePrecision,
-    departureTz: flight.from?.tz,
-    arrivalTz: flight.to?.tz,
+    from: flight.from,
+    to: flight.to,
     times,
     date: flight.datePrecision === 'day' ? flight.date : null,
   };
@@ -243,8 +365,8 @@ const formEventFlight = (form: FlightFormData): TrackEventFlight => {
   const departureDate = form.departure ?? form.departureScheduled;
   return {
     datePrecision: form.datePrecision,
-    departureTz: form.from?.tz,
-    arrivalTz: form.to?.tz,
+    from: form.from,
+    to: form.to,
     times,
     date:
       form.datePrecision === 'day' && departureDate
@@ -260,26 +382,26 @@ export type StoredEventFlight = Pick<
 > &
   Partial<Pick<CreateFlight, 'date'>>;
 
-/** Detect takeoff and landing for a flight as stored or written through the API. */
+/** Detect the times for a flight as stored or written through the API. */
 export const resolveStoredTrackEventTimes = (
   track: EventTrack,
   flight: StoredEventFlight,
 ) => resolveTrackEventTimes(track, storedEventFlight(flight));
 
-export type DetectedTrackEventTimes = {
-  takeoffActual: TZDate | null;
-  landingActual: TZDate | null;
-};
+/** The actual times a track gives, null for those it doesn't show. */
+export type DetectedTrackTimes = Record<TrackFillField, TZDate | null>;
 
-/** Detect takeoff and landing for the flight form's current values. */
+/** Detect the times for the flight form's values. */
 export const prepareTrackEventTimes = (
   track: FlightTrackInput,
   form: FlightFormData,
 ) => {
   const result = resolveTrackEventTimes(track, formEventFlight(form));
-  const detected: DetectedTrackEventTimes = {
+  const detected: DetectedTrackTimes = {
+    departure: result.departure.at,
     takeoffActual: result.takeoffActual.at,
     landingActual: result.landingActual.at,
+    arrival: result.arrival.at,
   };
   const warnings = result.mismatches.map(
     ({ side, reference }) =>
@@ -294,17 +416,17 @@ export const clearTrackEventTimes = (
   filledTimes: Partial<FlightFormData>,
 ): Partial<FlightFormData> => {
   const values: Partial<FlightFormData> = {};
-  for (const [dateField, timeField] of [
-    ['takeoffActual', 'takeoffActualTime'],
-    ['landingActual', 'landingActualTime'],
-  ] as const) {
+  for (const field of TRACK_FILL_FIELDS) {
+    const timeField = `${field}Time` as const;
     if (
-      filledTimes[dateField] &&
+      filledTimes[field] &&
       filledTimes[timeField] &&
-      form[dateField] === filledTimes[dateField] &&
+      form[field] === filledTimes[field] &&
       form[timeField] === filledTimes[timeField]
     ) {
-      values[dateField] = null;
+      // A flight needs a date, and this is the only one without a schedule.
+      if (field !== 'departure' || form.departureScheduled)
+        values[field] = null;
       values[timeField] = null;
     }
   }

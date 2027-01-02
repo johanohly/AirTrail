@@ -18,6 +18,7 @@
     airportSearchCache,
     clearAirportLookupCaches,
   } from '#lib/utils/data/airports/cache.ts';
+  import { toastSaveError } from '#lib/utils/toast-save-error.ts';
   import { airportFormDefaults, airportSchema } from '#lib/zod/airport.ts';
 
   let {
@@ -30,12 +31,15 @@
     withoutTrigger?: boolean;
   } = $props();
 
+  // Without its own id, every mounted copy of this form gets its results.
+  const formId = $props.id();
   const form = superForm(
     defaults<Infer<typeof airportSchema>>(
       zod(airportSchema, { defaults: airportFormDefaults }),
     ),
     {
       dataType: 'json',
+      id: formId,
       validators: zod(airportSchema, { defaults: airportFormDefaults }),
       onUpdated({ form }) {
         if (form.message) {
@@ -49,6 +53,7 @@
           toast.error(form.message.text);
         }
       },
+      onError: toastSaveError,
     },
   );
   const { enhance, submitting, tainted } = form;

@@ -2,12 +2,10 @@
 	import { mergeProps } from "svelte-toolbelt";
 	import type { FilterSubjectProps } from "../types.js";
 	import { filterAttrs, useFilterContext, useFilterItemContext } from "../filter.svelte.js";
-	import { isBooleanColumn } from "../type-guards.js";
 	import FilterIcon from "./filter-icon.svelte";
 
 	let {
 		column: columnProp,
-		entityName: entityNameProp,
 		children,
 		child,
 		ref = $bindable(null),
@@ -18,9 +16,7 @@
 	const context = useFilterContext();
 	const itemContext = useFilterItemContext();
 	const column = $derived(columnProp ?? itemContext?.column);
-	const entityName = $derived(entityNameProp ?? itemContext?.entityName ?? context.entityName);
 	const resolvedVariant = $derived(variant ?? itemContext?.variant ?? context.variant);
-	const subject = $derived(column && isBooleanColumn(column) ? entityName : column?.displayName);
 
 	const mergedProps = $derived(
 		mergeProps(restProps, {
@@ -45,7 +41,7 @@
 		{#if children}
 			{@render children()}
 		{:else}
-			{subject}
+			{column.displayName}
 		{/if}
 	</span>
 {/if}

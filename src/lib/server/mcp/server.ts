@@ -156,7 +156,7 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-lookup-flight-details',
     {
       description:
-        "Fill a flight's empty details (aircraft, registration, times, terminals and gates) by looking up its flight number, date and route." +
+        "Fill a flight's empty details (aircraft, registration, times, terminals, gates and runways) by looking up its flight number, date and route." +
         FILL_REPORT_HINT,
       inputSchema: {
         ...idInput,
@@ -189,8 +189,9 @@ export const createMcpServer = (principal: ApiPrincipal) => {
     'api-v1-set-flight-track',
     {
       description:
-        'Replace a flight track and fill empty takeoff and landing times from it.' +
-        FILL_REPORT_HINT,
+        'Replace a flight track and fill empty actual departure, takeoff, landing and arrival times from it.' +
+        FILL_REPORT_HINT +
+        " Recommend the track's time when you ask, as it was recorded on the flight itself.",
       inputSchema: flightTrackInputSchema.extend({
         ...idInput,
         overwrite: overwriteInput(TRACK_FILL_FIELDS),
@@ -319,14 +320,19 @@ export const createMcpServer = (principal: ApiPrincipal) => {
   );
   tool(
     'api-v1-create-share',
-    { description: 'Create a public share', inputSchema: shareInputSchema },
+    {
+      description:
+        'Create a public share. Unless told otherwise it includes all flights, never expires, and shows only the map, flight numbers, airlines and dates.',
+      inputSchema: shareInputSchema,
+    },
     'Unable to create share',
     (input) => createShare(principal, input),
   );
   tool(
     'api-v1-update-share',
     {
-      description: 'Replace a public share',
+      description:
+        'Update a public share. Fields you leave out stay as they are. Send expiresAt as null to remove the expiry date.',
       inputSchema: shareInputSchema.extend(idInput),
     },
     'Unable to update share',
@@ -378,22 +384,8 @@ export const handleMcpRequest = async (
   });
   await server.connect(transport);
   try {
-    return await transport.handleRequest(request, {
-      authInfo: {
-        token: 'redacted',
-        clientId:
-          principal.credential.kind === 'oauth'
-            ? principal.credential.clientId
-            : `api-key:${principal.credential.keyId}`,
-        scopes: [...principal.credential.scopes],
-        resource:
-          principal.credential.kind === 'oauth'
-            ? new URL(principal.credential.resource)
-            : undefined,
-      },
-    });
+    return await transport.handleRequest(request);
   } finally {
-    await transport.close();
     await server.close();
   }
 };

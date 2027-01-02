@@ -87,6 +87,21 @@ describe('processMilesAndMoreFile', () => {
     vi.clearAllMocks();
   });
 
+  it('leaves a missing duration empty in older segment lists', async () => {
+    const result = await processMilesAndMoreFile(
+      fileWith([
+        {
+          ...baseSegment,
+          TimeOnPlane: null,
+          DepartureTime: null,
+          ArrivalTime: null,
+        },
+      ]),
+      defaultOptions,
+    );
+    expect(result.flights[0]?.duration).toBeNull();
+  });
+
   it('imports a normal segment', async () => {
     const result = await processMilesAndMoreFile(
       fileWith([baseSegment]),
@@ -435,10 +450,36 @@ describe('processMilesAndMoreFile', () => {
       const zones: Record<string, string> = {
         FRA: 'Europe/Berlin',
         CPH: 'Europe/Copenhagen',
+        MUC: 'Europe/Berlin',
+        AMS: 'Europe/Amsterdam',
+        VIE: 'Europe/Vienna',
+        NRT: 'Asia/Tokyo',
+        HNL: 'Pacific/Honolulu',
+        HAM: 'Europe/Berlin',
+        SIN: 'Asia/Singapore',
+        SFO: 'America/Los_Angeles',
+        LAX: 'America/Los_Angeles',
+        SYD: 'Australia/Sydney',
+      };
+      const positions: Record<string, [number, number]> = {
+        FRA: [50, 8],
+        CPH: [55, 12],
+        MUC: [48, 11],
+        AMS: [52, 5],
+        VIE: [48, 16],
+        NRT: [36, 140],
+        HNL: [21, -158],
+        HAM: [54, 10],
+        SIN: [1, 104],
+        SFO: [38, -122],
+        LAX: [34, -118],
+        SYD: [-34, 151],
       };
       getAirportByIata.mockImplementation(async (iata: string) => ({
         id: iata,
         iata,
+        lat: positions[iata]?.[0] ?? 0,
+        lon: positions[iata]?.[1] ?? 0,
         tz: zones[iata] ?? 'UTC',
       }));
     });
@@ -476,7 +517,264 @@ describe('processMilesAndMoreFile', () => {
       expect(result.flights[0]?.passengers[0]?.seatClass).toBe(expected);
     });
 
-    it('skips cancelled trips and trips with stops', async () => {
+    const stop = (
+      airportCode: string,
+      localTime: string | null,
+      localDate = '19.11.2026',
+    ) => ({ airportCode, localTime, localDate });
+    const connection = (
+      airportCodes = ['FRA'],
+      meta: Record<string, unknown> = {},
+      departure = stop('AMS', '09:20'),
+      arrival = stop('VIE', '14:10'),
+    ) => ({
+      departure,
+      arrival,
+      meta: {
+        airportCodes,
+        numberOfStops: airportCodes.length,
+        operatingCarriers: ['LH', 'OS'],
+        meansOfTransport: 'AIR',
+        directFlight: false,
+        ...meta,
+      },
+    });
+    const importTrip = async (value: unknown) =>
+      (await processMilesAndMoreFile(tripsFile([value]), defaultOptions))
+        .flights;
+
+    it('keeps only the known times and carriers of a connection', async () => {
+      const flights = await importTrip(connection());
+      expect(flights).toMatchObject([
+        {
+          date: '2026-11-19',
+          from: { iata: 'AMS' },
+          to: { iata: 'FRA' },
+          airline: { iata: 'LH' },
+          flightNumber: null,
+          departure: '2026-11-19T08:20:00.000Z',
+          arrival: null,
+        },
+        {
+          date: '2026-11-19',
+          from: { iata: 'FRA' },
+          to: { iata: 'VIE' },
+          airline: { iata: 'OS' },
+          flightNumber: null,
+          departure: null,
+          arrival: '2026-11-19T13:10:00.000Z',
+        },
+      ]);
+      for (const flight of flights) {
+        expect(flight.note).not.toContain('estimated');
+        expect(flight.passengers[0]?.seatClass).toBeNull();
+      }
+    });
+
+    it('gives each flight the class of the trip and a duration from its distance', async () => {
+      const flights = await importTrip(
+        connection(['FRA'], { classLabel: 'BUSINESS', bookingCode: 'ABC123' }),
+      );
+      expect(flights.map((f) => f.passengers[0]?.seatClass)).toEqual([
+        'business',
+        'business',
+      ]);
+      expect(flights.map((f) => f.note)).toEqual([
+        'Lufthansa: PNR ABC123, flight 1 of 2 on AMS-FRA-VIE, seat class of the whole trip',
+        'Lufthansa: PNR ABC123, flight 2 of 2 on AMS-FRA-VIE, seat class of the whole trip',
+      ]);
+      // 305 and 625 km, at 805 km/h plus half an hour.
+      expect(flights.map((f) => Math.round(f.duration! / 60))).toEqual([
+        53, 77,
+      ]);
+    });
+
+    it('holds every flight back until an unknown airport is mapped', async () => {
+      const known = getAirportByIata.getMockImplementation()!;
+      getAirportByIata.mockImplementation(async (iata: string) =>
+        iata === 'FRA' ? null : known(iata),
+      );
+      const { unknowns } = await processMilesAndMoreFile(
+        tripsFile([connection(['FRA', 'MUC'])]),
+        defaultOptions,
+      );
+      expect(unknowns.airports).toEqual({ FRA: [0, 1, 2] });
+    });
+
+    it('drops the times of a trip that arrives before it departs', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const flights = await importTrip(
+        connection(['FRA'], {}, stop('AMS', '18:00')),
+      );
+      expect(flights).toMatchObject([
+        { date: '2026-11-19', departure: null, arrival: null },
+        { date: '2026-11-19', departure: null, arrival: null },
+      ]);
+      warn.mockRestore();
+    });
+
+    it.each([
+      { carriers: ['LH'], expected: 'LH' },
+      { carriers: ['LH', 'LH', 'LH'], expected: 'LH' },
+      { carriers: ['LH', 'OS', 'LH'], expected: null },
+      { carriers: [], expected: null },
+    ])(
+      'handles a mismatched carrier list $carriers',
+      async ({ carriers, expected }) => {
+        const flights = await importTrip(
+          connection(['FRA'], { operatingCarriers: carriers }),
+        );
+        expect(flights.map((f) => f.airline?.iata ?? null)).toEqual([
+          expected,
+          expected,
+        ]);
+      },
+    );
+
+    it.each([
+      {
+        name: 'arrival on the previous calendar date across the date line',
+        from: stop('NRT', '00:30'),
+        via: 'HNL',
+        to: stop('LAX', '22:30', '18.11.2026'),
+        date: '2026-11-18',
+        uncertain: false,
+      },
+      {
+        name: 'short last flight after midnight',
+        from: stop('AMS', '21:00'),
+        via: 'FRA',
+        to: stop('VIE', '03:00', '20.11.2026'),
+        date: '2026-11-20',
+        uncertain: true,
+      },
+      {
+        name: 'long last flight before midnight',
+        from: stop('AMS', '12:00'),
+        via: 'FRA',
+        to: stop('NRT', '14:00', '20.11.2026'),
+        date: '2026-11-19',
+        uncertain: true,
+      },
+      {
+        name: 'date line with matching endpoint dates',
+        from: stop('SYD', '19:00'),
+        via: 'NRT',
+        to: stop('HNL', '19:00'),
+        date: '2026-11-20',
+        uncertain: true,
+      },
+      {
+        name: 'different endpoint dates but one day at the stop',
+        from: stop('LAX', '09:00'),
+        via: 'HNL',
+        to: stop('NRT', '15:00', '20.11.2026'),
+        date: '2026-11-19',
+        uncertain: false,
+      },
+      {
+        name: 'an evening long-haul after a short hop',
+        from: stop('HAM', '19:05'),
+        via: 'FRA',
+        to: stop('SIN', '17:20', '20.11.2026'),
+        date: '2026-11-19',
+        uncertain: true,
+      },
+      {
+        name: 'a short hop after an overnight long-haul',
+        from: stop('SFO', '14:40'),
+        via: 'FRA',
+        to: stop('CPH', '12:30', '20.11.2026'),
+        date: '2026-11-20',
+        uncertain: true,
+      },
+      {
+        name: 'a stopover of several days',
+        from: stop('AMS', '09:20'),
+        via: 'FRA',
+        to: stop('VIE', '14:10', '22.11.2026'),
+        date: '2026-11-22',
+        uncertain: true,
+      },
+      {
+        name: 'arrival exactly at midnight',
+        from: stop('AMS', '19:00'),
+        via: 'FRA',
+        to: stop('VIE', '00:00', '20.11.2026'),
+        date: '2026-11-19',
+        uncertain: false,
+      },
+      {
+        name: 'missing endpoint times',
+        from: stop('AMS', null),
+        via: 'FRA',
+        to: stop('VIE', null),
+        date: '2026-11-19',
+        uncertain: false,
+      },
+    ])(
+      'uses the stop time zone for $name',
+      async ({ from, via, to, date, uncertain }) => {
+        const [first, last] = await importTrip(connection([via], {}, from, to));
+        expect(first?.date).toBe('2026-11-19');
+        expect(first?.note).not.toContain('estimated');
+        expect(last?.date).toBe(date);
+        expect(last?.note?.includes('estimated')).toBe(uncertain);
+      },
+    );
+
+    it('dates the middle flight and leaves both its times blank', async () => {
+      const flights = await importTrip(
+        connection(
+          ['FRA', 'MUC'],
+          {},
+          stop('AMS', '23:00'),
+          stop('VIE', '08:00', '20.11.2026'),
+        ),
+      );
+      expect(flights.map((f) => f.date)).toEqual([
+        '2026-11-19',
+        '2026-11-20',
+        '2026-11-20',
+      ]);
+      expect(flights[1]).toMatchObject({
+        from: { iata: 'FRA' },
+        to: { iata: 'MUC' },
+        departure: null,
+        arrival: null,
+        airline: null,
+        note: expect.stringContaining('estimated date'),
+      });
+    });
+
+    it('skips the whole trip for invalid stops, transport, times or cancelled legs', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const invalid = [
+        connection([]),
+        connection(['']),
+        connection(['AB']),
+        connection(['FRA', 'fra']),
+        connection(['AMS']),
+        connection(['VIE']),
+        connection(['FRA'], { numberOfStops: 2 }),
+        connection(['FRA'], { directFlight: true }),
+        connection(['FRA'], { meansOfTransport: 'TRAIN' }),
+        trip({ meansOfTransport: 'BUS' }),
+        connection(['FRA'], {
+          currentSegmentStatuses: ['CONFIRMED', 'CANCELLED'],
+        }),
+        connection(['FRA'], {}, stop('AMS', '25:00')),
+      ];
+      const result = await processMilesAndMoreFile(
+        tripsFile(invalid),
+        defaultOptions,
+      );
+      expect(result.flights).toEqual([]);
+      expect(result.skippedRows).toBe(invalid.length);
+      warn.mockRestore();
+    });
+
+    it('skips cancelled trips and trips with conflicting stop counts', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const result = await processMilesAndMoreFile(
         tripsFile([

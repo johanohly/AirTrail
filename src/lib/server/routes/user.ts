@@ -1,13 +1,7 @@
 import { TRPCError } from '@trpc/server';
-import { sql } from 'kysely';
 import { z } from 'zod';
 
-import {
-  authedProcedure,
-  permissionProcedure,
-  publicProcedure,
-  router,
-} from '../trpc';
+import { authedProcedure, permissionProcedure, router } from '../trpc';
 
 import { db } from '#lib/db/index.ts';
 import { hasPermission } from '#lib/server/authorization/authorize.ts';
@@ -21,7 +15,7 @@ import { createApiKey } from '#lib/server/utils/auth.ts';
 import { updateUserPreferences } from '#lib/server/utils/user.ts';
 import { updatePreferencesSchema } from '#lib/zod/user.ts';
 import { grantableSubset } from '#lib/api/v1/scopes.ts';
-import { customFlightReasonsSchema } from '#lib/utils/flight-reasons.ts';
+import { customFlightReasonsSchema } from '#lib/flight/reasons.ts';
 
 export const userRouter = router({
   flightReasons: authedProcedure.query(async ({ ctx }) => {
@@ -40,19 +34,7 @@ export const userRouter = router({
         .set({ customFlightReasons: input })
         .where('id', '=', ctx.user.id)
         .execute();
-      return true;
     }),
-  me: authedProcedure.query(({ ctx: { user } }) => {
-    return user;
-  }),
-  isSetup: publicProcedure.query(async () => {
-    const users = await db
-      .selectFrom('user')
-      .select(sql`1`.as('exists'))
-      .limit(1)
-      .execute();
-    return users.length > 0;
-  }),
   delete: authedProcedure.input(z.string()).mutation(async ({ ctx, input }) => {
     return await db.transaction().execute(async (trx) => {
       const currentAuthorization = await loadLockedAuthorizationContext(
@@ -173,6 +155,5 @@ export const userRouter = router({
     .input(updatePreferencesSchema)
     .mutation(async ({ ctx, input }) => {
       await updateUserPreferences(ctx.user.id, input);
-      return true;
     }),
 });

@@ -98,6 +98,7 @@ The CSV file contains these columns:
 - `takeoffScheduled`, `takeoffActual`, `landingScheduled`, `landingActual`: The takeoff and landing times.
 - `duration`: The flight duration in seconds.
 - `departureTerminal`, `departureGate`, `arrivalTerminal`, `arrivalGate`: Terminal and gate information.
+- `departureRunway`, `arrivalRunway`: The runways used for takeoff and landing, as text (e.g. `22R`).
 - `flightNumber`: The flight number.
 - `airline`: The airline name.
 - `aircraft`: The aircraft type name.
@@ -114,12 +115,11 @@ The seat and reason columns come from your own passenger entry. Other passengers
 ### JSON
 
 <Callout>
-  The JSON format can be reimported into AirTrail using the [import
-  feature](/docs/features/import) with the **AirTrail** importer, whichever
-  AirTrail version made it.
+  You can [import the JSON file](/docs/features/import#airtrail-backups) into
+  AirTrail again, whichever version made it.
 </Callout>
 
-The JSON export is the complete AirTrail backup format. It contains every passenger on each flight, custom field values, and flight tracks.
+The JSON export is the complete AirTrail backup format. It contains every passenger on each flight, custom fields with their values, and flight tracks.
 
 #### Format
 
@@ -133,6 +133,34 @@ The JSON file follows this structure:
       "id": "user_id",
       "displayName": "User Name",
       "username": "username"
+    }
+  ],
+  "customFields": [
+    {
+      "entityType": "flight",
+      "key": "booking_reference",
+      "label": "Booking reference",
+      "description": "Six letters or numbers",
+      "fieldType": "text",
+      "required": false,
+      "active": true,
+      "order": 0,
+      "options": null,
+      "defaultValue": null,
+      "validation": { "maxLength": 6 }
+    },
+    {
+      "entityType": "flight_passenger",
+      "key": "meal_preferences",
+      "label": "Meal preferences",
+      "description": null,
+      "fieldType": "multi-select",
+      "required": false,
+      "active": true,
+      "order": 0,
+      "options": ["Vegetarian", "Vegan", "Gluten-free"],
+      "defaultValue": null,
+      "validation": null
     }
   ],
   "flights": [
@@ -152,6 +180,8 @@ The JSON file follows this structure:
       "departureGate": "GATE",
       "arrivalTerminal": "TERMINAL",
       "arrivalGate": "GATE",
+      "departureRunway": "RUNWAY",
+      "arrivalRunway": "RUNWAY",
       "flightNumber": "FLIGHT_NUMBER",
       "aircraftReg": "AIRCRAFT_REGISTRATION",
       "note": "FLIGHT_NOTE",
@@ -236,9 +266,10 @@ Notes on the structure:
 
 - `schemaVersion` identifies the backup format. It increases when the format changes in a way that matters for import. Exports made before AirTrail added it have no `schemaVersion`.
 - `users` lists only the users who are passengers on the exported flights.
+- The top-level `customFields` describes the [custom fields](/docs/features/custom-fields) that the exported flights and passengers have values for. `entityType` is `flight` or `flight_passenger`. `validation` can hold `regex`, `minLength`, `maxLength`, `min` and `max`. Fields that are turned off are only described if your role can manage custom fields. Exports made before AirTrail added this have only the values.
 - A passenger has either a `userId` or a `guestName`. `user` is `null` for guests.
 - `track` is present only for flights with a [flight track](/docs/features/flight-tracks). Track coordinates are `[longitude, latitude, altitude]` with altitude in meters. Depending on the source file, a track can also contain `groundSpeedKt`, `trackDeg`, `ground`, and `estimated` arrays.
-- `customFields` is present only when the flight or passenger has [custom field](/docs/features/custom-fields) values. Airport, airline, and aircraft fields are expanded to full objects.
+- In a flight or passenger, `customFields` holds its values by field key, and is present only when it has any. Airport, airline, and aircraft fields are expanded to full objects, also in a `defaultValue`. Durations are whole minutes.
 - The `fromId`, `toId`, `aircraftId`, and `airlineId` values are internal IDs of the source instance and are ignored on import.
 
-When you reimport the file, AirTrail restores tracks but not custom field values.
+When you [import the file](/docs/features/import#airtrail-backups), AirTrail restores tracks and custom fields too.

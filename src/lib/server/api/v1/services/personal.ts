@@ -15,6 +15,7 @@ import {
   insertShare,
   listUserShares,
   patchShare,
+  ShareRangeError,
   ShareSlugTakenError,
 } from '#lib/server/utils/share.ts';
 import { updateUserPreferences } from '#lib/server/utils/user.ts';
@@ -30,14 +31,18 @@ import type { ApiPrincipal } from '../principal';
 
 type ShareInput = z.infer<typeof shareInputSchema>;
 
-const shareValues = ({ expiresAt, ...input }: ShareInput) => ({
+const shareValues = ({ slug, expiresAt, ...input }: ShareInput) => ({
   ...input,
-  expiresAt: expiresAt ? new Date(expiresAt) : null,
+  // Every share has a slug, so null can't clear it: it means none was chosen.
+  slug: slug ?? undefined,
+  expiresAt: expiresAt == null ? expiresAt : new Date(expiresAt),
 });
 
-const slugConflict = (error: unknown): never => {
+const shareError = (error: unknown): never => {
   if (error instanceof ShareSlugTakenError)
     throw new ApiOperationError('conflict', 'Share slug already exists');
+  if (error instanceof ShareRangeError)
+    throw new ApiOperationError('validation_failed', error.message);
   throw error;
 };
 
@@ -46,9 +51,7 @@ export const listShares = async (principal: ApiPrincipal) =>
 
 export const createShare = async (principal: ApiPrincipal, input: ShareInput) =>
   toShareDto(
-    await insertShare(principal.user.id, shareValues(input)).catch(
-      slugConflict,
-    ),
+    await insertShare(principal.user.id, shareValues(input)).catch(shareError),
   );
 
 export const updateShare = async (
@@ -56,9 +59,9 @@ export const updateShare = async (
   id: number,
   input: ShareInput,
 ) => {
-  const row = await patchShare(principal.user.id, id, shareValues(input)).catch(
-    slugConflict,
-  );
+  const row = await patchShare(principal.user.id, id, shareValues(input), {
+    checkRange: true,
+  }).catch(shareError);
   if (!row) throw new ApiOperationError('not_found', 'Share not found');
   return toShareDto(row);
 };

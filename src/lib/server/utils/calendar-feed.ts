@@ -39,12 +39,7 @@ export const getFeedOwnerName = async (userId: string): Promise<string> =>
   )?.displayName ?? 'Flight';
 
 export const enableFeed = async (userId: string) => {
-  const existing = await getFeed(userId);
-  if (existing) {
-    return { token: existing.token, feed: existing };
-  }
-
-  const feed = await db
+  await db
     .insertInto('calendarFeed')
     .values({
       userId,
@@ -52,10 +47,8 @@ export const enableFeed = async (userId: string) => {
       reminderOffsetMinutes: DEFAULT_REMINDER_OFFSET,
       updatedAt: new Date(),
     })
-    .returningAll()
-    .executeTakeFirstOrThrow();
-
-  return { token: feed.token, feed };
+    .onConflict((oc) => oc.column('userId').doNothing())
+    .execute();
 };
 
 export const updateFeed = async (
@@ -70,13 +63,12 @@ export const updateFeed = async (
       updatedAt: new Date(),
     })
     .where('userId', '=', userId)
-    .returningAll()
+    .returning('id')
     .executeTakeFirst();
 
   if (!feed) {
     throw new TRPCError({ code: 'NOT_FOUND' });
   }
-  return feed;
 };
 
 export const regenerateFeedToken = async (userId: string) => {
@@ -84,13 +76,12 @@ export const regenerateFeedToken = async (userId: string) => {
     .updateTable('calendarFeed')
     .set({ token: generateString(), updatedAt: new Date() })
     .where('userId', '=', userId)
-    .returningAll()
+    .returning('id')
     .executeTakeFirst();
 
   if (!feed) {
     throw new TRPCError({ code: 'NOT_FOUND' });
   }
-  return { token: feed.token, feed };
 };
 
 export const disableFeed = async (userId: string) => {

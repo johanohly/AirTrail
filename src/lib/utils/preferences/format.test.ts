@@ -10,6 +10,10 @@ import {
   formatFlightDate,
   formatSpeed,
   formatTime,
+  getCalendarWeekStartsOn,
+  getWeekStartsOn,
+  pairToDisplay,
+  pairToStorage,
 } from './format';
 
 describe('altitude preferences', () => {
@@ -103,5 +107,39 @@ describe('speed preferences', () => {
     ['nm', '486 kt'],
   ] as const)('formats a speed for %s distances', (distanceUnit, expected) => {
     expect(formatSpeed(900, { distanceUnit })).toBe(expected);
+  });
+});
+
+describe('week start preferences', () => {
+  it('uses the chosen day', () => {
+    expect(getWeekStartsOn({ weekStartsOn: 'mon' })).toBe(1);
+    expect(getWeekStartsOn({ weekStartsOn: 'sun' })).toBe(0);
+    expect(getCalendarWeekStartsOn({ weekStartsOn: 'mon' })).toBe(1);
+    expect(getCalendarWeekStartsOn({ weekStartsOn: 'sun' })).toBe(0);
+  });
+
+  it('leaves automatic weeks to the calendar', () => {
+    expect(getCalendarWeekStartsOn({ weekStartsOn: 'auto' })).toBeUndefined();
+  });
+});
+
+describe('flight form times shown in another time zone', () => {
+  const JFK = 'America/New_York';
+  const day = (date: string) => `${date}T00:00:00.000Z`;
+
+  it.each(['22:30', '10:30 PM', '10:30\u202fPM'])('converts %s', (time) => {
+    expect(pairToDisplay(day('2024-01-15'), time, JFK, 'UTC')).toEqual({
+      date: day('2024-01-16'),
+      time: '03:30',
+    });
+    expect(pairToStorage(day('2024-01-15'), time, 'UTC', JFK)).toEqual({
+      date: day('2024-01-15'),
+      time: '17:30',
+    });
+  });
+
+  it('leaves an unreadable time alone', () => {
+    const pair = { date: day('2024-01-15'), time: '99:99' };
+    expect(pairToDisplay(pair.date, pair.time, JFK, 'UTC')).toEqual(pair);
   });
 });

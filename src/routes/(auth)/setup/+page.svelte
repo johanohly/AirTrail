@@ -16,7 +16,6 @@
   import { Input, PasswordInput } from '#lib/components/ui/input/index.ts';
   import { cn } from '#lib/utils/index.ts';
   import { formErrorMessage } from '#lib/utils/forms.ts';
-  import { presets } from '#lib/utils/preferences/index.ts';
   import { signUpSchema } from '#lib/zod/auth.ts';
 
   const { data } = $props();
@@ -41,22 +40,6 @@
     },
   });
   const { form: formData, enhance, submitting } = form;
-
-  // Default the preset selection to Metric so the form has concrete values
-  // even if the user never opens the picker / customize section.
-  $effect(() => {
-    const v = presets.metric.values;
-    if (!$formData.distanceUnit) {
-      $formData.distanceUnit = v.distanceUnit;
-      $formData.windSpeedUnit = v.windSpeedUnit;
-      $formData.temperatureUnit = v.temperatureUnit;
-      $formData.pressureUnit = v.pressureUnit;
-      $formData.timeFormat = v.timeFormat;
-      $formData.dateFormat = v.dateFormat;
-      $formData.weekStartsOn = v.weekStartsOn;
-      $formData.flightTimeDisplay = v.flightTimeDisplay;
-    }
-  });
 
   const currentPrefs = $derived({
     distanceUnit: $formData.distanceUnit,

@@ -77,9 +77,6 @@ async function fetchStableReleases(): Promise<StableRelease[] | null> {
  * Updates versionState with filtered releases and latest version
  */
 export async function checkForNewVersions(): Promise<void> {
-  versionState.isChecking = true;
-  versionState.currentVersion = version;
-
   try {
     const releases = await fetchStableReleases();
     if (!releases) return;
@@ -116,12 +113,6 @@ export async function checkForNewVersions(): Promise<void> {
     versionState.latestVersion = latestVersion ? latestVersion.version : null;
   } catch (error) {
     console.error('Failed to check for new versions:', error);
-  } finally {
-    // Also after a failure: the callers re-run whenever `isChecking` flips,
-    // so an unfinished check would retry in a tight loop (offline, or rate
-    // limited by GitHub). Reopening the app checks again.
-    versionState.alreadyChecked = true;
-    versionState.isChecking = false;
   }
 }
 

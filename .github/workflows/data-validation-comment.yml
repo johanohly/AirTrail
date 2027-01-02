@@ -17,11 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.event.workflow_run.event == 'pull_request' }}
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@91182cccc01eb5e619899d80e4e971d6181294a7 # v2.10.1
-        with:
-          egress-policy: audit
-
       - name: Download comment artifact
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -80,6 +75,9 @@ jobs:
                 comment_id: botComment.id,
               });
             }
+
+            // Nothing to report when the summary is empty.
+            if (body.includes('Passed') && !/^\| (`|Icons)/m.test(body)) return;
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,

@@ -51,6 +51,8 @@ export class FocusScope {
 	}
 
 	mount(container: HTMLElement) {
+		if (this.#container === container) return;
+
 		if (this.#container) {
 			this.unmount();
 		}
@@ -86,13 +88,20 @@ export class FocusScope {
 
 		if (!event.defaultPrevented) {
 			requestAnimationFrame(() => {
-				if (!this.#container) return;
+				if (
+					!this.#container ||
+					this.#paused ||
+					!this.#manager.isActiveScope(this) ||
+					this.#container.contains(this.#container.ownerDocument.activeElement)
+				) {
+					return;
+				}
 				const firstTabbable = this.#getFirstTabbable();
 				if (firstTabbable) {
-					firstTabbable.focus();
+					firstTabbable.focus({ preventScroll: true });
 					this.#manager.setFocusMemory(this, firstTabbable);
 				} else {
-					this.#container.focus();
+					this.#container.focus({ preventScroll: true });
 				}
 			});
 		}
@@ -112,7 +121,7 @@ export class FocusScope {
 			if (preFocusedElement && document.contains(preFocusedElement)) {
 				// ensure the element is still focusable and in the document
 				try {
-					preFocusedElement.focus();
+					preFocusedElement.focus({ preventScroll: true });
 				} catch {
 					// fallback if focus fails
 					document.body.focus();
@@ -143,12 +152,12 @@ export class FocusScope {
 				const lastFocused = this.#manager.getFocusMemory(this);
 				if (lastFocused && container.contains(lastFocused) && isFocusable(lastFocused)) {
 					e.preventDefault();
-					lastFocused.focus();
+					lastFocused.focus({ preventScroll: true });
 				} else {
 					// fallback to first tabbable or first focusable or container
 					const firstTabbable = this.#getFirstTabbable();
 					const firstFocusable = this.#getAllFocusables()[0];
-					(firstTabbable || firstFocusable || container).focus();
+					(firstTabbable || firstFocusable || container).focus({ preventScroll: true });
 				}
 			}
 		};
@@ -186,11 +195,11 @@ export class FocusScope {
 				const elementToFocus = firstTabbable || firstFocusable;
 
 				if (elementToFocus) {
-					elementToFocus.focus();
+					elementToFocus.focus({ preventScroll: true });
 					this.#manager.setFocusMemory(this, elementToFocus);
 				} else {
 					// no focusable elements left, focus container
-					container.focus();
+					container.focus({ preventScroll: true });
 				}
 			}
 		});

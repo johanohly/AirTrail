@@ -2,7 +2,6 @@ import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import type { ReactNode } from "react";
 
 import { getBaseOptions } from "@/app/layout.config";
-import Squares from "@/components/squares";
 import { source } from "@/lib/source";
 
 interface Props {
@@ -14,7 +13,6 @@ export default async function Layout({ children }: Readonly<Props>) {
 
   return (
     <DocsLayout tree={source.pageTree} {...baseOptions}>
-      <Squares />
       {children}
     </DocsLayout>
   );

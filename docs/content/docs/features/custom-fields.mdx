@@ -23,6 +23,7 @@ Each field definition has the following properties:
 | Short text   | Single-line text input                   | String                   |
 | Long text    | Multi-line textarea                      | String                   |
 | Number       | Numeric input                            | Number                   |
+| Duration     | Hours and minutes, such as 1:33          | Number of minutes        |
 | Boolean      | Toggle switch                            | `true` / `false`         |
 | Date         | Date picker                              | Date string (YYYY-MM-DD) |
 | Select       | Dropdown from a list of options          | String (selected option) |
@@ -81,7 +82,7 @@ Custom field values are part of the flight body in `POST /api/v1/flights` and `P
 }
 ```
 
-`fromId` and `toId` are AirTrail airport IDs, which you can look up with `GET /api/v1/airports?query=`. Values for airport, airline, and aircraft fields are also sent as numeric IDs.
+`fromId` and `toId` are AirTrail airport IDs, which you can look up with `GET /api/v1/airports?query=`. Values for airport, airline, and aircraft fields are also sent as numeric IDs, and durations as whole minutes, so `1:33` is `93`.
 
 Required custom fields are enforced server-side for both create and update requests. The flight endpoints do not return custom field values. Use the [JSON export](/docs/features/export#json) to read them.
 
@@ -89,12 +90,10 @@ See the [API overview](/docs/api/getting-started) for authentication and scopes.
 
 ## Export and import
 
-Flight and passenger custom field values are included in the **JSON export**. Entity-type fields (airport, airline, aircraft) are expanded to their full objects, matching the format used for the flight's own airport and airline data.
+The [JSON export](/docs/features/export#json) includes the values of flights and passengers, and describes the fields they belong to. Airports, airlines and aircraft are written out in full, so another instance can find its own by their codes.
 
-<Callout>
-  Custom field values are exported for reference but are **not restored** when
-  re-importing into AirTrail. The field definitions and their values would need
-  to be recreated manually after an import.
-</Callout>
+When you import that file, each value goes to the field with the same key. Fields that don't exist yet can be created [from the backup](/docs/features/import#custom-fields-in-a-backup), if your role can manage custom fields.
 
 Custom fields are not included in the CSV export.
+
+To bring custom field values in from a spreadsheet or a pilot logbook, import it as [any CSV file](/docs/features/import#any-csv-file).

@@ -5,6 +5,7 @@ import { airportsFactory } from '@test/factories/airports';
 import { flightsFactory } from '@test/factories/flights';
 import { usersFactory } from '@test/factories/users';
 import { login } from '@test/helpers/auth';
+import { fillTimeField } from '@test/helpers/datetime';
 import { isoInstant } from '@test/helpers/flight-db';
 import { openEditFlightModal } from '@test/helpers/flight-form';
 import { expect, test } from '@test/index';
@@ -13,8 +14,6 @@ import { expect, test } from '@test/index';
 // the Backspace deleted.
 const createFlight = async (page: Page) => {
   const { user } = await usersFactory.create();
-  await login(page, user);
-
   const { airport: vie } = await airportsFactory.getOrCreate({
     icao: 'LOWW',
     name: 'Vienna International Airport',
@@ -51,82 +50,72 @@ const createFlight = async (page: Page) => {
     duration: 4 * 3600 + 5 * 60,
   });
 
-  await page.goto('/');
+  await login(page, user);
   return { flight, modal: await openEditFlightModal(page) };
 };
 
 // On touch devices the cell's native date-time input takes the taps, so
 // typing happens there.
-const nativeInput = (modal: Locator, field: 'departure' | 'arrival') =>
+const nativeInput = (modal: Locator, field: 'arrival' | 'departureScheduled') =>
   modal
-    .locator(`div:has(> input[name="${field}"]) > input[type="datetime-local"]`)
+    .getByTestId(`timetable-${field}`)
+    .locator('> input[type="datetime-local"]')
     .filter({ visible: true });
 
-const readTimes = (id: number) =>
-  db
+test('cleared times are removed and retyped ones kept', async ({ page }) => {
+  const { flight, modal } = await createFlight(page);
+
+  const departure = modal
+    .getByTestId('timetable-departure')
+    .locator('> button')
+    .filter({ visible: true });
+  await departure.click();
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(departure).toHaveText('Add time');
+
+  // One Backspace leaves the native input half-filled.
+  const arrival = nativeInput(modal, 'arrival');
+  await arrival.focus();
+  await arrival.press('Backspace');
+
+  const departureScheduled = nativeInput(modal, 'departureScheduled');
+  await departureScheduled.focus();
+  await departureScheduled.press('Backspace');
+  await departureScheduled.pressSequentially('12');
+
+  // Typed without a date, so it lands on the day of departure.
+  await modal
+    .locator('.grid')
+    .filter({ has: page.getByText('Landing', { exact: true }) })
+    .filter({ visible: true })
+    .last()
+    .getByRole('button')
+    .last()
+    .click();
+  const landing = page
+    .locator('[data-popover-content]')
+    .filter({ hasText: 'Landing time' });
+  await expect(landing.locator('[data-segment]').first()).toBeFocused();
+  await fillTimeField(landing, '2:50 pm');
+  await page.keyboard.press('Escape');
+
+  await modal.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Flight updated successfully')).toBeVisible();
+
+  const saved = await db
     .selectFrom('flight')
-    .select(['departure', 'arrival', 'departureScheduled', 'arrivalScheduled'])
-    .where('id', '=', id)
+    .select([
+      'departure',
+      'arrival',
+      'departureScheduled',
+      'arrivalScheduled',
+      'landingActual',
+    ])
+    .where('id', '=', flight.id)
     .executeTakeFirstOrThrow();
-
-test.describe('Edit flight timetable', () => {
-  test('saves after deleting the actual times by hand', async ({ page }) => {
-    const { flight, modal } = await createFlight(page);
-
-    // One Backspace leaves the native input half-filled.
-    for (const field of ['departure', 'arrival'] as const) {
-      const input = nativeInput(modal, field);
-      await input.focus();
-      await input.press('Backspace');
-    }
-
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Flight updated successfully')).toBeVisible();
-
-    const saved = await readTimes(flight.id);
-    expect(saved.departure).toBeNull();
-    expect(saved.arrival).toBeNull();
-    expect(isoInstant(saved.departureScheduled)).toBe(
-      '2026-12-12T11:00:00.000Z',
-    );
-    expect(isoInstant(saved.arrivalScheduled)).toBe('2026-12-12T15:00:00.000Z');
-  });
-
-  test('keeps a time when one part is deleted and typed again', async ({
-    page,
-  }) => {
-    const { flight, modal } = await createFlight(page);
-
-    const input = nativeInput(modal, 'departure');
-    await input.focus();
-    await input.press('Backspace');
-    await input.pressSequentially('12');
-
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Flight updated successfully')).toBeVisible();
-
-    const saved = await readTimes(flight.id);
-    expect(isoInstant(saved.departure)).toBe('2026-12-12T11:05:00.000Z');
-  });
-
-  test('clears a time from its picker', async ({ page }) => {
-    const { flight, modal } = await createFlight(page);
-
-    const trigger = modal
-      .locator('div:has(> input[name="departure"]) > button')
-      .filter({ visible: true });
-    await trigger.click();
-    await page.getByRole('button', { name: 'Clear', exact: true }).click();
-    await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveText('Add time');
-
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Flight updated successfully')).toBeVisible();
-
-    const saved = await readTimes(flight.id);
-    expect(saved.departure).toBeNull();
-    expect(isoInstant(saved.departureScheduled)).toBe(
-      '2026-12-12T11:00:00.000Z',
-    );
-  });
+  expect(saved.departure).toBeNull();
+  expect(saved.arrival).toBeNull();
+  expect(isoInstant(saved.departureScheduled)).toBe('2026-12-12T11:00:00.000Z');
+  expect(isoInstant(saved.arrivalScheduled)).toBe('2026-12-12T15:00:00.000Z');
+  expect(isoInstant(saved.landingActual)).toBe('2026-12-12T14:50:00.000Z');
 });

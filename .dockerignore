@@ -12,4 +12,5 @@
 !/tailwind.config.js
 !/postcss.config.mjs
 /static/airport-overlay.pmtiles
+/static/airport-overlay.pmtiles.part
 !/scripts/data/trim-airport-overlay.py

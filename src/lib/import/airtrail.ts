@@ -3,13 +3,18 @@ import { z } from 'zod';
 import { page } from '$app/state';
 import {
   FlightDatePrecisions,
+  type Aircraft,
   type Airline,
   type Airport,
-  type CreateFlight,
 } from '#lib/db/types.ts';
 import { BACKUP_SCHEMA_VERSION } from '#lib/backup.ts';
+import { readBackupFields } from '#lib/import/backup-fields/read-fields.ts';
 import {
-  isLegacyAirTrailFile,
+  createFlightCollector,
+  findMapped,
+} from '#lib/import/flight-collector.ts';
+import {
+  legacyFlightSchema,
   processLegacyAirTrailData,
 } from '#lib/import/legacy-airtrail.ts';
 import type { PlatformOptions } from '#lib/import/model.ts';
@@ -29,9 +34,8 @@ import { airlineSchema } from '#lib/zod/airline.ts';
 import { flightAirportSchema } from '#lib/zod/airport.ts';
 import {
   flightOptionalInformationSchema,
-  flightPassengerInformationSchema,
+  flightPassengerSchema,
 } from '#lib/zod/flight.ts';
-import { usernameSchema } from '#lib/zod/user.ts';
 
 const dateTimePrimitive = z
   .string()
@@ -75,8 +79,6 @@ const normalizePassengerProperty = (value: unknown) => {
   return { ...rest, passengers };
 };
 
-// Custom-field values in AirTrail backups are reference-only. Flight values
-// are omitted here, and passenger values are discarded during user mapping.
 const airTrailFlightSchema = z.preprocess(
   normalizePassengerProperty,
   z
@@ -99,7 +101,7 @@ const airTrailFlightSchema = z.preprocess(
       takeoffActual: dateTimePrimitive,
       landingScheduled: dateTimePrimitive,
       landingActual: dateTimePrimitive,
-      duration: z.number().int().positive().nullable(),
+      duration: z.number().int().nonnegative().nullable(),
       airline: airlineRefSchema,
       aircraft: aircraftRefSchema,
       track: flightTrackInputSchema.nullable().optional(),
@@ -107,21 +109,33 @@ const airTrailFlightSchema = z.preprocess(
     .merge(
       flightOptionalInformationSchema.omit({ airline: true, aircraft: true }),
     )
-    .merge(flightPassengerInformationSchema),
+    // Unlike the form, a backup can hold a flight with only guests.
+    .extend({
+      passengers: flightPassengerSchema
+        .array()
+        .min(1, 'Add at least one passenger'),
+      customFields: z.record(z.string(), z.unknown()).default({}),
+    }),
 );
 
 const AirTrailFile = z.object({
-  flights: airTrailFlightSchema
-    .array()
-    .min(1, 'At least one flight is required'),
+  flights: z.unknown().array().min(1, 'At least one flight is required'),
+  // Not the sign-up rules: single sign-on has stored names that break them.
   users: z
     .object({
-      id: z.string().min(3),
-      username: usernameSchema,
-      displayName: z.string().min(3),
+      id: z.string(),
+      username: z.string(),
+      displayName: z.string(),
     })
+    // Other names stay as they are, or a second restore adds the guest again.
+    .transform((user) => ({
+      ...user,
+      displayName: user.displayName.trim() ? user.displayName : user.username,
+    }))
     .array()
     .min(1, 'At least one user is required'),
+  /** What the custom fields are. Older exports only have their values. */
+  customFields: z.unknown().array().catch([]),
 });
 
 type AirportRef = z.infer<typeof airportRefSchema>;
@@ -165,15 +179,37 @@ const resolveAirline = async (
   return null;
 };
 
-const resolveAircraft = async (aircraft: AircraftRef) => {
-  if (!aircraft) return null;
-
+const resolveAircraft = async (
+  aircraft: AircraftRef,
+  aircraftMapping?: Record<string, Aircraft>,
+) => {
   const code = getAircraftCode(aircraft);
-  const name = getAircraftName(aircraft);
-  if (code) return await getAircraftByIcao(code);
-  if (name) return await getAircraftByName(name);
+  const key = code || getAircraftName(aircraft);
+  return {
+    aircraft: await findMapped(
+      aircraftMapping,
+      key,
+      code ? getAircraftByIcao : getAircraftByName,
+    ),
+    aircraftKey: key,
+  };
+};
 
-  return null;
+const parseFlights = <T>(flights: unknown[], schema: z.ZodType<T>) => {
+  const valid: T[] = [];
+  const skipped: { index: number; error: z.ZodError }[] = [];
+  for (const [index, flight] of flights.entries()) {
+    const result = schema.safeParse(flight);
+    if (result.success) valid.push(result.data);
+    else skipped.push({ index, error: result.error });
+  }
+  return { valid, skipped };
+};
+
+const warnSkipped = (skipped: { index: number; error: z.ZodError }[]) => {
+  for (const { index, error } of skipped) {
+    console.warn(`Skipping flight ${index + 1}: `, error);
+  }
 };
 
 export const processAirTrailFile = async (
@@ -205,15 +241,27 @@ export const processAirTrailFile = async (
 
   const result = AirTrailFile.safeParse(parsed);
   if (!result.success) {
-    // Exports from before v3 have no schema version and a different shape.
-    if (schemaVersion === undefined && isLegacyAirTrailFile(parsed)) {
-      return processLegacyAirTrailData(parsed, options);
-    }
     throw new Error(result.error.message);
   }
 
-  const flights: CreateFlight[] = [];
-  const data = result.data;
+  const { users, flights } = result.data;
+  const { valid, skipped } = parseFlights(flights, airTrailFlightSchema);
+  // Exports from before v3 have no schema version and a different shape.
+  if (schemaVersion === undefined && skipped.length > 0) {
+    const legacy = parseFlights(flights, legacyFlightSchema);
+    if (legacy.valid.length > valid.length) {
+      warnSkipped(legacy.skipped);
+      const imported = await processLegacyAirTrailData(
+        { users, flights: legacy.valid },
+        options,
+      );
+      return { ...imported, skippedRows: legacy.skipped.length };
+    }
+  }
+  warnSkipped(skipped);
+
+  const collector = createFlightCollector();
+  const data = { users, flights: valid };
   const dataUsers = data.users.reduce<
     Record<
       string,
@@ -258,18 +306,7 @@ export const processAirTrailFile = async (
     };
   });
 
-  const unknownAirports: Record<string, number[]> = {};
-  const unknownAirlines: Record<string, number[]> = {};
-  const addUnknownFlightIndex = (
-    records: Record<string, number[]>,
-    key: string,
-    flightIndex: number,
-  ) => {
-    const flightIndexes = records[key] ?? [];
-    records[key] = flightIndexes;
-    flightIndexes.push(flightIndex);
-  };
-  const rawFlights =
+  const ownFlights =
     options.importMode === 'restore'
       ? data.flights
       : data.flights.filter((flight) =>
@@ -280,12 +317,21 @@ export const processAirTrailFile = async (
           ),
         );
 
-  for (const rawFlight of rawFlights) {
-    const flightIndex = flights.length;
+  const { flights: rawFlights, backupFields } = await readBackupFields(
+    ownFlights,
+    result.data.customFields,
+    {
+      mappings: {
+        airports: options.airportMapping,
+        airlines: options.airlineMapping,
+        aircraft: options.aircraftMapping,
+      },
+      choices: options.fieldChoices,
+    },
+  );
 
-    const passengers = rawFlight.passengers.map((rawPassenger) => {
-      const { customFields: _exportOnlyCustomFields, ...passenger } =
-        rawPassenger;
+  for (const rawFlight of rawFlights) {
+    const passengers = rawFlight.passengers.map((passenger) => {
       const dataUser = dataUsers?.[passenger.userId ?? ''];
       const mappedUserId = dataUser ? getMappedUserId(dataUser.id) : null;
       const user = mappedUserId
@@ -309,7 +355,6 @@ export const processAirTrailFile = async (
         ...passenger,
         userId: user?.id ?? null,
         guestName,
-        customFields: {},
       };
     });
 
@@ -322,46 +367,31 @@ export const processAirTrailFile = async (
       rawFlight.airline,
       options.airlineMapping,
     );
-    const aircraft = await resolveAircraft(rawFlight.aircraft);
+    const { aircraft, aircraftKey } = await resolveAircraft(
+      rawFlight.aircraft,
+      options.aircraftMapping,
+    );
 
-    if (!from) {
-      addUnknownFlightIndex(unknownAirports, fromCode, flightIndex);
-    }
-    if (!to) {
-      addUnknownFlightIndex(unknownAirports, toCode, flightIndex);
-    }
-    if (!airline && airlineCode) {
-      addUnknownFlightIndex(unknownAirlines, airlineCode, flightIndex);
-    }
-
-    flights.push({
-      ...rawFlight,
-      departureScheduled: rawFlight.departureScheduled ?? null,
-      arrivalScheduled: rawFlight.arrivalScheduled ?? null,
-      takeoffScheduled: rawFlight.takeoffScheduled ?? null,
-      takeoffActual: rawFlight.takeoffActual ?? null,
-      landingScheduled: rawFlight.landingScheduled ?? null,
-      landingActual: rawFlight.landingActual ?? null,
-      departureTerminal: rawFlight.departureTerminal ?? null,
-      departureGate: rawFlight.departureGate ?? null,
-      arrivalTerminal: rawFlight.arrivalTerminal ?? null,
-      arrivalGate: rawFlight.arrivalGate ?? null,
-      from: from || null,
-      to: to || null,
-      airline,
-      aircraft,
-      track: rawFlight.track,
-      passengers,
-    });
+    collector.add(
+      {
+        ...rawFlight,
+        from,
+        to,
+        airline,
+        aircraft,
+        passengers,
+      },
+      {
+        from: fromCode,
+        to: toCode,
+        airline: airlineCode,
+        aircraft: aircraftKey,
+      },
+    );
   }
 
   return {
-    flights,
-    unknowns: {
-      airports: unknownAirports,
-      airlines: unknownAirlines,
-      aircraft: {},
-    },
-    exportedUsers,
+    ...collector.result({ exportedUsers, skippedRows: skipped.length }),
+    backupFields,
   };
 };

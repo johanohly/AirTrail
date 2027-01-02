@@ -5,7 +5,7 @@
   import * as Form from '#lib/components/ui/form/index.ts';
   import { Input } from '#lib/components/ui/input/index.ts';
   import { measureTrackDistance } from '#lib/track/distance.ts';
-  import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
+  import { resolveFlightDistance } from '#lib/flight/distance.ts';
   import {
     convertDistance,
     distanceToKm,

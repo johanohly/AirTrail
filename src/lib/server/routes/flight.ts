@@ -4,35 +4,52 @@ import { z } from 'zod';
 import { authedProcedure, permissionProcedure, router } from '../trpc';
 
 import { db } from '#lib/db/index.ts';
-import type { CreateFlight } from '#lib/db/types.ts';
 import {
   DEFAULT_FLIGHT_SCOPE,
   flightScopeSchema,
   resolveFlightScope,
-} from '#lib/flight-scope.ts';
-import { attachFlightCustomFieldValues } from '#lib/server/utils/custom-fields.ts';
+} from '#lib/flight/scope.ts';
 import { isPublicDemo } from '#lib/server/demo/mode.ts';
-import { moveFlight } from '#lib/server/utils/flight-move.ts';
+import { moveFlight } from '#lib/server/flight/move-flight.ts';
+import type { CreateFlight } from '#lib/db/types.ts';
+import { canDeduplicateOwnFlights } from '#lib/authorization/permissions.ts';
+import { findDuplicateFlights } from '#lib/server/flight/find-duplicates.ts';
+import { createManyFlights } from '#lib/server/flight/import-flights.ts';
+import { ImportBusyError } from '#lib/server/flight/import-lock.ts';
 import {
-  createFlight,
-  createManyFlights,
+  databaseRefusal,
+  RefusedFlightError,
+} from '#lib/server/flight/refused-flight.ts';
+import { checkManyFlights } from '#lib/server/flight/check-import.ts';
+import {
   deleteFlight,
+  getFlight,
   listFlights,
   listFlightsInScope,
   listGuestNames,
-  validateFlightDates,
-} from '#lib/server/utils/flight.ts';
-import { getAircraftFromReg } from '#lib/server/utils/flight-lookup/aerodatabox.ts';
-import { findFlights } from '#lib/server/utils/flight-lookup/flight-lookup.ts';
-import { validateFlightImportPermissions } from '#lib/server/utils/flight-import.ts';
+} from '#lib/server/flight/flight-queries.ts';
+import { FlightLookupError } from '#lib/server/flight/lookup/errors.ts';
+import {
+  findFlights,
+  lookupAircraftFromReg,
+} from '#lib/server/flight/lookup/flight-lookup.ts';
+import {
+  importModeProblem,
+  validateFlightImportPermissions,
+} from '#lib/server/flight/import-matching.ts';
+import { findDateOrderError } from '#lib/server/flight/date-order.ts';
+import { importedFlightSchema } from '#lib/zod/imported-flight.ts';
 import { generateCsv } from '#lib/utils/csv.ts';
-import { resolveFlightDistance } from '#lib/utils/flight-distance.ts';
+import { resolveFlightDistance } from '#lib/flight/distance.ts';
+import {
+  attachFlightCustomFieldValues,
+  CustomFieldValidationError,
+} from '#lib/server/utils/custom-fields.ts';
 import { generateBackup, serializeBackup } from '#lib/server/utils/backup.ts';
 import { hasPermission } from '#lib/server/authorization/authorize.ts';
 import {
   canAccessFlight,
   canAccessFlights,
-  canCreateFlight,
   canExportFlights,
   canListFlights,
 } from '#lib/server/authorization/flight.ts';
@@ -52,33 +69,45 @@ export const flightRouter = router({
       }),
     )
     .query(async ({ input }) => {
-      const results = await findFlights(input.flightNumber, {
-        date: input.date,
-        preferredRoute: input.preferredRoute,
-      });
+      try {
+        const results = await findFlights(input.flightNumber, {
+          date: input.date,
+          preferredRoute: input.preferredRoute,
+        });
 
-      // The below mess is required to maintain timezone through serialization
-      return results.map((r) => ({
-        ...r,
-        departure: r.departure ? r.departure.toISOString() : null,
-        departureTz: (r.departure ?? r.takeoffActual)?.timeZone ?? null,
-        arrival: r.arrival ? r.arrival.toISOString() : null,
-        arrivalTz: (r.arrival ?? r.landingActual)?.timeZone ?? null,
-        departureScheduled: r.departureScheduled
-          ? r.departureScheduled.toISOString()
-          : null,
-        arrivalScheduled: r.arrivalScheduled
-          ? r.arrivalScheduled.toISOString()
-          : null,
-        takeoffActual: r.takeoffActual ? r.takeoffActual.toISOString() : null,
-        landingActual: r.landingActual ? r.landingActual.toISOString() : null,
-      }));
+        // The below mess is required to maintain timezone through serialization
+        return results.map((r) => ({
+          ...r,
+          departure: r.departure ? r.departure.toISOString() : null,
+          departureTz:
+            (r.departure ?? r.takeoffActual ?? r.departureScheduled)
+              ?.timeZone ?? null,
+          arrival: r.arrival ? r.arrival.toISOString() : null,
+          arrivalTz:
+            (r.arrival ?? r.landingActual ?? r.arrivalScheduled)?.timeZone ??
+            null,
+          departureScheduled: r.departureScheduled
+            ? r.departureScheduled.toISOString()
+            : null,
+          arrivalScheduled: r.arrivalScheduled
+            ? r.arrivalScheduled.toISOString()
+            : null,
+          takeoffActual: r.takeoffActual ? r.takeoffActual.toISOString() : null,
+          landingActual: r.landingActual ? r.landingActual.toISOString() : null,
+        }));
+      } catch (error) {
+        if (!(error instanceof FlightLookupError)) throw error;
+        throw new TRPCError({
+          code: error.kind === 'not_found' ? 'NOT_FOUND' : 'BAD_REQUEST',
+          message: error.message,
+        });
+      }
     }),
   lookupAircraftByReg: authedProcedure
     .input(z.string())
     .query(async ({ input }) => {
       if (isPublicDemo()) return null;
-      return await getAircraftFromReg(input);
+      return await lookupAircraftFromReg(input);
     }),
   list: authedProcedure
     .input(flightScopeSchema.optional().default(DEFAULT_FLIGHT_SCOPE))
@@ -90,6 +119,15 @@ export const flightRouter = router({
         resolveFlightScope(input, user.id),
       );
       return await attachFlightCustomFieldValues(db, flights);
+    }),
+  get: authedProcedure
+    .input(z.number().int())
+    .query(async ({ ctx: { authorization }, input }) => {
+      const flight = (await canAccessFlight(authorization, 'read', input))
+        ? await getFlight(input)
+        : undefined;
+      if (!flight) throw new TRPCError({ code: 'NOT_FOUND' });
+      return flight;
     }),
   move: authedProcedure
     .input(
@@ -193,31 +231,48 @@ export const flightRouter = router({
       await db.deleteFrom('flight').where('id', 'in', idsToDelete).execute();
     },
   ),
-  create: authedProcedure
-    .input(z.custom<CreateFlight>())
+  /*
+   * What `createMany` would do with each flight, without saving anything. Only a
+   * mutation because the flights of a file don't fit in a URL.
+   */
+  checkMany: authedProcedure
+    .input(
+      z.object({
+        flights: z.array(z.unknown()),
+        dedupe: z.boolean(),
+        mode: z.enum(['personal', 'restore']),
+      }),
+    )
     .mutation(async ({ ctx: { authorization }, input }) => {
-      if (!canCreateFlight(authorization, input.passengers)) {
-        throw new TRPCError({ code: 'FORBIDDEN' });
+      const modeProblem = importModeProblem(authorization, input.mode);
+      if (modeProblem) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: modeProblem });
       }
-      const dateError = validateFlightDates(input);
-      if (dateError) {
-        throw new Error(dateError);
-      }
-      await createFlight(input);
+
+      return await checkManyFlights(input.flights, authorization, input);
     }),
   createMany: authedProcedure
     .input(
       z.object({
-        flights: z.custom<CreateFlight[]>(),
+        // An importer can leave out what a file doesn't say. The schema decides
+        // whether the flight is complete enough to store.
+        flights: z.preprocess(
+          (flights: (CreateFlight | z.input<typeof importedFlightSchema>)[]) =>
+            flights,
+          z.array(importedFlightSchema),
+        ),
         dedupe: z.boolean().optional(),
         mode: z.enum(['personal', 'restore']).default('personal'),
       }),
     )
     .mutation(async ({ ctx: { authorization }, input }) => {
       for (const flight of input.flights) {
-        const dateError = validateFlightDates(flight);
+        const dateError = findDateOrderError(flight);
         if (dateError) {
-          throw new Error(dateError);
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: dateError.message,
+          });
         }
       }
       const permissionError = validateFlightImportPermissions(
@@ -229,13 +284,36 @@ export const flightRouter = router({
         throw new TRPCError({ code: 'FORBIDDEN', message: permissionError });
       }
 
-      return await createManyFlights(
-        input.flights,
-        authorization,
-        input.dedupe ?? true,
-        input.mode,
-      );
+      try {
+        return await createManyFlights(
+          input.flights,
+          authorization,
+          input.dedupe ?? true,
+          input.mode,
+        );
+      } catch (error) {
+        if (error instanceof ImportBusyError)
+          throw new TRPCError({ code: 'CONFLICT', message: error.message });
+        const problem =
+          error instanceof CustomFieldValidationError ||
+          error instanceof RefusedFlightError
+            ? error.message
+            : databaseRefusal(error);
+        // The client finds the flight at fault and saves the others.
+        if (problem)
+          throw new TRPCError({ code: 'BAD_REQUEST', message: problem });
+        throw error;
+      }
     }),
+  /** How many flights the tool for duplicates would show. */
+  duplicateCount: authedProcedure.query(
+    async ({ ctx: { user, authorization } }) => {
+      if (!canDeduplicateOwnFlights(authorization)) {
+        throw new TRPCError({ code: 'FORBIDDEN' });
+      }
+      return findDuplicateFlights(await listFlights(user.id)).length;
+    },
+  ),
   exportJson: authedProcedure.query(
     async ({ ctx: { user, authorization } }) => {
       // The personal export intentionally remains separate from general read.
@@ -245,6 +323,7 @@ export const flightRouter = router({
       }
       const backup = await generateBackup(
         resolveFlightScope(DEFAULT_FLIGHT_SCOPE, user.id),
+        authorization,
       );
       return serializeBackup(backup, 'json');
     },
